@@ -1,3 +1,5 @@
 rootProject.name = 'obsession'
 include 'api'
 include 'api-codegen'
+include 'analyzer'
+include 'blueprint'
