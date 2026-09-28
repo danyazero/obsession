@@ -1,0 +1,48 @@
+
+sets:
+  css-wide: ["INHERIT", "INITIAL", "UNSET", "REVERT"]
+  self-position: ["NORMAL", "START", "END", "FLEX_START", "FLEX_END", "CENTER", "BASELINE", "STRETCH"]
+
+keywords:
+  - name: "CssWide"
+    interfaces: ["Length", "Color", "FontFamily"]
+    include: ["css-wide"]
+
+  - name: "Auto"
+    interfaces: ["LengthOrAuto"]
+    values: ["AUTO"]
+
+  - name: "NamedColor"
+    interfaces: ["Color"]
+    values: ["BLACK", "WHITE", "RED", "GREEN", "BLUE", "ALICE_BLUE", "REBECCA_PURPLE"]
+    css:
+      ALICE_BLUE: "aliceblue"
+      REBECCA_PURPLE: "rebeccapurple"
+
+  - name: "GenericFamily"
+    interfaces: ["FontFamily"]
+    values: ["SERIF", "SANS_SERIF", "MONOSPACE", "SYSTEM_UI"]
+
+  - name: "Selector"
+    values: ["HTML", "BODY", "ROOT", "EVERY"]
+    css:
+      ROOT: ":root"
+      EVERY: "*"
+
+  - name: "Display"
+    values: ["BLOCK", "INLINE", "INLINE_BLOCK", "FLEX", "GRID", "NONE"]
+    include: ["css-wide"]
+
+  - name: "AlignItems"
+    include: ["self-position", "css-wide"]
+
+  - name: "AlignSelf"
+    values: ["AUTO"]
+    include: ["self-position", "css-wide"]
+
+  - name: "FontWeight"
+    values: ["NORMAL", "BOLD", "LIGHT", "SEMI_BOLD"]
+    include: ["css-wide"]
+    css:
+      LIGHT: "300"
+      SEMI_BOLD: "600"

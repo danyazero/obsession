@@ -1,0 +1,36 @@
+
+patterns:
+  HEX: "#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})"
+  FAMILY: "[A-Za-z0-9 _-]+"
+
+functions:
+  - method: "px"
+    returns: "Length"
+    format: "{0}px"
+    forms: [["value: int"], ["value: double"]]
+  - method: "percent"
+    returns: "Length"
+    format: "{0}%"
+    forms: [["value: int"], ["value: double"]]
+
+  - method: "hex"
+    returns: "Color"
+    format: "{0}"
+    pattern: "HEX"
+    forms: [["hex: String"]]
+  - method: "rgb"
+    returns: "Color"
+    format: "rgb({0}, {1}, {2})"
+    value: "int"
+    forms: [["red", "green", "blue"]]
+  - method: "rgba"
+    returns: "Color"
+    format: "rgba({0}, {1}, {2}, {3})"
+    value: "int"
+    forms: [["red", "green", "blue", "alpha: double"]]
+
+  - method: "family"
+    returns: "FontFamily"
+    format: "\"{0}\""
+    pattern: "FAMILY"
+    forms: [["name: String"]]

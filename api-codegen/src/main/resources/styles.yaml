@@ -1,0 +1,56 @@
+- method: "display"
+  property: "display"
+  value: "Display"
+- method: "zIndex"
+  property: "z-index"
+  value: "int"
+
+- method: "width"
+  property: "width"
+  value: "LengthOrAuto"
+- method: "height"
+  property: "height"
+  value: "LengthOrAuto"
+
+- method: "top"
+  property: "top"
+  value: "LengthOrAuto"
+- method: "right"
+  property: "right"
+  value: "LengthOrAuto"
+- method: "bottom"
+  property: "bottom"
+  value: "LengthOrAuto"
+- method: "left"
+  property: "left"
+  value: "LengthOrAuto"
+- method: "inset"
+  property: "inset"
+  value: "LengthOrAuto"
+  longhands: ["top", "right", "bottom", "left"]
+  forms:
+    - ["all"]
+    - ["vertical", "horizontal"]
+    - ["top", "right", "bottom", "left"]
+
+- method: "alignItems"
+  property: "align-items"
+  value: "AlignItems"
+- method: "alignSelf"
+  property: "align-self"
+  value: "AlignSelf"
+
+- method: "color"
+  property: "color"
+  value: "Color"
+- method: "backgroundColor"
+  property: "background-color"
+  value: "Color"
+
+- method: "fontWeight"
+  property: "font-weight"
+  value: "FontWeight"
+- method: "fontFamily"
+  property: "font-family"
+  separator: ", "
+  forms: [["families: FontFamily..."]]

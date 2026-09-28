@@ -19,6 +19,12 @@ public class Main {
         for (var declared : AttributesCodegen.generate(new AttributesReader().read())) {
             write(writer, declared);
         }
+
+        for (var declared : KeywordsCodegen.generate(new KeywordsReader().read())) {
+            write(writer, declared);
+        }
+        write(writer, CssCodegen.generate(new FunctionsReader().read()));
+        write(writer, StylesCodegen.generate(new StylesReader().read()));
     }
 
     private static void write(SourceWriter writer, JavaClass declared) throws IOException {
