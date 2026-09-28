@@ -1,0 +1,39 @@
+plugins {
+    id 'java'
+    id 'maven-publish'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:6.0.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+def generateApi = tasks.register('generateApi', JavaExec) {
+    classpath = project(':api-codegen').sourceSets.main.runtimeClasspath
+    mainClass = 'ua.danyazero.Main'
+    args file('src/generated/java').absolutePath
+    inputs.dir(project(':api-codegen').file('src/main/resources'))
+    outputs.dir(file('src/generated/java'))
+}
+sourceSets.main.java.srcDirs += 'src/generated/java'
+
+tasks.named('compileJava') {
+    dependsOn generateApi
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+        }
+    }
+}

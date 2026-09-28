@@ -1,0 +1,3 @@
+rootProject.name = 'obsession'
+include 'api'
+include 'api-codegen'
