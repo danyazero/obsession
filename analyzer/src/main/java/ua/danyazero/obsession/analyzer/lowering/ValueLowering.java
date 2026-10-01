@@ -34,6 +34,7 @@ public class ValueLowering implements Lowering<Tree> {
             case VariableTree variable -> lowerVariable(variable, advancedScope);
             case LiteralTree literal -> lowerLiteral(literal.getValue(), advancedScope);
             case AssignmentTree assignment -> lowerAssignment(assignment, advancedScope);
+            case ConditionalExpressionTree conditional -> lowerConditional(conditional, advancedScope);
             case CompoundAssignmentTree assignment -> lowerCompoundAssignment(assignment, advancedScope);
             case BinaryTree binary -> lowerBinary(binary, advancedScope);
             case IdentifierTree identifier -> lowerIdentifier(identifier, advancedScope);
@@ -41,12 +42,23 @@ public class ValueLowering implements Lowering<Tree> {
         };
     }
 
+    private Expression lowerConditional(ConditionalExpressionTree tree, Scope scope) {
+        var condition = lower(tree.getCondition(), scope);
+        var whenTrue = lower(tree.getTrueExpression(), scope);
+        var whenFalse = lower(tree.getFalseExpression(), scope);
+
+        if (condition.isError() || whenTrue.isError() || whenFalse.isError()) return Expression.ERROR;
+
+        return new ConditionExpression(condition, whenTrue, whenFalse);
+    }
+
     private Expression lowerCompoundAssignment(CompoundAssignmentTree tree, Scope scope) {
         var target = lowerAssignmentTarget(tree.getVariable(), scope);
         if (target.isError()) return target;
 
         var operatorKind = compoundOperatorKind(tree);
-        if (operatorKind.isEmpty()) return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
+        if (operatorKind.isEmpty())
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
 
         var left = new Operand(target, scope.at(tree.getVariable()));
         var right = lowerOperand(tree.getExpression(), scope);
@@ -61,7 +73,10 @@ public class ValueLowering implements Lowering<Tree> {
         var target = lowerAssignmentTarget(tree.getVariable(), scope);
         if (target.isError()) return target;
 
-        return new AssignmentExpression(target, lower(tree.getExpression(), scope));
+        var value = lower(tree.getExpression(), scope);
+        if (value.isError()) return value;
+
+        return new AssignmentExpression(target, value);
     }
 
     private Expression lowerVariable(VariableTree tree, Scope scope) {
@@ -97,7 +112,8 @@ public class ValueLowering implements Lowering<Tree> {
         var right = lowerOperand(tree.getRightOperand(), scope);
         var operatorKind = operatorKind(tree.getKind());
 
-        if (operatorKind.isEmpty()) return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
+        if (operatorKind.isEmpty())
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
 
         return combine(left, operatorKind.get(), right, scope);
     }
@@ -109,7 +125,9 @@ public class ValueLowering implements Lowering<Tree> {
     }
 
     private Expression combine(Operand left, OperatorKind kind, Operand right, Scope scope) {
-        if (left.expression().isError() || right.expression().isError()) return Expression.ERROR;
+        if (left.expression().isError() || right.expression().isError())
+            return Expression.ERROR;
+
         var type = javac.typeOf(scope);
 
         if (kind == OperatorKind.DIVIDE && javac.isIntegral(type)) {
@@ -131,6 +149,7 @@ public class ValueLowering implements Lowering<Tree> {
 
         return VariableKind.DEFAULT;
     }
+
     private Expression lowerAssignmentTarget(Tree variable, Scope scope) {
         var variableScope = scope.at(variable);
         var lowered = lower(variable, variableScope);

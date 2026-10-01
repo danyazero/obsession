@@ -15,6 +15,7 @@ import ua.danyazero.obsession.blueprint.OperatorKind;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
+import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.JavaDouble;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
@@ -278,7 +279,7 @@ public class ValueLoweringTest {
     }
 
     @Test
-    void assignment_valueIsStaticNonConstantField_reportsErrorForValue() throws Exception {
+    void assignment_valueIsStaticNonConstantField_propagatesError() throws Exception {
         var diagnostics = mock(Diagnostics.class);
         when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class)))
                 .thenReturn(Expression.ERROR);
@@ -286,8 +287,7 @@ public class ValueLoweringTest {
                 class T { static int s = 5; int a = 0; void m() { a = s; } }
                 """, diagnostics);
 
-        var assignment = assertInstanceOf(AssignmentExpression.class, result);
-        assertSame(Expression.ERROR, assignment.expression());
+        assertSame(Expression.ERROR, result);
         verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), argThat((Object name) -> name.toString().equals("s")));
     }
 
@@ -590,6 +590,147 @@ public class ValueLoweringTest {
         var result = lower("""
                 class T { static int s = 5; int b = s + 1; }
                 """, "b", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+    }
+
+    @Test
+    void conditional_lowersConditionAndBothBranches() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { boolean flag = true; int x = flag ? 1 : 2; }
+                """, "x", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var conditional = assertInstanceOf(ConditionExpression.class, result);
+        var condition = assertInstanceOf(VariableExpression.class, conditional.condition());
+        assertEquals("flag", condition.name());
+        assertEquals(VariableKind.FIELD, condition.kind());
+        assertEquals(1, assertInstanceOf(LiteralExpression.class, conditional.left()).value());
+        assertEquals(2, assertInstanceOf(LiteralExpression.class, conditional.right()).value());
+    }
+
+    @Test
+    void conditional_withLiteralCondition_isLowered() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { String s = true ? \"a\" : \"b\"; }", "s", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var conditional = assertInstanceOf(ConditionExpression.class, result);
+        var condition = assertInstanceOf(LiteralExpression.class, conditional.condition());
+        assertEquals(LiteralKind.BOOLEAN, condition.kind());
+    }
+
+    @Test
+    void conditional_branchesAreLoweredRecursively() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { boolean flag = true; int x = flag ? 1 + 2 : 7 / 2; }
+                """, "x", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var conditional = assertInstanceOf(ConditionExpression.class, result);
+        assertInstanceOf(BinaryExpression.class, conditional.left());
+        assertInstanceOf(TruncatingDivide.class, conditional.right());
+    }
+
+    @Test
+    void conditional_nested_isLoweredInFalseBranch() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { boolean a = true; boolean b = false; int x = a ? 1 : b ? 2 : 3; }
+                """, "x", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var conditional = assertInstanceOf(ConditionExpression.class, result);
+        var nested = assertInstanceOf(ConditionExpression.class, conditional.right());
+        assertEquals(2, assertInstanceOf(LiteralExpression.class, nested.left()).value());
+    }
+
+    @Test
+    void conditional_asCompoundAssignmentOperand_isParenthesized() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerCompoundAssignment("""
+                class T { boolean flag = true; void m() { int a = 1; a *= flag ? 2 : 3; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        var paren = assertInstanceOf(ParenthesisExpression.class, bin.right());
+        assertInstanceOf(ConditionExpression.class, paren.expression());
+    }
+
+    @Test
+    void conditional_withStateCondition_collectsReactiveRefs() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                import ua.danyazero.obsession.api.State;
+                class T { @State boolean on = true; @State int n = 1; int x = on ? n : 0; }
+                """, "x", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var conditional = assertInstanceOf(ConditionExpression.class, result);
+        assertEquals(Set.of("state:on", "state:n"), conditional.reactiveRefs());
+    }
+
+    @Test
+    void conditional_errorCondition_propagatesError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("""
+                class T { int a = 1; int x = a > 0 ? 1 : 2; }
+                """, "x", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), eq(Tree.Kind.GREATER_THAN));
+    }
+
+    @Test
+    void conditional_errorTrueBranch_propagatesError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("""
+                class T { static int s = 5; boolean flag = true; int x = flag ? s : 2; }
+                """, "x", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+    }
+
+    @Test
+    void conditional_errorFalseBranch_propagatesError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("""
+                class T { static int s = 5; boolean flag = true; int x = flag ? 1 : s; }
+                """, "x", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+    }
+
+    @Test
+    void conditional_insideAssignment_isAssignedValue() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerAssignment("""
+                class T { boolean flag = true; void m() { int a = 0; a = flag ? 1 : 2; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        assertInstanceOf(ConditionExpression.class, assignment.expression());
+    }
+
+    @Test
+    void conditional_errorInsideAssignment_propagatesError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lowerAssignment("""
+                class T { static int s = 5; boolean flag = true; void m() { int a = 0; a = flag ? s : 2; } }
+                """, diagnostics);
 
         assertSame(Expression.ERROR, result);
     }
