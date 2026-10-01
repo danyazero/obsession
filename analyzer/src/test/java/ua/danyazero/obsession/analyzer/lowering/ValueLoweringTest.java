@@ -13,6 +13,7 @@ import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.OperatorKind;
 import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.JavaDouble;
@@ -202,6 +203,94 @@ public class ValueLoweringTest {
     }
 
     @Test
+    void assignment_toLocal_wrapsLocalAndLiteral() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerAssignment("""
+                class T { void m() { int a = 0; a = 5; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var over = assertInstanceOf(VariableExpression.class, assignment.over());
+        assertEquals("a", over.name());
+        assertEquals(VariableKind.LOCAL, over.kind());
+        var value = assertInstanceOf(LiteralExpression.class, assignment.expression());
+        assertEquals(5, value.value());
+    }
+
+    @Test
+    void assignment_toStateField_hasStateKind() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerAssignment("""
+                import ua.danyazero.obsession.api.State;
+                class T { @State int count = 0; void m() { count = 1; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var over = assertInstanceOf(VariableExpression.class, assignment.over());
+        assertEquals("count", over.name());
+        assertEquals(VariableKind.STATE, over.kind());
+        assertEquals(Set.of("state:count"), assignment.reactiveRefs());
+    }
+
+    @Test
+    void assignment_toInstanceField_hasFieldKind() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerAssignment("""
+                class T { int a = 0; void m() { a = 1; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var over = assertInstanceOf(VariableExpression.class, assignment.over());
+        assertEquals(VariableKind.FIELD, over.kind());
+    }
+
+    @Test
+    void assignment_valueIsBinary_isLoweredRecursively() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerAssignment("""
+                import ua.danyazero.obsession.api.State;
+                class T { @State int count = 0; void m() { count = count + 1; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        assertEquals(OperatorKind.ADD, bin.kind());
+        var left = assertInstanceOf(VariableExpression.class, bin.left());
+        assertEquals(VariableKind.STATE, left.kind());
+        assertInstanceOf(LiteralExpression.class, bin.right());
+    }
+
+    @Test
+    void assignment_valueIsIntegerDivision_becomesTruncatingDivide() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerAssignment("""
+                class T { void m() { int a = 0; a = 7 / 2; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        assertInstanceOf(TruncatingDivide.class, assignment.expression());
+    }
+
+    @Test
+    void assignment_valueIsStaticNonConstantField_reportsErrorForValue() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lowerAssignment("""
+                class T { static int s = 5; int a = 0; void m() { a = s; } }
+                """, diagnostics);
+
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        assertSame(Expression.ERROR, assignment.expression());
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), argThat((Object name) -> name.toString().equals("s")));
+    }
+
+    @Test
     void literal_int() throws Exception {
         var diagnostics = mock(Diagnostics.class);
         var result = lower("class T { int x = 42; }", "x", diagnostics);
@@ -359,6 +448,13 @@ public class ValueLoweringTest {
     private static Expression lowerDeclaration(String source, String target, Diagnostics diagnostics) throws Exception {
         var fx = JavacFixture.compile(source);
         var scope = fx.scopeOfDeclaration(target);
+
+        return new ValueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
+    }
+
+    private static Expression lowerAssignment(String source, Diagnostics diagnostics) throws Exception {
+        var fx = JavacFixture.compile(source);
+        var scope = fx.scopeOfAssignment();
 
         return new ValueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
     }

@@ -33,10 +33,20 @@ public class ValueLowering implements Lowering<Tree> {
         return switch (tree) {
             case VariableTree variable -> lowerVariable(variable, advancedScope);
             case LiteralTree literal -> lowerLiteral(literal.getValue(), advancedScope);
+            case AssignmentTree assignment -> lowerAssignment(assignment, advancedScope);
             case BinaryTree binary -> lowerBinary(binary, advancedScope);
             case IdentifierTree identifier -> lowerIdentifier(identifier, advancedScope);
             default -> diagnostics.error(scope.advance(tree), ErrorCode.VALUE_UNSUPPORTED, tree);
         };
+    }
+
+    private Expression lowerAssignment(AssignmentTree tree, Scope scope) {
+        var variableScope = scope.at(tree.getVariable());
+        var loweredVariable = lower(tree.getVariable(), variableScope);
+        if (loweredVariable instanceof VariableExpression variable && isProp(variable))
+            return diagnostics.error(variableScope.path(), ErrorCode.VALUE_PROP_ASSIGNED, javac.nameOf(variableScope));
+
+        return new AssignmentExpression(loweredVariable, lower(tree.getExpression(), scope));
     }
 
     private Expression lowerVariable(VariableTree tree, Scope scope) {
@@ -124,6 +134,10 @@ public class ValueLowering implements Lowering<Tree> {
             case MULTIPLY -> OperatorKind.MULTIPLY;
             default -> null;
         });
+    }
+
+    private static boolean isProp(VariableExpression variable) {
+        return variable.kind() == VariableKind.PROP || variable.kind() == VariableKind.REACTIVE_PROP;
     }
 
     private static boolean isPropRead(VariableKind kind) {

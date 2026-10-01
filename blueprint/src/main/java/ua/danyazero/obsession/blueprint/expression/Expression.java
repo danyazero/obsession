@@ -4,7 +4,8 @@ import java.util.Set;
 
 public sealed interface Expression
         permits ErrorExpression, BinaryExpression, TruncatingDivide,
-                JavaDouble, LiteralExpression, VariableExpression {
+                JavaDouble, LiteralExpression, VariableExpression,
+                AssignmentExpression {
 
     Expression ERROR = new ErrorExpression();
 

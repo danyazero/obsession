@@ -3,6 +3,7 @@ package ua.danyazero.obsession.analyzer;
 import com.sun.source.util.Trees;
 
 import javax.lang.model.element.Element;
+import javax.lang.model.element.Name;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Elements;
@@ -21,6 +22,10 @@ public class Javac {
 
     public TypeMirror typeOf(Scope scope) {
         return trees.getTypeMirror(scope.path());
+    }
+
+    public Name nameOf(Scope scope) {
+        return trees.getElement(scope.path()).getSimpleName();
     }
 
     public Element elementOf(Scope scope) {

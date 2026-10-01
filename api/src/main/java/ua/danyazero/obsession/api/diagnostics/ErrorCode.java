@@ -18,7 +18,12 @@ public enum ErrorCode {
     VALUE_STATIC_FIELD_NOT_CONSTANT(
             "Static field '%s' is not a compile-time constant, so it cannot be read here. A component's code is "
             + "compiled, not executed, so it can only read @State fields, props, its own instance fields "
-            + "(on the server only), and constants such as a 'static final int' or 'static final String'.");
+            + "(on the server only), and constants such as a 'static final int' or 'static final String'."),
+
+    VALUE_PROP_ASSIGNED(
+            "Prop '%s' cannot be assigned: it belongs to the parent, and the component only reads the value its "
+            + "constructor was given. Make it a @State field seeded from the constructor, or, to change the "
+            + "parent's value, take a callback prop that assigns the parent's own @State.");
 
     ErrorCode(String template) {
         this.template = template;
