@@ -7,6 +7,9 @@ public record Scope(
         Unit unit,
         TreePath path
 ) {
+    public void read(String value) {
+        unit.getReads().add(value);
+    }
 
     public Scope at(Tree child) {
         return at(advance(child));

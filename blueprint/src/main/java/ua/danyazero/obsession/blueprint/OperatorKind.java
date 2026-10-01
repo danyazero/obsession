@@ -1,8 +1,6 @@
 package ua.danyazero.obsession.blueprint;
 
-import com.sun.source.tree.Tree;
-
-public enum BinaryOperator {
+public enum OperatorKind {
     ADD("+"),
     SUBTRACT("-"),
     DIVIDE("/"),
@@ -10,7 +8,7 @@ public enum BinaryOperator {
 
     private final String symbol;
 
-    BinaryOperator(String symbol) {
+    OperatorKind(String symbol) {
         this.symbol = symbol;
     }
 

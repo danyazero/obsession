@@ -1,16 +1,20 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
-import com.sun.source.tree.BinaryTree;
-import com.sun.source.tree.LiteralTree;
-import com.sun.source.tree.Tree;
+import com.sun.source.tree.*;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
-import ua.danyazero.obsession.blueprint.BinaryOperator;
+import ua.danyazero.obsession.blueprint.OperatorKind;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 
+import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.VariableElement;
 import java.util.Optional;
 
 public class ValueLowering implements Lowering<Tree> {
@@ -27,62 +31,112 @@ public class ValueLowering implements Lowering<Tree> {
         var advancedScope = scope.at(tree);
 
         return switch (tree) {
-            case LiteralTree literal -> literal(literal, advancedScope);
-            case BinaryTree binary -> binary(binary, advancedScope);
+            case LiteralTree literal -> lowerLiteral(literal.getValue(), advancedScope);
+            case BinaryTree binary -> lowerBinary(binary, advancedScope);
+            case IdentifierTree identifier -> lowerVariable(identifier, advancedScope);
             default -> diagnostics.error(scope.advance(tree), ErrorCode.VALUE_UNSUPPORTED, tree);
         };
     }
 
-    private Expression literal(LiteralTree tree, Scope scope) {
-        return switch (tree.getValue()) {
-            case null -> new LiteralExpression(null, LiteralKind.NULL);
-            case String text -> new LiteralExpression(text, LiteralKind.STRING);
-            case Boolean flag -> new LiteralExpression(flag, LiteralKind.BOOLEAN);
-            case Integer number -> new LiteralExpression(number, LiteralKind.INT);
-            case Short number -> new LiteralExpression(number.intValue(), LiteralKind.INT);
-            case Byte number -> new LiteralExpression(number.intValue(), LiteralKind.INT);
-            case Long number -> new LiteralExpression(number, LiteralKind.LONG);
-            case Double number -> new LiteralExpression(number, LiteralKind.DOUBLE);
-            case Float number -> new LiteralExpression(number.doubleValue(), LiteralKind.DOUBLE);
-            default -> diagnostics.error(scope.path(), ErrorCode.VALUE_LITERAL_UNSUPPORTED, javac.typeOf(scope));
-        };
+    private Expression lowerVariable(IdentifierTree tree, Scope scope) {
+        if (!(javac.elementOf(scope) instanceof VariableElement variable))
+            return new VariableExpression(tree.getName().toString(), VariableKind.DEFAULT);
+
+        if (isConstantField(variable)) return lowerLiteral(variable.getConstantValue(), scope);
+        if (isStaticField(variable))
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT, variable.getSimpleName());
+
+        var variableKind = variableKind(variable, scope);
+        if (isPropRead(variableKind)) scope.read(variable.getSimpleName().toString());
+
+        return new VariableExpression(variable.getSimpleName().toString(), variableKind);
     }
 
-    private Expression binary(BinaryTree tree, Scope scope) {
+    private Expression lowerLiteral(Object value, Scope scope) {
+        var literalKind = literalKind(value);
+        if (literalKind.isEmpty())
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_LITERAL_UNSUPPORTED, javac.typeOf(scope));
+
+        return new LiteralExpression(value, literalKind.get());
+    }
+
+    private Expression lowerBinary(BinaryTree tree, Scope scope) {
         var leftScope = scope.at(tree.getLeftOperand());
         var rightScope = scope.at(tree.getRightOperand());
 
         var left = lower(tree.getLeftOperand(), leftScope);
         var right = lower(tree.getRightOperand(), rightScope);
-        var operator = operatorOf(tree.getKind());
+        var operatorKind = operatorKind(tree.getKind());
 
-        if (operator.isEmpty()) return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
+        if (operatorKind.isEmpty()) return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
         if (left.isError() || right.isError()) return Expression.ERROR;
         var type = javac.typeOf(scope);
 
-        if (operator.get() == BinaryOperator.DIVIDE && javac.isIntegral(type)) {
+        if (operatorKind.get() == OperatorKind.DIVIDE && javac.isIntegral(type)) {
             return new TruncatingDivide(left, right);
         }
 
-        if (operator.get() == BinaryOperator.ADD && javac.isString(type)) {
-            return new BinaryExpression(asText(left, leftScope), BinaryOperator.ADD, asText(right, rightScope));
+        if (operatorKind.get() == OperatorKind.ADD && javac.isString(type)) {
+            return new BinaryExpression(asText(left, leftScope), OperatorKind.ADD, asText(right, rightScope));
         }
 
-        return new BinaryExpression(left, operator.get(), right);
+        return new BinaryExpression(left, operatorKind.get(), right);
+    }
+
+    private VariableKind variableKind(VariableElement variable, Scope scope) {
+        if (variable.getKind() == ElementKind.LOCAL_VARIABLE) return VariableKind.LOCAL;
+        if (variable.getAnnotation(State.class) != null) return VariableKind.STATE;
+        if (isPlainField(variable)) return VariableKind.FIELD;
+
+        return VariableKind.DEFAULT;
     }
 
     private Expression asText(Expression operand, Scope operandScope) {
         return javac.isFloating(javac.typeOf(operandScope)) ? new JavaDouble(operand) : operand;
     }
 
-    private static Optional<BinaryOperator> operatorOf(Tree.Kind kind) {
-        return Optional.ofNullable(switch (kind) {
-            case PLUS -> BinaryOperator.ADD;
-            case MINUS -> BinaryOperator.SUBTRACT;
-            case DIVIDE -> BinaryOperator.DIVIDE;
-            case MULTIPLY -> BinaryOperator.MULTIPLY;
+    private static Optional<LiteralKind> literalKind(Object literal) {
+        return Optional.ofNullable(switch (literal) {
+            case String ignored -> LiteralKind.STRING;
+            case Boolean ignored -> LiteralKind.BOOLEAN;
+            case Integer ignored -> LiteralKind.INT;
+            case Short ignored -> LiteralKind.INT;
+            case Byte ignored -> LiteralKind.INT;
+            case Long ignored -> LiteralKind.LONG;
+            case Double ignored -> LiteralKind.DOUBLE;
+            case Float ignored -> LiteralKind.DOUBLE;
             default -> null;
         });
+    }
+
+    private static Optional<OperatorKind> operatorKind(Tree.Kind kind) {
+        return Optional.ofNullable(switch (kind) {
+            case PLUS -> OperatorKind.ADD;
+            case MINUS -> OperatorKind.SUBTRACT;
+            case DIVIDE -> OperatorKind.DIVIDE;
+            case MULTIPLY -> OperatorKind.MULTIPLY;
+            default -> null;
+        });
+    }
+
+    private static boolean isPropRead(VariableKind kind) {
+        return kind == VariableKind.PROP || kind == VariableKind.REACTIVE_PROP;
+    }
+
+    private static boolean isConstantField(VariableElement variable) {
+        return variable.getKind() == ElementKind.FIELD && variable.getConstantValue() != null;
+    }
+
+    private static boolean isStaticField(VariableElement variable) {
+        return variable.getKind() == ElementKind.FIELD && isStatic(variable);
+    }
+
+    private static boolean isStatic(Element element) {
+        return element.getModifiers().contains(Modifier.STATIC);
+    }
+
+    private static boolean isPlainField(VariableElement variable) {
+        return variable.getKind() == ElementKind.FIELD && !variable.getSimpleName().contentEquals("this");
     }
 
 }

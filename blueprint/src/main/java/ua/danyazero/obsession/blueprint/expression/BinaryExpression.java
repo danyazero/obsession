@@ -1,6 +1,6 @@
 package ua.danyazero.obsession.blueprint.expression;
 
-import ua.danyazero.obsession.blueprint.BinaryOperator;
+import ua.danyazero.obsession.blueprint.OperatorKind;
 
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -8,7 +8,7 @@ import java.util.stream.Stream;
 
 public record BinaryExpression(
         Expression left,
-        BinaryOperator operator,
+        OperatorKind kind,
         Expression right
 ) implements Expression {
     @Override

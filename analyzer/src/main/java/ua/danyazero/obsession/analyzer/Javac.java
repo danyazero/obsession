@@ -2,6 +2,7 @@ package ua.danyazero.obsession.analyzer;
 
 import com.sun.source.util.Trees;
 
+import javax.lang.model.element.Element;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Elements;
@@ -20,6 +21,10 @@ public class Javac {
 
     public TypeMirror typeOf(Scope scope) {
         return trees.getTypeMirror(scope.path());
+    }
+
+    public Element elementOf(Scope scope) {
+        return trees.getElement(scope.path());
     }
 
     public boolean isIntegral(TypeMirror type) {

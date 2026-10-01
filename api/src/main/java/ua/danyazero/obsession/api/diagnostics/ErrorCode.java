@@ -3,17 +3,22 @@ package ua.danyazero.obsession.api.diagnostics;
 public enum ErrorCode {
     VALUE_UNSUPPORTED(
             "%s cannot be written where a value is expected. A value may be a literal, a field or local read, "
-            + "an operator, a ternary, a record accessor, or a call from the supported set."),
+            + "an kind, a ternary, a record accessor, or a call from the supported set."),
 
     VALUE_OPERATOR_UNSUPPORTED(
-            "The '%s' operator is outside the subset of Java that a component may contain. A component's code is "
+            "The '%s' kind is outside the subset of Java that a component may contain. A component's code is "
             + "compiled to Java and to JavaScript from the same source, and JavaScript coerces the operands of a "
-            + "bitwise or shift operator to a signed 32-bit integer, so over a 'long' the two would disagree. "
+            + "bitwise or shift kind to a signed 32-bit integer, so over a 'long' the two would disagree. "
             + "Rewrite the expression without it."),
 
     VALUE_LITERAL_UNSUPPORTED(
             "A literal of type '%s' is outside the subset of Java a component may contain. A literal may be a "
-            + "String, an int, a long, a float, a double, a boolean, or null.");
+            + "String, an int, a long, a float, a double, a boolean, or null."),
+
+    VALUE_STATIC_FIELD_NOT_CONSTANT(
+            "Static field '%s' is not a compile-time constant, so it cannot be read here. A component's code is "
+            + "compiled, not executed, so it can only read @State fields, props, its own instance fields "
+            + "(on the server only), and constants such as a 'static final int' or 'static final String'.");
 
     ErrorCode(String template) {
         this.template = template;
