@@ -11,6 +11,7 @@ import ua.danyazero.obsession.analyzer.Unit;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.OperatorKind;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -19,6 +20,7 @@ import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TruncatingDivide;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -147,6 +149,188 @@ public class ValueLoweringTest {
     }
 
     @Test
+    void variableDeclaration_ofLocal_isLocal() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerDeclaration("""
+                class T { void m() { int a = 1; } }
+                """, "a", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var variable = assertInstanceOf(VariableExpression.class, result);
+        assertEquals("a", variable.name());
+        assertEquals(VariableKind.LOCAL, variable.kind());
+    }
+
+    @Test
+    void variableDeclaration_ofInstanceField_isField() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerDeclaration("""
+                class T { int a = 1; }
+                """, "a", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var variable = assertInstanceOf(VariableExpression.class, result);
+        assertEquals("a", variable.name());
+        assertEquals(VariableKind.FIELD, variable.kind());
+    }
+
+    @Test
+    void variableDeclaration_ofStateField_isState() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerDeclaration("""
+                import ua.danyazero.obsession.api.State;
+                class T { @State int count = 1; }
+                """, "count", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var variable = assertInstanceOf(VariableExpression.class, result);
+        assertEquals("count", variable.name());
+        assertEquals(VariableKind.STATE, variable.kind());
+    }
+
+    @Test
+    void variableDeclaration_ofParameter_isDefault() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerDeclaration("""
+                class T { void m(int p) { } }
+                """, "p", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var variable = assertInstanceOf(VariableExpression.class, result);
+        assertEquals("p", variable.name());
+        assertEquals(VariableKind.DEFAULT, variable.kind());
+    }
+
+    @Test
+    void literal_int() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { int x = 42; }", "x", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var literal = assertInstanceOf(LiteralExpression.class, result);
+        assertEquals(42, literal.value());
+        assertEquals(LiteralKind.INT, literal.kind());
+    }
+
+    @Test
+    void literal_long() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { long x = 42L; }", "x", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var literal = assertInstanceOf(LiteralExpression.class, result);
+        assertEquals(42L, literal.value());
+        assertEquals(LiteralKind.LONG, literal.kind());
+    }
+
+    @Test
+    void literal_double() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { double x = 1.5; }", "x", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var literal = assertInstanceOf(LiteralExpression.class, result);
+        assertEquals(1.5, literal.value());
+        assertEquals(LiteralKind.DOUBLE, literal.kind());
+    }
+
+    @Test
+    void literal_string() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { String x = \"hi\"; }", "x", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var literal = assertInstanceOf(LiteralExpression.class, result);
+        assertEquals("hi", literal.value());
+        assertEquals(LiteralKind.STRING, literal.kind());
+    }
+
+    @Test
+    void literal_boolean() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { boolean x = true; }", "x", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var literal = assertInstanceOf(LiteralExpression.class, result);
+        assertEquals(true, literal.value());
+        assertEquals(LiteralKind.BOOLEAN, literal.kind());
+    }
+
+    @Test
+    void literal_char_reportsUnsupported() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_LITERAL_UNSUPPORTED), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("class T { char x = 'c'; }", "x", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_LITERAL_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void binary_add_subtract_multiply_mapToOperators() throws Exception {
+        var cases = Map.of(
+                "1 + 2", OperatorKind.ADD,
+                "5 - 2", OperatorKind.SUBTRACT,
+                "3 * 2", OperatorKind.MULTIPLY);
+
+        for (var entry : cases.entrySet()) {
+            var diagnostics = mock(Diagnostics.class);
+            var result = lower("class T { int x = " + entry.getKey() + "; }", "x", diagnostics);
+
+            verifyNoInteractions(diagnostics);
+            var bin = assertInstanceOf(BinaryExpression.class, result, entry.getKey());
+            assertEquals(entry.getValue(), bin.kind(), entry.getKey());
+            assertInstanceOf(LiteralExpression.class, bin.left());
+            assertInstanceOf(LiteralExpression.class, bin.right());
+        }
+    }
+
+    @Test
+    void binary_floatingDivision_isPlainDivide() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { double x = 7.0 / 2; }", "x", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var bin = assertInstanceOf(BinaryExpression.class, result);
+        assertEquals(OperatorKind.DIVIDE, bin.kind());
+    }
+
+    @Test
+    void binary_stringConcat_leavesNonFloatingOperandsUnwrapped() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { String s = \"a\" + 1; }", "s", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var bin = assertInstanceOf(BinaryExpression.class, result);
+        assertInstanceOf(LiteralExpression.class, bin.left());
+        assertInstanceOf(LiteralExpression.class, bin.right());
+    }
+
+    @Test
+    void binary_unsupportedOperator_reportsError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("class T { int x = 7 % 2; }", "x", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), eq(Tree.Kind.REMAINDER));
+    }
+
+    @Test
+    void binary_errorOperand_propagatesError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("""
+                class T { static int s = 5; int b = s + 1; }
+                """, "b", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+    }
+
+    @Test
     void unsupportedTree_reportsValueUnsupported_andReturnsErrorExpression() {
         var tree = Mockito.mock(Tree.class);
         var diagnostics = Mockito.mock(Diagnostics.class);
@@ -170,6 +354,13 @@ public class ValueLoweringTest {
         assertSame(tree, at.getValue().getLeaf());
 
         verifyNoMoreInteractions(diagnostics);
+    }
+
+    private static Expression lowerDeclaration(String source, String target, Diagnostics diagnostics) throws Exception {
+        var fx = JavacFixture.compile(source);
+        var scope = fx.scopeOfDeclaration(target);
+
+        return new ValueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
     }
 
     private static Expression lower(String source, String target, Diagnostics diagnostics) throws Exception {

@@ -40,6 +40,18 @@ public final class JavacFixture {
                 Trees.instance(task), unit);
     }
 
+    public Scope scopeOfDeclaration(String name) {
+        var result = new Object() { Scope scope; };
+        new TreePathScanner<Void, Void>() {
+            @Override public Void visitVariable(VariableTree v, Void p) {
+                if (v.getName().contentEquals(name)) result.scope = new Scope(new Unit("T", false), getCurrentPath());
+                return super.visitVariable(v, p);
+            }
+        }.scan(unit, null);
+
+        return result.scope;
+    }
+
     public Scope scopeOfInitializer(String name) {
         var result = new Object() { Scope scope; };
         new TreePathScanner<Void, Void>() {

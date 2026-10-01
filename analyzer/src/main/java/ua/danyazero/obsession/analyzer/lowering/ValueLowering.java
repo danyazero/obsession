@@ -31,14 +31,21 @@ public class ValueLowering implements Lowering<Tree> {
         var advancedScope = scope.at(tree);
 
         return switch (tree) {
+            case VariableTree variable -> lowerVariable(variable, advancedScope);
             case LiteralTree literal -> lowerLiteral(literal.getValue(), advancedScope);
             case BinaryTree binary -> lowerBinary(binary, advancedScope);
-            case IdentifierTree identifier -> lowerVariable(identifier, advancedScope);
+            case IdentifierTree identifier -> lowerIdentifier(identifier, advancedScope);
             default -> diagnostics.error(scope.advance(tree), ErrorCode.VALUE_UNSUPPORTED, tree);
         };
     }
 
-    private Expression lowerVariable(IdentifierTree tree, Scope scope) {
+    private Expression lowerVariable(VariableTree tree, Scope scope) {
+        return javac.elementOf(scope) instanceof VariableElement variableElement
+                ? new VariableExpression(tree.getName().toString(), variableKind(variableElement))
+                : new VariableExpression(tree.getName().toString(), VariableKind.DEFAULT);
+    }
+
+    private Expression lowerIdentifier(IdentifierTree tree, Scope scope) {
         if (!(javac.elementOf(scope) instanceof VariableElement variable))
             return new VariableExpression(tree.getName().toString(), VariableKind.DEFAULT);
 
@@ -46,7 +53,7 @@ public class ValueLowering implements Lowering<Tree> {
         if (isStaticField(variable))
             return diagnostics.error(scope.path(), ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT, variable.getSimpleName());
 
-        var variableKind = variableKind(variable, scope);
+        var variableKind = variableKind(variable);
         if (isPropRead(variableKind)) scope.read(variable.getSimpleName().toString());
 
         return new VariableExpression(variable.getSimpleName().toString(), variableKind);
@@ -83,7 +90,7 @@ public class ValueLowering implements Lowering<Tree> {
         return new BinaryExpression(left, operatorKind.get(), right);
     }
 
-    private VariableKind variableKind(VariableElement variable, Scope scope) {
+    private VariableKind variableKind(VariableElement variable) {
         if (variable.getKind() == ElementKind.LOCAL_VARIABLE) return VariableKind.LOCAL;
         if (variable.getAnnotation(State.class) != null) return VariableKind.STATE;
         if (isPlainField(variable)) return VariableKind.FIELD;
