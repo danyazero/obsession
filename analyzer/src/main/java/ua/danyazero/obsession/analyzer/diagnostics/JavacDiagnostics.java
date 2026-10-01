@@ -4,7 +4,7 @@ import com.sun.source.util.TreePath;
 import com.sun.source.util.Trees;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
-import ua.danyazero.obsession.blueprint.Expression;
+import ua.danyazero.obsession.blueprint.expression.Expression;
 
 import javax.tools.Diagnostic;
 import java.util.HashSet;

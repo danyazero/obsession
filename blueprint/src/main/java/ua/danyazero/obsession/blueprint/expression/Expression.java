@@ -1,9 +1,10 @@
-package ua.danyazero.obsession.blueprint;
+package ua.danyazero.obsession.blueprint.expression;
 
 import java.util.Set;
 
 public sealed interface Expression
-        permits ErrorExpression {
+        permits ErrorExpression, BinaryExpression, TruncatingDivide,
+                JavaDouble, LiteralExpression {
 
     Expression ERROR = new ErrorExpression();
 

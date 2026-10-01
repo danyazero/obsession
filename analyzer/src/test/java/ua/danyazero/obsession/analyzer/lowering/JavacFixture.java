@@ -1,0 +1,57 @@
+package ua.danyazero.obsession.analyzer.lowering;
+
+import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.VariableTree;
+import com.sun.source.util.JavacTask;
+import com.sun.source.util.TreePath;
+import com.sun.source.util.TreePathScanner;
+import com.sun.source.util.Trees;
+import ua.danyazero.obsession.analyzer.Javac;
+import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.analyzer.Unit;
+
+import javax.tools.JavaFileObject;
+import javax.tools.SimpleJavaFileObject;
+import javax.tools.ToolProvider;
+import java.net.URI;
+import java.util.List;
+
+public final class JavacFixture {
+    public final Javac javac;
+    public final Trees trees;
+    public final CompilationUnitTree unit;
+
+    private JavacFixture(Javac javac, Trees trees, CompilationUnitTree unit) {
+        this.javac = javac; this.trees = trees; this.unit = unit;
+    }
+
+    public static JavacFixture compile(String source) throws Exception {
+        var compiler = ToolProvider.getSystemJavaCompiler();
+        var file = new SimpleJavaFileObject(URI.create("string:///T.java"), JavaFileObject.Kind.SOURCE) {
+            @Override public CharSequence getCharContent(boolean ignore) { return source; }
+        };
+
+        var task = (JavacTask) compiler.getTask(null, null, null, List.of("-proc:none"), null, List.of(file));
+        var unit = task.parse().iterator().next();
+        task.analyze();
+
+        return new JavacFixture(
+                new Javac(Trees.instance(task), task.getTypes(), task.getElements()),
+                Trees.instance(task), unit);
+    }
+
+    public Scope scopeOfInitializer(String name) {
+        var result = new Object() { Scope scope; };
+        new TreePathScanner<Void, Void>() {
+            @Override public Void visitVariable(VariableTree v, Void p) {
+                if (v.getName().contentEquals(name) && v.getInitializer() != null) {
+                    var path = new TreePath(getCurrentPath(), v.getInitializer());
+                    result.scope = new Scope(new Unit("T", false), path);
+                }
+                return super.visitVariable(v, p);
+            }
+        }.scan(unit, null);
+
+        return result.scope;
+    }
+}

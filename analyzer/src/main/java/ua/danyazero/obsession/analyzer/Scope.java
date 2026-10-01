@@ -8,6 +8,14 @@ public record Scope(
         TreePath path
 ) {
 
+    public Scope at(Tree child) {
+        return at(advance(child));
+    }
+
+    public Scope at(TreePath path) {
+        return new Scope(unit, path);
+    }
+
     public TreePath advance(Tree child) {
         return new TreePath(path(), child);
     }

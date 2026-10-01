@@ -3,19 +3,19 @@ package ua.danyazero.obsession.analyzer.lowering;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.junit.jupiter.MockitoExtension;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.Unit;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
-import ua.danyazero.obsession.blueprint.Expression;
+import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.JavaDouble;
+import ua.danyazero.obsession.blueprint.expression.TruncatingDivide;
 
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -24,11 +24,41 @@ import static org.mockito.Mockito.*;
 public class ValueLoweringTest {
 
     @Test
+    void integerDivision_becomesTruncatingDivide() throws Exception {
+        var fx = JavacFixture.compile("""
+        class T { int x = 7 / 2; }
+        """);
+        var diagnostics = mock(Diagnostics.class);
+        var lowering = new ValueLowering(fx.javac, diagnostics);
+
+        var scope = fx.scopeOfInitializer("x");
+        var result = lowering.lower(scope.path().getLeaf(), scope);
+
+        assertInstanceOf(TruncatingDivide.class, result);
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void stringConcat_wrapsDoubleOperand() throws Exception {
+        var fx = JavacFixture.compile("""
+        class T { String s = "a" + 1.5; }
+        """);
+
+        var diagnostics = mock(Diagnostics.class);
+        var lowering = new ValueLowering(fx.javac, diagnostics);
+        var scope = fx.scopeOfInitializer("s");
+
+        var result = lowering.lower(scope.path().getLeaf(), scope);
+        var bin = assertInstanceOf(BinaryExpression.class, result);
+        assertInstanceOf(JavaDouble.class, bin.right());
+    }
+
+    @Test
     void unsupportedTree_reportsValueUnsupported_andReturnsErrorExpression() {
         var tree = Mockito.mock(Tree.class);
         var diagnostics = Mockito.mock(Diagnostics.class);
 
-        var lowering = new ValueLowering(diagnostics);
+        var lowering = new ValueLowering(null, diagnostics);
 
         var unit = mock(CompilationUnitTree.class);
         when(unit.getKind()).thenReturn(Tree.Kind.COMPILATION_UNIT);
