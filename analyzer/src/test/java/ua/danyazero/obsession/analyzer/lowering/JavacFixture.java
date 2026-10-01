@@ -2,6 +2,7 @@ package ua.danyazero.obsession.analyzer.lowering;
 
 import com.sun.source.tree.AssignmentTree;
 import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.CompoundAssignmentTree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.TreePath;
@@ -74,6 +75,18 @@ public final class JavacFixture {
             @Override public Void visitAssignment(AssignmentTree a, Void p) {
                 if (result.scope == null) result.scope = new Scope(new Unit("T", false), getCurrentPath());
                 return super.visitAssignment(a, p);
+            }
+        }.scan(unit, null);
+
+        return result.scope;
+    }
+
+    public Scope scopeOfCompoundAssignment() {
+        var result = new Object() { Scope scope; };
+        new TreePathScanner<Void, Void>() {
+            @Override public Void visitCompoundAssignment(CompoundAssignmentTree a, Void p) {
+                if (result.scope == null) result.scope = new Scope(new Unit("T", false), getCurrentPath());
+                return super.visitCompoundAssignment(a, p);
             }
         }.scan(unit, null);
 

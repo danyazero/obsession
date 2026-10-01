@@ -34,19 +34,34 @@ public class ValueLowering implements Lowering<Tree> {
             case VariableTree variable -> lowerVariable(variable, advancedScope);
             case LiteralTree literal -> lowerLiteral(literal.getValue(), advancedScope);
             case AssignmentTree assignment -> lowerAssignment(assignment, advancedScope);
+            case CompoundAssignmentTree assignment -> lowerCompoundAssignment(assignment, advancedScope);
             case BinaryTree binary -> lowerBinary(binary, advancedScope);
             case IdentifierTree identifier -> lowerIdentifier(identifier, advancedScope);
             default -> diagnostics.error(scope.advance(tree), ErrorCode.VALUE_UNSUPPORTED, tree);
         };
     }
 
-    private Expression lowerAssignment(AssignmentTree tree, Scope scope) {
-        var variableScope = scope.at(tree.getVariable());
-        var loweredVariable = lower(tree.getVariable(), variableScope);
-        if (loweredVariable instanceof VariableExpression variable && isProp(variable))
-            return diagnostics.error(variableScope.path(), ErrorCode.VALUE_PROP_ASSIGNED, javac.nameOf(variableScope));
+    private Expression lowerCompoundAssignment(CompoundAssignmentTree tree, Scope scope) {
+        var target = lowerAssignmentTarget(tree.getVariable(), scope);
+        if (target.isError()) return target;
 
-        return new AssignmentExpression(loweredVariable, lower(tree.getExpression(), scope));
+        var operatorKind = compoundOperatorKind(tree);
+        if (operatorKind.isEmpty()) return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
+
+        var left = new Operand(target, scope.at(tree.getVariable()));
+        var right = lowerOperand(tree.getExpression(), scope);
+
+        var operation = combine(left, operatorKind.get(), right.parenthesized(), scope);
+        if (operation.isError()) return operation;
+
+        return new AssignmentExpression(target, operation);
+    }
+
+    private Expression lowerAssignment(AssignmentTree tree, Scope scope) {
+        var target = lowerAssignmentTarget(tree.getVariable(), scope);
+        if (target.isError()) return target;
+
+        return new AssignmentExpression(target, lower(tree.getExpression(), scope));
     }
 
     private Expression lowerVariable(VariableTree tree, Scope scope) {
@@ -78,27 +93,36 @@ public class ValueLowering implements Lowering<Tree> {
     }
 
     private Expression lowerBinary(BinaryTree tree, Scope scope) {
-        var leftScope = scope.at(tree.getLeftOperand());
-        var rightScope = scope.at(tree.getRightOperand());
-
-        var left = lower(tree.getLeftOperand(), leftScope);
-        var right = lower(tree.getRightOperand(), rightScope);
+        var left = lowerOperand(tree.getLeftOperand(), scope);
+        var right = lowerOperand(tree.getRightOperand(), scope);
         var operatorKind = operatorKind(tree.getKind());
 
         if (operatorKind.isEmpty()) return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
-        if (left.isError() || right.isError()) return Expression.ERROR;
+
+        return combine(left, operatorKind.get(), right, scope);
+    }
+
+    private Operand lowerOperand(Tree tree, Scope scope) {
+        var operandScope = scope.at(tree);
+
+        return new Operand(lower(tree, operandScope), operandScope);
+    }
+
+    private Expression combine(Operand left, OperatorKind kind, Operand right, Scope scope) {
+        if (left.expression().isError() || right.expression().isError()) return Expression.ERROR;
         var type = javac.typeOf(scope);
 
-        if (operatorKind.get() == OperatorKind.DIVIDE && javac.isIntegral(type)) {
-            return new TruncatingDivide(left, right);
+        if (kind == OperatorKind.DIVIDE && javac.isIntegral(type)) {
+            return new TruncatingDivide(left.expression(), right.expression());
         }
 
-        if (operatorKind.get() == OperatorKind.ADD && javac.isString(type)) {
-            return new BinaryExpression(asText(left, leftScope), OperatorKind.ADD, asText(right, rightScope));
+        if (kind == OperatorKind.ADD && javac.isString(type)) {
+            return new BinaryExpression(asText(left), OperatorKind.ADD, asText(right));
         }
 
-        return new BinaryExpression(left, operatorKind.get(), right);
+        return new BinaryExpression(left.expression(), kind, right.expression());
     }
+
 
     private VariableKind variableKind(VariableElement variable) {
         if (variable.getKind() == ElementKind.LOCAL_VARIABLE) return VariableKind.LOCAL;
@@ -107,9 +131,22 @@ public class ValueLowering implements Lowering<Tree> {
 
         return VariableKind.DEFAULT;
     }
+    private Expression lowerAssignmentTarget(Tree variable, Scope scope) {
+        var variableScope = scope.at(variable);
+        var lowered = lower(variable, variableScope);
 
-    private Expression asText(Expression operand, Scope operandScope) {
-        return javac.isFloating(javac.typeOf(operandScope)) ? new JavaDouble(operand) : operand;
+        return requireAssignable(lowered, variableScope).orElse(lowered);
+    }
+
+    private Expression asText(Operand operand) {
+        return javac.isFloating(javac.typeOf(operand.scope())) ? new JavaDouble(operand.expression()) : operand.expression();
+    }
+
+    private Optional<Expression> requireAssignable(Expression expression, Scope scope) {
+        if (expression instanceof VariableExpression variable && isProp(variable))
+            return Optional.of(diagnostics.error(scope.path(), ErrorCode.VALUE_PROP_ASSIGNED, javac.nameOf(scope)));
+
+        return Optional.empty();
     }
 
     private static Optional<LiteralKind> literalKind(Object literal) {
@@ -122,6 +159,16 @@ public class ValueLowering implements Lowering<Tree> {
             case Long ignored -> LiteralKind.LONG;
             case Double ignored -> LiteralKind.DOUBLE;
             case Float ignored -> LiteralKind.DOUBLE;
+            default -> null;
+        });
+    }
+
+    private static Optional<OperatorKind> compoundOperatorKind(CompoundAssignmentTree node) {
+        return Optional.ofNullable(switch (node.getKind()) {
+            case PLUS_ASSIGNMENT -> OperatorKind.ADD;
+            case MINUS_ASSIGNMENT -> OperatorKind.SUBTRACT;
+            case DIVIDE_ASSIGNMENT -> OperatorKind.DIVIDE;
+            case MULTIPLY_ASSIGNMENT -> OperatorKind.MULTIPLY;
             default -> null;
         });
     }

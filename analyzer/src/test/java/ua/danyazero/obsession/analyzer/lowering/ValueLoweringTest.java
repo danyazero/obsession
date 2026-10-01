@@ -18,6 +18,7 @@ import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.JavaDouble;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
+import ua.danyazero.obsession.blueprint.expression.ParenthesisExpression;
 import ua.danyazero.obsession.blueprint.expression.TruncatingDivide;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
@@ -291,6 +292,180 @@ public class ValueLoweringTest {
     }
 
     @Test
+    void compoundAssignment_toLocal_expandsToAssignmentOfBinary() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerCompoundAssignment("""
+                class T { void m() { int a = 0; a += 5; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var over = assertInstanceOf(VariableExpression.class, assignment.over());
+        assertEquals("a", over.name());
+        assertEquals(VariableKind.LOCAL, over.kind());
+        var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        assertEquals(OperatorKind.ADD, bin.kind());
+        assertEquals(over, bin.left());
+        var value = assertInstanceOf(LiteralExpression.class, bin.right());
+        assertEquals(5, value.value());
+    }
+
+    @Test
+    void compoundAssignment_operators_mapToOperatorKinds() throws Exception {
+        var cases = Map.of(
+                "+=", OperatorKind.ADD,
+                "-=", OperatorKind.SUBTRACT,
+                "*=", OperatorKind.MULTIPLY,
+                "/=", OperatorKind.DIVIDE);
+
+        for (var entry : cases.entrySet()) {
+            var diagnostics = mock(Diagnostics.class);
+            var result = lowerCompoundAssignment("""
+                    class T { void m() { double a = 0; a %s 2; } }
+                    """.formatted(entry.getKey()), diagnostics);
+
+            verifyNoInteractions(diagnostics);
+            var assignment = assertInstanceOf(AssignmentExpression.class, result, entry.getKey());
+            var bin = assertInstanceOf(BinaryExpression.class, assignment.expression(), entry.getKey());
+            assertEquals(entry.getValue(), bin.kind(), entry.getKey());
+        }
+    }
+
+    @Test
+    void compoundAssignment_toStateField_hasStateKindAndReactiveRefs() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerCompoundAssignment("""
+                import ua.danyazero.obsession.api.State;
+                class T { @State int count = 0; void m() { count += 1; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var over = assertInstanceOf(VariableExpression.class, assignment.over());
+        assertEquals(VariableKind.STATE, over.kind());
+        assertEquals(Set.of("state:count"), assignment.reactiveRefs());
+    }
+
+    @Test
+    void compoundAssignment_toInstanceField_hasFieldKind() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerCompoundAssignment("""
+                class T { int a = 0; void m() { a -= 1; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var over = assertInstanceOf(VariableExpression.class, assignment.over());
+        assertEquals(VariableKind.FIELD, over.kind());
+    }
+
+    @Test
+    void compoundAssignment_compoundRightSide_isParenthesized() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerCompoundAssignment("""
+                class T { void m() { int a = 0; a *= 1 + 2; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        assertEquals(OperatorKind.MULTIPLY, bin.kind());
+        var paren = assertInstanceOf(ParenthesisExpression.class, bin.right());
+        assertInstanceOf(BinaryExpression.class, paren.expression());
+    }
+
+    @Test
+    void compoundAssignment_simpleRightSide_isNotParenthesized() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerCompoundAssignment("""
+                class T { void m() { int a = 0; int b = 1; a += b; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        assertInstanceOf(VariableExpression.class, bin.right());
+    }
+
+    @Test
+    void compoundAssignment_integerDivision_becomesTruncatingDivide() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerCompoundAssignment("""
+                class T { void m() { int a = 7; a /= 2; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var divide = assertInstanceOf(TruncatingDivide.class, assignment.expression());
+        assertEquals(assignment.over(), divide.left());
+    }
+
+    @Test
+    void compoundAssignment_floatingDivision_isPlainDivide() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerCompoundAssignment("""
+                class T { void m() { double a = 7; a /= 2; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        assertEquals(OperatorKind.DIVIDE, bin.kind());
+    }
+
+    @Test
+    void compoundAssignment_stringConcat_wrapsDoubleOperand() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerCompoundAssignment("""
+                class T { void m() { String s = "a"; s += 1.5; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        assertEquals(OperatorKind.ADD, bin.kind());
+        assertInstanceOf(JavaDouble.class, bin.right());
+    }
+
+    @Test
+    void compoundAssignment_errorOperand_propagatesError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lowerCompoundAssignment("""
+                class T { static int s = 5; void m() { int a = 0; a += s; } }
+                """, diagnostics);
+
+        assertSame(Expression.ERROR, result);
+    }
+
+    @Test
+    void compoundAssignment_unsupportedOperator_reportsError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lowerCompoundAssignment("""
+                class T { void m() { int a = 0; a %= 2; } }
+                """, diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), eq(Tree.Kind.REMAINDER_ASSIGNMENT));
+    }
+
+    @Test
+    void compoundAssignment_staticNonConstantTarget_reportsErrorAndReturnsIt() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lowerCompoundAssignment("""
+                class T { static int s = 5; void m() { s += 1; } }
+                """, diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), argThat((Object name) -> name.toString().equals("s")));
+    }
+
+    @Test
     void literal_int() throws Exception {
         var diagnostics = mock(Diagnostics.class);
         var result = lower("class T { int x = 42; }", "x", diagnostics);
@@ -455,6 +630,13 @@ public class ValueLoweringTest {
     private static Expression lowerAssignment(String source, Diagnostics diagnostics) throws Exception {
         var fx = JavacFixture.compile(source);
         var scope = fx.scopeOfAssignment();
+
+        return new ValueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
+    }
+
+    private static Expression lowerCompoundAssignment(String source, Diagnostics diagnostics) throws Exception {
+        var fx = JavacFixture.compile(source);
+        var scope = fx.scopeOfCompoundAssignment();
 
         return new ValueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
     }

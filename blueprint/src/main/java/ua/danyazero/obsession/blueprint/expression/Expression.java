@@ -5,9 +5,10 @@ import java.util.Set;
 public sealed interface Expression
         permits ErrorExpression, BinaryExpression, TruncatingDivide,
                 JavaDouble, LiteralExpression, VariableExpression,
-                AssignmentExpression {
+                AssignmentExpression, ConditionExpression,
+                ParenthesisExpression {
 
-    Expression ERROR = new ErrorExpression();
+    ErrorExpression ERROR = new ErrorExpression();
 
     default boolean isError() {
         return this instanceof ErrorExpression;
