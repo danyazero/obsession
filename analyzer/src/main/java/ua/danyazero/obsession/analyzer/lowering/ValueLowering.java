@@ -6,8 +6,9 @@ import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
-import ua.danyazero.obsession.blueprint.OperatorKind;
+import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 
@@ -37,8 +38,28 @@ public class ValueLowering implements Lowering<Tree> {
             case ConditionalExpressionTree conditional -> lowerConditional(conditional, advancedScope);
             case CompoundAssignmentTree assignment -> lowerCompoundAssignment(assignment, advancedScope);
             case BinaryTree binary -> lowerBinary(binary, advancedScope);
+            case UnaryTree unary -> lowerUnary(unary, advancedScope);
             case IdentifierTree identifier -> lowerIdentifier(identifier, advancedScope);
             default -> diagnostics.error(scope.advance(tree), ErrorCode.VALUE_UNSUPPORTED, tree);
+        };
+    }
+
+    private Expression lowerUnary(UnaryTree tree, Scope scope) {
+        var operandScope = scope.at(tree.getExpression());
+        var operand = lower(tree.getExpression(), operandScope);
+
+        if (operand.isError())
+            return Expression.ERROR;
+
+        return switch (tree.getKind()) {
+            case PREFIX_INCREMENT -> mutate(operand, UnaryOperator.PREFIX_INCREMENT, operandScope);
+            case PREFIX_DECREMENT -> mutate(operand, UnaryOperator.PREFIX_DECREMENT, operandScope);
+            case POSTFIX_INCREMENT -> mutate(operand, UnaryOperator.POSTFIX_INCREMENT, operandScope);
+            case POSTFIX_DECREMENT -> mutate(operand, UnaryOperator.POSTFIX_DECREMENT, operandScope);
+            case LOGICAL_COMPLEMENT -> new UnaryExpression(UnaryOperator.NOT, operand);
+            case UNARY_MINUS -> new UnaryExpression(UnaryOperator.NEGATE, operand);
+            case UNARY_PLUS -> operand;
+            default -> diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
         };
     }
 
@@ -124,18 +145,18 @@ public class ValueLowering implements Lowering<Tree> {
         return new Operand(lower(tree, operandScope), operandScope);
     }
 
-    private Expression combine(Operand left, OperatorKind kind, Operand right, Scope scope) {
+    private Expression combine(Operand left, BinaryOperator kind, Operand right, Scope scope) {
         if (left.expression().isError() || right.expression().isError())
             return Expression.ERROR;
 
         var type = javac.typeOf(scope);
 
-        if (kind == OperatorKind.DIVIDE && javac.isIntegral(type)) {
+        if (kind == BinaryOperator.DIVIDE && javac.isIntegral(type)) {
             return new TruncatingDivide(left.expression(), right.expression());
         }
 
-        if (kind == OperatorKind.ADD && javac.isString(type)) {
-            return new BinaryExpression(asText(left), OperatorKind.ADD, asText(right));
+        if (kind == BinaryOperator.ADD && javac.isString(type)) {
+            return new BinaryExpression(asText(left), BinaryOperator.ADD, asText(right));
         }
 
         return new BinaryExpression(left.expression(), kind, right.expression());
@@ -168,6 +189,10 @@ public class ValueLowering implements Lowering<Tree> {
         return Optional.empty();
     }
 
+    private Expression mutate(Expression operand, UnaryOperator operator, Scope scope) {
+        return requireAssignable(operand, scope).orElseGet(() -> new UnaryExpression(operator, operand));
+    }
+
     private static Optional<LiteralKind> literalKind(Object literal) {
         return Optional.ofNullable(switch (literal) {
             case String ignored -> LiteralKind.STRING;
@@ -182,22 +207,22 @@ public class ValueLowering implements Lowering<Tree> {
         });
     }
 
-    private static Optional<OperatorKind> compoundOperatorKind(CompoundAssignmentTree node) {
+    private static Optional<BinaryOperator> compoundOperatorKind(CompoundAssignmentTree node) {
         return Optional.ofNullable(switch (node.getKind()) {
-            case PLUS_ASSIGNMENT -> OperatorKind.ADD;
-            case MINUS_ASSIGNMENT -> OperatorKind.SUBTRACT;
-            case DIVIDE_ASSIGNMENT -> OperatorKind.DIVIDE;
-            case MULTIPLY_ASSIGNMENT -> OperatorKind.MULTIPLY;
+            case PLUS_ASSIGNMENT -> BinaryOperator.ADD;
+            case MINUS_ASSIGNMENT -> BinaryOperator.SUBTRACT;
+            case DIVIDE_ASSIGNMENT -> BinaryOperator.DIVIDE;
+            case MULTIPLY_ASSIGNMENT -> BinaryOperator.MULTIPLY;
             default -> null;
         });
     }
 
-    private static Optional<OperatorKind> operatorKind(Tree.Kind kind) {
+    private static Optional<BinaryOperator> operatorKind(Tree.Kind kind) {
         return Optional.ofNullable(switch (kind) {
-            case PLUS -> OperatorKind.ADD;
-            case MINUS -> OperatorKind.SUBTRACT;
-            case DIVIDE -> OperatorKind.DIVIDE;
-            case MULTIPLY -> OperatorKind.MULTIPLY;
+            case PLUS -> BinaryOperator.ADD;
+            case MINUS -> BinaryOperator.SUBTRACT;
+            case DIVIDE -> BinaryOperator.DIVIDE;
+            case MULTIPLY -> BinaryOperator.MULTIPLY;
             default -> null;
         });
     }

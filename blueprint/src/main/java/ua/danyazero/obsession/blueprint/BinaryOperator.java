@@ -1,6 +1,6 @@
 package ua.danyazero.obsession.blueprint;
 
-public enum OperatorKind {
+public enum BinaryOperator {
     ADD("+"),
     SUBTRACT("-"),
     DIVIDE("/"),
@@ -8,7 +8,7 @@ public enum OperatorKind {
 
     private final String symbol;
 
-    OperatorKind(String symbol) {
+    BinaryOperator(String symbol) {
         this.symbol = symbol;
     }
 

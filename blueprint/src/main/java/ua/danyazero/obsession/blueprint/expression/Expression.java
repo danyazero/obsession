@@ -6,7 +6,7 @@ public sealed interface Expression
         permits ErrorExpression, BinaryExpression, TruncatingDivide,
                 JavaDouble, LiteralExpression, VariableExpression,
                 AssignmentExpression, ConditionExpression,
-                ParenthesisExpression {
+                ParenthesisExpression, UnaryExpression {
 
     ErrorExpression ERROR = new ErrorExpression();
 

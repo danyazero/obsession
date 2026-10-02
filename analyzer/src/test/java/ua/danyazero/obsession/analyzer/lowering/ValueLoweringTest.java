@@ -11,7 +11,8 @@ import ua.danyazero.obsession.analyzer.Unit;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.LiteralKind;
-import ua.danyazero.obsession.blueprint.OperatorKind;
+import ua.danyazero.obsession.blueprint.BinaryOperator;
+import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
@@ -21,6 +22,7 @@ import ua.danyazero.obsession.blueprint.expression.JavaDouble;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.ParenthesisExpression;
 import ua.danyazero.obsession.blueprint.expression.TruncatingDivide;
+import ua.danyazero.obsession.blueprint.expression.UnaryExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 import java.util.Map;
@@ -260,7 +262,7 @@ public class ValueLoweringTest {
         verifyNoInteractions(diagnostics);
         var assignment = assertInstanceOf(AssignmentExpression.class, result);
         var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
-        assertEquals(OperatorKind.ADD, bin.kind());
+        assertEquals(BinaryOperator.ADD, bin.kind());
         var left = assertInstanceOf(VariableExpression.class, bin.left());
         assertEquals(VariableKind.STATE, left.kind());
         assertInstanceOf(LiteralExpression.class, bin.right());
@@ -304,7 +306,7 @@ public class ValueLoweringTest {
         assertEquals("a", over.name());
         assertEquals(VariableKind.LOCAL, over.kind());
         var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
-        assertEquals(OperatorKind.ADD, bin.kind());
+        assertEquals(BinaryOperator.ADD, bin.kind());
         assertEquals(over, bin.left());
         var value = assertInstanceOf(LiteralExpression.class, bin.right());
         assertEquals(5, value.value());
@@ -313,10 +315,10 @@ public class ValueLoweringTest {
     @Test
     void compoundAssignment_operators_mapToOperatorKinds() throws Exception {
         var cases = Map.of(
-                "+=", OperatorKind.ADD,
-                "-=", OperatorKind.SUBTRACT,
-                "*=", OperatorKind.MULTIPLY,
-                "/=", OperatorKind.DIVIDE);
+                "+=", BinaryOperator.ADD,
+                "-=", BinaryOperator.SUBTRACT,
+                "*=", BinaryOperator.MULTIPLY,
+                "/=", BinaryOperator.DIVIDE);
 
         for (var entry : cases.entrySet()) {
             var diagnostics = mock(Diagnostics.class);
@@ -369,7 +371,7 @@ public class ValueLoweringTest {
         verifyNoInteractions(diagnostics);
         var assignment = assertInstanceOf(AssignmentExpression.class, result);
         var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
-        assertEquals(OperatorKind.MULTIPLY, bin.kind());
+        assertEquals(BinaryOperator.MULTIPLY, bin.kind());
         var paren = assertInstanceOf(ParenthesisExpression.class, bin.right());
         assertInstanceOf(BinaryExpression.class, paren.expression());
     }
@@ -410,7 +412,7 @@ public class ValueLoweringTest {
         verifyNoInteractions(diagnostics);
         var assignment = assertInstanceOf(AssignmentExpression.class, result);
         var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
-        assertEquals(OperatorKind.DIVIDE, bin.kind());
+        assertEquals(BinaryOperator.DIVIDE, bin.kind());
     }
 
     @Test
@@ -423,7 +425,7 @@ public class ValueLoweringTest {
         verifyNoInteractions(diagnostics);
         var assignment = assertInstanceOf(AssignmentExpression.class, result);
         var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
-        assertEquals(OperatorKind.ADD, bin.kind());
+        assertEquals(BinaryOperator.ADD, bin.kind());
         assertInstanceOf(JavaDouble.class, bin.right());
     }
 
@@ -534,9 +536,9 @@ public class ValueLoweringTest {
     @Test
     void binary_add_subtract_multiply_mapToOperators() throws Exception {
         var cases = Map.of(
-                "1 + 2", OperatorKind.ADD,
-                "5 - 2", OperatorKind.SUBTRACT,
-                "3 * 2", OperatorKind.MULTIPLY);
+                "1 + 2", BinaryOperator.ADD,
+                "5 - 2", BinaryOperator.SUBTRACT,
+                "3 * 2", BinaryOperator.MULTIPLY);
 
         for (var entry : cases.entrySet()) {
             var diagnostics = mock(Diagnostics.class);
@@ -557,7 +559,7 @@ public class ValueLoweringTest {
 
         verifyNoInteractions(diagnostics);
         var bin = assertInstanceOf(BinaryExpression.class, result);
-        assertEquals(OperatorKind.DIVIDE, bin.kind());
+        assertEquals(BinaryOperator.DIVIDE, bin.kind());
     }
 
     @Test
@@ -731,6 +733,162 @@ public class ValueLoweringTest {
         var result = lowerAssignment("""
                 class T { static int s = 5; boolean flag = true; void m() { int a = 0; a = flag ? s : 2; } }
                 """, diagnostics);
+
+        assertSame(Expression.ERROR, result);
+    }
+
+    @Test
+    void unary_logicalComplement_mapsToNot() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { boolean a = true; boolean b = !a; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var unary = assertInstanceOf(UnaryExpression.class, result);
+        assertEquals(UnaryOperator.NOT, unary.operator());
+        var operand = assertInstanceOf(VariableExpression.class, unary.operand());
+        assertEquals("a", operand.name());
+    }
+
+    @Test
+    void unary_minus_mapsToNegate() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { int a = 1; int b = -a; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var unary = assertInstanceOf(UnaryExpression.class, result);
+        assertEquals(UnaryOperator.NEGATE, unary.operator());
+        assertInstanceOf(VariableExpression.class, unary.operand());
+    }
+
+    @Test
+    void unary_plus_returnsOperandUnchanged() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { int a = 1; int b = +a; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var variable = assertInstanceOf(VariableExpression.class, result);
+        assertEquals("a", variable.name());
+    }
+
+    @Test
+    void unary_nested_isLoweredRecursively() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { boolean a = true; boolean b = !!a; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var outer = assertInstanceOf(UnaryExpression.class, result);
+        var inner = assertInstanceOf(UnaryExpression.class, outer.operand());
+        assertEquals(UnaryOperator.NOT, inner.operator());
+    }
+
+    @Test
+    void unary_withStateOperand_collectsReactiveRefs() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                import ua.danyazero.obsession.api.State;
+                class T { @State boolean on = true; boolean b = !on; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertEquals(Set.of("state:on"), result.reactiveRefs());
+    }
+
+    @Test
+    void unary_prefixIncrement_mapsToPreIncrement() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { void m() { int a = 1; int b = ++a; } }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var unary = assertInstanceOf(UnaryExpression.class, result);
+        assertEquals(UnaryOperator.PREFIX_INCREMENT, unary.operator());
+        var operand = assertInstanceOf(VariableExpression.class, unary.operand());
+        assertEquals("a", operand.name());
+    }
+
+    @Test
+    void unary_prefixDecrement_mapsToPreDecrement() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { void m() { int a = 1; int b = --a; } }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var unary = assertInstanceOf(UnaryExpression.class, result);
+        assertEquals(UnaryOperator.PREFIX_DECREMENT, unary.operator());
+    }
+
+    @Test
+    void unary_postfixIncrement_keepsOldValueSemantics() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { void m() { int a = 1; int b = a++; } }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var unary = assertInstanceOf(UnaryExpression.class, result);
+        assertEquals(UnaryOperator.POSTFIX_INCREMENT, unary.operator());
+        var operand = assertInstanceOf(VariableExpression.class, unary.operand());
+        assertEquals("a", operand.name());
+        assertEquals(VariableKind.LOCAL, operand.kind());
+    }
+
+    @Test
+    void unary_postfixDecrement_mapsToPostDecrement() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { void m() { int a = 1; int b = a--; } }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var unary = assertInstanceOf(UnaryExpression.class, result);
+        assertEquals(UnaryOperator.POSTFIX_DECREMENT, unary.operator());
+    }
+
+    @Test
+    void unary_incrementOfStateField_isLowered() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                import ua.danyazero.obsession.api.State;
+                class T { @State int count = 0; void m() { int b = ++count; } }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var unary = assertInstanceOf(UnaryExpression.class, result);
+        var target = assertInstanceOf(VariableExpression.class, unary.operand());
+        assertEquals(VariableKind.STATE, target.kind());
+    }
+
+    @Test
+    void unary_unsupportedOperator_reportsError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("""
+                class T { int a = 1; int b = ~a; }
+                """, "b", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), eq(Tree.Kind.BITWISE_COMPLEMENT));
+    }
+
+    @Test
+    void unary_errorOperand_propagatesError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("""
+                class T { static int s = 5; int b = -s; }
+                """, "b", diagnostics);
 
         assertSame(Expression.ERROR, result);
     }
