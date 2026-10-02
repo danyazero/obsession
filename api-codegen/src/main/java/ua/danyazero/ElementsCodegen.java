@@ -7,14 +7,14 @@ class ElementsCodegen {
     }
 
     public static String generateStatic(List<ElementsReader.Element> elements) {
-        return generate(elements, "StaticElements", "StaticView", "StaticChild");
+        return generate(elements, "StaticElements", "StaticView", "StaticChild", false);
     }
 
     public static String generateReactive(List<ElementsReader.Element> elements) {
-        return generate(elements, "ReactiveElements", "ReactiveView", "ReactiveChild");
+        return generate(elements, "ReactiveElements", "ReactiveView", "ReactiveChild", true);
     }
 
-    private static String generate(List<ElementsReader.Element> elements, String className, String returnType, String childType) {
+    private static String generate(List<ElementsReader.Element> elements, String className, String returnType, String childType, boolean reactive) {
         var out = new StringBuilder();
 
         imports(out, returnType, childType);
@@ -22,10 +22,10 @@ class ElementsCodegen {
 
         for (var element : elements) {
             emptyTemplate(out, element, returnType);
-            attributesOnlyTemplate(out, element, returnType);
-            defaultTemplate(out, element, returnType, childType);
+            attributesOnlyTemplate(out, element, returnType, reactive);
+            defaultTemplate(out, element, returnType, reactive, childType);
             templateWithoutAttributes(out, element, returnType, childType);
-            defaultListTemplate(out, element, returnType, childType);
+            defaultListTemplate(out, element, returnType, reactive, childType);
             listTemplate(out, element, returnType, childType);
         }
 
@@ -47,7 +47,7 @@ class ElementsCodegen {
         methodBody(out);
     }
 
-    private static void attributesOnlyTemplate(StringBuilder out, ElementsReader.Element element, String returnType) {
+    private static void attributesOnlyTemplate(StringBuilder out, ElementsReader.Element element, String returnType, boolean reactive) {
         annotation(out, element);
         out.append("\t");
         modifiers(out);
@@ -55,13 +55,13 @@ class ElementsCodegen {
         out.append(returnType).append(" ").append(element.tag());
 
         out.append("(");
-        attributes(out, element);
+        attributes(out, element, reactive);
         out.append(")");
 
         methodBody(out);
     }
 
-    private static void defaultTemplate(StringBuilder out, ElementsReader.Element element, String returnType, String childType) {
+    private static void defaultTemplate(StringBuilder out, ElementsReader.Element element, String returnType, boolean reactive, String childType) {
         annotation(out, element);
         out.append("\t");
         modifiers(out);
@@ -69,7 +69,7 @@ class ElementsCodegen {
         out.append(returnType).append(" ").append(element.tag());
 
         out.append("(");
-        attributes(out, element);
+        attributes(out, element, reactive);
         out.append(", ");
         children(out, childType);
         out.append(")");
@@ -90,7 +90,7 @@ class ElementsCodegen {
         methodBody(out);
     }
 
-    private static void defaultListTemplate(StringBuilder out, ElementsReader.Element element, String returnType, String childType) {
+    private static void defaultListTemplate(StringBuilder out, ElementsReader.Element element, String returnType, boolean reactive, String childType) {
         annotation(out, element);
         out.append("\t");
         modifiers(out);
@@ -98,7 +98,7 @@ class ElementsCodegen {
         out.append(returnType).append(" ").append(element.tag());
 
         out.append("(");
-        attributes(out, element);
+        attributes(out, element, reactive);
         out.append(", ");
         Type.write(out, "List", "T");
         out.append(" children");
@@ -124,11 +124,12 @@ class ElementsCodegen {
         out.append("\t@ElementFactory(value = \"").append(element.tag()).append("\", kind = TagKind.").append(element.kind()).append(")\n");
     }
 
-    private static void attributes(StringBuilder out, ElementsReader.Element element) {
+    private static void attributes(StringBuilder out, ElementsReader.Element element, boolean reactive) {
+        var attribute = reactive ? element.reactiveAttribute() : element.attribute();
         if (element.eventType() == null) {
-            Type.write(out, "Consumer", element.attribute());
+            Type.write(out, "Consumer", attribute);
         } else {
-            Type.write(out, "Consumer", element.attribute(), element.eventType());
+            Type.write(out, "Consumer", attribute, element.eventType());
         }
         out.append(" attribute");
     }

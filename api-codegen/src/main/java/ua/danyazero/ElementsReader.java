@@ -20,6 +20,7 @@ class ElementsReader extends Reader<List<ElementsReader.Element>> {
             String tag,
             String kind,
             String attribute,
+            String reactiveAttribute,
             String eventType
     ) { }
 

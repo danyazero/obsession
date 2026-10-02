@@ -15,12 +15,12 @@ public class ReactiveElements {
 	}
 
 	@ElementFactory(value = "div", kind = TagKind.NORMAL)
-	public static ReactiveView div(Consumer<StaticAttributes> attribute) {
+	public static ReactiveView div(Consumer<ReactiveAttributes<HTMLElement>> attribute) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
 	@ElementFactory(value = "div", kind = TagKind.NORMAL)
-	public static ReactiveView div(Consumer<StaticAttributes> attribute, ReactiveChild... children) {
+	public static ReactiveView div(Consumer<ReactiveAttributes<HTMLElement>> attribute, ReactiveChild... children) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
@@ -30,7 +30,7 @@ public class ReactiveElements {
 	}
 
 	@ElementFactory(value = "div", kind = TagKind.NORMAL)
-	public static <T extends ReactiveChild> ReactiveView div(Consumer<StaticAttributes> attribute, List<T> children) {
+	public static <T extends ReactiveChild> ReactiveView div(Consumer<ReactiveAttributes<HTMLElement>> attribute, List<T> children) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
@@ -45,12 +45,12 @@ public class ReactiveElements {
 	}
 
 	@ElementFactory(value = "p", kind = TagKind.NORMAL)
-	public static ReactiveView p(Consumer<StaticAttributes> attribute) {
+	public static ReactiveView p(Consumer<ReactiveAttributes<HTMLElement>> attribute) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
 	@ElementFactory(value = "p", kind = TagKind.NORMAL)
-	public static ReactiveView p(Consumer<StaticAttributes> attribute, ReactiveChild... children) {
+	public static ReactiveView p(Consumer<ReactiveAttributes<HTMLElement>> attribute, ReactiveChild... children) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
@@ -60,7 +60,7 @@ public class ReactiveElements {
 	}
 
 	@ElementFactory(value = "p", kind = TagKind.NORMAL)
-	public static <T extends ReactiveChild> ReactiveView p(Consumer<StaticAttributes> attribute, List<T> children) {
+	public static <T extends ReactiveChild> ReactiveView p(Consumer<ReactiveAttributes<HTMLElement>> attribute, List<T> children) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
@@ -75,12 +75,12 @@ public class ReactiveElements {
 	}
 
 	@ElementFactory(value = "br", kind = TagKind.VOID)
-	public static ReactiveView br(Consumer<StaticAttributes> attribute) {
+	public static ReactiveView br(Consumer<ReactiveAttributes<HTMLElement>> attribute) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
 	@ElementFactory(value = "br", kind = TagKind.VOID)
-	public static ReactiveView br(Consumer<StaticAttributes> attribute, ReactiveChild... children) {
+	public static ReactiveView br(Consumer<ReactiveAttributes<HTMLElement>> attribute, ReactiveChild... children) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
@@ -90,7 +90,7 @@ public class ReactiveElements {
 	}
 
 	@ElementFactory(value = "br", kind = TagKind.VOID)
-	public static <T extends ReactiveChild> ReactiveView br(Consumer<StaticAttributes> attribute, List<T> children) {
+	public static <T extends ReactiveChild> ReactiveView br(Consumer<ReactiveAttributes<HTMLElement>> attribute, List<T> children) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 

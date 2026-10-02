@@ -15,6 +15,7 @@ class AttributesCodegen {
     public static Collection<JavaClass> generate(List<AttributesReader.Attribute> attributes) {
         var classes = new LinkedHashMap<String, JavaClass>();
         var base = baseClass(classes);
+        reactiveFacade(classes);
 
         for (var attribute : attributes) {
             if (attribute.on() == null || attribute.on().isEmpty()) {
@@ -49,6 +50,12 @@ class AttributesCodegen {
                 """);
 
         return base;
+    }
+
+    private static void reactiveFacade(Map<String, JavaClass> classes) {
+        declare(classes, "ReactiveAttributes",
+                header() + "public class ReactiveAttributes<T extends HTMLElement>\n\t\textends ReactiveElementAttributes<T, ReactiveAttributes<T>> {\n\n",
+                "ReactiveAttributes<T>");
     }
 
     private static JavaClass staticClass(Map<String, JavaClass> classes, String group) {
