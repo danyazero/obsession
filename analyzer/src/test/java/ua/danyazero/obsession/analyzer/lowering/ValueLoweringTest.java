@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
+import ua.danyazero.obsession.analyzer.Javac;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
@@ -1051,7 +1052,7 @@ public class ValueLoweringTest {
         var tree = Mockito.mock(Tree.class);
         var diagnostics = Mockito.mock(Diagnostics.class);
 
-        var lowering = new ValueLowering(null, diagnostics);
+        var lowering = valueLowering(null, diagnostics);
 
         var unit = mock(CompilationUnitTree.class);
         when(unit.getKind()).thenReturn(Tree.Kind.COMPILATION_UNIT);
@@ -1076,28 +1077,33 @@ public class ValueLoweringTest {
         var fx = JavacFixture.compile(source);
         var scope = fx.scopeOfDeclaration(target);
 
-        return new ValueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
+        return valueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
     }
 
     private static Expression lowerAssignment(String source, Diagnostics diagnostics) throws Exception {
         var fx = JavacFixture.compile(source);
         var scope = fx.scopeOfAssignment();
 
-        return new ValueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
+        return valueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
     }
 
     private static Expression lowerCompoundAssignment(String source, Diagnostics diagnostics) throws Exception {
         var fx = JavacFixture.compile(source);
         var scope = fx.scopeOfCompoundAssignment();
 
-        return new ValueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
+        return valueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
     }
 
     private static Expression lower(String source, String target, Diagnostics diagnostics) throws Exception {
         var fx = JavacFixture.compile(source);
         var scope = fx.scopeOfInitializer(target);
 
-        return new ValueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
+        return valueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
     }
 
+
+    private static ValueLowering valueLowering(Javac javac, Diagnostics diagnostics) {
+        var literals = new LiteralLowering(javac, diagnostics);
+        return new ValueLowering(javac, new VariableLowering(javac, literals, diagnostics), literals, diagnostics);
+    }
 }
