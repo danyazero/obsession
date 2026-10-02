@@ -9,13 +9,11 @@ import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.expression.EnumConstantExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
-import javax.lang.model.element.Element;
-import javax.lang.model.element.ElementKind;
-import javax.lang.model.element.Modifier;
-import javax.lang.model.element.VariableElement;
+import javax.lang.model.element.*;
 
 public class VariableLowering implements Lowering<Tree> {
     private final Javac javac;
@@ -52,6 +50,7 @@ public class VariableLowering implements Lowering<Tree> {
     }
 
     public Expression lowerVariable(VariableElement variable, Scope scope) {
+        if (isEnumConstant(variable)) return enumConstant(variable);
         if (isConstantField(variable)) return literals.lower(variable.getConstantValue(), scope);
         if (isStaticField(variable))
             return diagnostics.error(scope.path(), ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT, variable.getSimpleName());
@@ -70,7 +69,22 @@ public class VariableLowering implements Lowering<Tree> {
         return VariableKind.DEFAULT;
     }
 
-    public static boolean isConstantField(VariableElement variable) {
+    private EnumConstantExpression enumConstant(VariableElement constant) {
+        var type = javac.typeOf(constant.getEnclosingElement());
+
+        return new EnumConstantExpression(type.getQualifiedName().toString(),
+                constant.getSimpleName().toString());
+    }
+
+    public static boolean isInlinedConstant(VariableElement variable) {
+        return isEnumConstant(variable) || isConstantField(variable);
+    }
+
+    private static boolean isEnumConstant(VariableElement variable) {
+        return variable.getKind() == ElementKind.ENUM_CONSTANT;
+    }
+
+    private static boolean isConstantField(VariableElement variable) {
         return variable.getKind() == ElementKind.FIELD && variable.getConstantValue() != null;
     }
 

@@ -18,6 +18,7 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
+import ua.danyazero.obsession.blueprint.expression.EnumConstantExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.JavaDouble;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
@@ -942,6 +943,62 @@ public class ValueLoweringTest {
 
         verifyNoInteractions(diagnostics);
         assertEquals(5, assertInstanceOf(LiteralExpression.class, result).value());
+    }
+
+    @Test
+    void member_qualifiedEnumConstant_becomesEnumConstantExpression() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                enum Color { RED, GREEN }
+                class T { Color c = Color.RED; }
+                """, "c", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var constant = assertInstanceOf(EnumConstantExpression.class, result);
+        assertEquals("Color", constant.qualifiedName());
+        assertEquals("RED", constant.constant());
+    }
+
+    @Test
+    void member_enumConstantOfNestedEnum_usesQualifiedTypeName() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                package app;
+                class T { enum Mode { ON, OFF } Mode m = Mode.OFF; }
+                """, "m", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var constant = assertInstanceOf(EnumConstantExpression.class, result);
+        assertEquals("app.T.Mode", constant.qualifiedName());
+        assertEquals("OFF", constant.constant());
+    }
+
+    @Test
+    void member_enumConstantWithBody_usesEnumTypeName() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                enum Op { PLUS { int apply() { return 1; } }; abstract int apply(); }
+                class T { Op o = Op.PLUS; }
+                """, "o", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var constant = assertInstanceOf(EnumConstantExpression.class, result);
+        assertEquals("Op", constant.qualifiedName());
+        assertEquals("PLUS", constant.constant());
+    }
+
+    @Test
+    void member_enumConstantAssignedToField_isLoweredAsAssignmentValue() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerAssignment("""
+                enum Color { RED, GREEN }
+                class T { Color c; void m() { c = Color.GREEN; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var value = assertInstanceOf(EnumConstantExpression.class, assignment.expression());
+        assertEquals("GREEN", value.constant());
     }
 
     @Test

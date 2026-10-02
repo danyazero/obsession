@@ -4,6 +4,7 @@ import com.sun.source.util.Trees;
 
 import javax.lang.model.element.Element;
 import javax.lang.model.element.Name;
+import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Elements;
@@ -22,6 +23,12 @@ public class Javac {
 
     public TypeMirror typeOf(Scope scope) {
         return trees.getTypeMirror(scope.path());
+    }
+
+    public TypeElement typeOf(Element element) {
+        if (element instanceof TypeElement type) return type;
+
+        throw new IllegalStateException("Expected a type declaration, but got " + element.getKind() + ": " + element);
     }
 
     public Name nameOf(Scope scope) {

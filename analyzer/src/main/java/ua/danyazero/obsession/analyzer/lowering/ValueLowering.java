@@ -14,7 +14,7 @@ import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.VariableElement;
 import java.util.Optional;
 
-import static ua.danyazero.obsession.analyzer.lowering.VariableLowering.isConstantField;
+import static ua.danyazero.obsession.analyzer.lowering.VariableLowering.isInlinedConstant;
 
 public class ValueLowering implements Lowering<Tree> {
     private final Javac javac;
@@ -49,7 +49,7 @@ public class ValueLowering implements Lowering<Tree> {
 
     private Expression lowerMember(MemberSelectTree tree, Scope scope) {
         return switch (javac.elementOf(scope)) {
-            case VariableElement element when isConstantField(element) || isThisFieldAccess(tree, element) ->
+            case VariableElement element when isInlinedConstant(element) || isThisFieldAccess(tree, element) ->
                     variables.lowerVariable(element, scope);
             case null, default -> memberAccess(tree, scope);
         };
