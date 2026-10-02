@@ -20,6 +20,7 @@ import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.JavaDouble;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
+import ua.danyazero.obsession.blueprint.expression.MemberExpression;
 import ua.danyazero.obsession.blueprint.expression.ParenthesisExpression;
 import ua.danyazero.obsession.blueprint.expression.TruncatingDivide;
 import ua.danyazero.obsession.blueprint.expression.UnaryExpression;
@@ -888,6 +889,158 @@ public class ValueLoweringTest {
                 .thenReturn(Expression.ERROR);
         var result = lower("""
                 class T { static int s = 5; int b = -s; }
+                """, "b", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+    }
+
+    @Test
+    void member_thisField_lowersToFieldVariable() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { int a = 1; int b = this.a; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var variable = assertInstanceOf(VariableExpression.class, result);
+        assertEquals("a", variable.name());
+        assertEquals(VariableKind.FIELD, variable.kind());
+    }
+
+    @Test
+    void member_thisStateField_isStateWithReactiveRefs() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                import ua.danyazero.obsession.api.State;
+                class T { @State int count = 1; int b = this.count; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var variable = assertInstanceOf(VariableExpression.class, result);
+        assertEquals(VariableKind.STATE, variable.kind());
+        assertEquals(Set.of("state:count"), variable.reactiveRefs());
+    }
+
+    @Test
+    void member_thisConstantField_isInlinedAsLiteral() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { static final int K = 5; int b = this.K; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertEquals(5, assertInstanceOf(LiteralExpression.class, result).value());
+    }
+
+    @Test
+    void member_qualifiedConstant_isInlinedAsLiteral() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { static final int K = 5; int b = T.K; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertEquals(5, assertInstanceOf(LiteralExpression.class, result).value());
+    }
+
+    @Test
+    void member_thisStaticNonConstantField_reportsError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("""
+                class T { static int s = 5; int b = this.s; }
+                """, "b", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+    }
+
+    @Test
+    void member_assignmentToThisStateField_hasStateKind() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerAssignment("""
+                import ua.danyazero.obsession.api.State;
+                class T { @State int count = 0; void m() { this.count = 1; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var over = assertInstanceOf(VariableExpression.class, assignment.over());
+        assertEquals("count", over.name());
+        assertEquals(VariableKind.STATE, over.kind());
+    }
+
+    @Test
+    void member_onOtherObject_becomesMemberExpression() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class P { int x = 1; }
+                class T { P p = new P(); int b = p.x; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var member = assertInstanceOf(MemberExpression.class, result);
+        assertEquals("x", member.member());
+        var of = assertInstanceOf(VariableExpression.class, member.of());
+        assertEquals("p", of.name());
+        assertEquals(VariableKind.FIELD, of.kind());
+    }
+
+    @Test
+    void member_onStateField_collectsReactiveRefs() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                import ua.danyazero.obsession.api.State;
+                class P { int x = 1; }
+                class T { @State P p = new P(); int b = p.x; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var member = assertInstanceOf(MemberExpression.class, result);
+        assertEquals(Set.of("state:p"), member.reactiveRefs());
+    }
+
+    @Test
+    void member_chained_isLoweredRecursively() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class Q { int y = 1; }
+                class P { Q q = new Q(); }
+                class T { P p = new P(); int b = p.q.y; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var outer = assertInstanceOf(MemberExpression.class, result);
+        assertEquals("y", outer.member());
+        var inner = assertInstanceOf(MemberExpression.class, outer.of());
+        assertEquals("q", inner.member());
+        assertInstanceOf(VariableExpression.class, inner.of());
+    }
+
+    @Test
+    void member_onThisFieldObject_keepsMemberOfField() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class P { int x = 1; }
+                class T { P p = new P(); int b = this.p.x; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var member = assertInstanceOf(MemberExpression.class, result);
+        assertEquals("x", member.member());
+        var of = assertInstanceOf(VariableExpression.class, member.of());
+        assertEquals("p", of.name());
+        assertEquals(VariableKind.FIELD, of.kind());
+    }
+
+    @Test
+    void member_errorTarget_propagatesError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("""
+                class P { int x = 1; }
+                class T { static P s = new P(); int b = s.x; }
                 """, "b", diagnostics);
 
         assertSame(Expression.ERROR, result);

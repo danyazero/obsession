@@ -39,8 +39,17 @@ public class ValueLowering implements Lowering<Tree> {
             case CompoundAssignmentTree assignment -> lowerCompoundAssignment(assignment, advancedScope);
             case BinaryTree binary -> lowerBinary(binary, advancedScope);
             case UnaryTree unary -> lowerUnary(unary, advancedScope);
+            case MemberSelectTree member -> lowerMember(member, advancedScope);
             case IdentifierTree identifier -> lowerIdentifier(identifier, advancedScope);
             default -> diagnostics.error(scope.advance(tree), ErrorCode.VALUE_UNSUPPORTED, tree);
+        };
+    }
+
+    private Expression lowerMember(MemberSelectTree tree, Scope scope) {
+        return switch (javac.elementOf(scope)) {
+            case VariableElement element when isConstantField(element) || isThisFieldAccess(tree, element) ->
+                    lowerIdentifier(element, scope);
+            case null, default -> memberAccess(tree, scope);
         };
     }
 
@@ -110,6 +119,10 @@ public class ValueLowering implements Lowering<Tree> {
         if (!(javac.elementOf(scope) instanceof VariableElement variable))
             return new VariableExpression(tree.getName().toString(), VariableKind.DEFAULT);
 
+        return lowerIdentifier(variable, scope);
+    }
+
+    private Expression lowerIdentifier(VariableElement variable, Scope scope) {
         if (isConstantField(variable)) return lowerLiteral(variable.getConstantValue(), scope);
         if (isStaticField(variable))
             return diagnostics.error(scope.path(), ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT, variable.getSimpleName());
@@ -193,6 +206,13 @@ public class ValueLowering implements Lowering<Tree> {
         return requireAssignable(operand, scope).orElseGet(() -> new UnaryExpression(operator, operand));
     }
 
+    private Expression memberAccess(MemberSelectTree tree, Scope scope) {
+        var target = lower(tree.getExpression(), scope);
+        if (target.isError()) return Expression.ERROR;
+
+        return new MemberExpression(tree.getIdentifier().toString(), target);
+    }
+
     private static Optional<LiteralKind> literalKind(Object literal) {
         return Optional.ofNullable(switch (literal) {
             case String ignored -> LiteralKind.STRING;
@@ -237,6 +257,14 @@ public class ValueLowering implements Lowering<Tree> {
 
     private static boolean isConstantField(VariableElement variable) {
         return variable.getKind() == ElementKind.FIELD && variable.getConstantValue() != null;
+    }
+
+    private static boolean isThisFieldAccess(MemberSelectTree node, VariableElement field) {
+        return isThis(node.getExpression()) && field.getKind() == ElementKind.FIELD;
+    }
+
+    private static boolean isThis(Tree tree) {
+        return tree instanceof IdentifierTree identifier && identifier.getName().contentEquals("this");
     }
 
     private static boolean isStaticField(VariableElement variable) {
