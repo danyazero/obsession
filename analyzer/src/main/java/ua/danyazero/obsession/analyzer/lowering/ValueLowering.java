@@ -43,8 +43,13 @@ public class ValueLowering implements Lowering<Tree> {
             case UnaryTree unary -> lowerUnary(unary, advancedScope);
             case MemberSelectTree member -> lowerMember(member, advancedScope);
             case IdentifierTree identifier -> variables.lower(identifier, advancedScope);
+            case ParenthesizedTree parenthesized -> lowerParenthesized(parenthesized, advancedScope);
             default -> diagnostics.error(scope.advance(tree), ErrorCode.VALUE_UNSUPPORTED, tree);
         };
+    }
+
+    private ParenthesisExpression lowerParenthesized(ParenthesizedTree parenthesized, Scope scope) {
+        return new ParenthesisExpression(lower(parenthesized.getExpression(), scope.at(parenthesized.getExpression())));
     }
 
     private Expression lowerMember(MemberSelectTree tree, Scope scope) {
