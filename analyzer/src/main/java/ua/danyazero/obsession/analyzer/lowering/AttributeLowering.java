@@ -1,0 +1,71 @@
+package ua.danyazero.obsession.analyzer.lowering;
+
+import javax.lang.model.element.ExecutableElement;
+
+import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.MethodInvocationTree;
+
+import ua.danyazero.obsession.analyzer.Javac;
+import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.api.attributes.AttributeDetails;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.expression.Attribute;
+import ua.danyazero.obsession.blueprint.expression.EventAttribute;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+
+public class AttributeLowering {
+    private final Javac javac;
+    private final ValueLowering values;
+    private final HandlerLowering handlers;
+    private final Diagnostics diagnostics;
+
+    public AttributeLowering(
+        Javac javac,
+        ValueLowering values,
+        HandlerLowering handlers,
+        Diagnostics diagnostics
+    ) {
+        this.javac = javac;
+        this.values = values;
+        this.handlers = handlers;
+        this.diagnostics = diagnostics;
+    }
+
+    public Expression lower(MethodInvocationTree invocation, Scope scope) {
+        if (!(javac.elementOf(scope) instanceof ExecutableElement method)) {
+            return unsupported(invocation, scope);
+        }
+
+        var details = method.getAnnotation(AttributeDetails.class);
+        if (details == null) return unsupported(invocation, scope);
+
+        if (invocation.getArguments().isEmpty()) return unsupported(invocation, scope);
+
+        var argument = invocation.getArguments().getFirst();
+
+        return switch (details.type()) {
+            case EVENT -> event(details, argument, scope);
+            case STATIC, EFFECT -> attribute(details, argument, scope);
+            default -> unsupported(invocation, scope);
+        };
+    }
+
+    private Expression event(AttributeDetails details, ExpressionTree tree, Scope scope) {
+        var handler = handlers.lower(tree, scope);
+        if (handler.isError()) return Expression.ERROR;
+
+        return new EventAttribute(details.value(), details.jsValue(), handler);
+    }
+
+    private Expression attribute(AttributeDetails details, ExpressionTree tree, Scope scope) {
+        var value = values.lower(tree, scope);
+        if (value.isError()) return Expression.ERROR;
+
+        return new Attribute(details.value(), details.jsValue(), value, details.presence());
+    }
+
+    private Expression unsupported(MethodInvocationTree invocation, Scope scope) {
+        return diagnostics.error(scope.path(), ErrorCode.VIEW_ATTRIBUTE_UNSUPPORTED, invocation.getMethodSelect());
+    }
+}

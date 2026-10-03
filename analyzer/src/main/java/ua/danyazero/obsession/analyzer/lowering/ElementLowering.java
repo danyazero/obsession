@@ -22,15 +22,15 @@ public class ElementLowering {
     private final Javac javac;
     private final ViewLowerer views;
     private final ValueLowering values;
-    private final AttributeChainLowerer chain;
+    private final AttributesLowering attributes;
     private final Diagnostics diagnostics;
 
     public ElementLowering(Javac javac, ViewLowerer views, ValueLowering values,
-                           AttributeChainLowerer attributeChain, Diagnostics diagnostics) {
+                           AttributesLowering attributes, Diagnostics diagnostics) {
         this.javac = javac;
         this.views = views;
         this.values = values;
-        this.chain = attributeChain;
+        this.attributes = attributes;
         this.diagnostics = diagnostics;
     }
 
@@ -52,7 +52,8 @@ public class ElementLowering {
 
     private Optional<ElementAttributes> lowerAttributes(List<? extends ExpressionTree> arguments, Scope elementScope) {
         return attributeLambdaOf(arguments)
-                .map(it -> chain.lower(it, elementScope));
+                .map(it -> attributes.lower(it, elementScope))
+                .filter(it -> it != ElementAttributes.EMPTY);
     }
 
     private List<Expression> lowerChildren(List<? extends ExpressionTree> arguments, Scope elementScope) {

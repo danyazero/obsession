@@ -24,7 +24,7 @@ import static org.mockito.Mockito.*;
 
 class ElementLoweringTest {
     private final Diagnostics diagnostics = mock(Diagnostics.class);
-    private final AttributeChainLowerer chain = mock(AttributeChainLowerer.class);
+    private final AttributesLowering chain = mock(AttributesLowering.class);
     { when(chain.lower(any(), any())).thenReturn(ElementAttributes.EMPTY); }
     private final ElementNode sentinel = ElementNode.builder("sentinel", TagKind.NORMAL).build();
     private final ViewLowerer views = mock(ViewLowerer.class);

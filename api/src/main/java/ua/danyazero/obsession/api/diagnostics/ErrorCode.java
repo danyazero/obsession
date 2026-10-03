@@ -29,7 +29,17 @@ public enum ErrorCode {
             "An element cannot take a child of type '%s'. A child is written inline where the view is written: "
             + "an element, a component, Text.of(...), a ternary of those, or a "
             + "list.stream().map(...).toList() pipeline. Nothing here is executed, so a child cannot be "
-            + "computed by a call.");
+            + "computed by a call."),
+
+    VIEW_ATTRIBUTE_UNSUPPORTED(
+            "'%s' is not an attribute. Inside an attribute lambda only the builder's own attribute methods may be "
+            + "called. Each one is declared with @AttributeDetails, so an attribute the framework does not have yet "
+            + "can be added by declaring one more annotated method."),
+
+    VIEW_ATTRIBUTES_NOT_A_CHAIN(
+            "An element's attributes must be written as one chain of attribute calls, such as "
+            + "it.cls(\"card\").onClick(this::save). Nothing here is executed, so the lambda holds no "
+            + "statements and computes no values."),;
 
     ErrorCode(String template) {
         this.template = template;
