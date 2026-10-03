@@ -15,7 +15,7 @@ import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 import javax.lang.model.element.*;
 
-public class VariableLowering implements Lowering<Tree> {
+public class VariableLowering {
     private final Javac javac;
     private final Diagnostics diagnostics;
     private final LiteralLowering literals;
@@ -26,7 +26,6 @@ public class VariableLowering implements Lowering<Tree> {
         this.diagnostics = diagnostics;
     }
 
-    @Override
     public Expression lower(Tree tree, Scope scope) {
         var advancedScope = scope.at(tree);
         return switch (tree) {

@@ -155,6 +155,7 @@ class ElementsCodegen {
                 .append("package ua.danyazero.obsession.api.elements;\n\n")
                 .append("import ua.danyazero.obsession.api.attributes.*;\n")
                 .append("import ua.danyazero.obsession.api.dom.HTMLElement;\n")
+                .append("import ua.danyazero.obsession.blueprint.expression.TagKind;\n")
                 .append("import ua.danyazero.obsession.api.view.").append(childType).append(";\n")
                 .append("import ua.danyazero.obsession.api.view.").append(returnType).append(";\n")
                 .append("import java.util.List;\n")

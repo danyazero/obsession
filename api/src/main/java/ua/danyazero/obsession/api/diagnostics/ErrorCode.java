@@ -23,7 +23,13 @@ public enum ErrorCode {
     VALUE_PROP_ASSIGNED(
             "Prop '%s' cannot be assigned: it belongs to the parent, and the component only reads the value its "
             + "constructor was given. Make it a @State field seeded from the constructor, or, to change the "
-            + "parent's value, take a callback prop that assigns the parent's own @State.");
+            + "parent's value, take a callback prop that assigns the parent's own @State."),
+
+    VIEW_CHILD_UNSUPPORTED(
+            "An element cannot take a child of type '%s'. A child is written inline where the view is written: "
+            + "an element, a component, Text.of(...), a ternary of those, or a "
+            + "list.stream().map(...).toList() pipeline. Nothing here is executed, so a child cannot be "
+            + "computed by a call.");
 
     ErrorCode(String template) {
         this.template = template;

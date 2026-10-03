@@ -7,7 +7,8 @@ public sealed interface Expression
                 JavaDouble, LiteralExpression, VariableExpression,
                 AssignmentExpression, ConditionExpression,
                 ParenthesisExpression, UnaryExpression, MemberExpression,
-                EnumConstantExpression {
+                EnumConstantExpression, Attribute, EventAttribute,
+                StyleVariable, ElementNode, TextNode {
 
     ErrorExpression ERROR = new ErrorExpression();
 

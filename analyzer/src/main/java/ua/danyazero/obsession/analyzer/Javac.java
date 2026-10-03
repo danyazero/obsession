@@ -46,6 +46,12 @@ public class Javac {
         };
     }
 
+    public boolean isString(Scope scope) {
+        var type = typeOf(scope);
+
+        return type != null && isString(type);
+    }
+
     public boolean isFloating(TypeMirror type) {
         return switch (unboxed(type).getKind()) {
             case DOUBLE, FLOAT -> true;

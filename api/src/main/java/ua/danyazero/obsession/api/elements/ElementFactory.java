@@ -1,5 +1,7 @@
 package ua.danyazero.obsession.api.elements;
 
+import ua.danyazero.obsession.blueprint.expression.TagKind;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;

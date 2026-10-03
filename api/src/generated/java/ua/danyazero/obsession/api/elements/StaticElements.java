@@ -2,6 +2,7 @@ package ua.danyazero.obsession.api.elements;
 
 import ua.danyazero.obsession.api.attributes.*;
 import ua.danyazero.obsession.api.dom.HTMLElement;
+import ua.danyazero.obsession.blueprint.expression.TagKind;
 import ua.danyazero.obsession.api.view.StaticChild;
 import ua.danyazero.obsession.api.view.StaticView;
 import java.util.List;

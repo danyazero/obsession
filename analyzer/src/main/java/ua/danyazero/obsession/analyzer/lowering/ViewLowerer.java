@@ -5,6 +5,6 @@ import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 
 @FunctionalInterface
-public interface Lowering<T extends Tree> {
-    Expression lower(T tree, Scope scope);
+public interface ViewLowerer {
+    Expression lower(Tree tree, Scope scope);
 }

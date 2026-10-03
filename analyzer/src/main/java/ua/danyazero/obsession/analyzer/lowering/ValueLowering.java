@@ -16,7 +16,7 @@ import java.util.Optional;
 
 import static ua.danyazero.obsession.analyzer.lowering.VariableLowering.isInlinedConstant;
 
-public class ValueLowering implements Lowering<Tree> {
+public class ValueLowering {
     private final Javac javac;
     private final VariableLowering variables;
     private final LiteralLowering literals;
@@ -29,7 +29,6 @@ public class ValueLowering implements Lowering<Tree> {
         this.diagnostics = diagnostics;
     }
 
-    @Override
     public Expression lower(Tree tree, Scope scope) {
         var advancedScope = scope.at(tree);
 
@@ -48,8 +47,11 @@ public class ValueLowering implements Lowering<Tree> {
         };
     }
 
-    private ParenthesisExpression lowerParenthesized(ParenthesizedTree parenthesized, Scope scope) {
-        return new ParenthesisExpression(lower(parenthesized.getExpression(), scope.at(parenthesized.getExpression())));
+    private Expression lowerParenthesized(ParenthesizedTree parenthesized, Scope scope) {
+        var expression = lower(parenthesized.getExpression(), scope.at(parenthesized.getExpression()));
+        if (expression.isError()) return Expression.ERROR;
+
+        return new ParenthesisExpression(expression);
     }
 
     private Expression lowerMember(MemberSelectTree tree, Scope scope) {

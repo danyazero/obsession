@@ -19,16 +19,17 @@ public class LiteralLowering {
         this.diagnostics = diagnostics;
     }
 
-    public Expression lower(Object value, Scope scope) {
-        var literalKind = literalKind(value);
+    public Expression lower(Object literal, Scope scope) {
+        var literalKind = literalKind(literal);
         if (literalKind.isEmpty())
             return diagnostics.error(scope.path(), ErrorCode.VALUE_LITERAL_UNSUPPORTED, javac.typeOf(scope));
 
-        return new LiteralExpression(value, literalKind.get());
+        return new LiteralExpression(literal, literalKind.get());
     }
 
     private static Optional<LiteralKind> literalKind(Object literal) {
         return Optional.ofNullable(switch (literal) {
+            case null -> LiteralKind.NULL;
             case String ignored -> LiteralKind.STRING;
             case Boolean ignored -> LiteralKind.BOOLEAN;
             case Integer ignored -> LiteralKind.INT;
