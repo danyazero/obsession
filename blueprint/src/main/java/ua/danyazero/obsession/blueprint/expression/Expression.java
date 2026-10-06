@@ -8,7 +8,8 @@ public sealed interface Expression
                 AssignmentExpression, ConditionExpression,
                 ParenthesisExpression, UnaryExpression, MemberExpression,
                 EnumConstantExpression, Attribute, EventAttribute,
-                StyleVariable, ElementNode, TextNode {
+                StyleVariable, ElementNode, TextNode, HandlerExpression,
+                BlockExpression {
 
     ErrorExpression ERROR = new ErrorExpression();
 

@@ -1,14 +1,161 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
 import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.LambdaExpressionTree;
+import com.sun.source.tree.MemberReferenceTree;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.TypeKind;
+import javax.lang.model.util.ElementFilter;
+
+import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.api.Load;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 public class HandlerLowering {
 
-	public Expression lower(ExpressionTree tree, Scope scope) {
+    private final Javac javac;
+    private final ValueLowering values;
+    private final StatementLowering statements;
+    private final Diagnostics diagnostics;
 
-	    return Expression.ERROR;
-	}
+    public HandlerLowering(
+        Javac javac,
+        ValueLowering values,
+        StatementLowering statements,
+        Diagnostics diagnostics
+    ) {
+        this.javac = javac;
+        this.values = values;
+        this.statements = statements;
+        this.diagnostics = diagnostics;
+    }
+
+    public Expression lower(
+        ExpressionTree tree,
+        ExecutableElement attribute,
+        Scope scope
+    ) {
+        var parameterType = javac.typeOf(attribute.getParameters().getFirst().asType());
+        var accept = parameterType.flatMap(javac::singleAbstractMethod);
+        if (accept.isEmpty()) return values.lower(tree, scope);
+
+        var parameters = accept.get().getParameters();
+        var isEvent = isEvent(parameters);
+            
+        if (isServerHandler(parameters, isEvent)) throw new UnsupportedOperationException("Not Implemented.");
+
+        return switch (tree) {
+            case LambdaExpressionTree lambda -> lambda(lambda, scope, isEvent);
+            case MemberReferenceTree ref -> inlineHandler(ref, scope);
+            default -> values.lower(tree, scope);
+        };
+    }
+
+    private Expression inlineHandler(MemberReferenceTree ref, Scope scope) {
+        if (!Javac.isThis(ref.getQualifierExpression())) {
+            return diagnostics.error(scope.advance(ref), ErrorCode.STMT_HANDLER_REFERENCE_FOREIGN, ref);
+        }
+        
+        var refScope = scope.at(ref);
+        var method = javac.methodOf(refScope);
+        if (!isBindable(method, refScope)) return Expression.ERROR;
+        
+        var declaration = javac.declarationOf(method);
+        var body = javac.bodyOf(declaration);
+        
+        return new HandlerExpression(
+            parametersOf(method),
+            statements.lower(body, scope.at(declaration))
+        );
+    }
+
+    private Expression lambda(
+        LambdaExpressionTree lambda,
+        Scope scope,
+        boolean isEvent
+    ) {
+        var lambdaScope = scope.at(lambda);
+        var parameters = new ArrayList<VariableExpression>();
+        if (isEvent) {
+            if (!(values.lower(lambda.getParameters().getFirst(), lambdaScope) instanceof VariableExpression event)) {
+                return Expression.ERROR;
+            }
+            parameters.add(event);
+        }
+        var body = statements.lower(lambda.getBody(), lambdaScope);
+
+        return body.isError() ? Expression.ERROR : new HandlerExpression(parameters, body);
+    }
+    
+    private static List<VariableExpression> parametersOf(ExecutableElement method) {
+        return method.getParameters().stream()
+            .map(it -> new VariableExpression(it.getSimpleName().toString(), VariableLowering.variableKind(it)))
+            .toList();
+    }
+    
+    private boolean isBindable(ExecutableElement method, Scope scope) {
+        if (isInherited(method, scope)) {
+            diagnostics.error(
+                scope.path(),
+                ErrorCode.STMT_HANDLER_METHOD_INHERITED,
+                method.getSimpleName(),
+                method.getEnclosingElement().getSimpleName()
+            );
+            return false;
+        }
+
+        if (method.getReturnType().getKind() != TypeKind.VOID) {
+            diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_METHOD_NOT_VOID, method.getSimpleName());
+            return false;
+        }
+
+        if (method.getAnnotation(Load.class) != null) {
+            diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_METHOD_IS_LOADER, method.getSimpleName());
+            return false;
+        }
+
+        if (isOverloaded(method)) {
+            diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_METHOD_OVERLOADED, method.getSimpleName());
+            return false;
+        }
+
+        return true;
+    }
+
+    private static boolean isInherited(ExecutableElement method, Scope scope) {
+        return method.getEnclosingElement() instanceof TypeElement owner 
+            && !owner.getQualifiedName()
+                .contentEquals(scope.unit().getQualifiedName());
+    }
+
+    private static boolean isOverloaded(ExecutableElement method) {
+        if (!(method.getEnclosingElement() instanceof TypeElement owner)) return false;
+
+        return ElementFilter.methodsIn(owner.getEnclosedElements()).stream()
+                .filter(it -> it.getSimpleName().contentEquals(method.getSimpleName()))
+                .count() > 1;
+    }
+
+    private boolean isEvent(List<? extends VariableElement> parameters) {
+        return !parameters.isEmpty() && javac.isEvent(parameters.getFirst().asType());
+    }
+    
+    private static boolean isServerHandler(
+        List<? extends VariableElement> parameters,
+        boolean isEvent
+    ) {
+        return parameters.size() > (isEvent ? 1 : 0);
+    }
+    
 }

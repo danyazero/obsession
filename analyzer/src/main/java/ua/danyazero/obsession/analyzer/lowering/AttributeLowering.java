@@ -45,14 +45,14 @@ public class AttributeLowering {
         var argument = invocation.getArguments().getFirst();
 
         return switch (details.type()) {
-            case EVENT -> event(details, argument, scope);
+            case EVENT -> event(details, argument, method, scope);
             case STATIC, EFFECT -> attribute(details, argument, scope);
             default -> unsupported(invocation, scope);
         };
     }
 
-    private Expression event(AttributeDetails details, ExpressionTree tree, Scope scope) {
-        var handler = handlers.lower(tree, scope);
+    private Expression event(AttributeDetails details, ExpressionTree tree, ExecutableElement method, Scope scope) {
+        var handler = handlers.lower(tree, method, scope);
         if (handler.isError()) return Expression.ERROR;
 
         return new EventAttribute(details.value(), details.jsValue(), handler);

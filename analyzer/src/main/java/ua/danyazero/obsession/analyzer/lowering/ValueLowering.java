@@ -206,11 +206,7 @@ public class ValueLowering {
     }
 
     private static boolean isThisFieldAccess(MemberSelectTree node, VariableElement field) {
-        return isThis(node.getExpression()) && field.getKind() == ElementKind.FIELD;
-    }
-
-    private static boolean isThis(Tree tree) {
-        return tree instanceof IdentifierTree identifier && identifier.getName().contentEquals("this");
+        return Javac.isThis(node.getExpression()) && field.getKind() == ElementKind.FIELD;
     }
 
 }

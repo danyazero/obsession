@@ -1,0 +1,187 @@
+package ua.danyazero.obsession.analyzer.lowering;
+
+import com.sun.source.tree.MethodInvocationTree;
+import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.expression.BlockExpression;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
+import ua.danyazero.obsession.blueprint.expression.UnaryExpression;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+class HandlerLoweringTest {
+    private static final String PRELUDE = """
+            import ua.danyazero.obsession.api.Event;
+            import ua.danyazero.obsession.api.Load;
+            import ua.danyazero.obsession.api.action.*;
+            import ua.danyazero.obsession.api.dom.HTMLElement;
+
+            class T {
+                interface Attrs {
+                    Attrs onClick(BrowserHandler handler);
+                    Attrs onKey(BrowserEventHandler<HTMLElement> handler);
+                    <A> Attrs onServer(ServerHandler<A> handler);
+                    Attrs plain(String value);
+                }
+
+                static Attrs attrs() { return null; }
+
+                int count;
+                int other;
+            """;
+
+    private final Diagnostics diagnostics = mock(Diagnostics.class);
+
+    @Test
+    void lambda_withoutEvent_hasNoParameters() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("() -> count++"));
+
+        assertTrue(handler.parameters().isEmpty());
+        assertInstanceOf(UnaryExpression.class, handler.body());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void lambda_withEvent_keepsEventParameter() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onKey", "e -> count++"));
+
+        assertEquals(1, handler.parameters().size());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void memberReference_parameterKind_matchesLambdaParameterKind() throws Exception {
+        var lambda = assertInstanceOf(HandlerExpression.class, lower("onKey", "e -> count++"));
+        var reference = assertInstanceOf(HandlerExpression.class,
+                lower("onKey", "this::type", "void type(Event<HTMLElement> e) { count++; }"));
+
+        assertEquals(lambda.parameters().getFirst().kind(), reference.parameters().getFirst().kind());
+    }
+
+    @Test
+    void lambda_blockBody_lowersEveryStatement() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("() -> { count++; other = 1; }"));
+
+        var block = assertInstanceOf(BlockExpression.class, handler.body());
+        assertEquals(2, block.statements().size());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void lambda_unsupportedStatement_isReported_andHandlerIsError() throws Exception {
+        stubErrors();
+
+        var result = lower("() -> { return; }");
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void lambda_oneBadStatementAmongGood_failsWholeHandler() throws Exception {
+        stubErrors();
+
+        var result = lower("() -> { count++; return; }");
+
+        assertTrue(result.isError());
+    }
+
+    @Test
+    void lambda_expressionBodyThatFails_isError() throws Exception {
+        stubErrors();
+
+        var result = lower("() -> Math.abs(count)");
+
+        assertTrue(result.isError());
+    }
+
+    @Test
+    void notAFunctionalParameter_fallsBackToValueLowering() throws Exception {
+        stubErrors();
+
+        var result = lower("plain", "\"text\"");
+
+        assertFalse(result.isError());
+        assertFalse(result instanceof HandlerExpression);
+    }
+
+    @Test
+    void memberReference_isInlined_withMethodParameters() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onClick", "this::inc", "void inc() { count++; }"));
+
+        assertTrue(handler.parameters().isEmpty());
+        var block = assertInstanceOf(BlockExpression.class, handler.body());
+        assertEquals(1, block.statements().size());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void memberReference_toForeignMethod_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("onClick", "System.out::println", "");
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_REFERENCE_FOREIGN), any(Object[].class));
+    }
+
+    @Test
+    void memberReference_toNonVoidMethod_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("onClick", "this::get", "int get() { return 1; }");
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_METHOD_NOT_VOID), any(Object[].class));
+    }
+
+    @Test
+    void memberReference_toLoader_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("onClick", "this::fetch", "@Load void fetch() { count++; }");
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_METHOD_IS_LOADER), any(Object[].class));
+    }
+
+    @Test
+    void memberReference_toOverloadedMethod_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("onClick", "this::inc", "void inc() { count++; } void inc(int by) { count += by; }");
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_METHOD_OVERLOADED), any(Object[].class));
+    }
+
+    private Expression lower(String lambda) throws Exception {
+        return lower("onClick", lambda, "");
+    }
+
+    private Expression lower(String attribute, String argument) throws Exception {
+        return lower(attribute, argument, "");
+    }
+
+    private Expression lower(String attribute, String argument, String members) throws Exception {
+        var fx = JavacFixture.compile(PRELUDE + members + "\n    Object x = attrs()." + attribute + "(" + argument + ");\n}\n");
+        var scope = fx.scopeOfInitializer("x");
+        var invocation = (MethodInvocationTree) scope.path().getLeaf();
+
+        var literals = new LiteralLowering(fx.javac, diagnostics);
+        var values = new ValueLowering(fx.javac, new VariableLowering(fx.javac, literals, diagnostics), literals, diagnostics);
+        var statements = new StatementLowering(values, diagnostics);
+        var handlers = new HandlerLowering(fx.javac, values, statements, diagnostics);
+
+        return handlers.lower(invocation.getArguments().getFirst(), fx.javac.methodOf(scope), scope);
+    }
+
+    private void stubErrors() {
+        when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
+    }
+}

@@ -60,7 +60,7 @@ public class VariableLowering {
         return new VariableExpression(variable.getSimpleName().toString(), variableKind);
     }
 
-    private VariableKind variableKind(VariableElement variable) {
+    static VariableKind variableKind(VariableElement variable) {
         if (variable.getKind() == ElementKind.LOCAL_VARIABLE) return VariableKind.LOCAL;
         if (variable.getAnnotation(State.class) != null) return VariableKind.STATE;
         if (isPlainField(variable)) return VariableKind.FIELD;
@@ -69,7 +69,7 @@ public class VariableLowering {
     }
 
     private EnumConstantExpression enumConstant(VariableElement constant) {
-        var type = javac.typeOf(constant.getEnclosingElement());
+        var type = javac.typeOf(constant.getEnclosingElement().asType()).orElseThrow();
 
         return new EnumConstantExpression(type.getQualifiedName().toString(),
                 constant.getSimpleName().toString());

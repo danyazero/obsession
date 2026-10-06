@@ -39,7 +39,34 @@ public enum ErrorCode {
     VIEW_ATTRIBUTES_NOT_A_CHAIN(
             "An element's attributes must be written as one chain of attribute calls, such as "
             + "it.cls(\"card\").onClick(this::save). Nothing here is executed, so the lambda holds no "
-            + "statements and computes no values."),;
+            + "statements and computes no values."),
+
+    STMT_UNSUPPORTED("An event handler cannot contain %s. It may contain local variable declarations, "
+            + "method calls, assignments, compound assignments, ++/--, if/else, try/catch/finally and return."),
+    
+    STMT_HANDLER_REFERENCE_FOREIGN(
+            "'%s' is not a method of this component. An event handler may only reference a method declared "
+            + "beside it, written as this::name. The method's body is compiled into the handler rather than "
+            + "called, so it has to be readable in this class."),
+
+    STMT_HANDLER_METHOD_INHERITED(
+            "Method '%1$s' is declared in '%2$s', not in this component. A component is compiled from its own "
+            + "class only, so a handler can call just the methods declared beside it. Move '%1$s' into the "
+            + "component."),
+
+    STMT_HANDLER_METHOD_NOT_VOID(
+            "Method '%s' returns a value, so an event handler cannot call it. The call is compiled by inlining "
+            + "the method's statements, and an inlined call leaves no value behind. Have the method assign its "
+            + "result to a @State field and read that field instead."),
+
+    STMT_HANDLER_METHOD_OVERLOADED(
+            "Method '%1$s' is overloaded. A handler binds a method by name, as this::%1$s, and a name that "
+            + "answers to several declarations cannot be bound. Give each overload its own name."),
+    
+    STMT_HANDLER_METHOD_IS_LOADER(
+            "Method '%s' is a @Load method, so an event handler cannot call it. Loaders run on the server "
+            + "before render(), and the browser has nothing to load with."),;
+    
 
     ErrorCode(String template) {
         this.template = template;

@@ -1,12 +1,22 @@
 package ua.danyazero.obsession.analyzer;
 
+import com.sun.source.tree.BlockTree;
+import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.MethodTree;
+import com.sun.source.tree.Tree;
+import com.sun.source.util.TreePath;
 import com.sun.source.util.Trees;
+import java.util.Optional;
 
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
 import javax.lang.model.element.Name;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 
@@ -25,10 +35,16 @@ public class Javac {
         return trees.getTypeMirror(scope.path());
     }
 
-    public TypeElement typeOf(Element element) {
-        if (element instanceof TypeElement type) return type;
+    public Optional<TypeElement> typeOf(TreePath path) {
+        if (elementOf(path) instanceof TypeElement type) return Optional.of(type);
 
-        throw new IllegalStateException("Expected a type declaration, but got " + element.getKind() + ": " + element);
+        return Optional.empty();
+    }
+
+    public Optional<TypeElement> typeOf(TypeMirror type) {
+        if (types.asElement(type) instanceof TypeElement element) return Optional.of(element);
+
+        return Optional.empty();
     }
 
     public Name nameOf(Scope scope) {
@@ -36,7 +52,34 @@ public class Javac {
     }
 
     public Element elementOf(Scope scope) {
-        return trees.getElement(scope.path());
+        return elementOf(scope.path());
+    }
+
+    public Element elementOf(TreePath path) {
+        return trees.getElement(path);
+    }
+
+    public ExecutableElement methodOf(Scope scope) {
+        if (elementOf(scope) instanceof ExecutableElement method) return method;
+
+        throw new IllegalStateException("A compiled call resolves to no method: " + scope.path().getLeaf());
+    }
+
+    public TreePath declarationOf(ExecutableElement method) {
+        var declaration = pathOf(method);
+        if (declaration != null && declaration.getLeaf() instanceof MethodTree) return declaration;
+
+        throw new IllegalStateException("A method of the analyzed class has no declaration: " + method);
+    }
+
+    public BlockTree bodyOf(TreePath declaration) {
+        if (declaration.getLeaf() instanceof MethodTree method && method.getBody() instanceof BlockTree body) return body;
+
+        throw new IllegalStateException("A method of the analyzed class has no body: " + declaration.getLeaf());
+    }
+
+    public TreePath pathOf(Element element) {
+        return trees.getPath(element);
     }
 
     public boolean isIntegral(TypeMirror type) {
@@ -63,12 +106,44 @@ public class Javac {
         return types.isSameType(type, elements.getTypeElement("java.lang.String").asType());
     }
 
+    public boolean isEvent(TypeMirror type) {
+        var event = elements.getTypeElement("ua.danyazero.obsession.api.Event").asType();
+
+        return types.isSameType(types.erasure(type), types.erasure(event));
+    }
+
+    public Optional<ExecutableElement> singleAbstractMethod(TypeElement type) {
+        if (type.getKind() != ElementKind.INTERFACE) return Optional.empty();
+
+        var abstractMethods = ElementFilter.methodsIn(elements.getAllMembers(type)).stream()
+                .filter(it -> it.getModifiers().contains(Modifier.ABSTRACT))
+                .filter(it -> !overridesObjectMethod(it))
+                .toList();
+
+        return abstractMethods.size() == 1 
+            ? Optional.of(abstractMethods.getFirst()) 
+            : Optional.empty();
+    }
+
+    private boolean overridesObjectMethod(ExecutableElement method) {
+        var name = method.getSimpleName().toString();
+        var parameterCount = method.getParameters().size();
+
+        return (name.equals("equals") && parameterCount == 1)
+            || (name.equals("hashCode") && parameterCount == 0)
+            || (name.equals("toString") && parameterCount == 0);
+    }
+
     private TypeMirror unboxed(TypeMirror type) {
         try {
             return type.getKind() == TypeKind.DECLARED ? types.unboxedType(type) : type;
         } catch (IllegalArgumentException notBoxed) {
             return type;
         }
+    }
+    
+    public static boolean isThis(Tree tree) {
+        return tree instanceof IdentifierTree identifier && identifier.getName().contentEquals("this");
     }
 
 }
