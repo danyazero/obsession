@@ -51,6 +51,10 @@ public class Javac {
         return trees.getElement(scope.path()).getSimpleName();
     }
 
+    public String erasedName(TypeMirror type) {
+        return types.erasure(type).toString();
+    }
+
     public Element elementOf(Scope scope) {
         return elementOf(scope.path());
     }
