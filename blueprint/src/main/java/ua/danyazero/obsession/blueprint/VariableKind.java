@@ -7,5 +7,5 @@ public enum VariableKind {
     FIELD,
     LOCAL,
     LOOP_ITEM,
-    DEFAULT
+    EVENT;
 }

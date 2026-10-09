@@ -11,6 +11,7 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import java.util.Optional;
 
@@ -56,7 +57,9 @@ public class ValueLowering {
 
     private Expression lowerMember(MemberSelectTree tree, Scope scope) {
         return switch (javac.elementOf(scope)) {
-            case VariableElement element when isInlinedConstant(element) || isThisFieldAccess(tree, element) ->
+            case VariableElement element when isInlinedConstant(element) 
+                        || isThisFieldAccess(tree, element) 
+                        || isTypeQualified(tree, scope) ->
                     variables.lowerVariable(element, scope);
             case null, default -> memberAccess(tree, scope);
         };
@@ -199,6 +202,10 @@ public class ValueLowering {
             case MULTIPLY -> BinaryOperator.MULTIPLY;
             default -> null;
         });
+    }
+
+    private boolean isTypeQualified(MemberSelectTree tree, Scope scope) {
+        return javac.elementOf(scope.advance(tree.getExpression())) instanceof TypeElement;
     }
 
     private static boolean isProp(VariableExpression variable) {

@@ -6,7 +6,10 @@ import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.Trees;
+
+import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
@@ -14,11 +17,16 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.Name;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.ArrayType;
+import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
+import javax.lang.model.type.TypeVariable;
+import javax.lang.model.type.WildcardType;
 import javax.lang.model.util.ElementFilter;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
+import javax.tools.Diagnostic;
 
 public class Javac {
     private final Trees trees;
@@ -82,9 +90,57 @@ public class Javac {
         throw new IllegalStateException("A method of the analyzed class has no body: " + declaration.getLeaf());
     }
 
+    public long offsetOf(TreePath path) {
+        return trees.getSourcePositions().getStartPosition(path.getCompilationUnit(), path.getLeaf());
+    }
+
+    public String positionOf(Scope scope) {
+        return positionOf(scope.path());
+    }
+
+    public String positionOf(TreePath path) {
+        var unit = path.getCompilationUnit();
+        var name = unit.getSourceFile().getName();
+        var offset = offsetOf(path);
+        if (offset == Diagnostic.NOPOS) return name;
+
+        var lines = unit.getLineMap();
+
+        return name + ":" + lines.getLineNumber(offset) + ":" + lines.getColumnNumber(offset);
+    }
+
     public TreePath pathOf(Element element) {
         return trees.getPath(element);
     }
+
+    public String printedName(TypeMirror type) {
+        if (type instanceof DeclaredType declared) return declaredName(declared);
+        if (type instanceof ArrayType array) return printedName(array.getComponentType()) + "[]";
+        if (type instanceof TypeVariable variable) return printedName(types.erasure(variable));
+        if (type instanceof WildcardType wildcard) return wildcardName(wildcard);
+
+        return type.getKind().toString().toLowerCase(Locale.ROOT);
+    }
+
+    private String declaredName(DeclaredType type) {
+        if (!(type.asElement() instanceof TypeElement element))
+            throw new IllegalStateException("A declared type has no type element: " + type);
+
+        var name = element.getQualifiedName().toString();
+        var arguments = type.getTypeArguments();
+        if (arguments.isEmpty()) return name;
+
+        return arguments.stream()
+            .map(this::printedName)
+            .collect(Collectors.joining(", ", name + "<", ">"));
+    }
+
+    private String wildcardName(WildcardType type) {
+            if (type.getExtendsBound() != null) return "? extends " + printedName(type.getExtendsBound());
+            if (type.getSuperBound() != null) return "? super " + printedName(type.getSuperBound());
+    
+            return "?";
+        }
 
     public boolean isIntegral(TypeMirror type) {
         return switch (unboxed(type).getKind()) {

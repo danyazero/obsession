@@ -3,6 +3,8 @@ package ua.danyazero.obsession.analyzer.lowering;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
 import org.junit.jupiter.api.Test;
+
+import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.LiteralKind;
@@ -118,8 +120,11 @@ class AttributesLoweringTest {
         var lambda = (LambdaExpressionTree) invocation.getArguments().getFirst();
 
         var literals = new LiteralLowering(fx.javac, diagnostics);
-        var values = new ValueLowering(fx.javac, new VariableLowering(fx.javac, literals, diagnostics), literals, diagnostics);
-        var attribute = new AttributeLowering(fx.javac, values, new HandlerLowering(fx.javac, values, null, diagnostics), diagnostics);
+        var variables = new VariableLowering(fx.javac, literals, new Constructors(fx.javac), diagnostics);
+        var values = new ValueLowering(fx.javac, variables, literals, diagnostics);
+        var statements = new StatementLowering(values, diagnostics);
+        var handlers = new HandlerLowering(fx.javac, values, variables, statements, diagnostics);
+        var attribute = new AttributeLowering(fx.javac, values, handlers, diagnostics);
 
         return new AttributesLowering(attribute, diagnostics).lower(lambda, scope);
     }

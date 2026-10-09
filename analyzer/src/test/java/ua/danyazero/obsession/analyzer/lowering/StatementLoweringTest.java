@@ -2,6 +2,8 @@ package ua.danyazero.obsession.analyzer.lowering;
 
 import com.sun.source.tree.LambdaExpressionTree;
 import org.junit.jupiter.api.Test;
+
+import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
@@ -79,7 +81,8 @@ class StatementLoweringTest {
         var lambda = (LambdaExpressionTree) scope.path().getLeaf();
 
         var literals = new LiteralLowering(fx.javac, diagnostics);
-        var values = new ValueLowering(fx.javac, new VariableLowering(fx.javac, literals, diagnostics), literals, diagnostics);
+        var constructors = new Constructors(fx.javac);
+        var values = new ValueLowering(fx.javac, new VariableLowering(fx.javac, literals, constructors, diagnostics), literals, diagnostics);
 
         return new StatementLowering(values, diagnostics).lower(lambda.getBody(), scope);
     }

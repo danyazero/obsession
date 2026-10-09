@@ -8,13 +8,18 @@ import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.StatementTree;
 import com.sun.source.util.TreePath;
+import ua.danyazero.obsession.analyzer.ParameterBinding.Target;
 import ua.danyazero.obsession.api.State;
+import ua.danyazero.obsession.blueprint.PropField;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.util.ElementFilter;
+
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -22,11 +27,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public final class Constructors {
 
     private final Javac javac;
     private final Map<ExecutableElement, ConstructorBinding> known = new HashMap<>();
+    private final Map<TypeElement, Map<String, PropField>> propsByOwner = new HashMap<>();
 
     public Constructors(Javac javac) {
         this.javac = javac;
@@ -37,14 +44,25 @@ public final class Constructors {
                 .map(this::bindingOf)
                 .toList();
     }
+    
+    public Optional<PropField> propOf(TypeElement owner, String field) {
+        return Optional.ofNullable(propsOf(owner).get(field));
+    }
 
-    public List<PropField> propsOf(TypeElement owner) {
+    public Map<String, PropField> propsOf(TypeElement owner) {
+        return propsByOwner.computeIfAbsent(owner, this::collectProps);
+    }
+
+    private Map<String, PropField> collectProps(TypeElement owner) {
         var bound = boundFields(of(owner));
+        var props = new LinkedHashMap<String, PropField>();
 
-        return ElementFilter.fieldsIn(owner.getEnclosedElements()).stream()
-                .filter(field -> bound.contains(field.getSimpleName().toString()))
-                .map(this::prop)
-                .toList();
+        for (var field : ElementFilter.fieldsIn(owner.getEnclosedElements())) {
+            var name = nameOf(field);
+            if (bound.contains(name)) props.put(name, prop(field));
+        }
+
+        return Collections.unmodifiableMap(props);
     }
 
     private ConstructorBinding bindingOf(ExecutableElement constructor) {
@@ -63,52 +81,53 @@ public final class Constructors {
         var bodyPath = new TreePath(declaration, body);
         var statements = body.getStatements();
 
-        var targets = new LinkedHashMap<String, ParameterBinding>();
+        var slots = new LinkedHashMap<String, ConstructorSlot>();
         delegationIn(statements, bodyPath)
-                .ifPresent(call -> targets.putAll(throughDelegation(call, constructor)));
-        targets.putAll(assignedIn(statements, constructor));
+                .ifPresent(call -> slots.putAll(throughDelegation(call, constructor)));
+        assignedIn(statements, constructor, slots);
 
-        return constructor.getParameters().stream()
-                .map(parameter -> targets.getOrDefault(nameOf(parameter), ParameterBinding.SERVER_ONLY))
-                .toList();
+        return bindingsOf(constructor, slots);
     }
 
-    private Map<String, ParameterBinding> assignedIn(List<? extends StatementTree> statements,
-                                                     ExecutableElement constructor) {
-        var targets = new LinkedHashMap<String, ParameterBinding>();
+    private void assignedIn(List<? extends StatementTree> statements, ExecutableElement constructor,
+                            Map<String, ConstructorSlot> slots) {
         for (StatementTree statement : statements) {
-            assignmentIn(statement).ifPresent(assignment -> bind(assignment, constructor, targets));
+            assignmentIn(statement).ifPresent(assignment -> bind(assignment, constructor, slots));
+        }
+    }
+
+    private void bind(AssignmentTree assignment, ExecutableElement constructor, Map<String, ConstructorSlot> slots) {
+        var field = ownFieldOf(assignment.getVariable(), constructor);
+        if (field.isEmpty()) return;
+
+        var parameter = parameterOf(assignment.getExpression(), constructor);
+        if (parameter.isEmpty()) {
+            slots.remove(nameOf(field.get()));
+            return;
         }
 
-        return targets;
+        slots.put(nameOf(field.get()), new ConstructorSlot(nameOf(parameter.get()), targetOf(field.get())));
     }
 
-    private void bind(AssignmentTree assignment, ExecutableElement constructor,
-                      Map<String, ParameterBinding> targets) {
-        var field = ownFieldOf(assignment.getVariable(), constructor);
-        var parameter = parameterOf(assignment.getExpression(), constructor);
-        if (field.isEmpty() || parameter.isEmpty()) return;
-
-        targets.put(nameOf(parameter.get()), targetOf(field.get()));
-    }
-
-    private Map<String, ParameterBinding> throughDelegation(TreePath callPath, ExecutableElement constructor) {
-        if (!(javac.elementOf(callPath) instanceof ExecutableElement target)) return Map.of();
+    private Map<String, ConstructorSlot> throughDelegation(TreePath callPath, ExecutableElement constructor) {
+        if (!(javac.elementOf(callPath) instanceof ExecutableElement delegate)) return Map.of();
         if (!(callPath.getLeaf() instanceof MethodInvocationTree call)) return Map.of();
-        if (target.isVarArgs()) return Map.of();
+        if (delegate.isVarArgs()) return Map.of();
 
-        var bindings = bindingOf(target).parameters();
+        var bindings = bindingOf(delegate).parameters();
         var arguments = call.getArguments();
 
-        var targets = new LinkedHashMap<String, ParameterBinding>();
+        var slots = new LinkedHashMap<String, ConstructorSlot>();
         for (int i = 0; i < arguments.size() && i < bindings.size(); i++) {
             var parameter = parameterOf(arguments.get(i), constructor);
             if (parameter.isEmpty()) continue;
 
-            targets.merge(nameOf(parameter.get()), bindings.get(i), Constructors::sameOrNothing);
+            for (Target target : bindings.get(i).targets()) {
+                slots.put(target.field(), new ConstructorSlot(nameOf(parameter.get()), target));
+            }
         }
 
-        return targets;
+        return slots;
     }
 
     private Optional<TreePath> delegationIn(List<? extends StatementTree> statements, TreePath body) {
@@ -133,7 +152,7 @@ public final class Constructors {
     }
 
     private PropField prop(VariableElement field) {
-        return new PropField(nameOf(field), field.asType().toString(), isCallback(field));
+        return new PropField(nameOf(field), javac.printedName(field.asType()), isCallback(field));
     }
 
     private boolean isCallback(VariableElement field) {
@@ -148,10 +167,22 @@ public final class Constructors {
                 .toList();
     }
 
-    private static ParameterBinding targetOf(VariableElement field) {
+    private static List<ParameterBinding> bindingsOf(ExecutableElement constructor, Map<String, ConstructorSlot> slots) {
+        var byParameter = new LinkedHashMap<String, List<Target>>();
+        for (var slot : slots.values()) {
+            byParameter.computeIfAbsent(slot.parameter(), it -> new ArrayList<>()).add(slot.target());
+        }
+
+        return constructor.getParameters().stream()
+                .map(parameter -> byParameter.getOrDefault(nameOf(parameter), List.of()))
+                .map(ParameterBinding::new)
+                .toList();
+    }
+
+    private static Target targetOf(VariableElement field) {
         return field.getAnnotation(State.class) != null
-                ? new ParameterBinding.StateSeed(nameOf(field))
-                : new ParameterBinding.Prop(nameOf(field));
+                ? new Target.StateSeed(nameOf(field))
+                : new Target.Prop(nameOf(field));
     }
 
     private static Optional<VariableElement> parameterOf(ExpressionTree value, ExecutableElement constructor) {
@@ -177,19 +208,13 @@ public final class Constructors {
                 ? Optional.of(call) : Optional.empty();
     }
 
-    private static ParameterBinding sameOrNothing(ParameterBinding first, ParameterBinding second) {
-        return first.equals(second) ? first : ParameterBinding.SERVER_ONLY;
-    }
-
     private static Set<String> boundFields(List<ConstructorBinding> constructors) {
-        var fields = new LinkedHashSet<String>();
-        for (ConstructorBinding constructor : constructors) {
-            for (ParameterBinding binding : constructor.parameters()) {
-                if (binding instanceof ParameterBinding.Prop prop) fields.add(prop.field());
-            }
-        }
-
-        return fields;
+        return constructors.stream()
+                .flatMap(constructor -> constructor.parameters().stream())
+                .flatMap(parameter -> parameter.targets().stream())
+                .filter(target -> target instanceof Target.Prop)
+                .map(Target::field)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private static List<VariableElement> fieldsOf(ExecutableElement constructor) {

@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
+import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.Tree;
@@ -105,7 +106,7 @@ public class ValueLoweringTest {
     }
 
     @Test
-    void identifier_ofMethodParameter_isDefault() throws Exception {
+    void identifier_ofMethodParameter_isLocal() throws Exception {
         var diagnostics = mock(Diagnostics.class);
         var result = lower("""
                 class T { void m(int p) { int b = p; } }
@@ -114,7 +115,7 @@ public class ValueLoweringTest {
         verifyNoInteractions(diagnostics);
         var variable = assertInstanceOf(VariableExpression.class, result);
         assertEquals("p", variable.name());
-        assertEquals(VariableKind.DEFAULT, variable.kind());
+        assertEquals(VariableKind.LOCAL, variable.kind());
     }
 
     @Test
@@ -197,7 +198,7 @@ public class ValueLoweringTest {
     }
 
     @Test
-    void variableDeclaration_ofParameter_isDefault() throws Exception {
+    void variableDeclaration_ofParameter_isLocal() throws Exception {
         var diagnostics = mock(Diagnostics.class);
         var result = lowerDeclaration("""
                 class T { void m(int p) { } }
@@ -206,7 +207,7 @@ public class ValueLoweringTest {
         verifyNoInteractions(diagnostics);
         var variable = assertInstanceOf(VariableExpression.class, result);
         assertEquals("p", variable.name());
-        assertEquals(VariableKind.DEFAULT, variable.kind());
+        assertEquals(VariableKind.LOCAL, variable.kind());
     }
 
     @Test
@@ -1161,6 +1162,7 @@ public class ValueLoweringTest {
 
     private static ValueLowering valueLowering(Javac javac, Diagnostics diagnostics) {
         var literals = new LiteralLowering(javac, diagnostics);
-        return new ValueLowering(javac, new VariableLowering(javac, literals, diagnostics), literals, diagnostics);
+        var constructors = new Constructors(javac);
+        return new ValueLowering(javac, new VariableLowering(javac, literals, constructors, diagnostics), literals, diagnostics);
     }
 }

@@ -2,10 +2,14 @@ package ua.danyazero.obsession.analyzer;
 
 import com.sun.source.util.TreePath;
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.analyzer.ParameterBinding.Target.Prop;
+import ua.danyazero.obsession.analyzer.ParameterBinding.Target.StateSeed;
 import ua.danyazero.obsession.analyzer.lowering.JavacFixture;
+import ua.danyazero.obsession.blueprint.PropField;
 
 import javax.lang.model.element.TypeElement;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -25,7 +29,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(1, constructors.size());
-        assertEquals(List.of(new ParameterBinding.Prop("label")), constructors.getFirst().parameters());
+        assertEquals(List.of(ParameterBinding.of(new Prop("label"))), constructors.getFirst().parameters());
     }
 
     @Test
@@ -35,7 +39,7 @@ class ConstructorsTest {
                 T(int initial) { this.count = initial; }
                 """);
 
-        assertEquals(List.of(new ParameterBinding.StateSeed("count")), constructors.getFirst().parameters());
+        assertEquals(List.of(ParameterBinding.of(new StateSeed("count"))), constructors.getFirst().parameters());
     }
 
     @Test
@@ -45,7 +49,7 @@ class ConstructorsTest {
                 T(String text) { this.label = text; }
                 """);
 
-        assertEquals(List.of(new ParameterBinding.Prop("label")), constructors.getFirst().parameters());
+        assertEquals(List.of(ParameterBinding.of(new Prop("label"))), constructors.getFirst().parameters());
     }
 
     @Test
@@ -56,7 +60,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(new ParameterBinding.Prop("label"), ParameterBinding.SERVER_ONLY),
+                List.of(ParameterBinding.of(new Prop("label")), ParameterBinding.SERVER_ONLY),
                 constructors.getFirst().parameters());
     }
 
@@ -111,9 +115,9 @@ class ConstructorsTest {
                 T(String label, int size) { this.label = label; this.size = size; }
                 """);
 
-        assertEquals(List.of(new ParameterBinding.Prop("label")), constructors.get(0).parameters());
+        assertEquals(List.of(ParameterBinding.of(new Prop("label"))), constructors.get(0).parameters());
         assertEquals(
-                List.of(new ParameterBinding.Prop("label"), new ParameterBinding.Prop("size")),
+                List.of(ParameterBinding.of(new Prop("label")), ParameterBinding.of(new Prop("size"))),
                 constructors.get(1).parameters());
     }
 
@@ -128,7 +132,7 @@ class ConstructorsTest {
 
         assertEquals(List.of(), constructors.get(0).parameters());
         assertEquals(
-                List.of(new ParameterBinding.Prop("label")),
+                List.of(ParameterBinding.of(new Prop("label"))),
                 constructors.get(1).parameters());
     }
 
@@ -142,7 +146,9 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(ParameterBinding.SERVER_ONLY, new ParameterBinding.Prop("second"), new ParameterBinding.Prop("first")),
+                List.of(ParameterBinding.SERVER_ONLY,
+                        ParameterBinding.of(new Prop("second")),
+                        ParameterBinding.of(new Prop("first"))),
                 constructors.get(0).parameters());
     }
 
@@ -155,11 +161,11 @@ class ConstructorsTest {
                 T(String label, int size) { this.label = label; this.size = size; }
                 """);
 
-        assertEquals(List.of(new ParameterBinding.Prop("size")), constructors.get(0).parameters());
+        assertEquals(List.of(ParameterBinding.of(new Prop("size"))), constructors.get(0).parameters());
     }
 
     @Test
-    void delegation_withConflictingBindings_fallsBackToServerOnly() throws Exception {
+    void delegation_passingOneParameterTwice_fillsBothSlots() throws Exception {
         var constructors = constructorsOf("""
                 String first;
                 String second;
@@ -167,7 +173,9 @@ class ConstructorsTest {
                 T(String first, String second) { this.first = first; this.second = second; }
                 """);
 
-        assertEquals(List.of(ParameterBinding.SERVER_ONLY), constructors.get(0).parameters());
+        assertEquals(
+                List.of(ParameterBinding.of(new Prop("first"), new Prop("second"))),
+                constructors.get(0).parameters());
     }
 
     @Test
@@ -182,7 +190,7 @@ class ConstructorsTest {
     }
 
     @Test
-    void ownAssignment_winsOverDelegation() throws Exception {
+    void ownAssignment_addsToDelegation() throws Exception {
         var constructors = constructorsOf("""
                 String label;
                 String title;
@@ -191,8 +199,81 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(new ParameterBinding.Prop("title"), ParameterBinding.SERVER_ONLY),
+                List.of(ParameterBinding.of(new Prop("label"), new Prop("title")), ParameterBinding.SERVER_ONLY),
                 constructors.get(0).parameters());
+    }
+
+    @Test
+    void ownAssignment_overridesADelegatedSlotOfTheSameField() throws Exception {
+        var constructors = constructorsOf("""
+                String label;
+                T(String value, int size) { this(value); this.label = "fixed"; }
+                T(String label) { this.label = label; }
+                """);
+
+        assertEquals(
+                List.of(ParameterBinding.SERVER_ONLY, ParameterBinding.SERVER_ONLY),
+                constructors.get(0).parameters());
+    }
+
+    @Test
+    void oneParameter_fillsEveryFieldItIsAssignedTo() throws Exception {
+        var constructors = constructorsOf("""
+                String label;
+                String title;
+                T(String value) { this.label = value; this.title = value; }
+                """);
+
+        assertEquals(
+                List.of(ParameterBinding.of(new Prop("label"), new Prop("title"))),
+                constructors.getFirst().parameters());
+    }
+
+    @Test
+    void oneParameter_fillsAPropAndAStateSeedAtOnce() throws Exception {
+        var constructors = constructorsOf("""
+                String label;
+                @State String draft;
+                T(String value) { this.label = value; this.draft = value; }
+                """);
+
+        assertEquals(
+                List.of(ParameterBinding.of(new Prop("label"), new StateSeed("draft"))),
+                constructors.getFirst().parameters());
+    }
+
+    @Test
+    void fieldAssignedTwice_belongsToTheLastParameter() throws Exception {
+        var constructors = constructorsOf("""
+                String label;
+                T(String text, String other) { this.label = text; this.label = other; }
+                """);
+
+        assertEquals(
+                List.of(ParameterBinding.SERVER_ONLY, ParameterBinding.of(new Prop("label"))),
+                constructors.getFirst().parameters());
+    }
+
+    @Test
+    void fieldOverwrittenByANonParameter_isNotBound() throws Exception {
+        var compiled = compile("""
+                String label;
+                T(String value) { this.label = value; this.label = "fixed"; }
+                """);
+
+        assertEquals(List.of(ParameterBinding.SERVER_ONLY), compiled.bindings().getFirst().parameters());
+        assertTrue(compiled.props().isEmpty());
+    }
+
+    @Test
+    void propsOf_listsEveryFieldOneParameterFills() throws Exception {
+        var props = compile("""
+                String label;
+                String title;
+                T(String value) { this.label = value; this.title = value; }
+                """).props();
+
+        assertEquals(List.of("label", "title"), List.copyOf(props.keySet()));
     }
 
     @Test
@@ -202,7 +283,7 @@ class ConstructorsTest {
                 T(String label) { super(); this.label = label; }
                 """);
 
-        assertEquals(List.of(new ParameterBinding.Prop("label")), constructors.getFirst().parameters());
+        assertEquals(List.of(ParameterBinding.of(new Prop("label"))), constructors.getFirst().parameters());
     }
 
     @Test
@@ -214,7 +295,7 @@ class ConstructorsTest {
                 T(String label, int count) { this.label = label; this.count = count; }
                 """).props();
 
-        assertEquals(List.of(new PropField("label", "java.lang.String", false)), props);
+        assertEquals(Map.of("label", new PropField("label", "java.lang.String", false)), props);
     }
 
     @Test
@@ -225,10 +306,9 @@ class ConstructorsTest {
                 T(Runnable onClick, String label) { this.onClick = onClick; this.label = label; }
                 """).props();
 
-        assertEquals(
-                List.of(new PropField("onClick", "java.lang.Runnable", true),
-                        new PropField("label", "java.lang.String", false)),
-                props);
+        assertEquals(List.of("onClick", "label"), List.copyOf(props.keySet()));
+        assertEquals(new PropField("onClick", "java.lang.Runnable", true), props.get("onClick"));
+        assertEquals(new PropField("label", "java.lang.String", false), props.get("label"));
     }
 
     @Test
@@ -240,7 +320,74 @@ class ConstructorsTest {
                 T(String title, int size) { this.title = title; }
                 """).props();
 
-        assertEquals(List.of("label", "title"), props.stream().map(PropField::name).toList());
+        assertEquals(List.of("label", "title"), List.copyOf(props.keySet()));
+    }
+
+    @Test
+    void propOf_looksUpASingleField() throws Exception {
+        var compiled = compile("""
+                String label;
+                String internal;
+                T(String label) { this.label = label; }
+                """);
+
+        assertEquals(new PropField("label", "java.lang.String", false),
+                compiled.constructors().propOf(compiled.owner(), "label").orElseThrow());
+        assertTrue(compiled.constructors().propOf(compiled.owner(), "internal").isEmpty());
+    }
+
+    @Test
+    void propOf_marksCallbackField() throws Exception {
+        var compiled = compile("""
+                Runnable onClick;
+                T(Runnable onClick) { this.onClick = onClick; }
+                """);
+
+        assertEquals(new PropField("onClick", "java.lang.Runnable", true),
+                compiled.constructors().propOf(compiled.owner(), "onClick").orElseThrow());
+    }
+
+    @Test
+    void propOf_stateField_isEmpty() throws Exception {
+        var compiled = compile("""
+                @State int count;
+                T(int initial) { this.count = initial; }
+                """);
+
+        assertTrue(compiled.constructors().propOf(compiled.owner(), "count").isEmpty());
+    }
+
+    @Test
+    void propOf_unknownField_isEmpty() throws Exception {
+        var compiled = compile("""
+                String label;
+                T(String label) { this.label = label; }
+                """);
+
+        assertTrue(compiled.constructors().propOf(compiled.owner(), "missing").isEmpty());
+    }
+
+    @Test
+    void propOf_fieldBoundByAnyConstructor_isFound() throws Exception {
+        var compiled = compile("""
+                String label;
+                String title;
+                T(String label) { this.label = label; }
+                T(String title, int size) { this.title = title; }
+                """);
+
+        assertTrue(compiled.constructors().propOf(compiled.owner(), "title").isPresent());
+    }
+
+    @Test
+    void propOf_matchesPropsOf() throws Exception {
+        var compiled = compile("""
+                String label;
+                T(String label) { this.label = label; }
+                """);
+
+        assertSame(compiled.props().get("label"),
+                compiled.constructors().propOf(compiled.owner(), "label").orElseThrow());
     }
 
     @Test
@@ -256,7 +403,7 @@ class ConstructorsTest {
             return constructors.of(owner);
         }
 
-        List<PropField> props() {
+        Map<String, PropField> props() {
             return constructors.propsOf(owner);
         }
     }

@@ -2,6 +2,8 @@ package ua.danyazero.obsession.analyzer.lowering;
 
 import com.sun.source.tree.MethodInvocationTree;
 import org.junit.jupiter.api.Test;
+
+import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
@@ -174,9 +176,10 @@ class HandlerLoweringTest {
         var invocation = (MethodInvocationTree) scope.path().getLeaf();
 
         var literals = new LiteralLowering(fx.javac, diagnostics);
-        var values = new ValueLowering(fx.javac, new VariableLowering(fx.javac, literals, diagnostics), literals, diagnostics);
+        var values = new ValueLowering(fx.javac, new VariableLowering(fx.javac, literals, new Constructors(fx.javac), diagnostics), literals, diagnostics);
         var statements = new StatementLowering(values, diagnostics);
-        var handlers = new HandlerLowering(fx.javac, values, statements, diagnostics);
+        var variables = new VariableLowering(fx.javac, literals, new Constructors(fx.javac), diagnostics);
+        var handlers = new HandlerLowering(fx.javac, values, variables, statements, diagnostics);
 
         return handlers.lower(invocation.getArguments().getFirst(), fx.javac.methodOf(scope), scope);
     }

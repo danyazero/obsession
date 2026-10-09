@@ -4,6 +4,8 @@ import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.VariableTree;
 import org.junit.jupiter.api.Test;
+
+import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
@@ -211,7 +213,7 @@ class ElementLoweringTest {
 
     private ElementLowering elementLowering(Javac javac) {
         var literals = new LiteralLowering(javac, diagnostics);
-        var values = new ValueLowering(javac, new VariableLowering(javac, literals, diagnostics), literals, diagnostics);
+        var values = new ValueLowering(javac, new VariableLowering(javac, literals, new Constructors(javac), diagnostics), literals, diagnostics);
 
         return new ElementLowering(javac, views, values, chain, diagnostics);
     }

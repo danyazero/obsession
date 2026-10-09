@@ -3,6 +3,8 @@ package ua.danyazero.obsession.analyzer.lowering;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.VariableTree;
+
+import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.State;
@@ -13,37 +15,41 @@ import ua.danyazero.obsession.blueprint.expression.EnumConstantExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
+import java.util.Optional;
+
 import javax.lang.model.element.*;
 
 public class VariableLowering {
     private final Javac javac;
-    private final Diagnostics diagnostics;
     private final LiteralLowering literals;
+    private final Constructors constructors;
+    private final Diagnostics diagnostics;
 
-    public VariableLowering(Javac javac, LiteralLowering literals, Diagnostics diagnostics) {
+    public VariableLowering(Javac javac, LiteralLowering literals, Constructors constructors, Diagnostics diagnostics) {
         this.javac = javac;
         this.literals = literals;
+        this.constructors = constructors;
         this.diagnostics = diagnostics;
     }
 
     public Expression lower(Tree tree, Scope scope) {
-        var advancedScope = scope.at(tree);
         return switch (tree) {
-            case VariableTree variable -> lowerVariable(variable, advancedScope);
-            case IdentifierTree identifier -> lowerVariable(identifier, advancedScope);
-            default -> diagnostics.error(advancedScope.path(), ErrorCode.VALUE_UNSUPPORTED, tree);
+            case VariableTree variable -> lowerVariable(variable, scope);
+            case IdentifierTree identifier -> lowerVariable(identifier, scope);
+            default -> diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, tree);
         };
     }
 
     private Expression lowerVariable(VariableTree tree, Scope scope) {
-        return javac.elementOf(scope) instanceof VariableElement variableElement
-                ? new VariableExpression(tree.getName().toString(), variableKind(variableElement))
-                : new VariableExpression(tree.getName().toString(), VariableKind.DEFAULT);
+        if (javac.elementOf(scope) instanceof VariableElement variableElement)
+            return new VariableExpression(tree.getName().toString(), variableKind(variableElement));
+
+        throw new IllegalStateException("Cannot resolve the variable read as '" + tree.getName() + "' at " + javac.positionOf(scope));
     }
 
     private Expression lowerVariable(IdentifierTree tree, Scope scope) {
         if (!(javac.elementOf(scope) instanceof VariableElement variable))
-            return new VariableExpression(tree.getName().toString(), VariableKind.DEFAULT);
+            throw new IllegalStateException("Identifier '" +tree.getName() + "' did not resolve to a variable at " + javac.positionOf(scope));
 
         return lowerVariable(variable, scope);
     }
@@ -54,25 +60,48 @@ public class VariableLowering {
         if (isStaticField(variable))
             return diagnostics.error(scope.path(), ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT, variable.getSimpleName());
 
-        var variableKind = variableKind(variable);
-        if (isPropRead(variableKind)) scope.read(variable.getSimpleName().toString());
-
-        return new VariableExpression(variable.getSimpleName().toString(), variableKind);
+        return new VariableExpression(variable.getSimpleName().toString(), variableKind(variable));
     }
 
-    static VariableKind variableKind(VariableElement variable) {
-        if (variable.getKind() == ElementKind.LOCAL_VARIABLE) return VariableKind.LOCAL;
-        if (variable.getAnnotation(State.class) != null) return VariableKind.STATE;
+    VariableKind variableKind(VariableElement variable) {
+        if (isEventParameter(variable)) return VariableKind.EVENT;
+        if (isLocal(variable)) return VariableKind.LOCAL;
+        if (isStateField(variable)) return VariableKind.STATE;
+        var prop = propOf(variable);
+        if (prop.isPresent()) return prop.get();
         if (isPlainField(variable)) return VariableKind.FIELD;
 
-        return VariableKind.DEFAULT;
+        throw new IllegalStateException("Cannot classify the variable '" + variable.getSimpleName() + "' of kind " + variable.getKind());
     }
 
-    private EnumConstantExpression enumConstant(VariableElement constant) {
+    private Optional<VariableKind> propOf(VariableElement field) {
+        if (!(field.getKind() == ElementKind.FIELD 
+            && field.getEnclosingElement() instanceof TypeElement owner))
+            return Optional.empty();
+
+        return constructors.propOf(owner, field.getSimpleName().toString())
+            .map(it -> it.isCallback() ? VariableKind.PROP : VariableKind.REACTIVE_PROP);
+    }
+
+    private boolean isEventParameter(VariableElement variable) {
+		return variable.getKind() == ElementKind.PARAMETER && javac.isEvent(variable.asType());
+	}
+
+	private EnumConstantExpression enumConstant(VariableElement constant) {
         var type = javac.typeOf(constant.getEnclosingElement().asType()).orElseThrow();
 
         return new EnumConstantExpression(type.getQualifiedName().toString(),
                 constant.getSimpleName().toString());
+    }
+
+    private static boolean isLocal(VariableElement variable) {
+        return variable.getKind() == ElementKind.LOCAL_VARIABLE 
+            || variable.getKind() == ElementKind.PARAMETER
+            || variable.getKind() == ElementKind.EXCEPTION_PARAMETER;
+    }
+    
+    private static boolean isStateField(VariableElement variable) {
+        return variable.getKind() == ElementKind.FIELD && variable.getAnnotation(State.class) != null;
     }
 
     public static boolean isInlinedConstant(VariableElement variable) {
@@ -89,10 +118,6 @@ public class VariableLowering {
 
     private static boolean isPlainField(VariableElement variable) {
         return variable.getKind() == ElementKind.FIELD && !variable.getSimpleName().contentEquals("this");
-    }
-
-    private static boolean isPropRead(VariableKind kind) {
-        return kind == VariableKind.PROP || kind == VariableKind.REACTIVE_PROP;
     }
 
     private static boolean isStaticField(VariableElement variable) {

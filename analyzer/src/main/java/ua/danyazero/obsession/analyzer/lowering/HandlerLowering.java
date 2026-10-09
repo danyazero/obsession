@@ -26,17 +26,20 @@ public class HandlerLowering {
 
     private final Javac javac;
     private final ValueLowering values;
+    private final VariableLowering variables;
     private final StatementLowering statements;
     private final Diagnostics diagnostics;
 
     public HandlerLowering(
         Javac javac,
         ValueLowering values,
+        VariableLowering variables,
         StatementLowering statements,
         Diagnostics diagnostics
     ) {
         this.javac = javac;
         this.values = values;
+        this.variables = variables;
         this.statements = statements;
         this.diagnostics = diagnostics;
     }
@@ -98,9 +101,9 @@ public class HandlerLowering {
         return body.isError() ? Expression.ERROR : new HandlerExpression(parameters, body);
     }
     
-    private static List<VariableExpression> parametersOf(ExecutableElement method) {
+    private List<VariableExpression> parametersOf(ExecutableElement method) {
         return method.getParameters().stream()
-            .map(it -> new VariableExpression(it.getSimpleName().toString(), VariableLowering.variableKind(it)))
+            .map(it -> new VariableExpression(it.getSimpleName().toString(), variables.variableKind(it)))
             .toList();
     }
     
