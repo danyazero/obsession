@@ -348,6 +348,49 @@ class ConstructorsTest {
     }
 
     @Test
+    void propOf_handlerField_isCallback() throws Exception {
+        var compiled = compile("""
+                ua.danyazero.obsession.api.action.Handler onClick;
+                T(ua.danyazero.obsession.api.action.Handler onClick) { this.onClick = onClick; }
+                """);
+
+        assertTrue(compiled.constructors().propOf(compiled.owner(), "onClick").orElseThrow().isCallback());
+    }
+
+    @Test
+    void propOf_handlerImplementation_isCallback() throws Exception {
+        var compiled = compile("""
+                interface Click extends ua.danyazero.obsession.api.action.Handler { }
+                Click onClick;
+                T(Click onClick) { this.onClick = onClick; }
+                """);
+
+        assertTrue(compiled.constructors().propOf(compiled.owner(), "onClick").orElseThrow().isCallback());
+    }
+
+    @Test
+    void propOf_cssValueField_isNotCallback() throws Exception {
+        var compiled = compile("""
+                ua.danyazero.obsession.api.style.CssValue color;
+                T(ua.danyazero.obsession.api.style.CssValue color) { this.color = color; }
+                """);
+
+        assertFalse(compiled.constructors().propOf(compiled.owner(), "color").orElseThrow().isCallback());
+    }
+
+    @Test
+    void propOf_cssValueAlsoHandler_isNotCallback() throws Exception {
+        var compiled = compile("""
+                interface Both extends ua.danyazero.obsession.api.action.Handler,
+                        ua.danyazero.obsession.api.style.CssValue { }
+                Both value;
+                T(Both value) { this.value = value; }
+                """);
+
+        assertFalse(compiled.constructors().propOf(compiled.owner(), "value").orElseThrow().isCallback());
+    }
+
+    @Test
     void propOf_stateField_isEmpty() throws Exception {
         var compiled = compile("""
                 @State int count;

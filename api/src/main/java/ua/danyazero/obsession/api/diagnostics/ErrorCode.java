@@ -65,8 +65,13 @@ public enum ErrorCode {
     
     STMT_HANDLER_METHOD_IS_LOADER(
             "Method '%s' is a @Load method, so an event handler cannot call it. Loaders run on the server "
-            + "before render(), and the browser has nothing to load with."),;
-    
+            + "before render(), and the browser has nothing to load with."),
+
+    VIEW_SHAPE(
+            "A view must be a single return of a view, or an if/else whose branches each return one. It is "
+            + "compiled to HTML and JavaScript rather than executed, so local variables and other statements "
+            + "cannot be part of it. Found %s."),;
+
 
     ErrorCode(String template) {
         this.template = template;

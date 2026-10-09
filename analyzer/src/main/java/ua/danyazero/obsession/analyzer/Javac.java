@@ -4,6 +4,7 @@ import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Tree;
+import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.Trees;
 
@@ -17,6 +18,7 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.Name;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.ArrayType;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
@@ -47,6 +49,10 @@ public class Javac {
         if (elementOf(path) instanceof TypeElement type) return Optional.of(type);
 
         return Optional.empty();
+    }
+    
+    private Optional<TypeElement> typeOf(String name) {
+        return Optional.ofNullable(elements.getTypeElement(name));
     }
 
     public Optional<TypeElement> typeOf(TypeMirror type) {
@@ -136,11 +142,21 @@ public class Javac {
     }
 
     private String wildcardName(WildcardType type) {
-            if (type.getExtendsBound() != null) return "? extends " + printedName(type.getExtendsBound());
-            if (type.getSuperBound() != null) return "? super " + printedName(type.getSuperBound());
+        if (type.getExtendsBound() != null) return "? extends " + printedName(type.getExtendsBound());
+        if (type.getSuperBound() != null) return "? super " + printedName(type.getSuperBound());
+
+        return "?";
+    }
     
-            return "?";
-        }
+    public boolean isAssignable(TypeElement type, String supertypeName) {
+        return isAssignable(type.asType(), supertypeName);
+    }
+
+    public boolean isAssignable(TypeMirror type, String supertypeName) {
+        return typeOf(supertypeName)
+                .filter(it -> types.isAssignable(types.erasure(type), types.erasure(it.asType())))
+                .isPresent();
+    }
 
     public boolean isIntegral(TypeMirror type) {
         return switch (unboxed(type).getKind()) {
@@ -205,5 +221,9 @@ public class Javac {
     public static boolean isThis(Tree tree) {
         return tree instanceof IdentifierTree identifier && identifier.getName().contentEquals("this");
     }
+
+	public boolean isText(TypeMirror type) {
+    	return isAssignable(type, "ua.danyazero.obsession.api.Text");
+	}
 
 }

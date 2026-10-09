@@ -16,6 +16,7 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 
 import java.util.ArrayList;
@@ -30,6 +31,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public final class Constructors {
+    private static final String HANDLER = "ua.danyazero.obsession.api.action.Handler";
+    private static final String CSS_VALUE = "ua.danyazero.obsession.api.style.CssValue";
 
     private final Javac javac;
     private final Map<ExecutableElement, ConstructorBinding> known = new HashMap<>();
@@ -156,7 +159,13 @@ public final class Constructors {
     }
 
     private boolean isCallback(VariableElement field) {
-        return javac.typeOf(field.asType())
+        if (javac.isAssignable(field.asType(), CSS_VALUE)) return false;
+
+        return javac.isAssignable(field.asType(), HANDLER) || isFunctionalInterface(field.asType());
+    }
+
+    private boolean isFunctionalInterface(TypeMirror type) {
+        return javac.typeOf(type)
                 .flatMap(javac::singleAbstractMethod)
                 .isPresent();
     }

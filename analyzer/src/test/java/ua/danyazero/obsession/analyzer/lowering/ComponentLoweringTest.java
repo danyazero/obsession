@@ -1,0 +1,176 @@
+package ua.danyazero.obsession.analyzer.lowering;
+
+import com.sun.source.tree.Tree;
+import com.sun.source.util.TreePath;
+import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.analyzer.Constructors;
+import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.PropField;
+import ua.danyazero.obsession.blueprint.expression.ElementNode;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.TagKind;
+
+import javax.lang.model.element.TypeElement;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+class ComponentLoweringTest {
+    private static final String PRELUDE = """
+            import ua.danyazero.obsession.api.State;
+            import ua.danyazero.obsession.api.component.ReactiveComponent;
+            import ua.danyazero.obsession.api.component.StaticComponent;
+            import ua.danyazero.obsession.api.view.ReactiveView;
+            import ua.danyazero.obsession.api.view.StaticView;
+
+            """;
+
+    private final Diagnostics diagnostics = mock(Diagnostics.class);
+    private final ViewLowering views = mock(ViewLowering.class);
+    private final ElementNode view = ElementNode.builder("view", TagKind.NORMAL).build();
+
+    @Test
+    void reactiveComponent_isMarkedReactive() throws Exception {
+        var blueprint = lower("""
+                class T implements ReactiveComponent {
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        assertTrue(blueprint.isReactive());
+        assertEquals("T", blueprint.simpleName());
+        assertEquals("T", blueprint.qualifiedName());
+    }
+
+    @Test
+    void staticComponent_isNotReactive() throws Exception {
+        var blueprint = lower("""
+                class T implements StaticComponent {
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        assertFalse(blueprint.isReactive());
+    }
+
+    @Test
+    void nonComponent_throws() throws Exception {
+        assertThrows(IllegalStateException.class, () -> lower("""
+                class T {
+                    public Object render() { return null; }
+                }
+                """));
+    }
+
+    @Test
+    void stateFields_areCollectedWithPrintedTypes() throws Exception {
+        var blueprint = lower("""
+                class T implements ReactiveComponent {
+                    @State int count;
+                    @State java.util.List<String> names;
+                    int plain;
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        assertEquals(List.of("count", "names"), blueprint.state().stream().map(it -> it.name()).toList());
+        assertEquals(List.of("int", "java.util.List<java.lang.String>"), blueprint.state().stream().map(it -> it.type()).toList());
+    }
+
+    @Test
+    void noStateFields_givesEmptyState() throws Exception {
+        var blueprint = lower("""
+                class T implements StaticComponent {
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        assertTrue(blueprint.state().isEmpty());
+    }
+
+    @Test
+    void props_comeFromConstructorBindings() throws Exception {
+        var blueprint = lower("""
+                class T implements StaticComponent {
+                    String label;
+                    int unbound;
+                    T(String label) { this.label = label; }
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        assertEquals(List.of(new PropField("label", "java.lang.String", false)), blueprint.props());
+    }
+
+    @Test
+    void singleReturn_isLoweredIntoView() throws Exception {
+        when(views.lower(any(Tree.class), any(Scope.class))).thenReturn(view);
+
+        var blueprint = lower("""
+                class T implements StaticComponent {
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        assertSame(view, blueprint.view());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void localVariableBeforeReturn_isViewShapeError() throws Exception {
+        stubErrors();
+
+        var blueprint = lower("""
+                class T implements StaticComponent {
+                    public StaticView render() {
+                        int x = 1;
+                        return null;
+                    }
+                }
+                """);
+
+        assertTrue(blueprint.view().isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_SHAPE), eq(Tree.Kind.VARIABLE));
+        verifyNoInteractions(views);
+    }
+
+    @Test
+    void throwBody_isViewShapeError() throws Exception {
+        stubErrors();
+
+        var blueprint = lower("""
+                class T implements StaticComponent {
+                    public StaticView render() { throw new RuntimeException(); }
+                }
+                """);
+
+        assertTrue(blueprint.view().isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_SHAPE), eq(Tree.Kind.THROW));
+    }
+
+    @Test
+    void missingRender_throws() throws Exception {
+        assertThrows(IllegalStateException.class, () -> lower("""
+                abstract class T implements StaticComponent {
+                }
+                """));
+    }
+
+    private void stubErrors() {
+        when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
+    }
+
+    private ua.danyazero.obsession.blueprint.expression.ComponentBlueprint lower(String source) throws Exception {
+        var fx = JavacFixture.compile(PRELUDE + source);
+        var tree = fx.unit.getTypeDecls().getFirst();
+        TypeElement type = fx.javac.typeOf(TreePath.getPath(fx.unit, tree)).orElseThrow();
+
+        return new ComponentLowering(fx.javac, views, new Constructors(fx.javac), diagnostics).lower(type);
+    }
+}

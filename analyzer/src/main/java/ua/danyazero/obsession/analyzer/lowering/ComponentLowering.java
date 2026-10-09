@@ -1,13 +1,119 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
-import javax.lang.model.element.TypeElement;
+import java.util.List;
 
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
+import javax.lang.model.util.ElementFilter;
+
+import com.sun.source.tree.BlockTree;
+import com.sun.source.tree.ReturnTree;
+import com.sun.source.tree.StatementTree;
+import com.sun.source.util.TreePath;
+
+import ua.danyazero.obsession.analyzer.Constructors;
+import ua.danyazero.obsession.analyzer.Javac;
+import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.analyzer.Unit;
+import ua.danyazero.obsession.api.State;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.PropField;
+import ua.danyazero.obsession.blueprint.StateField;
 import ua.danyazero.obsession.blueprint.expression.ComponentBlueprint;
+import ua.danyazero.obsession.blueprint.expression.Expression;
 
 public class ComponentLowering {
 
-    public ComponentBlueprint lower(TypeElement type) {
+    private static final String REACTIVE_COMPONENT = "ua.danyazero.obsession.api.component.ReactiveComponent";
+    private static final String STATIC_COMPONENT = "ua.danyazero.obsession.api.component.StaticComponent";
 
-        return null;
+    private final Javac javac;
+    private final ViewLowering views;
+    private final Constructors constructors;
+    private final Diagnostics diagnostics;
+
+    public ComponentLowering(
+        Javac javac,
+        ViewLowering views,
+        Constructors constructors,
+        Diagnostics diagnostics
+    ) {
+        this.javac = javac;
+        this.views = views;
+        this.constructors = constructors;
+        this.diagnostics = diagnostics;
     }
+
+    public ComponentBlueprint lower(TypeElement type) {
+        var unit = new Unit(type.getQualifiedName().toString(), isReactive(type));
+
+        return new ComponentBlueprint(
+            unit.getQualifiedName(),
+            type.getSimpleName().toString(),
+            unit.isReactive(),
+            stateOf(type),
+            propsOf(type),
+            viewOf(type, unit)
+        );
+    }
+
+    private List<StateField> stateOf(TypeElement type) {
+        return ElementFilter.fieldsIn(type.getEnclosedElements()).stream()
+            .filter(it -> it.getAnnotation(State.class) != null)
+            .map(this::state)
+            .toList();
+    }
+
+    private List<PropField> propsOf(TypeElement type) {
+        return List.copyOf(constructors.propsOf(type).values());
+    }
+
+    private Expression viewOf(TypeElement type, Unit unit) {
+        var render = renderOf(type);
+        var declaration = javac.declarationOf(render);
+        var body = javac.bodyOf(declaration);
+
+        return returnedView(body, new Scope(unit, new TreePath(declaration, body)));
+    }
+
+    private Expression returnedView(BlockTree body, Scope scope) {
+        var statements = body.getStatements();
+        if (statements.size() == 1
+            && statements.getFirst() instanceof ReturnTree returned
+            && returned.getExpression() != null)
+            return views.lower(returned.getExpression(), scope.at(returned));
+            
+		return diagnostics.error(scope.path(), ErrorCode.VIEW_SHAPE, shapeOf(statements));
+	}
+
+	private static ExecutableElement renderOf(TypeElement type) {
+		return ElementFilter.methodsIn(type.getEnclosedElements()).stream()
+		    .filter(it -> it.getSimpleName().contentEquals("render"))
+						.filter(it -> it.getParameters().isEmpty())
+						.findFirst()
+						.orElseThrow(() -> new IllegalStateException("A component has no render() method: " + type.getQualifiedName()));
+	}
+
+	private static Object shapeOf(List<? extends StatementTree> statements) {
+        for (StatementTree statement : statements) {
+            if (!(statement instanceof ReturnTree)) return statement.getKind();
+        }
+	
+        return statements.size() + " return statements";
+    }
+
+	private StateField state(VariableElement field) {
+        return new StateField(
+            field.getSimpleName().toString(),
+            javac.printedName(field.asType()), null);
+    }
+
+	private boolean isReactive(TypeElement type) {
+    	if (javac.isAssignable(type.asType(), REACTIVE_COMPONENT)) return true;
+	    if (javac.isAssignable(type.asType(), STATIC_COMPONENT)) return false;
+	
+		throw new IllegalStateException("Not a component: " + type.getQualifiedName());
+	}
 }
