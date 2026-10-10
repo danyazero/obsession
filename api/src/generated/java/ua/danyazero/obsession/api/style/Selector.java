@@ -3,8 +3,8 @@ package ua.danyazero.obsession.api.style;
 public enum Selector implements Keyword {
 	HTML("html"),
 	BODY("body"),
-	ROOT(":root"),
-	EVERY("*");
+	@CssKeyword(":root") ROOT(":root"),
+	@CssKeyword("*") EVERY("*");
 
 	private final String css;
 

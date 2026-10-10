@@ -37,7 +37,7 @@ class AttributesCodegen {
 
     private static JavaClass baseClass(Map<String, JavaClass> classes) {
         var base = declare(classes, "Attributes",
-                "package " + PACKAGE + ";\n\n"
+                "package " + PACKAGE + ";\n\nimport ua.danyazero.obsession.api.style.Style;\n\n"
                         + "public class Attributes<T extends Attributes<T>> {\n\n",
                 "T");
 
@@ -82,6 +82,12 @@ class AttributesCodegen {
         var out = new StringBuilder();
 
         out.append("\t@AttributeDetails(value = \"").append(attribute.html()).append("\", jsValue = \"").append(attribute.js()).append("\"");
+        if (attribute.attributeType() != null) {
+            out.append(", type = AttributeType.").append(attribute.attributeType());
+        }
+        if (attribute.role() != null) {
+            out.append(", role = AttributeRole.").append(attribute.role());
+        }
         if (Boolean.FALSE.equals(attribute.presence())) {
             out.append(", presence = false");
         }

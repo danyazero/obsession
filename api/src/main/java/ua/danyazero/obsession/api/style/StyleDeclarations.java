@@ -2,72 +2,72 @@ package ua.danyazero.obsession.api.style;
 
 public final class StyleDeclarations extends StyleProperties<StyleDeclarations> {
 
-    @CssPseudo(":hover")
+    @CssPseudo(value = ":hover", order = 70)
     public StyleDeclarations hover(Style style) {
         return this;
     }
 
-    @CssPseudo(":focus")
+    @CssPseudo(value = ":focus", order = 50)
     public StyleDeclarations focus(Style style) {
         return this;
     }
 
-    @CssPseudo(":focus-visible")
+    @CssPseudo(value = ":focus-visible", order = 60)
     public StyleDeclarations focusVisible(Style style) {
         return this;
     }
 
-    @CssPseudo(":active")
+    @CssPseudo(value = ":active", order = 80)
     public StyleDeclarations active(Style style) {
         return this;
     }
 
-    @CssPseudo(":disabled")
+    @CssPseudo(value = ":disabled", order = 100)
     public StyleDeclarations disabled(Style style) {
         return this;
     }
 
-    @CssPseudo(":focus-within")
+    @CssPseudo(value = ":focus-within", order = 40)
     public StyleDeclarations focusWithin(Style style) {
         return this;
     }
 
-    @CssPseudo(":first-child")
+    @CssPseudo(value = ":first-child", order = 10)
     public StyleDeclarations firstChild(Style style) {
         return this;
     }
 
-    @CssPseudo(":last-child")
+    @CssPseudo(value = ":last-child", order = 20)
     public StyleDeclarations lastChild(Style style) {
         return this;
     }
 
-    @CssPseudo(":checked")
+    @CssPseudo(value = ":checked", order = 90)
     public StyleDeclarations checked(Style style) {
         return this;
     }
 
-    @CssPseudo(":visited")
+    @CssPseudo(value = ":visited", order = 30)
     public StyleDeclarations visited(Style style) {
         return this;
     }
 
-    @CssPseudo("::placeholder")
+    @CssPseudo(value = "::placeholder", order = 110)
     public StyleDeclarations placeholder(Style style) {
         return this;
     }
 
-    @CssPseudo("::selection")
+    @CssPseudo(value = "::selection", order = 120)
     public StyleDeclarations selection(Style style) {
         return this;
     }
 
-    @CssPseudo(value = "::before", requiresContent = true)
+    @CssPseudo(value = "::before", order = 130, requiresContent = true)
     public StyleDeclarations before(Style style) {
         return this;
     }
 
-    @CssPseudo(value = "::after", requiresContent = true)
+    @CssPseudo(value = "::after", order = 140, requiresContent = true)
     public StyleDeclarations after(Style style) {
         return this;
     }
@@ -77,12 +77,12 @@ public final class StyleDeclarations extends StyleProperties<StyleDeclarations> 
         return this;
     }
 
-    @CssGroupState(":hover")
+    @CssGroupState(value = ":hover", order = 70)
     public StyleDeclarations groupHover(Group group, Style style) {
         return this;
     }
 
-    @CssGroupState(":focus-within")
+    @CssGroupState(value = ":focus-within", order = 40)
     public StyleDeclarations groupFocusWithin(Group group, Style style) {
         return this;
     }

@@ -11,4 +11,6 @@ public @interface CssPseudo {
     String value();
 
     boolean requiresContent() default false;
+
+    int order() default 0;
 }

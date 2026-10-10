@@ -3,8 +3,8 @@ package ua.danyazero.obsession.api.style;
 public enum FontWeight implements Keyword {
 	NORMAL("normal"),
 	BOLD("bold"),
-	LIGHT("300"),
-	SEMI_BOLD("600"),
+	@CssKeyword("300") LIGHT("300"),
+	@CssKeyword("600") SEMI_BOLD("600"),
 	INHERIT("inherit"),
 	INITIAL("initial"),
 	UNSET("unset"),

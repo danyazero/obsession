@@ -38,7 +38,11 @@ class KeywordsCodegen {
         var out = new StringBuilder();
         for (int i = 0; i < constants.size(); i++) {
             var constant = constants.get(i);
-            out.append('\t').append(constant);
+            out.append('\t');
+            if (css.containsKey(constant)) {
+                out.append("@CssKeyword(\"").append(css.get(constant)).append("\") ");
+            }
+            out.append(constant);
             if (!css.isEmpty()) {
                 out.append("(\"").append(css.getOrDefault(constant, kebab(constant))).append("\")");
             }

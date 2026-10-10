@@ -6,8 +6,8 @@ public enum NamedColor implements Keyword, Color {
 	RED("red"),
 	GREEN("green"),
 	BLUE("blue"),
-	ALICE_BLUE("aliceblue"),
-	REBECCA_PURPLE("rebeccapurple");
+	@CssKeyword("aliceblue") ALICE_BLUE("aliceblue"),
+	@CssKeyword("rebeccapurple") REBECCA_PURPLE("rebeccapurple");
 
 	private final String css;
 

@@ -11,5 +11,6 @@ public @interface AttributeDetails {
     String value();
     String jsValue();
     AttributeType type() default AttributeType.EFFECT;
+    AttributeRole role() default AttributeRole.PLAIN;
     boolean presence() default true;
 }

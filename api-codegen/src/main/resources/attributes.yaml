@@ -2,6 +2,7 @@
   html: "class"
   js: "className"
   type: "String"
+  role: "CLASS"
   on: ["*"]
 - method: "id"
   html: "id"
@@ -68,4 +69,10 @@
   js: "contentEditable"
   type: "boolean"
   presence: false
+  on: ["*"]
+- method: "style"
+  html: "style"
+  js: "style"
+  type: "Style"
+  attributeType: "STYLE"
   on: ["*"]

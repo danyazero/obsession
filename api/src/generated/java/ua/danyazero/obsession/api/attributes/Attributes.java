@@ -1,5 +1,7 @@
 package ua.danyazero.obsession.api.attributes;
 
+import ua.danyazero.obsession.api.style.Style;
+
 public class Attributes<T extends Attributes<T>> {
 
 	@SuppressWarnings("unchecked")
@@ -7,7 +9,7 @@ public class Attributes<T extends Attributes<T>> {
 		return (T) this;
 	}
 
-	@AttributeDetails(value = "class", jsValue = "className")
+	@AttributeDetails(value = "class", jsValue = "className", role = AttributeRole.CLASS)
 	public T cls(String cls) {
 		return self();
 	}
@@ -24,6 +26,11 @@ public class Attributes<T extends Attributes<T>> {
 
 	@AttributeDetails(value = "contenteditable", jsValue = "contentEditable", presence = false)
 	public T contentEditable(boolean contentEditable) {
+		return self();
+	}
+
+	@AttributeDetails(value = "style", jsValue = "style", type = AttributeType.STYLE)
+	public T style(Style style) {
 		return self();
 	}
 

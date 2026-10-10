@@ -9,4 +9,5 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 public @interface CssGroupState {
     String value();
+    int order() default 0;
 }
