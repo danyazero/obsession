@@ -4,7 +4,6 @@ import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Tree;
-import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.Trees;
 
@@ -18,7 +17,6 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.Name;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.ArrayType;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
@@ -146,10 +144,6 @@ public class Javac {
         if (type.getSuperBound() != null) return "? super " + printedName(type.getSuperBound());
 
         return "?";
-    }
-    
-    public boolean isAssignable(TypeElement type, String supertypeName) {
-        return isAssignable(type.asType(), supertypeName);
     }
 
     public boolean isAssignable(TypeMirror type, String supertypeName) {

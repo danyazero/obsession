@@ -1,0 +1,36 @@
+package ua.danyazero.obsession.analyzer;
+
+import ua.danyazero.obsession.analyzer.lowering.AttributeLowering;
+import ua.danyazero.obsession.analyzer.lowering.AttributesLowering;
+import ua.danyazero.obsession.analyzer.lowering.ComponentLowering;
+import ua.danyazero.obsession.analyzer.lowering.HandlerLowering;
+import ua.danyazero.obsession.analyzer.lowering.LiteralLowering;
+import ua.danyazero.obsession.analyzer.lowering.StatementLowering;
+import ua.danyazero.obsession.analyzer.lowering.ValueLowering;
+import ua.danyazero.obsession.analyzer.lowering.VariableLowering;
+import ua.danyazero.obsession.analyzer.lowering.ViewLowering;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+
+public final class Lowerings {
+
+    private final ComponentLowering components;
+
+    public Lowerings(Javac javac, Diagnostics diagnostics) {
+        var literals = new LiteralLowering(javac, diagnostics);
+        var constructors = new Constructors(javac);
+        var variables = new VariableLowering(javac, literals, constructors, diagnostics);
+        var values = new ValueLowering(javac, variables, literals, diagnostics);
+        var statements = new StatementLowering(values, diagnostics);
+        var handlers = new HandlerLowering(javac, values, variables, statements, diagnostics);
+        var attributes = new AttributesLowering(
+                new AttributeLowering(javac, values, handlers, diagnostics), diagnostics);
+        var views = new ViewLowering(javac, values, attributes, diagnostics);
+
+        this.components = new ComponentLowering(javac, views, constructors, diagnostics);
+    }
+
+    public ComponentLowering components() {
+        return components;
+    }
+
+}

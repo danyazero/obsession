@@ -46,6 +46,11 @@ public class ComponentLowering {
         this.diagnostics = diagnostics;
     }
 
+    public boolean isComponent(TypeElement type) {
+        return javac.isAssignable(type.asType(), REACTIVE_COMPONENT)
+            || javac.isAssignable(type.asType(), STATIC_COMPONENT);
+    }
+
     public ComponentBlueprint lower(TypeElement type) {
         var unit = new Unit(type.getQualifiedName().toString(), isReactive(type));
 
@@ -84,36 +89,36 @@ public class ComponentLowering {
             && statements.getFirst() instanceof ReturnTree returned
             && returned.getExpression() != null)
             return views.lower(returned.getExpression(), scope.at(returned));
-            
-		return diagnostics.error(scope.path(), ErrorCode.VIEW_SHAPE, shapeOf(statements));
-	}
 
-	private static ExecutableElement renderOf(TypeElement type) {
-		return ElementFilter.methodsIn(type.getEnclosedElements()).stream()
-		    .filter(it -> it.getSimpleName().contentEquals("render"))
-						.filter(it -> it.getParameters().isEmpty())
-						.findFirst()
-						.orElseThrow(() -> new IllegalStateException("A component has no render() method: " + type.getQualifiedName()));
-	}
+        return diagnostics.error(scope.path(), ErrorCode.VIEW_SHAPE, shapeOf(statements));
+    }
 
-	private static Object shapeOf(List<? extends StatementTree> statements) {
+    private static ExecutableElement renderOf(TypeElement type) {
+        return ElementFilter.methodsIn(type.getEnclosedElements()).stream()
+                .filter(it -> it.getSimpleName().contentEquals("render"))
+                .filter(it -> it.getParameters().isEmpty())
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("A component has no render() method: " + type.getQualifiedName()));
+    }
+
+    private static Object shapeOf(List<? extends StatementTree> statements) {
         for (StatementTree statement : statements) {
             if (!(statement instanceof ReturnTree)) return statement.getKind();
         }
-	
+
         return statements.size() + " return statements";
     }
 
-	private StateField state(VariableElement field) {
+    private StateField state(VariableElement field) {
         return new StateField(
             field.getSimpleName().toString(),
             javac.printedName(field.asType()), null);
     }
 
-	private boolean isReactive(TypeElement type) {
-    	if (javac.isAssignable(type.asType(), REACTIVE_COMPONENT)) return true;
-	    if (javac.isAssignable(type.asType(), STATIC_COMPONENT)) return false;
-	
-		throw new IllegalStateException("Not a component: " + type.getQualifiedName());
-	}
+    private boolean isReactive(TypeElement type) {
+        if (javac.isAssignable(type.asType(), REACTIVE_COMPONENT)) return true;
+        if (javac.isAssignable(type.asType(), STATIC_COMPONENT)) return false;
+
+        throw new IllegalStateException("Not a component: " + type.getQualifiedName());
+    }
 }

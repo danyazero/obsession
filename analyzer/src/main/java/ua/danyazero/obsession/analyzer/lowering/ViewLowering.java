@@ -23,44 +23,44 @@ public class ViewLowering {
 
     public ViewLowering(
         Javac javac,
-        ElementLowering elements,
         ValueLowering values,
+        AttributesLowering attributes,
         Diagnostics diagnostics
     ) {
         this.javac = javac;
-        this.elements = elements;
         this.values = values;
         this.diagnostics = diagnostics;
+        this.elements = new ElementLowering(this, attributes);
     }
 
-	public Expression lower(Tree tree, Scope scope) {
-	    return switch (tree) {
- 			case MethodInvocationTree invocation -> invocation(invocation, scope);
- 			case ConditionalExpressionTree conditional -> conditional(conditional, scope);
- 			default -> unupported(scope.at(tree));
-		};
-	}
+    public Expression lower(Tree tree, Scope scope) {
+        return switch (tree) {
+            case MethodInvocationTree invocation -> invocation(invocation, scope);
+            case ConditionalExpressionTree conditional -> conditional(conditional, scope);
+            default -> unsupportedView(scope.at(tree));
+        };
+    }
 
-	private Expression invocation(MethodInvocationTree invocation, Scope scope) {
-	    var invocationScope = scope.at(invocation);
-		var factory = javac.methodOf(invocationScope).getAnnotation(ElementFactory.class);
+    private Expression invocation(MethodInvocationTree invocation, Scope scope) {
+        var invocationScope = scope.at(invocation);
+        var factory = javac.methodOf(invocationScope).getAnnotation(ElementFactory.class);
 
-		if (factory != null) return elements.lower(invocation, factory, scope);
-		if (javac.isText(javac.typeOf(invocationScope))) return text(invocation, invocationScope);
+        if (factory != null) return elements.lower(invocation, factory, scope);
+        if (javac.isText(javac.typeOf(invocationScope))) return text(invocation, invocationScope);
 
-		return unupported(invocationScope);
-	}
+        return unsupportedView(invocationScope);
+    }
 
-	private Expression text(MethodInvocationTree invocation, Scope invocationScope) {
-    	if (invocation.getArguments().size() != 1) return unupported(invocationScope);
+    private Expression text(MethodInvocationTree invocation, Scope invocationScope) {
+        if (invocation.getArguments().size() != 1) return unsupportedView(invocationScope);
 
         var value = values.lower(invocation.getArguments().getFirst(), invocationScope);
 
         return value.isError() ? Expression.ERROR : new TextNode(value);
-	}
+    }
 
-	private Expression conditional(ConditionalExpressionTree conditional, Scope scope) {
-    	var conditionalScope = scope.at(conditional);
+    private Expression conditional(ConditionalExpressionTree conditional, Scope scope) {
+        var conditionalScope = scope.at(conditional);
         var condition = values.lower(conditional.getCondition(), conditionalScope);
         var whenTrue = branch(conditional.getTrueExpression(), conditionalScope);
         var whenFalse = branch(conditional.getFalseExpression(), conditionalScope);
@@ -72,14 +72,14 @@ public class ViewLowering {
                 return new TextNode(new ConditionExpression(condition, text, otherText));
 
         return new ConditionExpression(condition, whenTrue, whenFalse);
-	}
+    }
 
-	private Expression branch(ExpressionTree branch, Scope scope) {
-		return branch.getKind() == Tree.Kind.NULL_LITERAL
-		    ? values.lower(branch, scope) : lower(branch, scope);
-	}
+    private Expression branch(ExpressionTree branch, Scope scope) {
+        return branch.getKind() == Tree.Kind.NULL_LITERAL
+            ? values.lower(branch, scope) : lower(branch, scope);
+    }
 
-	private Expression unupported(Scope viewScope) {
-		return diagnostics.error(viewScope.path(), ErrorCode.VIEW_CHILD_UNSUPPORTED, javac.typeOf(viewScope));
-	}
+    private Expression unsupportedView(Scope viewScope) {
+        return diagnostics.error(viewScope.path(), ErrorCode.VIEW_CHILD_UNSUPPORTED, javac.typeOf(viewScope));
+    }
 }

@@ -7,7 +7,6 @@ import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
-import ua.danyazero.obsession.api.elements.ElementFactory;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -19,8 +18,8 @@ import static org.mockito.Mockito.*;
 
 class ViewLoweringTest {
     private final Diagnostics diagnostics = mock(Diagnostics.class);
-    private final ElementLowering elements = mock(ElementLowering.class);
-    private final ElementNode sentinel = ElementNode.builder("sentinel", TagKind.NORMAL).build();
+    private final AttributesLowering attributes = mock(AttributesLowering.class);
+    { when(attributes.lower(any(), any())).thenReturn(ElementAttributes.EMPTY); }
 
     private static final String FACTORY = """
             class T {
@@ -61,23 +60,20 @@ class ViewLoweringTest {
     }
 
     @Test
-    void elementFactoryInvocation_isDelegatedToElementLowering() throws Exception {
-        when(elements.lower(any(), any(ElementFactory.class), any())).thenReturn(sentinel);
-
-        var result = lowerChild(FACTORY + """
+    void elementFactoryInvocation_becomesAnElementNode() throws Exception {
+        var element = assertInstanceOf(ElementNode.class, lowerChild(FACTORY + """
                     Object x = f(plain());
                     static Object f(Object... children) { return null; }
                 }
-                """);
+                """));
 
-        assertSame(sentinel, result);
-        verify(elements).lower(any(MethodInvocationTree.class), any(ElementFactory.class), any());
+        assertEquals("div", element.tag());
+        assertEquals(TagKind.NORMAL, element.kind());
+        verifyNoInteractions(diagnostics);
     }
 
     @Test
     void ternaryOfViews_becomesConditionExpression() throws Exception {
-        when(elements.lower(any(), any(ElementFactory.class), any())).thenReturn(sentinel);
-
         var condition = assertInstanceOf(ConditionExpression.class, lowerChild(FACTORY + """
                     boolean flag = true;
                     Object x = f(flag ? plain() : plain());
@@ -85,15 +81,13 @@ class ViewLoweringTest {
                 }
                 """));
 
-        assertSame(sentinel, condition.left());
-        assertSame(sentinel, condition.right());
+        assertEquals("div", assertInstanceOf(ElementNode.class, condition.left()).tag());
+        assertEquals("div", assertInstanceOf(ElementNode.class, condition.right()).tag());
         verifyNoInteractions(diagnostics);
     }
 
     @Test
     void ternaryWithNullBranch_isAllowed() throws Exception {
-        when(elements.lower(any(), any(ElementFactory.class), any())).thenReturn(sentinel);
-
         var condition = assertInstanceOf(ConditionExpression.class, lowerChild(FACTORY + """
                     boolean flag = true;
                     Object x = f(flag ? plain() : null);
@@ -101,21 +95,24 @@ class ViewLoweringTest {
                 }
                 """));
 
-        assertSame(sentinel, condition.left());
+        assertEquals("div", assertInstanceOf(ElementNode.class, condition.left()).tag());
         assertFalse(condition.right().isError());
         verifyNoInteractions(diagnostics);
     }
 
     @Test
     void failedTernaryBranch_failsConditional() throws Exception {
-        when(elements.lower(any(), any(ElementFactory.class), any())).thenReturn(Expression.ERROR);
+        stubErrors();
 
         assertTrue(lowerChild(FACTORY + """
                     boolean flag = true;
-                    Object x = f(flag ? plain() : plain());
+                    String text = "hello";
+                    Object x = f(flag ? plain(text) : plain());
                     static Object f(Object... children) { return null; }
                 }
                 """).isError());
+
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_CHILD_UNSUPPORTED), any(Object[].class));
     }
 
     private void stubErrors() {
@@ -140,6 +137,6 @@ class ViewLoweringTest {
         var literals = new LiteralLowering(javac, diagnostics);
         var values = new ValueLowering(javac, new VariableLowering(javac, literals, new Constructors(javac), diagnostics), literals, diagnostics);
 
-        return new ViewLowering(javac, elements, values, diagnostics);
+        return new ViewLowering(javac, values, attributes, diagnostics);
     }
 }
