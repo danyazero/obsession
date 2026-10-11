@@ -25,4 +25,13 @@ public sealed interface Expression
         return !reactiveRefs().isEmpty();
     }
 
+    default Expression parenthesized() {
+        return switch (this) {
+            case BinaryExpression ignored -> new ParenthesisExpression(this);
+            case ConditionExpression ignored -> new ParenthesisExpression(this);
+            case AssignmentExpression ignored -> new ParenthesisExpression(this);
+            default -> this;
+        };
+    }
+
 }

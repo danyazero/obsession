@@ -102,10 +102,10 @@ public class ValueLowering {
         if (operatorKind.isEmpty())
             return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
 
-        var left = new Operand(target, scope.at(tree.getVariable()));
-        var right = lowerOperand(tree.getExpression(), scope);
+        var isText = isTextConcat(operatorKind.get(), scope);
+        var right = isText ? lowerText(tree.getExpression(), scope) : lower(tree.getExpression(), scope);
 
-        var operation = combine(left, operatorKind.get(), right.parenthesized(), scope);
+        var operation = combine(target, operatorKind.get(), right.parenthesized(), scope);
         if (operation.isError()) return operation;
 
         return new AssignmentExpression(target, operation);
@@ -122,37 +122,39 @@ public class ValueLowering {
     }
 
     private Expression lowerBinary(BinaryTree tree, Scope scope) {
-        var left = lowerOperand(tree.getLeftOperand(), scope);
-        var right = lowerOperand(tree.getRightOperand(), scope);
         var operatorKind = operatorKind(tree.getKind());
 
         if (operatorKind.isEmpty())
             return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
 
+        var isText = isTextConcat(operatorKind.get(), scope);
+        var left = isText ? lowerText(tree.getLeftOperand(), scope) : lower(tree.getLeftOperand(), scope);
+        var right = isText ? lowerText(tree.getRightOperand(), scope) : lower(tree.getRightOperand(), scope);
+
         return combine(left, operatorKind.get(), right, scope);
     }
 
-    private Operand lowerOperand(Tree tree, Scope scope) {
+    public Expression lowerText(Tree tree, Scope scope) {
         var operandScope = scope.at(tree);
+        var expression = lower(tree, operandScope);
+        if (expression.isError()) return Expression.ERROR;
 
-        return new Operand(lower(tree, operandScope), operandScope);
+        return javac.isFloating(javac.typeOf(operandScope)) ? new JavaDouble(expression) : expression;
     }
 
-    private Expression combine(Operand left, BinaryOperator kind, Operand right, Scope scope) {
-        if (left.expression().isError() || right.expression().isError())
+    private Expression combine(Expression left, BinaryOperator kind, Expression right, Scope scope) {
+        if (left.isError() || right.isError())
             return Expression.ERROR;
 
-        var type = javac.typeOf(scope);
-
-        if (kind == BinaryOperator.DIVIDE && javac.isIntegral(type)) {
-            return new TruncatingDivide(left.expression(), right.expression());
+        if (isTextConcat(kind, scope)) {
+            return Concat.join(left, right);
         }
 
-        if (kind == BinaryOperator.ADD && javac.isString(type)) {
-            return new BinaryExpression(asText(left), BinaryOperator.ADD, asText(right));
+        if (kind == BinaryOperator.DIVIDE && javac.isIntegral(javac.typeOf(scope))) {
+            return new TruncatingDivide(left, right);
         }
 
-        return new BinaryExpression(left.expression(), kind, right.expression());
+        return new BinaryExpression(left, kind, right);
     }
 
     private Expression lowerAssignmentTarget(Tree variable, Scope scope) {
@@ -161,9 +163,9 @@ public class ValueLowering {
 
         return requireAssignable(lowered, variableScope).orElse(lowered);
     }
-
-    private Expression asText(Operand operand) {
-        return javac.isFloating(javac.typeOf(operand.scope())) ? new JavaDouble(operand.expression()) : operand.expression();
+    
+    private Expression mutate(Expression operand, UnaryOperator operator, Scope scope) {
+        return requireAssignable(operand, scope).orElseGet(() -> new UnaryExpression(operator, operand));
     }
 
     private Optional<Expression> requireAssignable(Expression expression, Scope scope) {
@@ -171,10 +173,6 @@ public class ValueLowering {
             return Optional.of(diagnostics.error(scope.path(), ErrorCode.VALUE_PROP_ASSIGNED, javac.nameOf(scope)));
 
         return Optional.empty();
-    }
-
-    private Expression mutate(Expression operand, UnaryOperator operator, Scope scope) {
-        return requireAssignable(operand, scope).orElseGet(() -> new UnaryExpression(operator, operand));
     }
 
     private Expression memberAccess(MemberSelectTree tree, Scope scope) {
@@ -200,8 +198,20 @@ public class ValueLowering {
             case MINUS -> BinaryOperator.SUBTRACT;
             case DIVIDE -> BinaryOperator.DIVIDE;
             case MULTIPLY -> BinaryOperator.MULTIPLY;
+            case CONDITIONAL_OR -> BinaryOperator.OR;
+            case CONDITIONAL_AND -> BinaryOperator.AND;
+            case EQUAL_TO -> BinaryOperator.EQUAL;
+            case NOT_EQUAL_TO -> BinaryOperator.NOT_EQUAL;
+            case LESS_THAN -> BinaryOperator.LESS;
+            case GREATER_THAN -> BinaryOperator.GREATER;
+            case GREATER_THAN_EQUAL -> BinaryOperator.GREATER_EQUAL;
+            case LESS_THAN_EQUAL -> BinaryOperator.LESS_EQUAL;
             default -> null;
         });
+    }
+    
+    private boolean isTextConcat(BinaryOperator kind, Scope scope) {
+        return kind == BinaryOperator.ADD && javac.isString(javac.typeOf(scope));
     }
 
     private boolean isTypeQualified(MemberSelectTree tree, Scope scope) {

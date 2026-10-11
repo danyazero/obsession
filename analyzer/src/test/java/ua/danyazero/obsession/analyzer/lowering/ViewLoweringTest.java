@@ -119,7 +119,6 @@ class ViewLoweringTest {
         when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
     }
 
-    /** Lowers the first argument of the invocation that initializes field {@code x}. */
     private Expression lowerChild(String source) throws Exception {
         var fx = JavacFixture.compile(source);
         var scope = fx.scopeOfDeclaration("x");

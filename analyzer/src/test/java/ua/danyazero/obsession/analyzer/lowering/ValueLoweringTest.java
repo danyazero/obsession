@@ -567,14 +567,24 @@ public class ValueLoweringTest {
     }
 
     @Test
-    void binary_stringConcat_leavesNonFloatingOperandsUnwrapped() throws Exception {
+    void binary_stringConcat_mergesAdjacentLiterals() throws Exception {
         var diagnostics = mock(Diagnostics.class);
         var result = lower("class T { String s = \"a\" + 1; }", "s", diagnostics);
 
         verifyNoInteractions(diagnostics);
+        var literal = assertInstanceOf(LiteralExpression.class, result);
+        assertEquals("a1", literal.value());
+    }
+
+    @Test
+    void binary_stringConcat_leavesNonFloatingOperandsUnwrapped() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { int n = 1; String s = \"a\" + n; }", "s", diagnostics);
+
+        verifyNoInteractions(diagnostics);
         var bin = assertInstanceOf(BinaryExpression.class, result);
         assertInstanceOf(LiteralExpression.class, bin.left());
-        assertInstanceOf(LiteralExpression.class, bin.right());
+        assertInstanceOf(VariableExpression.class, bin.right());
     }
 
     @Test
@@ -686,11 +696,11 @@ public class ValueLoweringTest {
         when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), any(Object[].class)))
                 .thenReturn(Expression.ERROR);
         var result = lower("""
-                class T { int a = 1; int x = a > 0 ? 1 : 2; }
+                class T { int a = 1; int x = a % 2 > 0 ? 1 : 2; }
                 """, "x", diagnostics);
 
         assertSame(Expression.ERROR, result);
-        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), eq(Tree.Kind.GREATER_THAN));
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), eq(Tree.Kind.REMAINDER));
     }
 
     @Test

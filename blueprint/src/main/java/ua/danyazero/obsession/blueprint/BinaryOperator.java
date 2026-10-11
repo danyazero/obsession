@@ -4,7 +4,15 @@ public enum BinaryOperator {
     ADD("+"),
     SUBTRACT("-"),
     DIVIDE("/"),
-    MULTIPLY("*");
+    MULTIPLY("*"),
+    EQUAL("=="),
+    NOT_EQUAL("!="),
+    GREATER(">"),
+    GREATER_EQUAL(">="),
+    LESS("<"),
+    LESS_EQUAL("<="),
+    OR("||"),
+    AND("&&");
 
     private final String symbol;
 
