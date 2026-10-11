@@ -1,6 +1,7 @@
-package ua.danyazero.obsession.analyzer.styles;
+package ua.danyazero.obsession.analyzer.lowering.style;
 
 import org.junit.jupiter.api.Test;
+
 import ua.danyazero.obsession.blueprint.CssRule;
 import ua.danyazero.obsession.blueprint.RuleScope;
 

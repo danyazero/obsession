@@ -8,7 +8,7 @@ import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 
-final class Concat {
+public final class Concat {
 
     public static final LiteralExpression NULL = new LiteralExpression(null, LiteralKind.NULL);
 

@@ -1,4 +1,4 @@
-package ua.danyazero.obsession.analyzer.styles;
+package ua.danyazero.obsession.analyzer.lowering.style;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
