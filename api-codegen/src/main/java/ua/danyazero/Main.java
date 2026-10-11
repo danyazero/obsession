@@ -24,7 +24,15 @@ public class Main {
             write(writer, declared);
         }
         write(writer, CssCodegen.generate(new FunctionsReader().read()));
-        write(writer, StylesCodegen.generate(new StylesReader().read()));
+
+        var styles = new StylesReader().read();
+        var longhands = new Longhands(styles);
+        var problems = longhands.problems();
+        if (!problems.isEmpty()) {
+            problems.forEach(System.err::println);
+            System.exit(1);
+        }
+        write(writer, StylesCodegen.generate(styles, longhands));
     }
 
     private static void write(SourceWriter writer, JavaClass declared) throws IOException {

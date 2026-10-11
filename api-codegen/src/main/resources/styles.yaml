@@ -54,3 +54,114 @@
   property: "font-family"
   separator: ", "
   forms: [["families: FontFamily..."]]
+
+- method: "border"
+  property: "border"
+  longhands: ["border-width", "border-style", "border-color",
+              "border-top", "border-right", "border-bottom", "border-left"]
+  forms:
+    - ["width: Length", "style: BorderStyle", "color: Color"]
+    - ["style: BorderStyle"]
+
+- method: "borderWidth"
+  property: "border-width"
+  value: "Length"
+  longhands: ["border-top-width", "border-right-width", "border-bottom-width", "border-left-width"]
+  forms:
+    - ["all"]
+    - ["vertical", "horizontal"]
+    - ["top", "right", "bottom", "left"]
+    
+- method: "borderStyle"
+  property: "border-style"
+  value: "BorderStyle"
+  longhands: ["border-top-style", "border-right-style", "border-bottom-style", "border-left-style"]
+  forms:
+    - ["all"]
+    - ["vertical", "horizontal"]
+    - ["top", "right", "bottom", "left"]
+    
+- method: "borderColor"
+  property: "border-color"
+  value: "Color"
+  longhands: ["border-top-color", "border-right-color", "border-bottom-color", "border-left-color"]
+  forms:
+    - ["all"]
+    - ["vertical", "horizontal"]
+    - ["top", "right", "bottom", "left"]
+
+- method: "borderTop"
+  property: "border-top"
+  longhands: ["border-top-width", "border-top-style", "border-top-color"]
+  forms:
+    - ["width: Length", "style: BorderStyle", "color: Color"]
+    - ["style: BorderStyle"]
+    
+- method: "borderRight"
+  property: "border-right"
+  longhands: ["border-right-width", "border-right-style", "border-right-color"]
+  forms:
+    - ["width: Length", "style: BorderStyle", "color: Color"]
+    - ["style: BorderStyle"]
+    
+- method: "borderBottom"
+  property: "border-bottom"
+  longhands: ["border-bottom-width", "border-bottom-style", "border-bottom-color"]
+  forms:
+    - ["width: Length", "style: BorderStyle", "color: Color"]
+    - ["style: BorderStyle"]
+    
+- method: "borderLeft"
+  property: "border-left"
+  longhands: ["border-left-width", "border-left-style", "border-left-color"]
+  forms:
+    - ["width: Length", "style: BorderStyle", "color: Color"]
+    - ["style: BorderStyle"]
+
+- method: "borderTopWidth"
+  property: "border-top-width"
+  value: "Length"
+  
+- method: "borderTopStyle"
+  property: "border-top-style"
+  value: "BorderStyle"
+  
+- method: "borderTopColor"
+  property: "border-top-color"
+  value: "Color"
+  
+- method: "borderRightWidth"
+  property: "border-right-width"
+  value: "Length"
+  
+- method: "borderRightStyle"
+  property: "border-right-style"
+  value: "BorderStyle"
+  
+- method: "borderRightColor"
+  property: "border-right-color"
+  value: "Color"
+  
+- method: "borderBottomWidth"
+  property: "border-bottom-width"
+  value: "Length"
+  
+- method: "borderBottomStyle"
+  property: "border-bottom-style"
+  value: "BorderStyle"
+  
+- method: "borderBottomColor"
+  property: "border-bottom-color"
+  value: "Color"
+  
+- method: "borderLeftWidth"
+  property: "border-left-width"
+  value: "Length"
+  
+- method: "borderLeftStyle"
+  property: "border-left-style"
+  value: "BorderStyle"
+  
+- method: "borderLeftColor"
+  property: "border-left-color"
+  value: "Color"

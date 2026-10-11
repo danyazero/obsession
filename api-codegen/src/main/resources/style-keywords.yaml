@@ -46,3 +46,8 @@ keywords:
     css:
       LIGHT: "300"
       SEMI_BOLD: "600"
+      
+  - name: "BorderStyle"
+    values: ["NONE", "HIDDEN", "SOLID", "DASHED", "DOTTED", "DOUBLE",
+             "GROOVE", "RIDGE", "INSET", "OUTSET"]
+    include: ["css-wide"]
