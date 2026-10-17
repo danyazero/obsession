@@ -101,6 +101,43 @@ class StyleRuleRegistryTest {
         assertEquals(button.className(), link.className());
     }
 
+    @Test 
+    void rulesOf_sharedDeclaration_isListedForEveryOwner() {
+        var button = registry.mint("Button", RuleScope.PLAIN, "color", "red", 1);
+        var link = registry.mint("Link", RuleScope.PLAIN, "color", "red", 1);
+
+        assertEquals(List.of(button), registry.rulesOf("Button"));
+        assertEquals(List.of(link), registry.rulesOf("Link"));
+    }
+
+    @Test void rulesOf_sharedDeclaration_keepsOwnerMintOrder() {
+        registry.mint("Button", RuleScope.PLAIN, "color", "red", 1);
+        var margin = registry.mint("Button", RuleScope.PLAIN, "margin", "0", 1);
+        
+        var color = registry.mint("Link", RuleScope.PLAIN, "color", "red", 1);
+        registry.mint("Link", RuleScope.PLAIN, "margin", "0", 1);
+        
+        assertEquals(List.of(color, margin), registry.rulesOf("Link"));
+    }
+
+    @Test
+    void rulesOf_sharedDeclarationMintedTwice_isListedOnceForSecondOwner() {
+        registry.mint("Button", RuleScope.PLAIN, "color", "red", 1);
+        registry.mint("Link", RuleScope.PLAIN, "color", "red", 1);
+        registry.mint("Link", RuleScope.PLAIN, "color", "red", 1);
+    
+        assertEquals(1, registry.rulesOf("Link").size());
+    }
+    
+    @Test
+    void rulesOf_collidingDeclarationFromAnotherOwner_getsItsOwnRule() {
+        var first = registry.mint("Button", RuleScope.PLAIN, "color", COLLIDING_A, 1);
+        var second = registry.mint("Link", RuleScope.PLAIN, "color", COLLIDING_B, 1);
+    
+        assertEquals(List.of(first), registry.rulesOf("Button"));
+        assertEquals(List.of(second), registry.rulesOf("Link"));
+    }
+
     private static final String COLLIDING_A = "339ff";
     private static final String COLLIDING_B = "78880";
 

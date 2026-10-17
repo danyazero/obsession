@@ -1,11 +1,12 @@
 package ua.danyazero.obsession.analyzer.lowering.style;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import ua.danyazero.obsession.blueprint.CssRule;
 import ua.danyazero.obsession.blueprint.RuleScope;
@@ -15,7 +16,7 @@ public class StyleRuleRegistry {
     private static final int FNV_32_PRIME = 0x01000193;
 
     private final Map<String, CssRule> byName = new HashMap<>();
-    private final Map<String, List<CssRule>> byOwner = new LinkedHashMap<>();
+    private final Map<String, Set<CssRule>> byOwner = new LinkedHashMap<>();
 
     CssRule mint(String owner, RuleScope scope, String property, String value, int coverage) {
         var key = keyOf(scope, property, value);
@@ -26,14 +27,15 @@ public class StyleRuleRegistry {
             var existing = byName.putIfAbsent(ruleName, rule);
 
             if (existing == null) {
-                byOwner.computeIfAbsent(owner, ignored -> new ArrayList<>())
+                byOwner.computeIfAbsent(owner, ignored -> new LinkedHashSet<>())
                     .add(rule);
 
                 return rule;
             }
 
             if (isSameDeclaration(existing, rule)) {
-                byOwner.computeIfAbsent(owner, ignored -> new ArrayList<>());
+                byOwner.computeIfAbsent(owner, ignored -> new LinkedHashSet<>())
+                    .add(existing);
 
                 return existing;
             }
@@ -41,7 +43,7 @@ public class StyleRuleRegistry {
     }
 
     List<CssRule> rulesOf(String owner) {
-        return List.copyOf(byOwner.getOrDefault(owner, List.of()));
+        return List.copyOf(byOwner.getOrDefault(owner, Set.<CssRule>of()));
     }
 
     static String keyOf(RuleScope scope, String property, String value) {
