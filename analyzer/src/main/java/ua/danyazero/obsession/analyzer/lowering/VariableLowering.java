@@ -42,25 +42,25 @@ public class VariableLowering {
 
     private Expression lowerVariable(VariableTree tree, Scope scope) {
         if (javac.elementOf(scope) instanceof VariableElement variableElement)
-            return new VariableExpression(tree.getName().toString(), variableKind(variableElement));
+            return new VariableExpression(tree.getName().toString(), variableKind(variableElement), javac.positionOf(scope.path()));
 
-        throw new IllegalStateException("Cannot resolve the variable read as '" + tree.getName() + "' at " + javac.positionOf(scope));
+        throw new IllegalStateException("Cannot resolve the variable read as '" + tree.getName() + "' at " + javac.positionOf(scope.path()).toString());
     }
 
     private Expression lowerVariable(IdentifierTree tree, Scope scope) {
         if (!(javac.elementOf(scope) instanceof VariableElement variable))
-            throw new IllegalStateException("Identifier '" +tree.getName() + "' did not resolve to a variable at " + javac.positionOf(scope));
+            throw new IllegalStateException("Identifier '" +tree.getName() + "' did not resolve to a variable at " + javac.positionOf(scope.path()).toString());
 
         return lowerVariable(variable, scope);
     }
 
     public Expression lowerVariable(VariableElement variable, Scope scope) {
-        if (isEnumConstant(variable)) return enumConstant(variable);
+        if (isEnumConstant(variable)) return enumConstant(variable, scope);
         if (isConstantField(variable)) return literals.lower(variable.getConstantValue(), scope);
         if (isStaticField(variable))
             return diagnostics.error(scope.path(), ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT, variable.getSimpleName());
 
-        return new VariableExpression(variable.getSimpleName().toString(), variableKind(variable));
+        return new VariableExpression(variable.getSimpleName().toString(), variableKind(variable), javac.positionOf(scope.path()));
     }
 
     VariableKind variableKind(VariableElement variable) {
@@ -87,11 +87,11 @@ public class VariableLowering {
 		return variable.getKind() == ElementKind.PARAMETER && javac.isEvent(variable.asType());
 	}
 
-	private EnumConstantExpression enumConstant(VariableElement constant) {
+	private EnumConstantExpression enumConstant(VariableElement constant, Scope scope) {
         var type = javac.typeOf(constant.getEnclosingElement().asType()).orElseThrow();
 
         return new EnumConstantExpression(type.getQualifiedName().toString(),
-                constant.getSimpleName().toString());
+                constant.getSimpleName().toString(), javac.positionOf(scope.path()));
     }
 
     private static boolean isLocal(VariableElement variable) {

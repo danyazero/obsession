@@ -10,6 +10,7 @@ import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.api.elements.ElementFactory;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
@@ -30,7 +31,7 @@ public class ViewLowering {
         this.javac = javac;
         this.values = values;
         this.diagnostics = diagnostics;
-        this.elements = new ElementLowering(this, attributes);
+        this.elements = new ElementLowering(javac, this, attributes);
     }
 
     public Expression lower(Tree tree, Scope scope) {
@@ -56,7 +57,7 @@ public class ViewLowering {
 
         var value = values.lower(invocation.getArguments().getFirst(), invocationScope);
 
-        return value.isError() ? Expression.ERROR : new TextNode(value);
+        return value.isError() ? Expression.ERROR : new TextNode(value, javac.positionOf(invocationScope.path()));
     }
 
     private Expression conditional(ConditionalExpressionTree conditional, Scope scope) {
@@ -67,11 +68,14 @@ public class ViewLowering {
 
         if (condition.isError() || whenTrue.isError() || whenFalse.isError()) return Expression.ERROR;
 
-        if (whenTrue instanceof TextNode(Expression text)
-            && whenFalse instanceof TextNode(Expression otherText))
-                return new TextNode(new ConditionExpression(condition, text, otherText));
+        if (whenTrue instanceof TextNode(Expression text, Position position)
+            && whenFalse instanceof TextNode(Expression otherText, Position otherPosition)) {
+                var conditionalPosition = javac.positionOf(conditionalScope.path());
 
-        return new ConditionExpression(condition, whenTrue, whenFalse);
+                return new TextNode(new ConditionExpression(condition, text, otherText, conditionalPosition), conditionalPosition);
+        }
+
+        return new ConditionExpression(condition, whenTrue, whenFalse, javac.positionOf(conditionalScope.path()));
     }
 
     private Expression branch(ExpressionTree branch, Scope scope) {

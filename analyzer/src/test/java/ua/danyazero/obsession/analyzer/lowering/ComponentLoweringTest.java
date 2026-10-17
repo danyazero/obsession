@@ -7,6 +7,7 @@ import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -33,7 +34,7 @@ class ComponentLoweringTest {
 
     private final Diagnostics diagnostics = mock(Diagnostics.class);
     private final ViewLowering views = mock(ViewLowering.class);
-    private final ElementNode view = ElementNode.builder("view", TagKind.NORMAL).build();
+    private final ElementNode view = ElementNode.builder("view", TagKind.NORMAL, Position.NONE).build();
 
     @Test
     void reactiveComponent_isMarkedReactive() throws Exception {

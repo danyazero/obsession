@@ -3,6 +3,7 @@ package ua.danyazero.obsession.analyzer.lowering;
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
+import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.elements.ElementFactory;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
@@ -11,11 +12,14 @@ import java.util.List;
 import java.util.Optional;
 
 public class ElementLowering {
+    private final Javac javac;
     private final ViewLowering views;
     private final AttributesLowering attributes;
 
-    public ElementLowering(ViewLowering views,
+    public ElementLowering(Javac javac,
+                           ViewLowering views,
                            AttributesLowering attributes) {
+        this.javac = javac;
         this.views = views;
         this.attributes = attributes;
     }
@@ -23,7 +27,7 @@ public class ElementLowering {
     public Expression lower(MethodInvocationTree invocation, ElementFactory factory, Scope scope) {
         var elementScope = scope.at(invocation);
         var arguments = invocation.getArguments();
-        var element = ElementNode.builder(factory.value(), factory.kind());
+        var element = ElementNode.builder(factory.value(), factory.kind(), javac.positionOf(elementScope.path()));
 
         lowerAttributes(arguments, elementScope)
                         .ifPresent(it -> it.apply(element));

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
@@ -24,13 +25,13 @@ class ConstantConditionsTest {
 
     private static final Expression TRUE = bool(true);
     private static final Expression FALSE = bool(false);
-    private static final Expression UNKNOWN = new VariableExpression("flag", VariableKind.STATE);
+    private static final Expression UNKNOWN = new VariableExpression("flag", VariableKind.STATE, Position.NONE);
 
-    private static final Expression WHEN_TRUE = new LiteralExpression("a", LiteralKind.STRING);
-    private static final Expression WHEN_FALSE = new LiteralExpression("b", LiteralKind.STRING);
+    private static final Expression WHEN_TRUE = new LiteralExpression("a", LiteralKind.STRING, Position.NONE);
+    private static final Expression WHEN_FALSE = new LiteralExpression("b", LiteralKind.STRING, Position.NONE);
 
-    private static final EnumConstantExpression RED = new EnumConstantExpression("demo.Color", "RED");
-    private static final EnumConstantExpression BLUE = new EnumConstantExpression("demo.Color", "BLUE");
+    private static final EnumConstantExpression RED = new EnumConstantExpression("demo.Color", "RED", Position.NONE);
+    private static final EnumConstantExpression BLUE = new EnumConstantExpression("demo.Color", "BLUE", Position.NONE);
 
     @Test
     void choose_trueLiteral_returnsWhenTrue() {
@@ -46,7 +47,7 @@ class ConstantConditionsTest {
     void choose_unknownCondition_buildsConditionExpression() {
         var result = ConstantConditions.choose(UNKNOWN, WHEN_TRUE, WHEN_FALSE);
 
-        assertEquals(new ConditionExpression(UNKNOWN, WHEN_TRUE, WHEN_FALSE), result);
+        assertEquals(new ConditionExpression(UNKNOWN, WHEN_TRUE, WHEN_FALSE, Position.NONE), result);
     }
 
     @Test
@@ -67,8 +68,8 @@ class ConstantConditionsTest {
 
     @Test
     void isConstant_nonBooleanLiteral_isNotConstant() {
-        assertFalse(ConstantConditions.isConstant(new LiteralExpression(1, LiteralKind.INT)));
-        assertFalse(ConstantConditions.isConstant(new LiteralExpression(null, LiteralKind.NULL)));
+        assertFalse(ConstantConditions.isConstant(new LiteralExpression(1, LiteralKind.INT, Position.NONE)));
+        assertFalse(ConstantConditions.isConstant(new LiteralExpression(null, LiteralKind.NULL, Position.NONE)));
     }
 
     @Test
@@ -90,7 +91,7 @@ class ConstantConditionsTest {
 
     @Test
     void otherUnaryOperators_areNotConstant() {
-        var negated = new UnaryExpression(UnaryOperator.NEGATE, TRUE);
+        var negated = new UnaryExpression(UnaryOperator.NEGATE, TRUE, Position.NONE);
 
         assertFalse(ConstantConditions.isConstant(negated));
     }
@@ -133,7 +134,7 @@ class ConstantConditionsTest {
 
     @Test
     void equal_sameEnumConstants_isTrue() {
-        var condition = binary(RED, BinaryOperator.EQUAL, new EnumConstantExpression("demo.Color", "RED"));
+        var condition = binary(RED, BinaryOperator.EQUAL, new EnumConstantExpression("demo.Color", "RED", Position.NONE));
 
         assertSame(WHEN_TRUE, ConstantConditions.choose(condition, WHEN_TRUE, WHEN_FALSE));
     }
@@ -170,7 +171,7 @@ class ConstantConditionsTest {
 
     @Test
     void equal_nonBooleanLiterals_isUnknown() {
-        var one = new LiteralExpression(1, LiteralKind.INT);
+        var one = new LiteralExpression(1, LiteralKind.INT, Position.NONE);
 
         assertFalse(ConstantConditions.isConstant(binary(one, BinaryOperator.EQUAL, one)));
     }
@@ -199,15 +200,15 @@ class ConstantConditionsTest {
     }
 
     private static LiteralExpression bool(boolean value) {
-        return new LiteralExpression(value, LiteralKind.BOOLEAN);
+        return new LiteralExpression(value, LiteralKind.BOOLEAN, Position.NONE);
     }
 
     private static UnaryExpression not(Expression operand) {
-        return new UnaryExpression(UnaryOperator.NOT, operand);
+        return new UnaryExpression(UnaryOperator.NOT, operand, Position.NONE);
     }
 
     private static BinaryExpression binary(Expression left, BinaryOperator operator, Expression right) {
-        return new BinaryExpression(left, operator, right);
+        return new BinaryExpression(left, operator, right, Position.NONE);
     }
 
 }

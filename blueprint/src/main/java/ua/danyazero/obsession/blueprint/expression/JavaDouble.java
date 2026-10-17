@@ -2,6 +2,8 @@ package ua.danyazero.obsession.blueprint.expression;
 
 import java.util.Set;
 
+import ua.danyazero.obsession.blueprint.Position;
+
 public record JavaDouble(
         Expression value
 ) implements Expression {
@@ -9,4 +11,9 @@ public record JavaDouble(
     public Set<String> reactiveRefs() {
         return value.reactiveRefs();
     }
+
+	@Override
+	public Position position() {
+		return value.position();
+	}
 }

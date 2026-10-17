@@ -5,9 +5,11 @@ import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.VariableTree;
 import org.junit.jupiter.api.Test;
 
+import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.elements.ElementFactory;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
@@ -21,7 +23,7 @@ import static org.mockito.Mockito.*;
 class ElementLoweringTest {
     private final AttributesLowering chain = mock(AttributesLowering.class);
     { when(chain.lower(any(), any())).thenReturn(ElementAttributes.EMPTY); }
-    private final ElementNode sentinel = ElementNode.builder("sentinel", TagKind.NORMAL).build();
+    private final ElementNode sentinel = ElementNode.builder("sentinel", TagKind.NORMAL, Position.NONE).build();
     private final ViewLowering views = mock(ViewLowering.class);
 
     @Test
@@ -75,7 +77,7 @@ class ElementLoweringTest {
 
     @Test
     void childrenKeepSourceOrder() throws Exception {
-        var other = new TextNode(new LiteralExpression("other", LiteralKind.STRING));
+        var other = new TextNode(new LiteralExpression("other", LiteralKind.STRING, Position.NONE), Position.NONE);
         when(views.lower(any(), any())).thenReturn(sentinel, other);
 
         var element = assertInstanceOf(ElementNode.class, lower("""
@@ -111,14 +113,14 @@ class ElementLoweringTest {
         if (declarationScope.path().getLeaf() instanceof VariableTree variable
             && variable.getInitializer() instanceof MethodInvocationTree invocation) {
 
-            return elementLowering().lower(invocation, factory(), declarationScope);
+            return elementLowering(fx.javac).lower(invocation, factory(), declarationScope);
         }
 
         return null;
     }
 
-    private ElementLowering elementLowering() {
-        return new ElementLowering(views, chain);
+    private ElementLowering elementLowering(Javac javac) {
+        return new ElementLowering(javac, views, chain);
     }
 
     private static ElementFactory factory() {

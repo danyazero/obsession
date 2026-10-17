@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 
@@ -50,7 +51,7 @@ public class StatementLowering {
 
         return hasError 
             ? Expression.ERROR 
-            : new BlockExpression(lowered);
+            : new BlockExpression(lowered, lowered.isEmpty() ? Position.NONE : lowered.getFirst().position());
     }
 
 }

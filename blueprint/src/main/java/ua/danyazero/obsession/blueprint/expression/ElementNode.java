@@ -6,13 +6,16 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import ua.danyazero.obsession.blueprint.Position;
+
 public record ElementNode(
         String tag,
         TagKind kind,
         List<Attribute> attributes,
         List<EventAttribute> events,
         List<StyleVariable> styles,
-        List<Expression> children
+        List<Expression> children,
+        Position position
 ) implements Expression {
 
     public ElementNode {
@@ -31,21 +34,23 @@ public record ElementNode(
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    public static Builder builder(String tag, TagKind kind) {
-        return new Builder(tag, kind);
+    public static Builder builder(String tag, TagKind kind, Position position) {
+        return new Builder(tag, kind, position);
     }
 
     public static final class Builder {
         private final String tag;
         private final TagKind kind;
+        private final Position position;
         private final List<Attribute> attributes = new ArrayList<>();
         private final List<EventAttribute> events = new ArrayList<>();
         private final List<StyleVariable> styles = new ArrayList<>();
         private final List<Expression> children = new ArrayList<>();
 
-        private Builder(String tag, TagKind kind) {
+        private Builder(String tag, TagKind kind, Position position) {
             this.tag = tag;
             this.kind = kind;
+            this.position = position;
         }
 
         public Builder addChild(Expression child) {
@@ -69,7 +74,7 @@ public record ElementNode(
         }
 
         public ElementNode build() {
-            return new ElementNode(tag, kind, attributes, events, styles, children);
+            return new ElementNode(tag, kind, attributes, events, styles, children, position);
         }
     }
 

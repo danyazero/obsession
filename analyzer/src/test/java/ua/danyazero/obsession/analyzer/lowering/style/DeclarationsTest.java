@@ -6,6 +6,7 @@ import ua.danyazero.obsession.analyzer.lowering.Concat;
 import ua.danyazero.obsession.analyzer.lowering.style.Declarations.Case;
 import ua.danyazero.obsession.analyzer.lowering.style.Declarations.Key;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
@@ -34,8 +35,8 @@ class DeclarationsTest {
     private static final Expression BLUE = literal("blue");
     private static final Expression GREEN = literal("green");
 
-    private static final Expression FIRST = new VariableExpression("first", VariableKind.STATE);
-    private static final Expression SECOND = new VariableExpression("second", VariableKind.STATE);
+    private static final Expression FIRST = new VariableExpression("first", VariableKind.STATE, Position.NONE);
+    private static final Expression SECOND = new VariableExpression("second", VariableKind.STATE, Position.NONE);
 
     private final Declarations root = new Declarations();
 
@@ -195,7 +196,7 @@ class DeclarationsTest {
 
         root.mergeConditional(FIRST, whenTrue, root.branch());
 
-        assertEquals(new ConditionExpression(FIRST, RED, Concat.NULL), root.entries().get(COLOR));
+        assertEquals(new ConditionExpression(FIRST, RED, Concat.NULL, Position.NONE), root.entries().get(COLOR));
     }
 
     @Test
@@ -205,7 +206,7 @@ class DeclarationsTest {
 
         root.mergeConditional(FIRST, root.branch(), whenFalse);
 
-        assertEquals(new ConditionExpression(FIRST, Concat.NULL, RED), root.entries().get(COLOR));
+        assertEquals(new ConditionExpression(FIRST, Concat.NULL, RED, Position.NONE), root.entries().get(COLOR));
     }
 
     @Test
@@ -217,7 +218,7 @@ class DeclarationsTest {
 
         root.mergeConditional(FIRST, whenTrue, whenFalse);
 
-        assertEquals(new ConditionExpression(FIRST, RED, BLUE), root.entries().get(COLOR));
+        assertEquals(new ConditionExpression(FIRST, RED, BLUE, Position.NONE), root.entries().get(COLOR));
     }
 
     @Test
@@ -240,7 +241,7 @@ class DeclarationsTest {
 
         root.mergeConditional(FIRST, whenTrue, root.branch());
 
-        assertEquals(new ConditionExpression(FIRST, BLUE, RED), root.entries().get(COLOR));
+        assertEquals(new ConditionExpression(FIRST, BLUE, RED, Position.NONE), root.entries().get(COLOR));
     }
 
     @Test
@@ -261,7 +262,7 @@ class DeclarationsTest {
         var whenFalse = root.branch();
         whenFalse.set(COLOR, BLUE, List.of());
 
-        root.mergeConditional(new LiteralExpression(true, LiteralKind.BOOLEAN), whenTrue, whenFalse);
+        root.mergeConditional(new LiteralExpression(true, LiteralKind.BOOLEAN, Position.NONE), whenTrue, whenFalse);
 
         assertEquals(RED, root.entries().get(COLOR));
     }
@@ -273,7 +274,7 @@ class DeclarationsTest {
         var whenFalse = root.branch();
         whenFalse.set(COLOR, BLUE, List.of());
 
-        root.mergeConditional(new LiteralExpression(false, LiteralKind.BOOLEAN), whenTrue, whenFalse);
+        root.mergeConditional(new LiteralExpression(false, LiteralKind.BOOLEAN, Position.NONE), whenTrue, whenFalse);
 
         assertEquals(BLUE, root.entries().get(COLOR));
     }
@@ -287,7 +288,7 @@ class DeclarationsTest {
 
         middle.mergeConditional(FIRST, whenTrue, middle.branch());
 
-        assertEquals(new ConditionExpression(FIRST, BLUE, RED), middle.entries().get(COLOR));
+        assertEquals(new ConditionExpression(FIRST, BLUE, RED, Position.NONE), middle.entries().get(COLOR));
     }
 
     @Test
@@ -315,7 +316,7 @@ class DeclarationsTest {
 
         root.mergeCases(List.of(new Case(FIRST, first), new Case(SECOND, second)), otherwise);
 
-        var expected = new ConditionExpression(FIRST, RED, new ConditionExpression(SECOND, BLUE, GREEN));
+        var expected = new ConditionExpression(FIRST, RED, new ConditionExpression(SECOND, BLUE, GREEN, Position.NONE), Position.NONE);
         assertEquals(expected, root.entries().get(COLOR));
     }
 
@@ -330,7 +331,7 @@ class DeclarationsTest {
 
         root.mergeCases(List.of(new Case(FIRST, first), new Case(SECOND, second)), otherwise);
 
-        var expected = new ConditionExpression(FIRST, BLUE, new ConditionExpression(SECOND, RED, GREEN));
+        var expected = new ConditionExpression(FIRST, BLUE, new ConditionExpression(SECOND, RED, GREEN, Position.NONE), Position.NONE);
         assertEquals(expected, root.entries().get(COLOR));
     }
 
@@ -345,7 +346,7 @@ class DeclarationsTest {
     }
 
     private static LiteralExpression literal(String value) {
-        return new LiteralExpression(value, LiteralKind.STRING);
+        return new LiteralExpression(value, LiteralKind.STRING, Position.NONE);
     }
 
 }

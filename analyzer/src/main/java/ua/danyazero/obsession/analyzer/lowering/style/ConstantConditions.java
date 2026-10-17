@@ -18,7 +18,7 @@ final class ConstantConditions {
         return switch (valueOf(condition)) {
             case TRUE -> whenTrue;
             case FALSE -> whenFalse;
-            case UNKNOWN -> new ConditionExpression(condition, whenTrue, whenFalse);
+            case UNKNOWN -> new ConditionExpression(condition, whenTrue, whenFalse, condition.position());
         };
     }
 
@@ -69,11 +69,11 @@ final class ConstantConditions {
     private static Known sameConstant(BinaryExpression comparison) {
         if (comparison.left() instanceof EnumConstantExpression left
             && comparison.right() instanceof EnumConstantExpression right) {
-            return known(left.equals(right));
+            return known(left.qualifiedName().equals(right.qualifiedName()) && left.constant().equals(right.constant()));
         }
         if (comparison.left() instanceof LiteralExpression left && left.value() instanceof Boolean
             && comparison.right() instanceof LiteralExpression right && right.value() instanceof Boolean) {
-            return known(left.equals(right));
+            return known(left.value().equals(right.value()));
         }
 
         return Known.UNKNOWN;

@@ -2,6 +2,8 @@ package ua.danyazero.obsession.blueprint.expression;
 
 import java.util.Set;
 
+import ua.danyazero.obsession.blueprint.Position;
+
 public record StyleVariable(
         String name,
         Expression value
@@ -10,4 +12,9 @@ public record StyleVariable(
     public Set<String> reactiveRefs() {
         return value.reactiveRefs();
     }
+
+	@Override
+	public Position position() {
+		return value.position();
+	}
 }

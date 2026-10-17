@@ -55,14 +55,14 @@ public class AttributeLowering {
         var handler = handlers.lower(tree, method, scope);
         if (handler.isError()) return Expression.ERROR;
 
-        return new EventAttribute(details.value(), details.jsValue(), handler);
+        return new EventAttribute(details.value(), details.jsValue(), handler, javac.positionOf(scope.path()));
     }
 
     private Expression attribute(AttributeDetails details, ExpressionTree tree, Scope scope) {
         var value = values.lower(tree, scope);
         if (value.isError()) return Expression.ERROR;
 
-        return new Attribute(details.value(), details.jsValue(), value, details.presence());
+        return new Attribute(details.value(), details.jsValue(), value, details.presence(), javac.positionOf(scope.path()));
     }
 
     private Expression unsupported(MethodInvocationTree invocation, Scope scope) {

@@ -2,6 +2,8 @@ package ua.danyazero.obsession.blueprint.expression;
 
 import java.util.Set;
 
+import ua.danyazero.obsession.blueprint.Position;
+
 public sealed interface Expression
         permits ErrorExpression, BinaryExpression, TruncatingDivide,
                 JavaDouble, LiteralExpression, VariableExpression,
@@ -12,6 +14,8 @@ public sealed interface Expression
                 BlockExpression {
 
     ErrorExpression ERROR = new ErrorExpression();
+
+    Position position();
 
     default boolean isError() {
         return this instanceof ErrorExpression;

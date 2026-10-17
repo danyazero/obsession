@@ -3,6 +3,9 @@ package ua.danyazero.obsession.analyzer.lowering;
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MemberReferenceTree;
+import com.sun.source.tree.MethodTree;
+import com.sun.source.tree.VariableTree;
+import com.sun.source.util.TreePath;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,11 +78,13 @@ public class HandlerLowering {
         if (!isBindable(method, refScope)) return Expression.ERROR;
         
         var declaration = javac.declarationOf(method);
+        var declarationScope = scope.at(declaration);
         var body = javac.bodyOf(declaration);
         
         return new HandlerExpression(
-            parametersOf(method),
-            statements.lower(body, scope.at(declaration))
+            parametersOf(declaration, declarationScope),
+            statements.lower(body, declarationScope),
+            javac.positionOf(declarationScope.path())
         );
     }
 
@@ -98,13 +103,18 @@ public class HandlerLowering {
         }
         var body = statements.lower(lambda.getBody(), lambdaScope);
 
-        return body.isError() ? Expression.ERROR : new HandlerExpression(parameters, body);
+        return body.isError() ? Expression.ERROR : new HandlerExpression(parameters, body, javac.positionOf(lambdaScope.path()));
     }
-    
-    private List<VariableExpression> parametersOf(ExecutableElement method) {
-        return method.getParameters().stream()
-            .map(it -> new VariableExpression(it.getSimpleName().toString(), variables.variableKind(it)))
-            .toList();
+
+    private List<VariableExpression> parametersOf(TreePath declaration, Scope declarationScope) {
+        if (declaration.getLeaf() instanceof MethodTree methodTree) {
+            return methodTree.getParameters().stream()
+                .map((VariableTree it) -> variables.lower(it, declarationScope.at(it)))
+                .map(it -> it instanceof VariableExpression variable ? variable : null)
+                .filter(it -> it != null)
+                .toList();
+        }
+        return List.of();
     }
     
     private boolean isBindable(ExecutableElement method, Scope scope) {

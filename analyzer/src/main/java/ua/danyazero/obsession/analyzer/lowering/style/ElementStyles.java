@@ -52,7 +52,8 @@ final class ElementStyles {
 			return new ConditionExpression(
 			    condition.condition(),
 				classTree(owner, key, condition.left(), coverage),
-				classTree(owner, key, condition.right(), coverage)
+				classTree(owner, key, condition.right(), coverage),
+				condition.position()
 		    );
 		}
 
@@ -84,7 +85,8 @@ final class ElementStyles {
     	    return new ConditionExpression(
                  condition.condition(),
                  spaced(condition.left()),
-                 spaced(condition.right())
+                 spaced(condition.right()),
+                 condition.position()
             );
     	}
      
@@ -115,7 +117,7 @@ final class ElementStyles {
 	}
 
 	private static Attribute classAttribute(Expression value) {
-    	return new Attribute("class", "className", value, false);
+    	return new Attribute("class", "className", value, false, value.position());
 	}
 
 	private static boolean isEmptyText(Expression classes) {

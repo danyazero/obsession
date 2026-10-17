@@ -24,7 +24,7 @@ public class LiteralLowering {
         if (literalKind.isEmpty())
             return diagnostics.error(scope.path(), ErrorCode.VALUE_LITERAL_UNSUPPORTED, javac.typeOf(scope));
 
-        return new LiteralExpression(literal, literalKind.get());
+        return new LiteralExpression(literal, literalKind.get(), javac.positionOf(scope.path()));
     }
 
     private static Optional<LiteralKind> literalKind(Object literal) {

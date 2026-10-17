@@ -7,6 +7,8 @@ import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.Trees;
 
+import ua.danyazero.obsession.blueprint.Position;
+
 import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -98,19 +100,15 @@ public class Javac {
         return trees.getSourcePositions().getStartPosition(path.getCompilationUnit(), path.getLeaf());
     }
 
-    public String positionOf(Scope scope) {
-        return positionOf(scope.path());
-    }
-
-    public String positionOf(TreePath path) {
+    public Position positionOf(TreePath path) {
         var unit = path.getCompilationUnit();
         var name = unit.getSourceFile().getName();
         var offset = offsetOf(path);
-        if (offset == Diagnostic.NOPOS) return name;
+        if (offset == Diagnostic.NOPOS) return Position.NONE;
 
-        var lines = unit.getLineMap();
+        var position = unit.getLineMap();
 
-        return name + ":" + lines.getLineNumber(offset) + ":" + lines.getColumnNumber(offset);
+        return new Position(name, position.getLineNumber(offset), position.getColumnNumber(offset));
     }
 
     public TreePath pathOf(Element element) {

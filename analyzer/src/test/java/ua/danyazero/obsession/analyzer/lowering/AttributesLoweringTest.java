@@ -49,7 +49,9 @@ class AttributesLoweringTest {
         var id = result.attributes().get(0);
         assertEquals("id", id.htmlName());
         assertEquals("id", id.jsName());
-        assertEquals(new LiteralExpression("main", LiteralKind.STRING), id.value());
+        var value = assertInstanceOf(LiteralExpression.class, id.value());
+        assertEquals("main", value.value());
+        assertEquals(LiteralKind.STRING, value.kind());
         assertEquals("title", result.attributes().get(1).htmlName());
         assertTrue(result.events().isEmpty());
         assertTrue(result.styles().isEmpty());

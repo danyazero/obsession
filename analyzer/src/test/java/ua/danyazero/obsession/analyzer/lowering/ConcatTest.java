@@ -3,6 +3,7 @@ package ua.danyazero.obsession.analyzer.lowering;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
@@ -18,8 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 class ConcatTest {
 
-    private static final VariableExpression X = new VariableExpression("x", VariableKind.FIELD);
-    private static final VariableExpression Y = new VariableExpression("y", VariableKind.FIELD);
+    private static final VariableExpression X = new VariableExpression("x", VariableKind.FIELD, Position.NONE);
+    private static final VariableExpression Y = new VariableExpression("y", VariableKind.FIELD, Position.NONE);
 
     @Test
     void join_noPieces_returnsEmptyString() {
@@ -33,7 +34,7 @@ class ConcatTest {
 
     @Test
     void join_singleNumericLiteral_staysNumeric() {
-        var one = new LiteralExpression(1, LiteralKind.INT);
+        var one = new LiteralExpression(1, LiteralKind.INT, Position.NONE);
 
         assertSame(one, Concat.join(one));
     }
@@ -52,7 +53,7 @@ class ConcatTest {
 
     @Test
     void join_numericLiteral_isMergedAsText() {
-        var one = new LiteralExpression(1, LiteralKind.INT);
+        var one = new LiteralExpression(1, LiteralKind.INT, Position.NONE);
 
         assertEquals(text("a1"), Concat.join(text("a"), one));
         assertEquals(text("1a"), Concat.join(one, text("a")));
@@ -60,7 +61,7 @@ class ConcatTest {
 
     @Test
     void join_nullLiteral_isMergedAsNullText() {
-        var nothing = new LiteralExpression(null, LiteralKind.NULL);
+        var nothing = new LiteralExpression(null, LiteralKind.NULL, Position.NONE);
 
         assertEquals(text("anull"), Concat.join(text("a"), nothing));
     }
@@ -115,7 +116,7 @@ class ConcatTest {
 
     @Test
     void join_conditionOperand_isParenthesized() {
-        var condition = new ConditionExpression(X, text("a"), text("b"));
+        var condition = new ConditionExpression(X, text("a"), text("b"), Position.NONE);
         var expected = add(text("a"), new ParenthesisExpression(condition));
 
         assertEquals(expected, Concat.join(text("a"), condition));
@@ -154,10 +155,10 @@ class ConcatTest {
     }
 
     private static LiteralExpression text(String value) {
-        return new LiteralExpression(value, LiteralKind.STRING);
+        return new LiteralExpression(value, LiteralKind.STRING, Position.NONE);
     }
 
     private static BinaryExpression add(Expression left, Expression right) {
-        return new BinaryExpression(left, BinaryOperator.ADD, right);
+        return new BinaryExpression(left, BinaryOperator.ADD, right, Position.NONE);
     }
 }

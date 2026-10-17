@@ -4,13 +4,14 @@ import java.util.List;
 
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 
 public final class Concat {
 
-    public static final LiteralExpression NULL = new LiteralExpression(null, LiteralKind.NULL);
+    public static final LiteralExpression NULL = new LiteralExpression(null, LiteralKind.NULL, Position.NONE);
 
     private Concat() {
     }
@@ -36,7 +37,7 @@ public final class Concat {
     }
 
     public static LiteralExpression string(String value) {
-        return new LiteralExpression(value, LiteralKind.STRING);
+        return new LiteralExpression(value, LiteralKind.STRING, Position.NONE);
     }
 
     public static boolean isNull(Expression expression) {
@@ -51,10 +52,10 @@ public final class Concat {
 
         if (text instanceof BinaryExpression chain && chain.right() instanceof LiteralExpression left
             && piece instanceof LiteralExpression right) {
-            return new BinaryExpression(chain.left(), BinaryOperator.ADD, string(textOf(left) + textOf(right)));
+            return new BinaryExpression(chain.left(), BinaryOperator.ADD, string(textOf(left) + textOf(right)), chain.position());
         }
 
-        return new BinaryExpression(text, BinaryOperator.ADD, piece.parenthesized());
+        return new BinaryExpression(text, BinaryOperator.ADD, piece.parenthesized(), text.position());
     }
     
 }

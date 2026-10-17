@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.analyzer.lowering.Concat;
 import ua.danyazero.obsession.analyzer.lowering.ElementAttributes;
 import ua.danyazero.obsession.analyzer.lowering.style.Declarations.Key;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.Attribute;
@@ -26,8 +27,8 @@ class ElementStylesTest {
     private static final Key MARGIN = new Key(RuleScope.PLAIN, "margin");
     private static final Key HOVER_COLOR = new Key(HOVER, "color");
 
-    private static final Expression LOADING = new VariableExpression("loading", VariableKind.STATE);
-    private static final Expression WIDTH = new VariableExpression("width", VariableKind.STATE);
+    private static final Expression LOADING = new VariableExpression("loading", VariableKind.STATE, Position.NONE);
+    private static final Expression WIDTH = new VariableExpression("width", VariableKind.STATE, Position.NONE);
 
     private final StyleRuleRegistry registry = new StyleRuleRegistry();
     private final ElementStyles styles = new ElementStyles(registry);
@@ -101,8 +102,8 @@ class ElementStylesTest {
     @Test
     void apply_existingClass_staysInItsPosition() {
         declarations.set(COLOR, literal("red"), List.of());
-        var id = new Attribute("id", "id", literal("a"), false);
-        var title = new Attribute("title", "title", literal("b"), false);
+        var id = new Attribute("id", "id", literal("a"), false, Position.NONE);
+        var title = new Attribute("title", "title", literal("b"), false, Position.NONE);
         var attributes = new ElementAttributes(List.of(id, classAttribute("card"), title), List.of(), List.of());
 
         var result = apply(attributes);
@@ -137,31 +138,31 @@ class ElementStylesTest {
 
     @Test
     void apply_conditionOverConstants_togglesClasses() {
-        declarations.set(COLOR, new ConditionExpression(LOADING, literal("gray"), literal("red")), List.of());
+        declarations.set(COLOR, new ConditionExpression(LOADING, literal("gray"), literal("red"), Position.NONE), List.of());
 
         var result = apply(ElementAttributes.EMPTY);
 
         assertEquals(List.of(classAttribute(new ConditionExpression(LOADING,
             literal(classOf("Button", COLOR, "gray")),
-            literal(classOf("Button", COLOR, "red"))))), result.attributes());
+            literal(classOf("Button", COLOR, "red")), Position.NONE))), result.attributes());
         assertTrue(result.styles().isEmpty());
     }
 
     @Test
     void apply_conditionWithNullBranch_togglesAgainstEmptyString() {
-        declarations.set(COLOR, new ConditionExpression(LOADING, literal("gray"), Concat.NULL), List.of());
+        declarations.set(COLOR, new ConditionExpression(LOADING, literal("gray"), Concat.NULL, Position.NONE), List.of());
 
         var result = apply(ElementAttributes.EMPTY);
 
         assertEquals(List.of(classAttribute(new ConditionExpression(LOADING,
             literal(classOf("Button", COLOR, "gray")),
-            literal("")))), result.attributes());
+            literal(""), Position.NONE))), result.attributes());
     }
 
     @Test
     void apply_conditionAfterFixedClasses_isSeparatedBySpace() {
         declarations.set(MARGIN, literal("0"), List.of());
-        declarations.set(COLOR, new ConditionExpression(LOADING, literal("gray"), Concat.NULL), List.of());
+        declarations.set(COLOR, new ConditionExpression(LOADING, literal("gray"), Concat.NULL, Position.NONE), List.of());
 
         var result = apply(ElementAttributes.EMPTY);
 
@@ -169,12 +170,12 @@ class ElementStylesTest {
         var gray = classOf("Button", COLOR, "gray");
         assertEquals(List.of(classAttribute(Concat.join(
             literal(margin),
-            new ConditionExpression(LOADING, literal(" " + gray), literal(""))))), result.attributes());
+            new ConditionExpression(LOADING, literal(" " + gray), literal(""), Position.NONE)))), result.attributes());
     }
 
     @Test
     void apply_conditionWithDynamicBranch_fallsBackToVariable() {
-        declarations.set(MARGIN, new ConditionExpression(LOADING, WIDTH, literal("0")), List.of());
+        declarations.set(MARGIN, new ConditionExpression(LOADING, WIDTH, literal("0"), Position.NONE), List.of());
 
         var result = apply(ElementAttributes.EMPTY);
 
@@ -216,7 +217,7 @@ class ElementStylesTest {
     }
 
     private static Attribute classAttribute(Expression value) {
-        return new Attribute("class", "className", value, false);
+        return new Attribute("class", "className", value, false, Position.NONE);
     }
 
     private static Expression literal(String value) {

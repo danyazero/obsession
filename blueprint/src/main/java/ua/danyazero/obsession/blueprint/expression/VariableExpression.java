@@ -1,12 +1,14 @@
 package ua.danyazero.obsession.blueprint.expression;
 
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 
 import java.util.Set;
 
 public record VariableExpression(
         String name,
-        VariableKind kind
+        VariableKind kind,
+        Position position
 ) implements Expression {
     @Override
     public Set<String> reactiveRefs() {

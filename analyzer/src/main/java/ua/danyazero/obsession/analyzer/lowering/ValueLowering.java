@@ -73,12 +73,12 @@ public class ValueLowering {
             return Expression.ERROR;
 
         return switch (tree.getKind()) {
-            case PREFIX_INCREMENT -> mutate(operand, UnaryOperator.PREFIX_INCREMENT, operandScope);
-            case PREFIX_DECREMENT -> mutate(operand, UnaryOperator.PREFIX_DECREMENT, operandScope);
-            case POSTFIX_INCREMENT -> mutate(operand, UnaryOperator.POSTFIX_INCREMENT, operandScope);
-            case POSTFIX_DECREMENT -> mutate(operand, UnaryOperator.POSTFIX_DECREMENT, operandScope);
-            case LOGICAL_COMPLEMENT -> new UnaryExpression(UnaryOperator.NOT, operand);
-            case UNARY_MINUS -> new UnaryExpression(UnaryOperator.NEGATE, operand);
+            case PREFIX_INCREMENT -> mutate(operand, UnaryOperator.PREFIX_INCREMENT, operandScope, scope);
+            case PREFIX_DECREMENT -> mutate(operand, UnaryOperator.PREFIX_DECREMENT, operandScope, scope);
+            case POSTFIX_INCREMENT -> mutate(operand, UnaryOperator.POSTFIX_INCREMENT, operandScope, scope);
+            case POSTFIX_DECREMENT -> mutate(operand, UnaryOperator.POSTFIX_DECREMENT, operandScope, scope);
+            case LOGICAL_COMPLEMENT -> new UnaryExpression(UnaryOperator.NOT, operand, javac.positionOf(scope.path()));
+            case UNARY_MINUS -> new UnaryExpression(UnaryOperator.NEGATE, operand, javac.positionOf(scope.path()));
             case UNARY_PLUS -> operand;
             default -> diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
         };
@@ -91,7 +91,7 @@ public class ValueLowering {
 
         if (condition.isError() || whenTrue.isError() || whenFalse.isError()) return Expression.ERROR;
 
-        return new ConditionExpression(condition, whenTrue, whenFalse);
+        return new ConditionExpression(condition, whenTrue, whenFalse, javac.positionOf(scope.path()));
     }
 
     private Expression lowerCompoundAssignment(CompoundAssignmentTree tree, Scope scope) {
@@ -108,7 +108,7 @@ public class ValueLowering {
         var operation = combine(target, operatorKind.get(), right.parenthesized(), scope);
         if (operation.isError()) return operation;
 
-        return new AssignmentExpression(target, operation);
+        return new AssignmentExpression(target, operation, javac.positionOf(scope.path()));
     }
 
     private Expression lowerAssignment(AssignmentTree tree, Scope scope) {
@@ -118,7 +118,7 @@ public class ValueLowering {
         var value = lower(tree.getExpression(), scope);
         if (value.isError()) return value;
 
-        return new AssignmentExpression(target, value);
+        return new AssignmentExpression(target, value, javac.positionOf(scope.path()));
     }
 
     private Expression lowerBinary(BinaryTree tree, Scope scope) {
@@ -151,10 +151,10 @@ public class ValueLowering {
         }
 
         if (kind == BinaryOperator.DIVIDE && javac.isIntegral(javac.typeOf(scope))) {
-            return new TruncatingDivide(left, right);
+            return new TruncatingDivide(left, right, javac.positionOf(scope.path()));
         }
 
-        return new BinaryExpression(left, kind, right);
+        return new BinaryExpression(left, kind, right, javac.positionOf(scope.path()));
     }
 
     private Expression lowerAssignmentTarget(Tree variable, Scope scope) {
@@ -164,8 +164,9 @@ public class ValueLowering {
         return requireAssignable(lowered, variableScope).orElse(lowered);
     }
     
-    private Expression mutate(Expression operand, UnaryOperator operator, Scope scope) {
-        return requireAssignable(operand, scope).orElseGet(() -> new UnaryExpression(operator, operand));
+    private Expression mutate(Expression operand, UnaryOperator operator, Scope operandScope, Scope unaryScope) {
+        return requireAssignable(operand, operandScope)
+            .orElseGet(() -> new UnaryExpression(operator, operand, javac.positionOf(unaryScope.path())));
     }
 
     private Optional<Expression> requireAssignable(Expression expression, Scope scope) {
@@ -179,7 +180,7 @@ public class ValueLowering {
         var target = lower(tree.getExpression(), scope);
         if (target.isError()) return Expression.ERROR;
 
-        return new MemberExpression(tree.getIdentifier().toString(), target);
+        return new MemberExpression(tree.getIdentifier().toString(), target, javac.positionOf(scope.path()));
     }
 
     private static Optional<BinaryOperator> compoundOperatorKind(CompoundAssignmentTree node) {
