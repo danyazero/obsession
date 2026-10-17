@@ -7,11 +7,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 import ua.danyazero.obsession.blueprint.CssRule;
 import ua.danyazero.obsession.blueprint.RuleScope;
 
 public class StyleRuleRegistry {
+    private static final String VARIABLE = "var(--)";
     private static final int FNV_32_INIT = 0x811c9dc5;
     private static final int FNV_32_PRIME = 0x01000193;
 
@@ -20,10 +22,19 @@ public class StyleRuleRegistry {
 
     CssRule mint(String owner, RuleScope scope, String property, String value, int coverage) {
         var key = keyOf(scope, property, value);
+        
+        return mint(owner, scope, property, key, ignored -> value, coverage);
+    }
+
+    CssRule mintVariable(String owner, RuleScope scope, String property, int coverage) {
+        return mint(owner, scope, property, keyOf(scope, property, VARIABLE), name -> "var(--" + name + ")", coverage);
+    }
+
+    CssRule mint(String owner, RuleScope scope, String property, String key, Function<String, String> valueOf, int coverage) {
 
         for (int salt = 0; ; salt++) {
             var ruleName = "o" + Long.toString(hash(salt == 0 ? key : key + "+" + salt), 36);
-            var rule = new CssRule(ruleName, scope, property, value, coverage);
+            var rule = new CssRule(ruleName, scope, property, valueOf.apply(ruleName), coverage);
             var existing = byName.putIfAbsent(ruleName, rule);
 
             if (existing == null) {

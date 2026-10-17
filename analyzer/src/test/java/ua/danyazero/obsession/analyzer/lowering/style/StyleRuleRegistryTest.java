@@ -174,6 +174,37 @@ class StyleRuleRegistryTest {
     }
 
     @Test
+    void mintVariable_valueReferencesOwnClassName() {
+        var rule = registry.mintVariable("Button", RuleScope.PLAIN, "margin", 1);
+    
+        assertEquals("var(--" + rule.className() + ")", rule.value());
+    }
+    
+    @Test
+    void mintVariable_sameDeclarationTwice_returnsEqualRule() {
+        var first = registry.mintVariable("Button", RuleScope.PLAIN, "margin", 1);
+        var second = registry.mintVariable("Link", RuleScope.PLAIN, "margin", 1);
+    
+        assertEquals(first, second);
+    }
+    
+    @Test
+    void mintVariable_differsFromConstantOfSameProperty() {
+        var constant = registry.mint("Button", RuleScope.PLAIN, "margin", "0", 1);
+        var variable = registry.mintVariable("Button", RuleScope.PLAIN, "margin", 1);
+    
+        assertNotEquals(constant.className(), variable.className());
+    }
+    
+    @Test
+    void mintVariable_differentScope_givesDifferentClassName() {
+        var plain = registry.mintVariable("Button", RuleScope.PLAIN, "margin", 1);
+        var hover = registry.mintVariable("Button", HOVER, "margin", 1);
+    
+        assertNotEquals(plain.className(), hover.className());
+    }
+
+    @Test
     void rulesOf_unknownOwner_returnsEmptyList() {
         assertEquals(List.of(), registry.rulesOf("Missing"));
     }
