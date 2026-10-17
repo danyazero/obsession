@@ -12,7 +12,7 @@ import java.util.function.Function;
 import ua.danyazero.obsession.blueprint.CssRule;
 import ua.danyazero.obsession.blueprint.RuleScope;
 
-public class StyleRuleRegistry {
+class StyleRuleRegistry {
     private static final String VARIABLE = "var(--)";
     private static final int FNV_32_INIT = 0x811c9dc5;
     private static final int FNV_32_PRIME = 0x01000193;
