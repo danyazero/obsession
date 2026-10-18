@@ -9,19 +9,22 @@ class AttributesCodegen {
     static final String PACKAGE = "ua.danyazero.obsession.api.attributes";
 
     private static final String ANY_GROUP = "*";
-    private static boolean hasError = false;
 
-    private AttributesCodegen() { }
+	private final Problems problems;
 
-    public static Collection<JavaClass> generate(List<AttributesReader.Attribute> attributes) {
-        hasError = false;
+    AttributesCodegen(Problems problems) { 
+        this.problems = problems;
+    }
+
+    public Collection<JavaClass> generate(List<AttributesReader.Attribute> attributes) {
         var classes = new LinkedHashMap<String, JavaClass>();
         var base = baseClass(classes);
         reactiveFacade(classes);
 
         for (var attribute : attributes) {
             if (attribute.on() == null || attribute.on().isEmpty()) {
-                throw new IllegalArgumentException("Attribute '" + attribute.method() + "' has no groups in 'on'");
+                problems.error("attributes.yaml", "Attribute '" + attribute.method() + "' has no groups in 'on'");
+                continue;
             }
 
             for (var group : attribute.on()) {
@@ -33,8 +36,6 @@ class AttributesCodegen {
                 add(reactiveClass(classes, group), attribute);
             }
         }
-
-        if (hasError) throw new IllegalStateException();
 
         return classes.values();
     }
@@ -82,16 +83,14 @@ class AttributesCodegen {
         return declared;
     }
 
-    private static void add(JavaClass target, AttributesReader.Attribute attribute) {
+    private void add(JavaClass target, AttributesReader.Attribute attribute) {
         var out = new StringBuilder();
 
         if (attribute.type() != null) {
             if (attribute.kind() != null && attribute.kind().equals("BOOLEAN") && !attribute.type().equals("boolean")) {
-                System.err.println("Error: Attribute method '" + target.name() + "." + attribute.method() + "' marked as BOOLEAN, but has '" + attribute.type() + "' parameter.");
-                hasError = true;
-                return;
+                problems.error("attributes.yaml", "Attribute method '" + target.name() + "." + attribute.method() + "' marked as BOOLEAN, but has '" + attribute.type() + "' parameter.");
             } else if (attribute.kind() == null && attribute.type().equals("boolean")) {
-                System.err.println("Warning: Attribute method '" + target.name() + "." + attribute.method() + "' has '" + attribute.type() + "' parameter and should be marked as BOOLEAN");
+                problems.warning("attributes.yaml", "Attribute method '" + target.name() + "." + attribute.method() + "' has '" + attribute.type() + "' parameter and should be marked as BOOLEAN");
             }
         }
                 

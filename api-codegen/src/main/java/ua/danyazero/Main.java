@@ -9,30 +9,38 @@ public class Main {
         boolean checkOnly = args.length > 1 && args[1].equals("--check");
         var writer = new SourceWriter(root, checkOnly);
 
+        var problems = new Problems();
+
         var elements = new ElementsReader().read();
-        writer.write("ua.danyazero.obsession.api.elements", "StaticElements",
-                ElementsCodegen.generateStatic(elements));
-        writer.write("ua.danyazero.obsession.api.elements", "ReactiveElements",
-                ElementsCodegen.generateReactive(elements));
+        var staticElements = ElementsCodegen.generateStatic(elements);
+        var reactiveElements = ElementsCodegen.generateReactive(elements);
 
-        write(writer, EventsCodegen.generate(new EventsReader().read()));
-        for (var declared : AttributesCodegen.generate(new AttributesReader().read())) {
-            write(writer, declared);
-        }
-
-        for (var declared : KeywordsCodegen.generate(new KeywordsReader().read())) {
-            write(writer, declared);
-        }
-        write(writer, CssCodegen.generate(new FunctionsReader().read()));
+        var generatedEvents = EventsCodegen.generate(new EventsReader().read());
+        var generatedAttributes = new AttributesCodegen(problems).generate(new AttributesReader().read());
+        var generatedKeywords = KeywordsCodegen.generate(new KeywordsReader().read());
+        var generatedFunctions = CssCodegen.generate(new FunctionsReader().read());
 
         var styles = new StylesReader().read();
-        var longhands = new Longhands(styles);
-        var problems = longhands.problems();
-        if (!problems.isEmpty()) {
-            problems.forEach(System.err::println);
-            System.exit(1);
-        }
-        write(writer, StylesCodegen.generate(styles, longhands));
+        var longhands = new Longhands(styles, problems);
+        failOnErrors(problems);
+
+        var generatedStyles = StylesCodegen.generate(styles, longhands);
+        problems.printTo(System.err);
+
+        writer.write("ua.danyazero.obsession.api.elements", "StaticElements", staticElements);
+        writer.write("ua.danyazero.obsession.api.elements", "ReactiveElements", reactiveElements);
+        write(writer, generatedEvents);
+        for (var attribute : generatedAttributes) { write(writer, attribute); }
+        for (var keyword : generatedKeywords) { write(writer, keyword); }
+        write(writer, generatedFunctions);
+        write(writer, generatedStyles);
+    }
+
+    private static void failOnErrors(Problems problems) {
+        if (!problems.hasErrors()) return;
+
+        problems.printTo(System.err);
+        System.exit(1);
     }
 
     private static void write(SourceWriter writer, JavaClass declared) throws IOException {
