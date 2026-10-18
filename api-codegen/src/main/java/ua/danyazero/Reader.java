@@ -11,11 +11,11 @@ abstract class Reader<T> {
 
     abstract TypeReference<T> typeReference();
 
-    T read() {
+    T readResource() {
         try (var input = this.getClass().getClassLoader().getResourceAsStream(this.resourceName())) {
             return mapper.readValue(input, typeReference());
         } catch (Exception e) {
-            throw new RuntimeException("An error occurred during elements.yaml reading.", e);
+            throw new IllegalStateException(resourceName() + ": " + e.getMessage(), e);
         }
     }
 }

@@ -1,11 +1,16 @@
 package ua.danyazero;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import tools.jackson.core.type.TypeReference;
 
 import java.util.List;
 import java.util.Map;
 
 class KeywordsReader extends Reader<KeywordsReader.Keywords> {
+
+    public static Keywords read() {
+        return new KeywordsReader().readResource();
+    }
 
     @Override
     String resourceName() {
@@ -23,7 +28,7 @@ class KeywordsReader extends Reader<KeywordsReader.Keywords> {
     ) { }
 
     public record Keyword(
-            String name,
+            @JsonProperty(required = true) String name,
             List<String> interfaces,
             List<String> values,
             List<String> include,

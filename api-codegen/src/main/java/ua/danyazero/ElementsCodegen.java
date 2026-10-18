@@ -1,9 +1,21 @@
 package ua.danyazero;
 
+import java.util.HashSet;
 import java.util.List;
 
 class ElementsCodegen {
+    private static final String SOURCE = "elements.yaml";
+
     private ElementsCodegen() {
+    }
+
+    public static void validate(List<ElementsReader.Element> elements, Problems problems) {
+        var tags = new HashSet<String>();
+        for (var element : elements) {
+            if (!tags.add(element.tag())) {
+                problems.error(SOURCE, "'" + element.tag() + "' is declared twice.");
+            }
+        }
     }
 
     public static String generateStatic(List<ElementsReader.Element> elements) {

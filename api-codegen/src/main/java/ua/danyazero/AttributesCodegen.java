@@ -10,13 +10,7 @@ class AttributesCodegen {
 
     private static final String ANY_GROUP = "*";
 
-	private final Problems problems;
-
-    AttributesCodegen(Problems problems) { 
-        this.problems = problems;
-    }
-
-    public Collection<JavaClass> generate(List<AttributesReader.Attribute> attributes) {
+    public static Collection<JavaClass> generate(List<AttributesReader.Attribute> attributes, Problems problems) {
         var classes = new LinkedHashMap<String, JavaClass>();
         var base = baseClass(classes);
         reactiveFacade(classes);
@@ -29,11 +23,11 @@ class AttributesCodegen {
 
             for (var group : attribute.on()) {
                 if (group.equals(ANY_GROUP)) {
-                    add(base, attribute);
+                    add(base, attribute, problems);
                     continue;
                 }
-                add(staticClass(classes, group), attribute);
-                add(reactiveClass(classes, group), attribute);
+                add(staticClass(classes, group), attribute, problems);
+                add(reactiveClass(classes, group), attribute, problems);
             }
         }
 
@@ -83,7 +77,7 @@ class AttributesCodegen {
         return declared;
     }
 
-    private void add(JavaClass target, AttributesReader.Attribute attribute) {
+    private static void add(JavaClass target, AttributesReader.Attribute attribute, Problems problems) {
         var out = new StringBuilder();
 
         if (attribute.type() != null) {

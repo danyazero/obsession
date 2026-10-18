@@ -1,22 +1,37 @@
 package ua.danyazero;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import javax.lang.model.SourceVersion;
+
 class KeywordsCodegen {
+    private static final String SOURCE = "style-keywords.yaml";
+
     private KeywordsCodegen() {}
 
-    public static List<JavaClass> generate(KeywordsReader.Keywords keywords) {
+    public static List<JavaClass> generate(KeywordsReader.Keywords keywords, Problems problems) {
         var classes = new ArrayList<JavaClass>();
+        var names = new HashSet<String>();
         for (var keyword : keywords.keywords()) {
-            classes.add(generate(keyword, keywords.sets()));
+            if (!isIdentifier(keyword.name())) {
+                problems.error(SOURCE, "'" + keyword.name() + "' is not a valid Java type name.");
+                continue;
+            }
+            if (!names.add(keyword.name())) {
+                problems.error(SOURCE, "'" + keyword.name() + "' is declared twice.");
+                continue;
+            }
+
+            classes.add(generate(keyword, keywords.sets(), problems));
         }
         return classes;
     }
 
-    private static JavaClass generate(KeywordsReader.Keyword keyword, Map<String, List<String>> sets) {
+    private static JavaClass generate(KeywordsReader.Keyword keyword, Map<String, List<String>> sets, Problems problems) {
         var interfaces = new ArrayList<>(List.of("Keyword"));
         if (keyword.interfaces() != null) {
             interfaces.addAll(keyword.interfaces());
@@ -31,8 +46,17 @@ class KeywordsCodegen {
             constants.addAll(keyword.values());
         }
         if (keyword.include() != null) {
-            keyword.include().forEach(set -> constants.addAll(sets.get(set)));
+            for (var set : keyword.include()) {
+                var included = sets == null ? null : sets.get(set);
+                if (included == null) {
+                    problems.error(SOURCE, "'" + keyword.name() + "' includes set '" + set + "', which is not declared.");
+                    continue;
+                }
+                constants.addAll(included);
+            }
         }
+
+        validate(keyword, constants, problems);
 
         var css = keyword.css() == null ? Map.<String, String>of() : keyword.css();
         var out = new StringBuilder();
@@ -62,6 +86,28 @@ class KeywordsCodegen {
 
         declared.add(out.toString());
         return declared;
+    }
+
+    private static void validate(KeywordsReader.Keyword keyword, List<String> constants, Problems problems) {
+        var seen = new HashSet<String>();
+        for (var constant : constants) {
+            if (!isIdentifier(constant)) {
+                problems.error(SOURCE, "'" + keyword.name() + "." + constant + "' is not a valid Java constant name.");
+            } else if (!seen.add(constant)) {
+                problems.error(SOURCE, "'" + keyword.name() + "." + constant + "' is declared twice.");
+            }
+        }
+
+        if (keyword.css() == null) return;
+
+        keyword.css().keySet().stream()
+                .filter(constant -> !seen.contains(constant))
+                .forEach(constant -> problems.error(SOURCE, "'" + keyword.name() + "' gives css for '" + constant
+                        + "', which is not one of its constants."));
+    }
+
+    private static boolean isIdentifier(String name) {
+        return SourceVersion.isIdentifier(name) && !SourceVersion.isKeyword(name);
     }
 
     private static String kebab(String constant) {

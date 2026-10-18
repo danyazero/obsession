@@ -11,20 +11,22 @@ public class Main {
 
         var problems = new Problems();
 
-        var elements = new ElementsReader().read();
+        var elements = ElementsReader.read();
+        ElementsCodegen.validate(elements, problems);
         var staticElements = ElementsCodegen.generateStatic(elements);
         var reactiveElements = ElementsCodegen.generateReactive(elements);
 
-        var generatedEvents = EventsCodegen.generate(new EventsReader().read());
-        var generatedAttributes = new AttributesCodegen(problems).generate(new AttributesReader().read());
-        var generatedKeywords = KeywordsCodegen.generate(new KeywordsReader().read());
-        var generatedFunctions = CssCodegen.generate(new FunctionsReader().read());
+        var generatedEvents = EventsCodegen.generate(EventsReader.read(), problems);
+        var generatedAttributes = AttributesCodegen.generate(AttributesReader.read(), problems);
+        var generatedKeywords = KeywordsCodegen.generate(KeywordsReader.read(), problems);
+        var generatedFunctions = CssCodegen.generate(FunctionsReader.read(), problems);
 
-        var styles = new StylesReader().read();
+        var styles = StylesReader.read();
         var longhands = new Longhands(styles, problems);
         failOnErrors(problems);
 
-        var generatedStyles = StylesCodegen.generate(styles, longhands);
+        var generatedStyles = StylesCodegen.generate(styles, longhands, problems);
+        failOnErrors(problems);
         problems.printTo(System.err);
 
         writer.write("ua.danyazero.obsession.api.elements", "StaticElements", staticElements);

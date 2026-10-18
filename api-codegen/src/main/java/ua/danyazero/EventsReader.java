@@ -1,10 +1,15 @@
 package ua.danyazero;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import tools.jackson.core.type.TypeReference;
 
 import java.util.List;
 
 class EventsReader extends Reader<List<EventsReader.Event>> {
+
+    public static List<EventsReader.Event> read() {
+        return new EventsReader().readResource();
+    }
 
     @Override
     String resourceName() {
@@ -17,9 +22,9 @@ class EventsReader extends Reader<List<EventsReader.Event>> {
     }
 
     public record Event(
-            String method,
-            String html,
-            String js
+            @JsonProperty(required = true) String method,
+            @JsonProperty(required = true) String html,
+            @JsonProperty(required = true) String js
     ) { }
 
 }

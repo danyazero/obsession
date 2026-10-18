@@ -1,11 +1,16 @@
 package ua.danyazero;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import tools.jackson.core.type.TypeReference;
 
 import java.util.List;
 import java.util.Map;
 
 class FunctionsReader extends Reader<FunctionsReader.Functions> {
+
+    public static Functions read() {
+        return new FunctionsReader().readResource();
+    }
 
     @Override
     String resourceName() {
@@ -23,9 +28,9 @@ class FunctionsReader extends Reader<FunctionsReader.Functions> {
     ) { }
 
     public record Function(
-            String method,
-            String returns,
-            String format,
+            @JsonProperty(required = true) String method,
+            @JsonProperty(required = true) String returns,
+            @JsonProperty(required = true) String format,
             String pattern,
             String value,
             List<List<String>> forms

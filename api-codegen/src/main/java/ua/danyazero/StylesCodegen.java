@@ -7,9 +7,11 @@ import java.util.stream.Collectors;
 class StylesCodegen {
     static final String PACKAGE = "ua.danyazero.obsession.api.style";
 
+    private static final String SOURCE = "styles.yaml";
+
     private StylesCodegen() {}
 
-    public static JavaClass generate(List<StylesReader.Property> properties, Longhands longhands) {
+    public static JavaClass generate(List<StylesReader.Property> properties, Longhands longhands, Problems problems) {
         var header = "package " + PACKAGE + ";\n\n"
                 + "public abstract class StyleProperties<S extends StyleProperties<S>> {\n\n";
         var declared = new JavaClass(PACKAGE, "StyleProperties", header, "S");
@@ -25,6 +27,11 @@ class StylesCodegen {
         for (var property : properties) {
             var annotation = annotation(property, longhands.closureOf(property.property()));
             for (var form : forms(property.forms())) {
+                if (!typed(form, property.value())) {
+                    problems.error(SOURCE, property.method() + ": form " + form + " has untyped parameters and no 'value'.");
+                    continue;
+                }
+
                 declared.add(annotation
                         + "\tpublic S " + property.method() + "(" + Parameter.declarations(form, property.value()) + ") {\n"
                         + "\t\treturn self();\n"
@@ -48,6 +55,10 @@ class StylesCodegen {
             out.append(", longhands = {\"").append(String.join("\", \"", longhands)).append("\"}");
         }
         return out.append(")\n").toString();
+    }
+
+    static boolean typed(List<String> form, String value) {
+        return value != null || form.stream().allMatch(entry -> entry.contains(":"));
     }
 
     static List<List<String>> forms(List<List<String>> forms) {

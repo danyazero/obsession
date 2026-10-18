@@ -1,11 +1,14 @@
 package ua.danyazero;
 
+import java.util.HashSet;
 import java.util.List;
 
 class EventsCodegen {
+    private static final String SOURCE = "events.yaml";
+
     private EventsCodegen() {}
 
-    public static JavaClass generate(List<EventsReader.Event> events) {
+    public static JavaClass generate(List<EventsReader.Event> events, Problems problems) {
         var out = new StringBuilder();
 
         imports(out);
@@ -13,7 +16,13 @@ class EventsCodegen {
 
         var declared = new JavaClass(AttributesCodegen.PACKAGE, "ReactiveElementAttributes", out.toString(), "S");
 
+        var methods = new HashSet<String>();
         for (var event : events) {
+            if (!methods.add(event.method())) {
+                problems.error(SOURCE, "'" + event.method() + "' is declared twice.");
+                continue;
+            }
+
             declared.add(handlerTemplate(event));
             declared.add(browserHandlerTemplate(event));
             declared.add(serverHandlerTemplate(event));
