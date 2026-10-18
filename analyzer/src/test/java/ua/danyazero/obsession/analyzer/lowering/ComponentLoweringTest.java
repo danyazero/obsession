@@ -50,6 +50,17 @@ class ComponentLoweringTest {
     }
 
     @Test
+    void component_recordsSourceFile() throws Exception {
+        var blueprint = lower("""
+                class T implements StaticComponent {
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        assertEquals("/T.java", blueprint.sourceFile());
+    }
+
+    @Test
     void staticComponent_isNotReactive() throws Exception {
         var blueprint = lower("""
                 class T implements StaticComponent {

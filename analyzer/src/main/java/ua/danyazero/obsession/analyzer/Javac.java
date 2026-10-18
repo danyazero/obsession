@@ -61,6 +61,13 @@ public class Javac {
         return Optional.empty();
     }
 
+    public String fileOf(Element element) {
+        var path = pathOf(element);
+        if (path == null) throw new IllegalStateException("An analyzed element has no source file: " + element);
+
+        return path.getCompilationUnit().getSourceFile().getName();
+    }
+
     public Name nameOf(Scope scope) {
         return trees.getElement(scope.path()).getSimpleName();
     }
@@ -102,13 +109,12 @@ public class Javac {
 
     public Position positionOf(TreePath path) {
         var unit = path.getCompilationUnit();
-        var name = unit.getSourceFile().getName();
         var offset = offsetOf(path);
         if (offset == Diagnostic.NOPOS) return Position.NONE;
 
         var position = unit.getLineMap();
 
-        return new Position(name, position.getLineNumber(offset), position.getColumnNumber(offset));
+        return new Position(position.getLineNumber(offset), position.getColumnNumber(offset));
     }
 
     public TreePath pathOf(Element element) {

@@ -106,6 +106,6 @@ class PositionTest {
     }
 
     private static Position at(int line, int column) {
-        return new Position("/T.java", line, column);
+        return new Position(line, column);
     }
 }

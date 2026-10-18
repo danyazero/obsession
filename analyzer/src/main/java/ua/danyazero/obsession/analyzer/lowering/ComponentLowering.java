@@ -57,6 +57,7 @@ public class ComponentLowering {
         return new ComponentBlueprint(
             unit.getQualifiedName(),
             type.getSimpleName().toString(),
+            javac.fileOf(type),
             unit.isReactive(),
             stateOf(type),
             propsOf(type),
