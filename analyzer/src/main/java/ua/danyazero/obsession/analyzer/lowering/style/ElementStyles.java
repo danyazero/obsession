@@ -106,7 +106,7 @@ final class ElementStyles {
 		var merged = new ArrayList<>(attributes);
 		for (int i = 0; i < merged.size(); i++) {
 		    var attribute = merged.get(i);
-			if (attribute.htmlName().equals("class")) {
+			if (attribute.kind() == AttributeKind.CLASS) {
 			    merged.set(i, classAttribute(Concat.join(attribute.value(), Concat.string(" "), classes)));
 
 				return merged;

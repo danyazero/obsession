@@ -114,6 +114,30 @@ class ElementStylesTest {
     }
 
     @Test
+    void apply_attributeOfClassKind_isMergedWhateverItIsNamed() {
+        declarations.set(COLOR, literal("red"), List.of());
+        var classes = new Attribute("klass", "klass", literal("card"), AttributeKind.CLASS, Position.NONE);
+        var attributes = new ElementAttributes(List.of(classes), List.of(), List.of());
+
+        var result = apply(attributes).attributes();
+
+        assertEquals(1, result.size());
+        assertEquals(AttributeKind.CLASS, result.getFirst().kind());
+        assertEquals(literal("card " + classOf("Button", COLOR, "red")), result.getFirst().value());
+    }
+
+    @Test
+    void apply_attributeNamedClassOfOtherKind_isNotMerged() {
+        declarations.set(COLOR, literal("red"), List.of());
+        var plain = new Attribute("class", "className", literal("card"), AttributeKind.VALUE, Position.NONE);
+        var attributes = new ElementAttributes(List.of(plain), List.of(), List.of());
+
+        var result = apply(attributes).attributes();
+
+        assertEquals(List.of(plain, classAttribute(classOf("Button", COLOR, "red"))), result);
+    }
+
+    @Test
     void apply_dynamicValue_mintsVariableClassAndStyleVariable() {
         declarations.set(MARGIN, WIDTH, List.of());
 
