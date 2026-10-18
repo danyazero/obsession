@@ -9,10 +9,12 @@ class AttributesCodegen {
     static final String PACKAGE = "ua.danyazero.obsession.api.attributes";
 
     private static final String ANY_GROUP = "*";
+    private static boolean hasError = false;
 
     private AttributesCodegen() { }
 
     public static Collection<JavaClass> generate(List<AttributesReader.Attribute> attributes) {
+        hasError = false;
         var classes = new LinkedHashMap<String, JavaClass>();
         var base = baseClass(classes);
         reactiveFacade(classes);
@@ -32,12 +34,14 @@ class AttributesCodegen {
             }
         }
 
+        if (hasError) throw new IllegalStateException();
+
         return classes.values();
     }
 
     private static JavaClass baseClass(Map<String, JavaClass> classes) {
         var base = declare(classes, "Attributes",
-                "package " + PACKAGE + ";\n\nimport ua.danyazero.obsession.api.style.Style;\n\n"
+                "package " + PACKAGE + ";\n\nimport ua.danyazero.obsession.api.style.Style;\nimport ua.danyazero.obsession.blueprint.AttributeKind;\n\n"
                         + "public class Attributes<T extends Attributes<T>> {\n\n",
                 "T");
 
@@ -81,28 +85,38 @@ class AttributesCodegen {
     private static void add(JavaClass target, AttributesReader.Attribute attribute) {
         var out = new StringBuilder();
 
+        if (attribute.type() != null) {
+            if (attribute.kind() != null && attribute.kind().equals("BOOLEAN") && !attribute.type().equals("boolean")) {
+                System.err.println("Error: Attribute method '" + target.name() + "." + attribute.method() + "' marked as BOOLEAN, but has '" + attribute.type() + "' parameter.");
+                hasError = true;
+                return;
+            } else if (attribute.kind() == null && attribute.type().equals("boolean")) {
+                System.err.println("Warning: Attribute method '" + target.name() + "." + attribute.method() + "' has '" + attribute.type() + "' parameter and should be marked as BOOLEAN");
+            }
+        }
+                
         out.append("\t@AttributeDetails(value = \"").append(attribute.html()).append("\", jsValue = \"").append(attribute.js()).append("\"");
         if (attribute.attributeType() != null) {
             out.append(", type = AttributeType.").append(attribute.attributeType());
         }
-        if (attribute.role() != null) {
-            out.append(", role = AttributeRole.").append(attribute.role());
-        }
-        if (Boolean.FALSE.equals(attribute.presence())) {
-            out.append(", presence = false");
+        if (attribute.kind() != null) {
+            out.append(", kind = AttributeKind.").append(attribute.kind());
+
         }
         out.append(")\n");
 
-        out.append("\tpublic ").append(target.self()).append(" ").append(attribute.method())
-                .append("(").append(attribute.type()).append(" ").append(attribute.method()).append(") {\n")
-                .append("\t\treturn self();\n")
-                .append("\t}\n\n");
+        out.append("\tpublic ").append(target.self()).append(" ").append(attribute.method());
+
+        if (attribute.type() == null) out.append("() {\n");
+        else out.append("(").append(attribute.type()).append(" ").append(attribute.method()).append(") {\n");
+
+        out.append("\t\treturn self();\n").append("\t}\n\n");
 
         target.add(out.toString());
     }
 
     private static String header() {
         return "package " + PACKAGE + ";\n\n"
-                + "import ua.danyazero.obsession.api.dom.HTMLElement;\n\n";
+                + "import ua.danyazero.obsession.api.dom.HTMLElement;\nimport ua.danyazero.obsession.blueprint.AttributeKind;\n\n";
     }
 }

@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.api.attributes;
 
 import ua.danyazero.obsession.api.style.Style;
+import ua.danyazero.obsession.blueprint.AttributeKind;
 
 public class Attributes<T extends Attributes<T>> {
 
@@ -9,7 +10,7 @@ public class Attributes<T extends Attributes<T>> {
 		return (T) this;
 	}
 
-	@AttributeDetails(value = "class", jsValue = "className", role = AttributeRole.CLASS)
+	@AttributeDetails(value = "class", jsValue = "className", kind = AttributeKind.CLASS)
 	public T cls(String cls) {
 		return self();
 	}
@@ -19,12 +20,12 @@ public class Attributes<T extends Attributes<T>> {
 		return self();
 	}
 
-	@AttributeDetails(value = "disabled", jsValue = "disabled")
+	@AttributeDetails(value = "disabled", jsValue = "disabled", kind = AttributeKind.BOOLEAN)
 	public T disabled(boolean disabled) {
 		return self();
 	}
 
-	@AttributeDetails(value = "contenteditable", jsValue = "contentEditable", presence = false)
+	@AttributeDetails(value = "contenteditable", jsValue = "contentEditable", kind = AttributeKind.VALUE)
 	public T contentEditable(boolean contentEditable) {
 		return self();
 	}

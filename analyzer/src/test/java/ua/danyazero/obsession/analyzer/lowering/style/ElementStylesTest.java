@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.analyzer.lowering.Concat;
 import ua.danyazero.obsession.analyzer.lowering.ElementAttributes;
 import ua.danyazero.obsession.analyzer.lowering.style.Declarations.Key;
+import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -102,8 +103,8 @@ class ElementStylesTest {
     @Test
     void apply_existingClass_staysInItsPosition() {
         declarations.set(COLOR, literal("red"), List.of());
-        var id = new Attribute("id", "id", literal("a"), false, Position.NONE);
-        var title = new Attribute("title", "title", literal("b"), false, Position.NONE);
+        var id = new Attribute("id", "id", literal("a"), AttributeKind.VALUE, Position.NONE);
+        var title = new Attribute("title", "title", literal("b"), AttributeKind.VALUE, Position.NONE);
         var attributes = new ElementAttributes(List.of(id, classAttribute("card"), title), List.of(), List.of());
 
         var result = apply(attributes);
@@ -217,7 +218,7 @@ class ElementStylesTest {
     }
 
     private static Attribute classAttribute(Expression value) {
-        return new Attribute("class", "className", value, false, Position.NONE);
+        return new Attribute("class", "className", value, AttributeKind.CLASS, Position.NONE);
     }
 
     private static Expression literal(String value) {

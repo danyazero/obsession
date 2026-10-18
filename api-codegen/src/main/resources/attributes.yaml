@@ -2,7 +2,7 @@
   html: "class"
   js: "className"
   type: "String"
-  role: "CLASS"
+  kind: "CLASS"
   on: ["*"]
 - method: "id"
   html: "id"
@@ -13,6 +13,7 @@
   html: "disabled"
   js: "disabled"
   type: "boolean"
+  kind: "BOOLEAN"
   on: ["*"]
 - method: "href"
   html: "href"
@@ -58,17 +59,19 @@
   html: "checked"
   js: "checked"
   type: "boolean"
+  kind: "BOOLEAN"
   on: ["Input"]
 - method: "required"
   html: "required"
   js: "required"
   type: "boolean"
+  kind: "BOOLEAN"
   on: ["Input"]
 - method: "contentEditable"
   html: "contenteditable"
   js: "contentEditable"
   type: "boolean"
-  presence: false
+  kind: "VALUE"
   on: ["*"]
 - method: "style"
   html: "style"

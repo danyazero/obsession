@@ -62,7 +62,7 @@ public class AttributeLowering {
         var value = values.lower(tree, scope);
         if (value.isError()) return Expression.ERROR;
 
-        return new Attribute(details.value(), details.jsValue(), value, details.presence(), javac.positionOf(scope.path()));
+        return new Attribute(details.value(), details.jsValue(), value, details.kind(), javac.positionOf(scope.path()));
     }
 
     private Expression unsupported(MethodInvocationTree invocation, Scope scope) {

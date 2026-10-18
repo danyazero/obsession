@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.api.attributes;
 
 import ua.danyazero.obsession.api.dom.HTMLElement;
+import ua.danyazero.obsession.blueprint.AttributeKind;
 
 public class ReactiveInputAttributes<T extends HTMLElement>
 		extends ReactiveElementAttributes<T, ReactiveInputAttributes<T>> {
@@ -20,12 +21,12 @@ public class ReactiveInputAttributes<T extends HTMLElement>
 		return self();
 	}
 
-	@AttributeDetails(value = "checked", jsValue = "checked")
+	@AttributeDetails(value = "checked", jsValue = "checked", kind = AttributeKind.BOOLEAN)
 	public ReactiveInputAttributes<T> checked(boolean checked) {
 		return self();
 	}
 
-	@AttributeDetails(value = "required", jsValue = "required")
+	@AttributeDetails(value = "required", jsValue = "required", kind = AttributeKind.BOOLEAN)
 	public ReactiveInputAttributes<T> required(boolean required) {
 		return self();
 	}

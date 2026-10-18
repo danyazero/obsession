@@ -5,12 +5,13 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+import ua.danyazero.obsession.blueprint.AttributeKind;
+
 @Retention(RetentionPolicy.CLASS)
 @Target(ElementType.METHOD)
 public @interface AttributeDetails {
     String value();
     String jsValue();
     AttributeType type() default AttributeType.EFFECT;
-    AttributeRole role() default AttributeRole.PLAIN;
-    boolean presence() default true;
+    AttributeKind kind() default AttributeKind.VALUE;
 }

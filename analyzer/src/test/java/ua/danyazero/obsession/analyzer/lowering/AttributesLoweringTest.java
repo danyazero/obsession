@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
@@ -20,6 +21,7 @@ class AttributesLoweringTest {
     private static final String PRELUDE = """
             import ua.danyazero.obsession.api.attributes.AttributeDetails;
             import ua.danyazero.obsession.api.attributes.AttributeType;
+            import ua.danyazero.obsession.blueprint.AttributeKind;
             import java.util.function.Consumer;
 
             class T {
@@ -27,11 +29,11 @@ class AttributesLoweringTest {
                     @AttributeDetails(value = "id", jsValue = "id", type = AttributeType.STATIC)
                     Attrs id(String value);
 
-                    @AttributeDetails(value = "title", jsValue = "title", type = AttributeType.EFFECT, presence = false)
+                    @AttributeDetails(value = "title", jsValue = "title", type = AttributeType.EFFECT, kind = AttributeKind.VALUE)
                     Attrs title(String value);
 
-                    @AttributeDetails(value = "hidden", jsValue = "hidden", type = AttributeType.STATIC)
-                    Attrs hidden();
+                    @AttributeDetails(value = "hidden", jsValue = "hidden", type = AttributeType.STATIC, kind = AttributeKind.BOOLEAN)
+                    Attrs hidden(boolean value);
 
                     Attrs plain(String value);
                 }
@@ -67,11 +69,12 @@ class AttributesLoweringTest {
     }
 
     @Test
-    void presenceFlag_isCarriedFromDetails() throws Exception {
-        var result = lower("Object x = div(a -> a.id(\"main\").title(\"hi\"));");
+    void kind_isCarriedFromDetails() throws Exception {
+        var result = lower("Object x = div(a -> a.id(\"main\").title(\"hi\").hidden(true));");
 
-        assertTrue(result.attributes().get(0).presence());
-        assertFalse(result.attributes().get(1).presence());
+        assertEquals(AttributeKind.VALUE, result.attributes().get(0).kind());
+        assertEquals(AttributeKind.VALUE, result.attributes().get(1).kind());
+        assertEquals(AttributeKind.BOOLEAN, result.attributes().get(2).kind());
     }
 
     @Test

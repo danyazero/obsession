@@ -22,8 +22,7 @@ class AttributesReader extends Reader<List<AttributesReader.Attribute>> {
             String js,
             String type,
             String attributeType,
-            String role,
-            Boolean presence,
+            String kind,
             List<String> on
     ) { }
     

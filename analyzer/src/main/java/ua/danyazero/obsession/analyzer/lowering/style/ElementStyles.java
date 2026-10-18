@@ -6,6 +6,7 @@ import java.util.List;
 import ua.danyazero.obsession.analyzer.lowering.Concat;
 import ua.danyazero.obsession.analyzer.lowering.ElementAttributes;
 import ua.danyazero.obsession.analyzer.lowering.style.Declarations.Key;
+import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.expression.Attribute;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -117,7 +118,7 @@ final class ElementStyles {
 	}
 
 	private static Attribute classAttribute(Expression value) {
-    	return new Attribute("class", "className", value, false, value.position());
+    	return new Attribute("class", "className", value, AttributeKind.CLASS, value.position());
 	}
 
 	private static boolean isEmptyText(Expression classes) {

@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.blueprint.expression;
 
+import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.Position;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -50,7 +51,7 @@ class ElementNodeTest {
     @Test
     void reactiveRefs_collectsFromAttributesEventsStylesAndChildren() {
         var node = ElementNode.builder("div", TagKind.NORMAL, Position.NONE)
-                .addAttribute(new Attribute("id", "id", new VariableExpression("a", VariableKind.STATE, Position.NONE), false, Position.NONE))
+                .addAttribute(new Attribute("id", "id", new VariableExpression("a", VariableKind.STATE, Position.NONE), AttributeKind.VALUE, Position.NONE))
                 .addEvent(new EventAttribute("onclick", "onclick", new VariableExpression("b", VariableKind.STATE, Position.NONE), Position.NONE))
                 .addStyle(new StyleVariable("--c", new VariableExpression("c", VariableKind.REACTIVE_PROP, Position.NONE)))
                 .addChild(new TextNode(new VariableExpression("d", VariableKind.STATE, Position.NONE), Position.NONE))
@@ -64,7 +65,7 @@ class ElementNodeTest {
     void reactiveRefs_ofStaticElement_isEmpty() {
         var node = ElementNode.builder("div", TagKind.NORMAL, Position.NONE)
                 .addChild(new TextNode(PLAIN, Position.NONE))
-                .addAttribute(new Attribute("id", "id", PLAIN, false, Position.NONE))
+                .addAttribute(new Attribute("id", "id", PLAIN, AttributeKind.VALUE, Position.NONE))
                 .build();
 
         assertTrue(node.reactiveRefs().isEmpty());
