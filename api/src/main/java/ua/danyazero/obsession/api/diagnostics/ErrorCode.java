@@ -5,6 +5,9 @@ public enum ErrorCode {
             "%s cannot be written where a value is expected. A value may be a literal, a field or local read, "
             + "an kind, a ternary, a record accessor, or a call from the supported set."),
 
+    STYLE_VALUE_PATTERN_MISMATCH(
+            "'%s' does not match the pattern %s required by this CSS function. Use a value of the expected form."),
+
     VALUE_OPERATOR_UNSUPPORTED(
             "The '%s' kind is outside the subset of Java that a component may contain. A component's code is "
             + "compiled to Java and to JavaScript from the same source, and JavaScript coerces the operands of a "

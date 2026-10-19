@@ -189,6 +189,42 @@ public class CssValueLoweringTest {
         Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.VALUE_UNSUPPORTED), Mockito.any());
     }
 
+    @Test
+    void hex_withValidColor_isFolded() throws Exception {
+        assertEquals("#ff0000", cssOf("Color", "Css.hex(\"#ff0000\")"));
+    }
+    
+    @Test
+    void hex_withInvalidColor_isReported() throws Exception {
+        lower(IMPORTS + "class T { Color x = Css.hex(\"#ff00zz\"); }");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_VALUE_PATTERN_MISMATCH), Mockito.any(), Mockito.any());
+    }
+    
+    @Test
+    void family_withForbiddenCharacter_isReported() throws Exception {
+        lower(IMPORTS + "class T { FontFamily x = Css.family(\"a;b\"); }");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_VALUE_PATTERN_MISMATCH), Mockito.any(), Mockito.any());
+    }
+    
+    @Test
+    void family_withValidName_isFolded() throws Exception {
+        assertEquals("\"Roboto\"", cssOf("FontFamily", "Css.family(\"Roboto\")"));
+    }
+    
+    @Test
+    void hex_withDynamicArgument_isNotChecked() throws Exception {
+        lower(IMPORTS + """
+            class T {
+                String c = "#zz";
+                Color x = Css.hex(c);
+            }
+            """);
+    
+        verifyNoInteractions(diagnostics);
+    }
+
     private String cssOf(String type, String expression) throws Exception {
         var literal = literalOf(IMPORTS + "class T { " + type + " x = " + expression + "; }");
 
