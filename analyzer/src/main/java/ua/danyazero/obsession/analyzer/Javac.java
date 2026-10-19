@@ -180,6 +180,10 @@ public class Javac {
         return types.isSameType(type, elements.getTypeElement("java.lang.String").asType());
     }
 
+    public boolean isKeyword(TypeMirror type) {
+        return isAssignable(type, "ua.danyazero.obsession.api.style.Keyword");
+    }
+
     public boolean isEvent(TypeMirror type) {
         var event = elements.getTypeElement("ua.danyazero.obsession.api.Event").asType();
 
