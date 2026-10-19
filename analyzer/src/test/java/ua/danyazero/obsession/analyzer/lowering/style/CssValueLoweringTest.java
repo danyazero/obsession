@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
@@ -16,8 +17,10 @@ import ua.danyazero.obsession.analyzer.lowering.LiteralLowering;
 import ua.danyazero.obsession.analyzer.lowering.ValueLowering;
 import ua.danyazero.obsession.analyzer.lowering.VariableLowering;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.api.style.Keyword;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.EnumConstantExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
@@ -103,6 +106,87 @@ public class CssValueLoweringTest {
                 assertEquals(((Keyword) constant).css(), cssOf(type, type + "." + name), type + "." + name);
             }
         }
+    }
+
+    @Test
+    void factory_withIntArgument_isFoldedIntoOneLiteral() throws Exception {
+        assertEquals("8px", cssOf("Length", "Css.px(8)"));
+    }
+    
+    @Test
+    void factory_withDoubleArgument_keepsJavaTextOfTheNumber() throws Exception {
+        assertEquals("1.5px", cssOf("Length", "Css.px(1.5)"));
+    }
+    
+    @Test
+    void factory_withSeveralArguments_fillsEveryPlaceholder() throws Exception {
+        assertEquals("rgb(1, 2, 3)", cssOf("Color", "Css.rgb(1, 2, 3)"));
+    }
+    
+    @Test
+    void factory_withPercentTemplate_appendsTheSuffix() throws Exception {
+        assertEquals("50%", cssOf("Length", "Css.percent(50)"));
+    }
+    
+    @Test
+    void factory_withNestedFactory_isFolded() throws Exception {
+        var result = lower(IMPORTS + """
+            class T {
+                @CssFormat("calc({0} + {1})") static Length calc(Length a, Length b) { return null; }
+                Length x = calc(Css.px(1), Css.percent(2));
+            }
+            """);
+    
+        var literal = assertInstanceOf(LiteralExpression.class, result);
+        assertEquals("calc(1px + 2%)", literal.value());
+    }
+    
+    @Test
+    void factory_withoutArguments_isItsFormat() throws Exception {
+        var result = lower(IMPORTS + """
+            class T {
+                @CssFormat("inherit") static CssWide inherit() { return CssWide.INHERIT; }
+                CssWide x = inherit();
+            }
+            """);
+    
+        assertEquals("inherit", assertInstanceOf(LiteralExpression.class, result).value());
+    }
+    
+    @Test
+    void factory_withKeywordArgument_usesItsCss() throws Exception {
+        var result = lower(IMPORTS + """
+            class T {
+                @CssFormat("cubic({0})") static Length wrap(FontWeight w) { return null; }
+                Length x = wrap(FontWeight.SEMI_BOLD);
+            }
+            """);
+    
+        assertEquals("cubic(600)", assertInstanceOf(LiteralExpression.class, result).value());
+    }
+    
+    @Test
+    void factory_withDynamicArgument_isNotFolded() throws Exception {
+        var result = lower(IMPORTS + """
+            class T {
+                int width = 3;
+                Length x = Css.px(width);
+            }
+            """);
+    
+        assertInstanceOf(BinaryExpression.class, result);
+    }
+    
+    @Test
+    void call_withoutCssFormat_isReportedAsUnsupported() throws Exception {
+        lower("""
+            class T {
+                static int plain() { return 1; }
+                int x = plain();
+            }
+            """);
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.VALUE_UNSUPPORTED), Mockito.any());
     }
 
     private String cssOf(String type, String expression) throws Exception {
