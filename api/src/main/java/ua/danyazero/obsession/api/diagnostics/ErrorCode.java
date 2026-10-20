@@ -20,6 +20,13 @@ public enum ErrorCode {
     STYLE_VALUE_PATTERN_MISMATCH(
             "'%s' does not match the pattern %s required by this CSS function. Use a value of the expected form."),
 
+    STYLE_UNSUPPORTED(
+            "'%s' cannot be used as a style here. A style is a lambda like s -> s.color(...)."),
+
+    STYLE_NESTED_SELECTOR(
+            "'%s' cannot be written inside another pseudo-class or group style. A style like hover(...) or "
+            + "groupHover(...) can only sit at the top level of a style, or inside when(...) and include(...)."),
+
     VALUE_OPERATOR_UNSUPPORTED(
             "The '%s' kind is outside the subset of Java that a component may contain. A component's code is "
             + "compiled to Java and to JavaScript from the same source, and JavaScript coerces the operands of a "

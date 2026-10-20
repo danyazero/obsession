@@ -12,11 +12,11 @@ import ua.danyazero.obsession.analyzer.CallChainWalker;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.lowering.Concat;
-import ua.danyazero.obsession.analyzer.lowering.style.Declarations.Key;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.api.style.CssCustom;
 import ua.danyazero.obsession.api.style.CssProperty;
+import ua.danyazero.obsession.api.style.CssPseudo;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -39,12 +39,26 @@ public class StyleLowering {
     }
 
     void lower(LambdaExpressionTree tree, Scope scope, Declarations declarations) {
+        lower(tree, scope, new Target(declarations, RuleScope.PLAIN));
+
+    }
+
+    private void lower(Tree tree, Scope scope, Target target) {
+        if (tree instanceof LambdaExpressionTree lambda) {
+            chain(lambda, scope, target);
+            return;
+        }
+
+        diagnostics.error(scope.path(), ErrorCode.STYLE_UNSUPPORTED, tree);
+    }
+
+    private void chain(LambdaExpressionTree tree, Scope scope, Target target) {
         if (tree.getBody() instanceof BlockTree) {
             diagnostics.error(scope.path(), ErrorCode.STYLE_NOT_A_CHAIN);
             return;
         }
 
-        new Chain(tree.getBody(), scope, declarations).walk();
+        new Chain(tree.getBody(), scope, target).walk();
     }
 
     private static Expression joined(List<Expression> arguments, String separator) {
@@ -58,11 +72,11 @@ public class StyleLowering {
     }
 
     private class Chain extends CallChainWalker {
-        private final Declarations declarations;
+        private final Target target;
 
-        Chain(Tree body, Scope scope, Declarations declarations) {
+        Chain(Tree body, Scope scope, Target target) {
             super(body, scope);
-            this.declarations = declarations;
+            this.target = target;
         }
 
 		@Override
@@ -75,12 +89,28 @@ public class StyleLowering {
 				return;
 			}
 
+			var pseudo = method.getAnnotation(CssPseudo.class);
+			if (pseudo != null) {
+			    pseudo(pseudo, tree, scope);
+				return;
+			}
+
 			if (method.getAnnotation(CssCustom.class) != null) {
 			    custom(tree, scope);
 				return;
 			}
 
 			diagnostics.error(scope.path(), ErrorCode.STYLE_DECLARATION_UNSUPPORTED, method.getSimpleName().toString());
+		}
+
+		private void pseudo(CssPseudo pseudo, MethodInvocationTree tree, Scope scope) {
+    		if (!target.isPlain()) {
+    		    diagnostics.error(scope.path(), ErrorCode.STYLE_NESTED_SELECTOR, tree.getMethodSelect());
+    			return;
+    		}
+
+            var argument = tree.getArguments().getFirst();
+            lower(argument, scope.at(argument), target.within(new RuleScope.Pseudo(pseudo.value(), pseudo.order())));
 		}
 
 		private void custom(MethodInvocationTree invocation, Scope scope) {
@@ -102,7 +132,7 @@ public class StyleLowering {
                 return;
 			}
 
-			declarations.set(new Key(RuleScope.PLAIN, Concat.textOf(property)), value, List.of());
+			target.set(Concat.textOf(property), value, List.of());
 		}
 
 		private void property(CssProperty property, MethodInvocationTree invocation, Scope scope) {
@@ -112,14 +142,13 @@ public class StyleLowering {
             
             if (arguments.stream().anyMatch(Expression::isError)) return;
 
-            declarations.set(
-                new Key(RuleScope.PLAIN, property.value()),
+            target.set(
+                property.value(),
                 joined(arguments, property.separator()),
                 List.of(property.longhands())
             );
                             
         }
     }
-
 	
 }

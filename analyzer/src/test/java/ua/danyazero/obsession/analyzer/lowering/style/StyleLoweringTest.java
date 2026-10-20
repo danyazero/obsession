@@ -91,10 +91,14 @@ class StyleLoweringTest {
     }
 
     @Test
-    void methodWithoutCssProperty_isReported() throws Exception {
-        lower("s.hover(h -> h.display(Display.FLEX))");
-
-        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_DECLARATION_UNSUPPORTED), Mockito.eq("hover"));
+    void methodWithoutDeclarationAnnotation_isReported() throws Exception {
+        lowerSource("""
+            interface Fn { void apply(Odd s); }
+            class Odd extends StyleProperties<Odd> { public Odd plain() { return this; } }
+            Fn x = s -> s.plain();
+            """);
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_DECLARATION_UNSUPPORTED), Mockito.eq("plain"));
         assertTrue(declarations.entries().isEmpty());
     }
 
@@ -138,8 +142,41 @@ class StyleLoweringTest {
         assertTrue(Concat.isNull(valueOf("--a")));
     }
 
+    @Test
+    void pseudo_declaresInItsOwnScope() throws Exception {
+        lower("s.color(NamedColor.RED).hover(h -> h.color(NamedColor.BLUE))");
+    
+        assertEquals(Concat.string("red"), valueOf(RuleScope.PLAIN, "color"));
+        assertEquals(Concat.string("blue"), valueOf(new RuleScope.Pseudo(":hover", 70), "color"));
+    }
+    
+    @Test
+    void pseudo_insideAnotherPseudo_isReported() throws Exception {
+        lower("s.hover(h -> h.focus(f -> f.color(NamedColor.RED)))");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_NESTED_SELECTOR), Mockito.any());
+    }
+    
+    @Test
+    void pseudo_withBlockBody_isReported() throws Exception {
+        lower("s.hover(h -> { h.color(NamedColor.RED); })");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_NOT_A_CHAIN));
+    }
+    
+    @Test
+    void pseudo_withNonLambdaStyle_isReported() throws Exception {
+        lower("s.hover(null)");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_UNSUPPORTED), Mockito.any());
+    }
+
     private Expression valueOf(String property) {
-        return declarations.entries().get(new Key(RuleScope.PLAIN, property));
+        return valueOf(RuleScope.PLAIN, property);
+    }
+    
+    private Expression valueOf(RuleScope rule, String property) {
+        return declarations.entries().get(new Key(rule, property));
     }
 
     private void lower(String chain) throws Exception {
