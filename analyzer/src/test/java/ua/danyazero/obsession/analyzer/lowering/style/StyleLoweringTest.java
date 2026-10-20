@@ -21,6 +21,7 @@ import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 
 class StyleLoweringTest {
 
@@ -95,6 +96,46 @@ class StyleLoweringTest {
 
         Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_DECLARATION_UNSUPPORTED), Mockito.eq("hover"));
         assertTrue(declarations.entries().isEmpty());
+    }
+
+    @Test
+    void custom_isDeclaredUnderItsName() throws Exception {
+        lower("s.custom(\"--gap\", \"4px\")");
+    
+        var value = valueOf("--gap");
+        assertTrue(value instanceof LiteralExpression);
+        assertEquals("4px", Concat.textOf((LiteralExpression) value));
+        Mockito.verifyNoInteractions(diagnostics);
+    }
+    
+    @Test
+    void custom_withInvalidName_isReported() throws Exception {
+        lower("s.custom(\"gap;\", \"1\")");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_CUSTOM_PROPERTY_INVALID), Mockito.any());
+        assertTrue(declarations.entries().isEmpty());
+    }
+    
+    @Test
+    void custom_withNullName_isReported() throws Exception {
+        lower("s.custom(null, \"1\")");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_CUSTOM_PROPERTY_INVALID), Mockito.any());
+    }
+    
+    @Test
+    void custom_withForbiddenValue_isReported() throws Exception {
+        lower("s.custom(\"--a\", \"x;y\")");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_VALUE_PATTERN_MISMATCH), Mockito.any(), Mockito.any());
+        assertTrue(declarations.entries().isEmpty());
+    }
+    
+    @Test
+    void custom_withNullValue_isDeclaredAsNull() throws Exception {
+        lower("s.custom(\"--a\", null)");
+    
+        assertTrue(Concat.isNull(valueOf("--a")));
     }
 
     private Expression valueOf(String property) {

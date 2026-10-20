@@ -13,6 +13,10 @@ public enum ErrorCode {
             "'%s' is not a style declaration the compiler knows. Use a property method of the style "
             + "(color, display, ...)."),
 
+    STYLE_CUSTOM_PROPERTY_INVALID(
+            "'%s' cannot be the name of a custom property. The name must be a constant string like "
+            + "\"--gap\", because it becomes part of a class name."),
+
     STYLE_VALUE_PATTERN_MISMATCH(
             "'%s' does not match the pattern %s required by this CSS function. Use a value of the expected form."),
 

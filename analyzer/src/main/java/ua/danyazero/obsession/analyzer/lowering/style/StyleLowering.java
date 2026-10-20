@@ -15,9 +15,12 @@ import ua.danyazero.obsession.analyzer.lowering.Concat;
 import ua.danyazero.obsession.analyzer.lowering.style.Declarations.Key;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.api.style.CssCustom;
 import ua.danyazero.obsession.api.style.CssProperty;
+import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 
 public class StyleLowering {
 
@@ -72,7 +75,34 @@ public class StyleLowering {
 				return;
 			}
 
+			if (method.getAnnotation(CssCustom.class) != null) {
+			    custom(tree, scope);
+				return;
+			}
+
 			diagnostics.error(scope.path(), ErrorCode.STYLE_DECLARATION_UNSUPPORTED, method.getSimpleName().toString());
+		}
+
+		private void custom(MethodInvocationTree invocation, Scope scope) {
+    		var nameTree = invocation.getArguments().get(0);
+    		var valueTree = invocation.getArguments().get(1);
+    		var name = values.lower(nameTree, scope.at(nameTree));
+    		var value = values.lower(valueTree, scope.at(valueTree));
+    		if (name.isError() || value.isError()) return;
+    
+    		if (!(name instanceof LiteralExpression property) 
+    	        || property.kind() != LiteralKind.STRING 
+    			|| CssValueLowering.mismatches(CssCustom.PROPERTY, property)) {
+                diagnostics.error(scope.advance(nameTree), ErrorCode.STYLE_CUSTOM_PROPERTY_INVALID, nameTree);
+                return;
+			}
+
+			if (CssValueLowering.mismatches(CssCustom.VALUE, value)) {
+		    	diagnostics.error(scope.advance(valueTree), ErrorCode.STYLE_VALUE_PATTERN_MISMATCH, valueTree, CssCustom.VALUE);
+                return;
+			}
+
+			declarations.set(new Key(RuleScope.PLAIN, Concat.textOf(property)), value, List.of());
 		}
 
 		private void property(CssProperty property, MethodInvocationTree invocation, Scope scope) {

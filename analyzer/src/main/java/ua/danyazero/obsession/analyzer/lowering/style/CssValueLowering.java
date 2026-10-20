@@ -107,7 +107,7 @@ class CssValueLowering {
         return Concat.string(keywordValue);
     }
     
-	private boolean mismatches(String pattern, Expression argument) {
+	static boolean mismatches(String pattern, Expression argument) {
 	    return !pattern.isEmpty() 
 	            && argument instanceof LiteralExpression literal
     		    && literal.kind() == LiteralKind.STRING
