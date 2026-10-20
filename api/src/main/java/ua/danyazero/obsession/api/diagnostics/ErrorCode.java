@@ -4,6 +4,14 @@ public enum ErrorCode {
     VALUE_UNSUPPORTED(
             "%s cannot be written where a value is expected. A value may be a literal, a field or local read, "
             + "an kind, a ternary, a record accessor, or a call from the supported set."),
+    
+    STYLE_NOT_A_CHAIN(
+            "A style must be a chain of declarations, like s -> s.color(...).display(...). "
+            + "A block body cannot be compiled to CSS."),
+
+    STYLE_DECLARATION_UNSUPPORTED(
+            "'%s' is not a style declaration the compiler knows. Use a property method of the style "
+            + "(color, display, ...)."),
 
     STYLE_VALUE_PATTERN_MISMATCH(
             "'%s' does not match the pattern %s required by this CSS function. Use a value of the expected form."),

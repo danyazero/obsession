@@ -1,0 +1,121 @@
+package ua.danyazero.obsession.analyzer.lowering.style;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
+import com.sun.source.tree.LambdaExpressionTree;
+
+import ua.danyazero.obsession.analyzer.Constructors;
+import ua.danyazero.obsession.analyzer.lowering.Concat;
+import ua.danyazero.obsession.analyzer.lowering.JavacFixture;
+import ua.danyazero.obsession.analyzer.lowering.LiteralLowering;
+import ua.danyazero.obsession.analyzer.lowering.ValueLowering;
+import ua.danyazero.obsession.analyzer.lowering.VariableLowering;
+import ua.danyazero.obsession.analyzer.lowering.style.Declarations.Key;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.RuleScope;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+
+class StyleLoweringTest {
+
+    private static final String IMPORTS = "import ua.danyazero.obsession.api.style.*;\n";
+
+    private final Diagnostics diagnostics = Mockito.mock(Diagnostics.class);
+    private final Declarations declarations = new Declarations();
+
+    @Test
+    void property_isDeclaredInPlainScope() throws Exception {
+        lower("s.display(Display.FLEX)");
+
+        assertEquals(Concat.string("flex"), valueOf("display"));
+        Mockito.verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void chain_isDeclaredInSourceOrder() throws Exception {
+        lower("s.display(Display.FLEX).color(NamedColor.RED).zIndex(3)");
+
+        assertEquals(List.of("display", "color", "z-index"),
+            declarations.entries().keySet().stream().map(Key::property).toList());
+    }
+
+    @Test
+    void factoryArgument_isFolded() throws Exception {
+        lower("s.borderTopWidth(Css.px(2))");
+
+        assertEquals(Concat.string("2px"), valueOf("border-top-width"));
+    }
+
+    @Test
+    void nullArgument_isDeclaredAsNull() throws Exception {
+        lower("s.color(null)");
+
+        assertTrue(Concat.isNull(valueOf("color")));
+    }
+
+    @Test
+    void shorthand_joinsArgumentsWithSpace() throws Exception {
+        lower("s.borderWidth(Css.px(1), Css.px(2))");
+
+        assertEquals(Concat.string("1px 2px"), valueOf("border-width"));
+    }
+
+    @Test
+    void varargs_joinsArgumentsWithTheSeparatorOfTheProperty() throws Exception {
+        lower("s.fontFamily(Css.family(\"A\"), Css.family(\"B\"))");
+
+        assertEquals(Concat.string("\"A\", \"B\""), valueOf("font-family"));
+    }
+
+    @Test
+    void shorthand_clearsItsEarlierLonghands() throws Exception {
+        lower("s.borderTopWidth(Css.px(3)).borderWidth(Css.px(1))");
+
+        assertTrue(Concat.isNull(valueOf("border-top-width")));
+        assertEquals(Concat.string("1px"), valueOf("border-width"));
+    }
+
+    @Test
+    void blockBody_isReported() throws Exception {
+        lowerSource("Style x = s -> { s.display(Display.FLEX); };");
+
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_NOT_A_CHAIN));
+        assertTrue(declarations.entries().isEmpty());
+    }
+
+    @Test
+    void methodWithoutCssProperty_isReported() throws Exception {
+        lower("s.hover(h -> h.display(Display.FLEX))");
+
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_DECLARATION_UNSUPPORTED), Mockito.eq("hover"));
+        assertTrue(declarations.entries().isEmpty());
+    }
+
+    private Expression valueOf(String property) {
+        return declarations.entries().get(new Key(RuleScope.PLAIN, property));
+    }
+
+    private void lower(String chain) throws Exception {
+        lowerSource("Style x = s -> " + chain + ";");
+    }
+
+    private void lowerSource(String field) throws Exception {
+        var fx = JavacFixture.compile(IMPORTS + "class T { " + field + " }");
+        var scope = fx.scopeOfInitializer("x");
+
+        var literals = new LiteralLowering(fx.javac, diagnostics);
+        var constructors = new Constructors(fx.javac);
+        var value = new ValueLowering(fx.javac, new VariableLowering(fx.javac, literals, constructors, diagnostics), literals, diagnostics);
+        var styleLowering = new StyleLowering(fx.javac, new CssValueLowering(fx.javac, value, diagnostics), diagnostics);
+
+        if (scope.path().getLeaf() instanceof LambdaExpressionTree tree) {
+            styleLowering.lower(tree, scope, declarations);
+        }
+    }
+}
