@@ -12,8 +12,10 @@ import ua.danyazero.obsession.analyzer.CallChainWalker;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.lowering.Concat;
+import ua.danyazero.obsession.analyzer.lowering.ValueLowering;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.api.style.CssCondition;
 import ua.danyazero.obsession.api.style.CssCustom;
 import ua.danyazero.obsession.api.style.CssProperty;
 import ua.danyazero.obsession.api.style.CssPseudo;
@@ -25,16 +27,19 @@ import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 public class StyleLowering {
 
     private final Javac javac;
-    private final CssValueLowering values;
+    private final ValueLowering values;
+    private final CssValueLowering styleValues;
     private final Diagnostics diagnostics;
 
     StyleLowering(
         Javac javac,
-        CssValueLowering values,
+        ValueLowering values,
+        CssValueLowering styleValues,
         Diagnostics diagnostics
     ) {
         this.javac = javac;
         this.values = values;
+        this.styleValues = styleValues;
         this.diagnostics = diagnostics;
     }
 
@@ -95,12 +100,33 @@ public class StyleLowering {
 				return;
 			}
 
+			if (method.getAnnotation(CssCondition.class) != null) {
+			    when(tree, scope);
+				return;
+			}
+
 			if (method.getAnnotation(CssCustom.class) != null) {
 			    custom(tree, scope);
 				return;
 			}
 
 			diagnostics.error(scope.path(), ErrorCode.STYLE_DECLARATION_UNSUPPORTED, method.getSimpleName().toString());
+		}
+
+		private void when(MethodInvocationTree tree, Scope scope) {
+    		var arguments = tree.getArguments();
+    		var condition = values.lower(arguments.get(0), scope.at(arguments.get(0)));
+            if (condition.isError()) return;
+
+            var whenTrue = target.branch();
+            lower(arguments.get(1), scope.at(arguments.get(1)), whenTrue);
+
+            var whenFalse = target.branch();
+            if (arguments.size() > 2) {
+                lower(arguments.get(2), scope.at(arguments.get(2)), whenFalse);
+            }
+		
+            target.merge(condition, whenTrue, whenFalse);
 		}
 
 		private void pseudo(CssPseudo pseudo, MethodInvocationTree tree, Scope scope) {
@@ -116,8 +142,8 @@ public class StyleLowering {
 		private void custom(MethodInvocationTree invocation, Scope scope) {
     		var nameTree = invocation.getArguments().get(0);
     		var valueTree = invocation.getArguments().get(1);
-    		var name = values.lower(nameTree, scope.at(nameTree));
-    		var value = values.lower(valueTree, scope.at(valueTree));
+    		var name = styleValues.lower(nameTree, scope.at(nameTree));
+    		var value = styleValues.lower(valueTree, scope.at(valueTree));
     		if (name.isError() || value.isError()) return;
     
     		if (!(name instanceof LiteralExpression property) 
@@ -137,7 +163,7 @@ public class StyleLowering {
 
 		private void property(CssProperty property, MethodInvocationTree invocation, Scope scope) {
             var arguments = invocation.getArguments().stream()
-                .map(it -> values.lower(it, scope.at(it)))
+                .map(it -> styleValues.lower(it, scope.at(it)))
                 .toList();
             
             if (arguments.stream().anyMatch(Expression::isError)) return;

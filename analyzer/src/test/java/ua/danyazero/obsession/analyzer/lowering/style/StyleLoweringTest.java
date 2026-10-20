@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.analyzer.lowering.style;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import ua.danyazero.obsession.analyzer.lowering.style.Declarations.Key;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.RuleScope;
+import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 
@@ -171,6 +173,61 @@ class StyleLoweringTest {
         Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_UNSUPPORTED), Mockito.any());
     }
 
+    @Test
+    void when_withOtherwise_choosesByCondition() throws Exception {
+        lowerSource("boolean loading; Style x = s -> s.when(loading, a -> a.color(NamedColor.RED), b -> b.color(NamedColor.BLUE));");
+    
+        var condition = assertInstanceOf(ConditionExpression.class, valueOf("color"));
+        assertTrue(condition.left() instanceof LiteralExpression);
+        assertEquals("red", Concat.textOf((LiteralExpression) condition.left()));
+        assertTrue(condition.right() instanceof LiteralExpression);
+        assertEquals("blue", Concat.textOf((LiteralExpression) condition.right()));
+        Mockito.verifyNoInteractions(diagnostics);
+    }
+    
+    @Test
+    void when_withoutOtherwise_fallsBackToNull() throws Exception {
+        lowerSource("boolean loading; Style x = s -> s.when(loading, a -> a.color(NamedColor.RED));");
+    
+        var condition = assertInstanceOf(ConditionExpression.class, valueOf("color"));
+        assertTrue(condition.left() instanceof LiteralExpression);
+        assertEquals("red", Concat.textOf((LiteralExpression) condition.left()));
+        assertTrue(Concat.isNull(condition.right()));
+    }
+    
+    @Test
+    void when_withoutOtherwise_fallsBackToEarlierValue() throws Exception {
+        lowerSource("boolean loading; Style x = s -> s.color(NamedColor.BLUE).when(loading, a -> a.color(NamedColor.RED));");
+    
+        var condition = assertInstanceOf(ConditionExpression.class, valueOf("color"));
+        assertTrue(condition.right() instanceof LiteralExpression);
+        assertEquals("blue", Concat.textOf((LiteralExpression) condition.right()));
+    }
+    
+    @Test
+    void when_withConstantCondition_choosesTheBranch() throws Exception {
+        lower("s.when(true, a -> a.color(NamedColor.RED), b -> b.color(NamedColor.BLUE))");
+    
+        var value = valueOf("color");
+        assertTrue(value instanceof LiteralExpression);
+        assertEquals("red", Concat.textOf((LiteralExpression) value));
+    }
+    
+    @Test
+    void when_insidePseudo_keepsThePseudoScope() throws Exception {
+        lowerSource("boolean loading; Style x = s -> s.hover(h -> h.when(loading, a -> a.color(NamedColor.RED)));");
+    
+        assertInstanceOf(ConditionExpression.class, valueOf(new RuleScope.Pseudo(":hover", 70), "color"));
+        assertEquals(null, valueOf("color"));
+    }
+    
+    @Test
+    void when_withNonLambdaBranch_isReported() throws Exception {
+        lowerSource("boolean loading; Style x = s -> s.when(loading, null);");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_UNSUPPORTED), Mockito.any());
+    }
+
     private Expression valueOf(String property) {
         return valueOf(RuleScope.PLAIN, property);
     }
@@ -190,7 +247,7 @@ class StyleLoweringTest {
         var literals = new LiteralLowering(fx.javac, diagnostics);
         var constructors = new Constructors(fx.javac);
         var value = new ValueLowering(fx.javac, new VariableLowering(fx.javac, literals, constructors, diagnostics), literals, diagnostics);
-        var styleLowering = new StyleLowering(fx.javac, new CssValueLowering(fx.javac, value, diagnostics), diagnostics);
+        var styleLowering = new StyleLowering(fx.javac, value, new CssValueLowering(fx.javac, value, diagnostics), diagnostics);
 
         if (scope.path().getLeaf() instanceof LambdaExpressionTree tree) {
             styleLowering.lower(tree, scope, declarations);

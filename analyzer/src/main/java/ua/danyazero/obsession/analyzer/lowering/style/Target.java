@@ -14,6 +14,14 @@ record Target(
         declarations.set(new Key(rule, property), value, longhands);
     }
 
+    void merge(Expression condition, Target whenTrue, Target whenFalse) {
+        declarations.mergeConditional(condition, whenTrue.declarations(), whenFalse.declarations());
+    }
+
+    Target branch() {
+        return new Target(declarations().branch(), rule);
+    }
+    
     Target within(RuleScope nested) {
         return new Target(declarations, nested);
     }
