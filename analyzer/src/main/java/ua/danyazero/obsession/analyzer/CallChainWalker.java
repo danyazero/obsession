@@ -5,8 +5,8 @@ import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.Tree;
 
 public abstract class CallChainWalker {
-    private final Tree tree;
-    private final Scope scope;
+    protected final Tree tree;
+    protected final Scope scope;
 
     public CallChainWalker(Tree tree, Scope scope) {
         this.tree = tree;

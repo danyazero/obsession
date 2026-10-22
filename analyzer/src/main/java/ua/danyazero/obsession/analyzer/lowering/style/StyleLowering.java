@@ -24,12 +24,12 @@ public class StyleLowering {
         Diagnostics diagnostics
     ) {
         this.diagnostics = diagnostics;
-        this.declarations = new DeclarationLowering(javac, values, styleValues, this, diagnostics);
+        var matches = new MatchLowering(javac, values, this, diagnostics);
+        this.declarations = new DeclarationLowering(javac, values, styleValues, this, matches, diagnostics);
     }
 
     void lower(LambdaExpressionTree tree, Scope scope, Declarations declarations) {
         lower(tree, scope, new Target(declarations, RuleScope.PLAIN));
-
     }
 
     void lower(Tree tree, Scope scope, Target target) {

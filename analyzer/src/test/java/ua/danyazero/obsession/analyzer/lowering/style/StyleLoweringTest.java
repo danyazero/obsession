@@ -20,7 +20,9 @@ import ua.danyazero.obsession.analyzer.lowering.VariableLowering;
 import ua.danyazero.obsession.analyzer.lowering.style.Declarations.Key;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.RuleScope;
+import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
@@ -30,6 +32,7 @@ class StyleLoweringTest {
     private static final String IMPORTS = "import ua.danyazero.obsession.api.style.*;\n";
 
     private static final String CARD = StyleRuleRegistry.group("T.CARD");
+    private static final String VARIANT = "enum Variant { PRIMARY, SECONDARY, GHOST } Variant variant; ";
 
     private final Diagnostics diagnostics = Mockito.mock(Diagnostics.class);
     private final Declarations declarations = new Declarations();
@@ -315,6 +318,109 @@ class StyleLoweringTest {
         lowerSource("static final Group CARD = new Group(); Style x = s -> s.hover(h -> h.groupHover(CARD, g -> g.color(NamedColor.RED)));");
     
         Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_NESTED_SELECTOR), Mockito.any());
+    }
+
+    @Test
+    void match_chainsCasesInOrder() throws Exception {
+        lowerSource(VARIANT + "Style x = s -> s.match(variant, m -> m"
+            + ".on(Variant.PRIMARY, a -> a.color(NamedColor.RED))"
+            + ".on(Variant.SECONDARY, b -> b.color(NamedColor.BLUE))"
+            + ".otherwise(c -> c.color(NamedColor.GREEN)));");
+    
+        var first = assertInstanceOf(ConditionExpression.class, valueOf("color"));
+        assertTrue(first.left() instanceof LiteralExpression);
+        assertEquals("red", Concat.textOf((LiteralExpression) first.left()));
+        var second = assertInstanceOf(ConditionExpression.class, first.right());
+        assertTrue(second.left() instanceof LiteralExpression);
+        assertEquals("blue", Concat.textOf((LiteralExpression) second.left()));
+        assertTrue(second.right() instanceof LiteralExpression);
+        assertEquals("green", Concat.textOf((LiteralExpression) second.right()));
+        Mockito.verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void match_withoutOtherwise_fallsBackToNull() throws Exception {
+        lowerSource(VARIANT + "Style x = s -> s.match(variant, m -> m.on(Variant.PRIMARY, a -> a.color(NamedColor.RED)));");
+    
+        var condition = assertInstanceOf(ConditionExpression.class, valueOf("color"));
+        assertTrue(Concat.isNull(condition.right()));
+    }
+
+    @Test
+    void match_withSeveralConstants_joinsThemWithOr() throws Exception {
+        lowerSource(VARIANT + "Style x = s -> s.match(variant, m -> m.on(Variant.PRIMARY, Variant.GHOST, a -> a.color(NamedColor.RED)));");
+    
+        var condition = assertInstanceOf(ConditionExpression.class, valueOf("color"));
+        var or = assertInstanceOf(BinaryExpression.class, condition.condition());
+        assertEquals(BinaryOperator.OR, or.kind());
+    }
+
+    @Test
+    void match_overConstant_choosesTheCase() throws Exception {
+        lowerSource(VARIANT + "Style x = s -> s.match(Variant.SECONDARY, m -> m"
+            + ".on(Variant.PRIMARY, a -> a.color(NamedColor.RED))"
+            + ".on(Variant.SECONDARY, b -> b.color(NamedColor.BLUE))"
+            + ".otherwise(c -> c.color(NamedColor.GREEN)));");
+    
+        var value = valueOf("color");
+        assertTrue(value instanceof LiteralExpression);
+        assertEquals("blue", Concat.textOf((LiteralExpression) value));
+    }
+
+    @Test
+    void match_insidePseudo_keepsThePseudoScope() throws Exception {
+        lowerSource(VARIANT + "Style x = s -> s.hover(h -> h.match(variant, m -> m.on(Variant.PRIMARY, a -> a.color(NamedColor.RED))));");
+    
+        assertInstanceOf(ConditionExpression.class, valueOf(new RuleScope.Pseudo(":hover", 70), "color"));
+        assertEquals(null, valueOf("color"));
+    }
+
+    @Test
+    void match_withDuplicateConstant_isReported() throws Exception {
+        lowerSource(VARIANT + "Style x = s -> s.match(variant, m -> m"
+            + ".on(Variant.PRIMARY, a -> a.color(NamedColor.RED))"
+            + ".on(Variant.PRIMARY, b -> b.color(NamedColor.BLUE)));");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_MATCH_DUPLICATE_CASE), Mockito.any());
+    }
+
+    @Test
+    void match_withCaseAfterOtherwise_isReported() throws Exception {
+        lowerSource(VARIANT + "Style x = s -> s.match(variant, m -> m"
+            + ".otherwise(a -> a.color(NamedColor.RED))"
+            + ".on(Variant.PRIMARY, b -> b.color(NamedColor.BLUE)));");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_MATCH_OTHERWISE_MISPLACED), Mockito.any());
+    }
+
+    @Test
+    void match_withTwoOtherwise_isReported() throws Exception {
+        lowerSource(VARIANT + "Style x = s -> s.match(variant, m -> m"
+            + ".otherwise(a -> a.color(NamedColor.RED))"
+            + ".otherwise(b -> b.color(NamedColor.BLUE)));");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_MATCH_OTHERWISE_MISPLACED), Mockito.any());
+    }
+
+    @Test
+    void match_withNonConstantCase_isReported() throws Exception {
+        lowerSource(VARIANT + "Style x = s -> s.match(variant, m -> m.on(variant, a -> a.color(NamedColor.RED)));");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_MATCH_CONSTANT_INVALID), Mockito.any());
+    }
+
+    @Test
+    void match_withNonLambdaCases_isReported() throws Exception {
+        lowerSource(VARIANT + "Style x = s -> s.match(variant, null);");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_MATCH_CASES_INVALID), Mockito.any());
+    }
+
+    @Test
+    void match_withBlockCases_isReported() throws Exception {
+        lowerSource(VARIANT + "Style x = s -> s.match(variant, m -> { m.on(Variant.PRIMARY, a -> a.color(NamedColor.RED)); });");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_MATCH_CASES_INVALID), Mockito.any());
     }
 
     private Expression valueOf(String property) {

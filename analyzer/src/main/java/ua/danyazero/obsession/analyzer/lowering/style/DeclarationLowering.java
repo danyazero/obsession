@@ -22,6 +22,7 @@ import ua.danyazero.obsession.api.style.CssCustom;
 import ua.danyazero.obsession.api.style.CssGroup;
 import ua.danyazero.obsession.api.style.CssGroupState;
 import ua.danyazero.obsession.api.style.CssInclude;
+import ua.danyazero.obsession.api.style.CssMatch;
 import ua.danyazero.obsession.api.style.CssProperty;
 import ua.danyazero.obsession.api.style.CssPseudo;
 import ua.danyazero.obsession.blueprint.LiteralKind;
@@ -32,8 +33,9 @@ import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 class DeclarationLowering {
     private final Javac javac;
     private final ValueLowering values;
-    private final CssValueLowering styleValues;
     private final StyleLowering styles;
+    private final MatchLowering matches;
+    private final CssValueLowering styleValues;
     private final Diagnostics diagnostics;
 
     DeclarationLowering(
@@ -41,11 +43,13 @@ class DeclarationLowering {
         ValueLowering values,
         CssValueLowering styleValues,
         StyleLowering styles,
+        MatchLowering matches,
         Diagnostics diagnostics
     ) {
         this.javac = javac;
         this.values = values;
         this.styles = styles;
+        this.matches = matches;
         this.styleValues = styleValues;
         this.diagnostics = diagnostics;
     }
@@ -89,6 +93,11 @@ class DeclarationLowering {
 		if (method.getAnnotation(CssInclude.class) != null) {
 		    include(tree, scope, target);
 			return;
+		}
+
+		if (method.getAnnotation(CssMatch.class) != null) {
+    		matches.lower(tree, scope, target);
+		    return;
 		}
     
 		diagnostics.error(scope.path(), ErrorCode.STYLE_DECLARATION_UNSUPPORTED, method.getSimpleName().toString());

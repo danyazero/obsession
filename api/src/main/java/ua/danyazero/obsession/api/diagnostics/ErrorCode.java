@@ -35,6 +35,22 @@ public enum ErrorCode {
             "group(...) marks the element itself, so '%s' cannot sit inside when(...), a pseudo-class style "
             + "or a group style."),
 
+    STYLE_MATCH_CASES_INVALID(
+            "'%s' cannot be used as match cases. Pass a lambda chain like "
+            + "m -> m.on(Theme.DARK, dark -> dark.color(...)).otherwise(...): render() is compiled, not executed, "
+            + "so the cases cannot be computed by a method call."),
+    
+    STYLE_MATCH_CONSTANT_INVALID(
+            "'%s' cannot be matched. on(...) matches enum constants such as Theme.DARK, because every case is "
+            + "written into the stylesheet at compile time."),
+    
+    STYLE_MATCH_DUPLICATE_CASE(
+            "'%s' is matched twice in one match(...), so the later case could never apply."),
+    
+    STYLE_MATCH_OTHERWISE_MISPLACED(
+            "'%s' follows otherwise(...). A match(...) takes at most one otherwise, and it must come after "
+            + "every on(...)."),
+
     VALUE_OPERATOR_UNSUPPORTED(
             "The '%s' kind is outside the subset of Java that a component may contain. A component's code is "
             + "compiled to Java and to JavaScript from the same source, and JavaScript coerces the operands of a "
