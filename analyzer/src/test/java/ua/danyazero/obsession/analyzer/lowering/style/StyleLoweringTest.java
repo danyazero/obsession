@@ -470,6 +470,86 @@ class StyleLoweringTest {
         assertInstanceOf(ConditionExpression.class, valueOf(new RuleScope.Pseudo(":hover", 70), "color"));
     }
 
+    @Test
+    void ownField_isExpanded() throws Exception {
+        lowerSource("final Style card = a -> a.color(NamedColor.RED); Style x = s -> s.include(card);");
+    
+        assertEquals("red", Concat.textOf((LiteralExpression) valueOf("color")));
+        Mockito.verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void ownField_throughThis_isExpanded() throws Exception {
+        lowerSource("final Style card = a -> a.color(NamedColor.RED); Style x = s -> s.include(this.card);");
+    
+        assertEquals("red", Concat.textOf((LiteralExpression) valueOf("color")));
+    }
+
+    @Test
+    void staticField_isExpanded() throws Exception {
+        lowerSource("static final Style CARD = a -> a.color(NamedColor.RED); Style x = s -> s.include(T.CARD);");
+    
+        assertEquals("red", Concat.textOf((LiteralExpression) valueOf("color")));
+    }
+
+    @Test
+    void fieldStyle_keepsThePseudoScope() throws Exception {
+        lowerSource("final Style card = a -> a.color(NamedColor.RED); Style x = s -> s.hover(card);");
+    
+        assertEquals("red", Concat.textOf((LiteralExpression) valueOf(new RuleScope.Pseudo(":hover", 70), "color")));
+    }
+
+    @Test
+    void fieldStyle_insideTernary_isExpanded() throws Exception {
+        lowerSource("boolean on; final Style card = a -> a.color(NamedColor.RED); Style x = s -> s.include(on ? card : null);");
+    
+        assertInstanceOf(ConditionExpression.class, valueOf("color"));
+    }
+
+    @Test
+    void nonFinalField_isReported() throws Exception {
+        lowerSource("Style card = a -> a.color(NamedColor.RED); Style x = s -> s.include(card);");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_FIELD_UNREACHABLE), Mockito.any());
+        assertTrue(declarations.entries().isEmpty());
+    }
+
+    @Test
+    void foreignInstanceField_isReported() throws Exception {
+        lowerSource("final Style card = a -> a.color(NamedColor.RED); T other; Style x = s -> s.include(other.card);");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_FIELD_UNREACHABLE), Mockito.any());
+    }
+
+    @Test
+    void fieldWithoutLambdaInitializer_isReported() throws Exception {
+        lowerSource("final Style card = null; Style x = s -> s.include(card);");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_UNSUPPORTED), Mockito.any());
+    }
+
+    @Test
+    void selfReferencingField_isReportedOnce() throws Exception {
+        lowerSource("static final Style A = s -> s.include(T.A); Style x = s -> s.include(T.A);");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_RECURSIVE), Mockito.any());
+    }
+
+    @Test
+    void cycleThroughWhen_isReported() throws Exception {
+        lowerSource("static final Style A = s -> s.when(true, T.B); static final Style B = s -> s.include(T.A);"
+            + " Style x = s -> s.include(T.A);");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_RECURSIVE), Mockito.any());
+    }
+
+    @Test
+    void sameFieldTwice_isNotACycle() throws Exception {
+        lowerSource("final Style card = a -> a.color(NamedColor.RED); Style x = s -> s.include(card).hover(card);");
+    
+        Mockito.verifyNoInteractions(diagnostics);
+    }
+
     private Expression valueOf(String property) {
         return valueOf(RuleScope.PLAIN, property);
     }

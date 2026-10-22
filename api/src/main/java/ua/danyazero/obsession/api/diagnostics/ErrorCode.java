@@ -51,6 +51,13 @@ public enum ErrorCode {
             "'%s' follows otherwise(...). A match(...) takes at most one otherwise, and it must come after "
             + "every on(...)."),
 
+    STYLE_FIELD_UNREACHABLE(
+            "'%s' cannot be included: a style field must be final, and either static or a field of this component "
+            + "referenced as 'name' or 'this.name'. The style is compiled once, so it cannot depend on another object."),
+    
+    STYLE_RECURSIVE(
+            "Style '%s' includes itself, directly or through other styles. Remove the cycle."),
+
     VALUE_OPERATOR_UNSUPPORTED(
             "The '%s' kind is outside the subset of Java that a component may contain. A component's code is "
             + "compiled to Java and to JavaScript from the same source, and JavaScript coerces the operands of a "
