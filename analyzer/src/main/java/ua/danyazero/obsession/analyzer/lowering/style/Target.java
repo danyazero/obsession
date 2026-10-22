@@ -29,4 +29,12 @@ record Target(
     boolean isPlain() {
         return rule instanceof RuleScope.Plain;
     }
+
+	void mark(String group) {
+	    declarations.mark(group);
+	}
+
+	boolean isUnconditionalRoot() {
+	    return declarations.isRoot() && isPlain();
+	}
 }

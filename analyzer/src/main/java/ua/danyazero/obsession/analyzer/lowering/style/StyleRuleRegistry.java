@@ -86,4 +86,8 @@ class StyleRuleRegistry {
 			&& a.value().equals(b.value());
 	}
 
+	static String group(String field) {
+		return "o" + Long.toString(hash("group|" + field), 36);
+	}
+
 }

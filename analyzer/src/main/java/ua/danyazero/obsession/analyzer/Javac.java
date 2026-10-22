@@ -189,6 +189,12 @@ public class Javac {
 
         return types.isSameType(types.erasure(type), types.erasure(event));
     }
+    
+	public boolean isGroup(TypeMirror type) {
+	    var group = elements.getTypeElement("ua.danyazero.obsession.api.style.Group").asType();
+					
+		return types.isSameType(type, group);
+	}
 
     public Optional<ExecutableElement> singleAbstractMethod(TypeElement type) {
         if (type.getKind() != ElementKind.INTERFACE) return Optional.empty();

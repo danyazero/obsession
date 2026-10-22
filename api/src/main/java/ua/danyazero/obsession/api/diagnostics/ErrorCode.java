@@ -27,6 +27,14 @@ public enum ErrorCode {
             "'%s' cannot be written inside another pseudo-class or group style. A style like hover(...) or "
             + "groupHover(...) can only sit at the top level of a style, or inside when(...) and include(...)."),
 
+    STYLE_GROUP_INVALID(
+            "'%s' is not a group. Pass a static final Group field, like 'static final Group CARD = new Group();'. "
+            + "The compiler names the group after that field."),
+    
+    STYLE_GROUP_CONDITIONAL(
+            "group(...) marks the element itself, so '%s' cannot sit inside when(...), a pseudo-class style "
+            + "or a group style."),
+
     VALUE_OPERATOR_UNSUPPORTED(
             "The '%s' kind is outside the subset of Java that a component may contain. A component's code is "
             + "compiled to Java and to JavaScript from the same source, and JavaScript coerces the operands of a "

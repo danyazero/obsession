@@ -29,6 +29,8 @@ class StyleLoweringTest {
 
     private static final String IMPORTS = "import ua.danyazero.obsession.api.style.*;\n";
 
+    private static final String CARD = StyleRuleRegistry.group("T.CARD");
+
     private final Diagnostics diagnostics = Mockito.mock(Diagnostics.class);
     private final Declarations declarations = new Declarations();
 
@@ -241,6 +243,78 @@ class StyleLoweringTest {
         lower("s.color(NamedColor.BLUE).include(a -> a.color(NamedColor.RED))");
     
         assertEquals("red", Concat.textOf((LiteralExpression) valueOf("color")));
+    }
+
+    @Test
+    void group_marksTheElement() throws Exception {
+        lowerSource("static final Group CARD = new Group(); Style x = s -> s.group(CARD);");
+    
+        assertEquals(List.of(CARD), List.copyOf(declarations.markers()));
+        Mockito.verifyNoInteractions(diagnostics);
+    }
+    
+    @Test
+    void groupState_declaresInTheGroupScope() throws Exception {
+        lowerSource("static final Group CARD = new Group(); Style x = s -> s.groupHover(CARD, h -> h.color(NamedColor.RED));");
+    
+        var scope = new RuleScope.Grouped("." + CARD, ":hover", 70);
+        assertTrue(declarations.markers().isEmpty());
+        assertEquals("red", Concat.textOf((LiteralExpression) valueOf(scope, "color")));
+        assertEquals(null, valueOf("color"));
+    }
+
+    @Test
+    void groupState_ofNonFieldValue_isReportedAndDeclaresNothing() throws Exception {
+        lowerSource("Style x = s -> s.groupHover(new Group(), h -> h.color(NamedColor.RED));");
+
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_GROUP_INVALID), Mockito.any());
+        assertTrue(declarations.entries().isEmpty());
+        assertTrue(declarations.markers().isEmpty());
+    }
+
+    @Test
+    void groupState_ofInstanceField_isReportedAndDeclaresNothing() throws Exception {
+        lowerSource("Group card = new Group(); Style x = s -> s.groupHover(card, h -> h.color(NamedColor.RED));");
+
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_GROUP_INVALID), Mockito.any());
+        assertTrue(declarations.entries().isEmpty());
+        assertTrue(declarations.markers().isEmpty());
+    }
+
+    @Test
+    void group_ofNonFieldValue_isReported() throws Exception {
+        lowerSource("Style x = s -> s.group(new Group());");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_GROUP_INVALID), Mockito.any());
+    }
+    
+    @Test
+    void group_ofInstanceField_isReported() throws Exception {
+        lowerSource("Group card = new Group(); Style x = s -> s.group(card);");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_GROUP_INVALID), Mockito.any());
+    }
+    
+    @Test
+    void group_insidePseudo_isReported() throws Exception {
+        lowerSource("static final Group CARD = new Group(); Style x = s -> s.hover(h -> h.group(CARD));");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_GROUP_CONDITIONAL), Mockito.any());
+    }
+    
+    @Test
+    void group_insideWhen_isReported() throws Exception {
+        lowerSource("boolean on; static final Group CARD = new Group(); Style x = s -> s.when(on, a -> a.group(CARD));");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_GROUP_CONDITIONAL), Mockito.any());
+        assertTrue(declarations.markers().isEmpty());
+    }
+    
+    @Test
+    void groupState_insidePseudo_isReported() throws Exception {
+        lowerSource("static final Group CARD = new Group(); Style x = s -> s.hover(h -> h.groupHover(CARD, g -> g.color(NamedColor.RED)));");
+    
+        Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_NESTED_SELECTOR), Mockito.any());
     }
 
     private Expression valueOf(String property) {

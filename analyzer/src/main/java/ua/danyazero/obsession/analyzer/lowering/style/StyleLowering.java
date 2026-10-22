@@ -2,8 +2,15 @@ package ua.danyazero.obsession.analyzer.lowering.style;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+
+import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
 
 import com.sun.source.tree.BlockTree;
+import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.Tree;
@@ -17,6 +24,8 @@ import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.api.style.CssCondition;
 import ua.danyazero.obsession.api.style.CssCustom;
+import ua.danyazero.obsession.api.style.CssGroup;
+import ua.danyazero.obsession.api.style.CssGroupState;
 import ua.danyazero.obsession.api.style.CssInclude;
 import ua.danyazero.obsession.api.style.CssProperty;
 import ua.danyazero.obsession.api.style.CssPseudo;
@@ -111,12 +120,61 @@ public class StyleLowering {
 				return;
 			}
 
+			var groupState = method.getAnnotation(CssGroupState.class);
+			if (groupState != null) {
+			    groupState(groupState, tree, scope);
+				return;
+			}
+
+			if (method.getAnnotation(CssGroup.class) != null) {
+			    group(tree, scope);
+				return;
+			}
+
 			if (method.getAnnotation(CssInclude.class) != null) {
 			    include(tree, scope);
 				return;
 			}
 
 			diagnostics.error(scope.path(), ErrorCode.STYLE_DECLARATION_UNSUPPORTED, method.getSimpleName().toString());
+		}
+
+		private void group(MethodInvocationTree invocation, Scope scope) {
+		    if (!target.isUnconditionalRoot()) {
+				diagnostics.error(scope.path(), ErrorCode.STYLE_GROUP_CONDITIONAL, invocation);
+				return;
+			}
+
+			var name = groupName(invocation.getArguments().getFirst(), scope);
+			if (name != null) target.mark(name);
+		}
+
+		private void groupState(CssGroupState state, MethodInvocationTree tree, Scope scope) {
+		    if (!target.isPlain()) {
+				diagnostics.error(scope.path(), ErrorCode.STYLE_NESTED_SELECTOR, tree.getMethodSelect());
+				return;
+			}
+
+			var name = groupName(tree.getArguments().getFirst(), scope);
+			if (name == null) return;
+
+			var style = tree.getArguments().getLast();
+			lower(style, scope.at(style), target.within(new RuleScope.Grouped("." + name, state.value(), state.order())));
+        }
+
+        private String groupName(ExpressionTree group, Scope scope) {
+            var at = scope.at(group);
+            if (javac.elementOf(at) instanceof VariableElement field
+                && field.getKind() == ElementKind.FIELD
+                && field.getModifiers().containsAll(Set.of(Modifier.STATIC, Modifier.FINAL))
+                && javac.isGroup(field.asType())
+                && field.getEnclosingElement() instanceof TypeElement owner
+            ) {
+                return StyleRuleRegistry.group(owner.getQualifiedName() + "." + field.getSimpleName());
+            }
+            
+            diagnostics.error(at.path(), ErrorCode.STYLE_GROUP_INVALID, group);
+			return null;
 		}
 
 		private void include(MethodInvocationTree tree, Scope scope) {

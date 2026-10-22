@@ -238,4 +238,12 @@ class StyleRuleRegistryTest {
         assertThrows(UnsupportedOperationException.class, () -> snapshot.add(
             new CssRule("x", RuleScope.PLAIN, "p", "v", 0)));
     }
+
+    @Test
+    void group_isStableAndDistinctPerField() {
+        assertEquals(StyleRuleRegistry.group("A.CARD"), StyleRuleRegistry.group("A.CARD"));
+        assertNotEquals(StyleRuleRegistry.group("A.CARD"), StyleRuleRegistry.group("A.ROW"));
+        assertTrue(StyleRuleRegistry.group("A.CARD").startsWith("o"));
+    }
+    
 }
