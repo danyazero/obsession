@@ -228,6 +228,21 @@ class StyleLoweringTest {
         Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_UNSUPPORTED), Mockito.any());
     }
 
+    @Test
+    void include_declaresEveryStyleInOrder() throws Exception {
+        lower("s.include(a -> a.color(NamedColor.RED), b -> b.display(Display.FLEX))");
+    
+        assertEquals(List.of("color", "display"),
+            declarations.entries().keySet().stream().map(Key::property).toList());
+    }
+    
+    @Test
+    void include_overridesEarlierDeclaration() throws Exception {
+        lower("s.color(NamedColor.BLUE).include(a -> a.color(NamedColor.RED))");
+    
+        assertEquals("red", Concat.textOf((LiteralExpression) valueOf("color")));
+    }
+
     private Expression valueOf(String property) {
         return valueOf(RuleScope.PLAIN, property);
     }

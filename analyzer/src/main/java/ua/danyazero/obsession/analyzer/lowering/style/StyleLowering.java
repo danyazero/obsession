@@ -17,6 +17,7 @@ import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.api.style.CssCondition;
 import ua.danyazero.obsession.api.style.CssCustom;
+import ua.danyazero.obsession.api.style.CssInclude;
 import ua.danyazero.obsession.api.style.CssProperty;
 import ua.danyazero.obsession.api.style.CssPseudo;
 import ua.danyazero.obsession.blueprint.LiteralKind;
@@ -110,7 +111,18 @@ public class StyleLowering {
 				return;
 			}
 
+			if (method.getAnnotation(CssInclude.class) != null) {
+			    include(tree, scope);
+				return;
+			}
+
 			diagnostics.error(scope.path(), ErrorCode.STYLE_DECLARATION_UNSUPPORTED, method.getSimpleName().toString());
+		}
+
+		private void include(MethodInvocationTree tree, Scope scope) {
+    		for (var style : tree.getArguments()) {
+    		    lower(style, scope.at(style), target);
+    		}
 		}
 
 		private void when(MethodInvocationTree tree, Scope scope) {
