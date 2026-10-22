@@ -173,7 +173,7 @@ class StyleLoweringTest {
     
     @Test
     void pseudo_withNonLambdaStyle_isReported() throws Exception {
-        lower("s.hover(null)");
+        lowerSource("void m(Style given) { Style x = s -> s.hover(given); }");
     
         Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_UNSUPPORTED), Mockito.any());
     }
@@ -228,7 +228,7 @@ class StyleLoweringTest {
     
     @Test
     void when_withNonLambdaBranch_isReported() throws Exception {
-        lowerSource("boolean loading; Style x = s -> s.when(loading, null);");
+        lowerSource("boolean loading; void m(Style given) { Style x = s -> s.when(loading, given); }");
     
         Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_UNSUPPORTED), Mockito.any());
     }
@@ -421,6 +421,53 @@ class StyleLoweringTest {
         lowerSource(VARIANT + "Style x = s -> s.match(variant, m -> { m.on(Variant.PRIMARY, a -> a.color(NamedColor.RED)); });");
     
         Mockito.verify(diagnostics).error(Mockito.any(), Mockito.eq(ErrorCode.STYLE_MATCH_CASES_INVALID), Mockito.any());
+    }
+
+    @Test
+    void nullStyle_declaresNothing() throws Exception {
+        lower("s.include(null)");
+    
+        assertTrue(declarations.entries().isEmpty());
+        Mockito.verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void parenthesizedStyle_isUnwrapped() throws Exception {
+        lower("s.include((a -> a.color(NamedColor.RED)))");
+    
+        assertEquals("red", Concat.textOf((LiteralExpression) valueOf("color")));
+    }
+
+    @Test
+    void ternaryStyle_choosesByCondition() throws Exception {
+        lowerSource("boolean on; Style x = s -> s.include(on ? a -> a.color(NamedColor.RED) : b -> b.color(NamedColor.BLUE));");
+    
+        var condition = assertInstanceOf(ConditionExpression.class, valueOf("color"));
+        assertEquals("red", Concat.textOf((LiteralExpression) condition.left()));
+        assertEquals("blue", Concat.textOf((LiteralExpression) condition.right()));
+    }
+
+    @Test
+    void ternaryStyle_withNullBranch_fallsBackToEarlierValue() throws Exception {
+        lowerSource("boolean on; Style x = s -> s.color(NamedColor.BLUE).include(on ? a -> a.color(NamedColor.RED) : null);");
+    
+        var condition = assertInstanceOf(ConditionExpression.class, valueOf("color"));
+        assertEquals("red", Concat.textOf((LiteralExpression) condition.left()));
+        assertEquals("blue", Concat.textOf((LiteralExpression) condition.right()));
+    }
+
+    @Test
+    void ternaryStyle_withConstantCondition_choosesTheBranch() throws Exception {
+        lower("s.include(true ? a -> a.color(NamedColor.RED) : b -> b.color(NamedColor.BLUE))");
+    
+        assertEquals("red", Concat.textOf((LiteralExpression) valueOf("color")));
+    }
+
+    @Test
+    void ternaryStyle_insidePseudo_keepsThePseudoScope() throws Exception {
+        lowerSource("boolean on; Style x = s -> s.hover(h -> h.include(on ? a -> a.color(NamedColor.RED) : null));");
+    
+        assertInstanceOf(ConditionExpression.class, valueOf(new RuleScope.Pseudo(":hover", 70), "color"));
     }
 
     private Expression valueOf(String property) {
