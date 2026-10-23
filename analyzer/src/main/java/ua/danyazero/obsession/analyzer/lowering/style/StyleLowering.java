@@ -26,7 +26,7 @@ import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.RuleScope;
 
-public class StyleLowering {
+class StyleLowering {
     private final Javac javac;
     private final DeclarationLowering declarations;
     private final ValueLowering values;
@@ -45,7 +45,7 @@ public class StyleLowering {
         this.declarations = new DeclarationLowering(javac, values, styleValues, this, matches, diagnostics);
     }
 
-    void lower(LambdaExpressionTree tree, Scope scope, Declarations declarations) {
+    void lower(Tree tree, Scope scope, Declarations declarations) {
         lower(tree, scope, new Target(declarations, RuleScope.PLAIN, Set.of()));
     }
 
