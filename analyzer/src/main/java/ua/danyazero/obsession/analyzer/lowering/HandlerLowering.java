@@ -68,7 +68,9 @@ public class HandlerLowering {
         var parameters = accept.get().getParameters();
         var isEvent = isEvent(parameters);
             
-        if (isServerHandler(parameters, isEvent)) throw new UnsupportedOperationException("Not Implemented.");
+        if (isServerHandler(parameters, isEvent)) {
+            return diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED, tree);
+        }
 
         return switch (tree) {
             case LambdaExpressionTree lambda -> lambda(lambda, scope, isEvent);

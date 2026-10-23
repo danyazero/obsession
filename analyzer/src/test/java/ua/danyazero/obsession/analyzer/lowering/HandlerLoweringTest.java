@@ -162,6 +162,16 @@ class HandlerLoweringTest {
         verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_METHOD_OVERLOADED), any(Object[].class));
     }
 
+    @Test
+    void serverHandler_isReported_insteadOfThrowing() throws Exception {
+        stubErrors();
+    
+        var result = lower("onServer", "x -> count++");
+    
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), any(Object[].class));
+    }
+
     private Expression lower(String lambda) throws Exception {
         return lower("onClick", lambda, "");
     }
