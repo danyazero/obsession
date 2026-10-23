@@ -14,6 +14,7 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 
 import ua.danyazero.obsession.analyzer.Javac;
@@ -50,9 +51,17 @@ public class HandlerLowering {
     public Expression lower(
         ExpressionTree tree,
         ExecutableElement attribute,
+        Scope scope 
+    ) {
+        return lower(tree, attribute.getParameters().getFirst().asType(), scope);
+    }
+
+    public Expression lower(
+        ExpressionTree tree,
+        TypeMirror attribute,
         Scope scope
     ) {
-        var parameterType = javac.typeOf(attribute.getParameters().getFirst().asType());
+        var parameterType = javac.typeOf(attribute);
         var accept = parameterType.flatMap(javac::singleAbstractMethod);
         if (accept.isEmpty()) return values.lower(tree, scope);
 

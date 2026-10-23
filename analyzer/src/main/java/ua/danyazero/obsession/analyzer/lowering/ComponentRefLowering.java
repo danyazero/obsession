@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
@@ -22,17 +23,20 @@ public class ComponentRefLowering {
 	private final Javac javac;
 	private final ValueLowering values;
 	private final Constructors constructors;
+	private final HandlerLowering handlers;
 	private final Diagnostics diagnostics;
 
 	public ComponentRefLowering(
 	    Javac javac,
 		ValueLowering values,
 		Constructors constructors,
+		HandlerLowering handlers,
 		Diagnostics diagnostics
 	) {
 	    this.javac = javac;
 		this.values = values;
 		this.constructors = constructors;
+		this.handlers = handlers;
 		this.diagnostics = diagnostics;
 	}
 
@@ -55,7 +59,10 @@ public class ComponentRefLowering {
 		    var targets = bindings.get(i).targets();
 			if (targets.isEmpty()) continue;
 			
-			var value = values.lower(tree.getArguments().get(i), at);
+			var argument = tree.getArguments().get(i);
+			var value = isCallback(type, targets)
+			    ? handlers.lower(argument, constructor.getParameters().get(i).asType(), at)
+				: values.lower(argument, at);
 			if (value.isError()) return Expression.ERROR;
 
 			for (var target : targets) {
@@ -69,6 +76,17 @@ public class ComponentRefLowering {
 			seeds,
 			javac.positionOf(at.path())
 		);
+	}
+
+	private boolean isCallback(TypeElement type, List<Target> targets) {
+	    for (var target : targets) {
+			if (target instanceof Target.Prop) {
+			    var prop = constructors.propOf(type, target.field());
+				if (prop.isPresent()) return prop.get().isCallback();
+			}
+		}
+		
+	    return false;
 	}
 
 }

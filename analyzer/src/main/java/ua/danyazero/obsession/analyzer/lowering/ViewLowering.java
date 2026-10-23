@@ -6,7 +6,6 @@ import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.NewClassTree;
 import com.sun.source.tree.Tree;
 
-import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
@@ -29,14 +28,14 @@ public class ViewLowering {
         Javac javac,
         ValueLowering values,
         AttributesLowering attributes,
-        Constructors constructors,
+        ComponentRefLowering components,
         Diagnostics diagnostics
     ) {
         this.javac = javac;
         this.values = values;
         this.diagnostics = diagnostics;
         this.elements = new ElementLowering(javac, this, attributes);
-        this.components = new ComponentRefLowering(javac, values, constructors, diagnostics);
+        this.components = components;
     }
 
     public Expression lower(Tree tree, Scope scope) {

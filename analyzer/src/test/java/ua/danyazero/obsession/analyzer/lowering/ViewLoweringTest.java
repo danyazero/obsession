@@ -11,8 +11,11 @@ import ua.danyazero.obsession.blueprint.expression.ComponentReference;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -30,6 +33,11 @@ class ViewLoweringTest {
             import ua.danyazero.obsession.api.view.*;
             class Header implements StaticComponent {
                 public StaticView render() { return null; }
+            }
+            class Button implements ReactiveComponent {
+                Runnable onPress;
+                Button(Runnable onPress) { this.onPress = onPress; }
+                public ReactiveView render() { return null; }
             }
             class Card implements StaticComponent {
                 String title;
@@ -250,6 +258,65 @@ class ViewLoweringTest {
         assertTrue(result.isError());
     }
 
+    @Test
+    void callbackLambda_becomesAHandler() throws Exception {
+        var node = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + """
+                class T {
+                    @State int done;
+                    Object x = f(new Button(() -> done++));
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+    
+        assertEquals("onPress", node.props().getFirst().field());
+        var handler = assertInstanceOf(HandlerExpression.class, node.props().getFirst().value());
+        assertTrue(handler.parameters().isEmpty());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void callbackMethodReference_becomesAHandler() throws Exception {
+        var node = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + """
+                class T {
+                    @State int done;
+                    void bump() { done++; }
+                    Object x = f(new Button(this::bump));
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+    
+        assertInstanceOf(HandlerExpression.class, node.props().getFirst().value());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void callbackPassedOn_staysAVariable() throws Exception {
+        var node = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + """
+                class T {
+                    Runnable onPress;
+                    Object x = f(new Button(onPress));
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+    
+        assertInstanceOf(VariableExpression.class, node.props().getFirst().value());
+    }
+
+    @Test
+    void failedCallback_failsTheComponent() throws Exception {
+        stubErrors();
+    
+        var result = lowerChild(HEADER + """
+                class T {
+                    Object x = f(new Button(() -> { return; }));
+                    static Object f(Object... children) { return null; }
+                }
+                """);
+    
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_UNSUPPORTED), any(Object[].class));
+    }
+
     private void stubErrors() {
         when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
     }
@@ -271,7 +338,11 @@ class ViewLoweringTest {
         var literals = new LiteralLowering(javac, diagnostics);
         var values = new ValueLowering(javac, new VariableLowering(javac, literals, new Constructors(javac), diagnostics), literals, diagnostics);
         var constructors = new Constructors(javac);
+        var variables = new VariableLowering(javac, literals, constructors, diagnostics);
+        var statements = new StatementLowering(values, diagnostics);
+        var handlers = new HandlerLowering(javac, values, variables, statements, diagnostics);
+        var refs = new ComponentRefLowering(javac, values, constructors, handlers, diagnostics);
 
-        return new ViewLowering(javac, values, attributes, constructors, diagnostics);
+        return new ViewLowering(javac, values, attributes, refs, diagnostics);
     }
 }
