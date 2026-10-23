@@ -4,7 +4,7 @@ import com.google.auto.service.AutoService;
 import com.sun.source.util.Trees;
 import ua.danyazero.obsession.analyzer.diagnostics.JavacDiagnostics;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.blueprint.expression.ComponentBlueprint;
+import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 
 import javax.annotation.processing.AbstractProcessor;
 import javax.annotation.processing.ProcessingEnvironment;

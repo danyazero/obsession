@@ -25,7 +25,7 @@ public final class Lowerings {
         var handlers = new HandlerLowering(javac, values, variables, statements, diagnostics);
         var styles = new Styles(javac, values, diagnostics);
         var attributes = new AttributesLowering(new AttributeLowering(javac, values, handlers, diagnostics), styles, diagnostics);
-        var views = new ViewLowering(javac, values, attributes, diagnostics);
+        var views = new ViewLowering(javac, values, attributes, constructors, diagnostics);
 
         this.components = new ComponentLowering(javac, views, styles, constructors, diagnostics);
     }

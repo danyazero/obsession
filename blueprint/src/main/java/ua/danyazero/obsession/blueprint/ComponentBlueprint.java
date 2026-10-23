@@ -1,10 +1,8 @@
-package ua.danyazero.obsession.blueprint.expression;
+package ua.danyazero.obsession.blueprint;
 
 import java.util.List;
 
-import ua.danyazero.obsession.blueprint.CssRule;
-import ua.danyazero.obsession.blueprint.PropField;
-import ua.danyazero.obsession.blueprint.StateField;
+import ua.danyazero.obsession.blueprint.expression.Expression;
 
 public record ComponentBlueprint(
     String qualifiedName,

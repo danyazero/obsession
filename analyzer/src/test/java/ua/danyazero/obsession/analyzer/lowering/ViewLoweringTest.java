@@ -7,9 +7,11 @@ import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.expression.ComponentReference;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -19,7 +21,27 @@ import static org.mockito.Mockito.*;
 class ViewLoweringTest {
     private final Diagnostics diagnostics = mock(Diagnostics.class);
     private final AttributesLowering attributes = mock(AttributesLowering.class);
+    
     { when(attributes.lower(any(), any())).thenReturn(ElementAttributes.EMPTY); }
+
+    private static final String HEADER = """
+            import ua.danyazero.obsession.api.State;
+            import ua.danyazero.obsession.api.component.*;
+            import ua.danyazero.obsession.api.view.*;
+            class Header implements StaticComponent {
+                public StaticView render() { return null; }
+            }
+            class Card implements StaticComponent {
+                String title;
+                Card(String title, int serverOnly) { this.title = title; }
+                public StaticView render() { return null; }
+            }
+            class Counter implements ReactiveComponent {
+                @State int count;
+                Counter(int start) { this.count = start; }
+                public ReactiveView render() { return null; }
+            }
+            """;
 
     private static final String FACTORY = """
             class T {
@@ -115,6 +137,119 @@ class ViewLoweringTest {
         verify(diagnostics).error(any(), eq(ErrorCode.VIEW_CHILD_UNSUPPORTED), any(Object[].class));
     }
 
+    @Test
+    void newComponent_becomesAComponentNode() throws Exception {
+        var node = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + """
+                class T {
+                    Object x = f(new Header());
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+    
+        assertEquals("Header", node.qualifiedName());
+        assertTrue(node.props().isEmpty());
+        assertTrue(node.seeds().isEmpty());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void constructorArgument_becomesAProp() throws Exception {
+        var node = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + """
+                class T {
+                    Object x = f(new Card("hi", 1));
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+    
+        assertEquals(1, node.props().size());
+        assertEquals("title", node.props().getFirst().field());
+        assertEquals("hi", Concat.textOf((LiteralExpression) node.props().getFirst().value()));
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void stateSeedArgument_becomesASeed() throws Exception {
+        var node = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + """
+                class T {
+                    Object x = f(new Counter(5));
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+    
+        assertTrue(node.props().isEmpty());
+        assertEquals("count", node.seeds().getFirst().field());
+    }
+
+    @Test
+    void argumentReadingState_makesTheNodeReactive() throws Exception {
+        var node = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + """
+                class T {
+                    @State int total;
+                    Object x = f(new Counter(total));
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+    
+        assertTrue(node.isReactive());
+    }
+
+    @Test
+    void componentInTernary_isKept() throws Exception {
+        var condition = assertInstanceOf(ConditionExpression.class, lowerChild(HEADER + """
+                class T {
+                    boolean flag = true;
+                    Object x = f(flag ? new Header() : null);
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+    
+        assertInstanceOf(ComponentReference.class, condition.left());
+    }
+
+    @Test
+    void newOfANonComponent_isReported() throws Exception {
+        stubErrors();
+    
+        var result = lowerChild("""
+                class T {
+                    Object x = f(new Object());
+                    static Object f(Object... children) { return null; }
+                }
+                """);
+    
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_COMPONENT_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void componentWithClassBody_isReported() throws Exception {
+        stubErrors();
+    
+        var result = lowerChild(HEADER + """
+                class T {
+                    Object x = f(new Header() { });
+                    static Object f(Object... children) { return null; }
+                }
+                """);
+    
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_COMPONENT_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void failedArgument_failsTheComponent() throws Exception {
+        stubErrors();
+    
+        var result = lowerChild(HEADER + """
+                class T {
+                    Object x = f(new Card(String.valueOf(1), 1));
+                    static Object f(Object... children) { return null; }
+                }
+                """);
+    
+        assertTrue(result.isError());
+    }
+
     private void stubErrors() {
         when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
     }
@@ -135,7 +270,8 @@ class ViewLoweringTest {
     private ViewLowering viewLowering(Javac javac) {
         var literals = new LiteralLowering(javac, diagnostics);
         var values = new ValueLowering(javac, new VariableLowering(javac, literals, new Constructors(javac), diagnostics), literals, diagnostics);
+        var constructors = new Constructors(javac);
 
-        return new ViewLowering(javac, values, attributes, diagnostics);
+        return new ViewLowering(javac, values, attributes, constructors, diagnostics);
     }
 }

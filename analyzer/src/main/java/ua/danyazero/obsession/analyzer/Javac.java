@@ -150,6 +150,10 @@ public class Javac {
         return "?";
     }
 
+    public boolean isComponent(TypeMirror type) {
+        return isAssignable(type, "ua.danyazero.obsession.api.component.Component");
+    }
+
     public boolean isAssignable(TypeMirror type, String supertypeName) {
         return typeOf(supertypeName)
                 .filter(it -> types.isAssignable(types.erasure(type), types.erasure(it.asType())))

@@ -20,9 +20,9 @@ import ua.danyazero.obsession.analyzer.lowering.style.Styles;
 import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.blueprint.StateField;
-import ua.danyazero.obsession.blueprint.expression.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 
 public class ComponentLowering {

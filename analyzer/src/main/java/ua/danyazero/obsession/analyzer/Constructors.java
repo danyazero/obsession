@@ -68,7 +68,7 @@ public final class Constructors {
         return Collections.unmodifiableMap(props);
     }
 
-    private ConstructorBinding bindingOf(ExecutableElement constructor) {
+    public ConstructorBinding bindingOf(ExecutableElement constructor) {
         var cached = known.get(constructor);
         if (cached != null) return cached;
 

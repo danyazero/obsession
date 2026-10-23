@@ -3,8 +3,10 @@ package ua.danyazero.obsession.analyzer.lowering;
 import com.sun.source.tree.ConditionalExpressionTree;
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
+import com.sun.source.tree.NewClassTree;
 import com.sun.source.tree.Tree;
 
+import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
@@ -20,24 +22,28 @@ public class ViewLowering {
     private final Javac javac;
     private final ElementLowering elements;
     private final ValueLowering values;
+    private final ComponentRefLowering components;
     private final Diagnostics diagnostics;
 
     public ViewLowering(
         Javac javac,
         ValueLowering values,
         AttributesLowering attributes,
+        Constructors constructors,
         Diagnostics diagnostics
     ) {
         this.javac = javac;
         this.values = values;
         this.diagnostics = diagnostics;
         this.elements = new ElementLowering(javac, this, attributes);
+        this.components = new ComponentRefLowering(javac, values, constructors, diagnostics);
     }
 
     public Expression lower(Tree tree, Scope scope) {
         return switch (tree) {
             case MethodInvocationTree invocation -> invocation(invocation, scope);
             case ConditionalExpressionTree conditional -> conditional(conditional, scope);
+            case NewClassTree ref -> components.lower(ref, scope);
             default -> unsupportedView(scope.at(tree));
         };
     }

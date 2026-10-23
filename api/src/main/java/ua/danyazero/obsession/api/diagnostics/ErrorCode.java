@@ -94,6 +94,11 @@ public enum ErrorCode {
             + "it.cls(\"card\").onClick(this::save). Nothing here is executed, so the lambda holds no "
             + "statements and computes no values."),
 
+    VIEW_COMPONENT_UNSUPPORTED(
+            "'%s' cannot be created here. A child component is written as 'new Name(arguments)' of a class that "
+            + "implements ReactiveComponent or StaticComponent, with a constructor that is not varargs, and "
+            + "without a class body."),
+
     STMT_UNSUPPORTED("An event handler cannot contain %s. It may contain local variable declarations, "
             + "method calls, assignments, compound assignments, ++/--, if/else, try/catch/finally and return."),
     

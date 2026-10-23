@@ -8,6 +8,7 @@ import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.CssRule;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.PropField;
@@ -222,7 +223,7 @@ class ComponentLoweringTest {
         when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
     }
 
-    private ua.danyazero.obsession.blueprint.expression.ComponentBlueprint lower(String source) throws Exception {
+    private ComponentBlueprint lower(String source) throws Exception {
         var fx = JavacFixture.compile(PRELUDE + source);
         var tree = fx.unit.getTypeDecls().getFirst();
         TypeElement type = fx.javac.typeOf(TreePath.getPath(fx.unit, tree)).orElseThrow();
