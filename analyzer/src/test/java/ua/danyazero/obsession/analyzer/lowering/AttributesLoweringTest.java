@@ -5,6 +5,7 @@ import com.sun.source.tree.MethodInvocationTree;
 import org.junit.jupiter.api.Test;
 
 import ua.danyazero.obsession.analyzer.Constructors;
+import ua.danyazero.obsession.analyzer.lowering.style.Styles;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.AttributeKind;
@@ -22,6 +23,7 @@ class AttributesLoweringTest {
             import ua.danyazero.obsession.api.attributes.AttributeDetails;
             import ua.danyazero.obsession.api.attributes.AttributeType;
             import ua.danyazero.obsession.blueprint.AttributeKind;
+            import ua.danyazero.obsession.api.style.*;
             import java.util.function.Consumer;
 
             class T {
@@ -35,12 +37,19 @@ class AttributesLoweringTest {
                     @AttributeDetails(value = "hidden", jsValue = "hidden", type = AttributeType.STATIC, kind = AttributeKind.BOOLEAN)
                     Attrs hidden(boolean value);
 
+                    @AttributeDetails(value = "style", jsValue = "style", type = AttributeType.STYLE)
+                    Attrs style(Style value);
+                    
+                    @AttributeDetails(value = "class", jsValue = "className", type = AttributeType.STATIC, kind = AttributeKind.CLASS)
+                    Attrs cls(String value);
+
                     Attrs plain(String value);
                 }
 
                 static Object div(Consumer<Attrs> attributes) { return null; }
             """;
 
+    private Styles styles;
     private final Diagnostics diagnostics = mock(Diagnostics.class);
 
     @Test
@@ -118,6 +127,51 @@ class AttributesLoweringTest {
         when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
     }
 
+    @Test
+    void style_becomesTheClassAttribute() throws Exception {
+        var result = lower("Object x = div(a -> a.style(s -> s.color(NamedColor.RED)));");
+    
+        assertEquals(1, result.attributes().size());
+        var attribute = result.attributes().getFirst();
+        assertEquals("class", attribute.htmlName());
+        assertEquals(AttributeKind.CLASS, attribute.kind());
+        assertEquals(Concat.string(styles.rulesOf("T").getFirst().className()), attribute.value());
+        assertTrue(result.styles().isEmpty());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void style_isMergedIntoAnExistingClass() throws Exception {
+        var result = lower("Object x = div(a -> a.cls(\"card\").style(s -> s.color(NamedColor.RED)));");
+    
+        assertEquals(1, result.attributes().size());
+        var value = assertInstanceOf(LiteralExpression.class, result.attributes().getFirst().value());
+        assertEquals("card " + styles.rulesOf("T").getFirst().className(), Concat.textOf(value));
+    }
+
+    @Test
+    void severalStyles_areMergedInSourceOrder() throws Exception {
+        lower("Object x = div(a -> a.style(s -> s.color(NamedColor.RED)).style(s -> s.color(NamedColor.BLUE)));");
+    
+        assertEquals(1, styles.rulesOf("T").size());
+        assertEquals("blue", styles.rulesOf("T").getFirst().value());
+    }
+
+    @Test
+    void dynamicStyle_becomesAStyleVariable() throws Exception {
+        var result = lower("String gap; Object x = div(a -> a.style(s -> s.custom(\"--gap\", gap)));");
+    
+        assertEquals(1, result.styles().size());
+        assertEquals(1, result.attributes().size());
+    }
+
+    @Test
+    void withoutStyle_declaresNoRules() throws Exception {
+        lower("Object x = div(a -> a.id(\"main\"));");
+    
+        assertTrue(styles.rulesOf("T").isEmpty());
+    }
+
     private ElementAttributes lower(String member) throws Exception {
         var fx = JavacFixture.compile(PRELUDE + "    " + member + "\n}\n");
         var scope = fx.scopeOfInitializer("x");
@@ -130,7 +184,8 @@ class AttributesLoweringTest {
         var statements = new StatementLowering(values, diagnostics);
         var handlers = new HandlerLowering(fx.javac, values, variables, statements, diagnostics);
         var attribute = new AttributeLowering(fx.javac, values, handlers, diagnostics);
+        styles = new Styles(fx.javac, values, diagnostics);
 
-        return new AttributesLowering(attribute, diagnostics).lower(lambda, scope);
+        return new AttributesLowering(attribute, styles, diagnostics).lower(lambda, scope);
     }
 }

@@ -5,10 +5,13 @@ import com.sun.source.util.TreePath;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.analyzer.lowering.style.Styles;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.CssRule;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.PropField;
+import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
@@ -34,6 +37,7 @@ class ComponentLoweringTest {
 
     private final Diagnostics diagnostics = mock(Diagnostics.class);
     private final ViewLowering views = mock(ViewLowering.class);
+    private final Styles styles = mock(Styles.class);
     private final ElementNode view = ElementNode.builder("view", TagKind.NORMAL, Position.NONE).build();
 
     @Test
@@ -167,6 +171,46 @@ class ComponentLoweringTest {
     }
 
     @Test
+    void rules_comeFromTheStylesOfTheComponent() throws Exception {
+        var rule = new CssRule("oabc", RuleScope.PLAIN, "color", "red", 0);
+        when(styles.rulesOf("T")).thenReturn(List.of(rule));
+    
+        var blueprint = lower("""
+                class T implements StaticComponent {
+                    public StaticView render() { return null; }
+                }
+                """);
+    
+        assertEquals(List.of(rule), blueprint.rules());
+    }
+
+    @Test
+    void withoutStyles_givesNoRules() throws Exception {
+        var blueprint = lower("""
+                class T implements StaticComponent {
+                    public StaticView render() { return null; }
+                }
+                """);
+    
+        assertTrue(blueprint.rules().isEmpty());
+    }
+
+    @Test
+    void rules_areReadAfterTheViewIsLowered() throws Exception {
+        when(views.lower(any(Tree.class), any(Scope.class))).thenReturn(view);
+    
+        lower("""
+                class T implements StaticComponent {
+                    public StaticView render() { return null; }
+                }
+                """);
+    
+        var order = inOrder(views, styles);
+        order.verify(views).lower(any(Tree.class), any(Scope.class));
+        order.verify(styles).rulesOf("T");
+    }
+
+    @Test
     void missingRender_throws() throws Exception {
         assertThrows(IllegalStateException.class, () -> lower("""
                 abstract class T implements StaticComponent {
@@ -183,6 +227,6 @@ class ComponentLoweringTest {
         var tree = fx.unit.getTypeDecls().getFirst();
         TypeElement type = fx.javac.typeOf(TreePath.getPath(fx.unit, tree)).orElseThrow();
 
-        return new ComponentLowering(fx.javac, views, new Constructors(fx.javac), diagnostics).lower(type);
+        return new ComponentLowering(fx.javac, views, styles, new Constructors(fx.javac), diagnostics).lower(type);
     }
 }

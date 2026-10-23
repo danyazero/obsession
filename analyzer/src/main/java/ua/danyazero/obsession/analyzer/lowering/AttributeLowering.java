@@ -8,6 +8,7 @@ import com.sun.source.tree.MethodInvocationTree;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.attributes.AttributeDetails;
+import ua.danyazero.obsession.api.attributes.AttributeType;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Attribute;
@@ -68,4 +69,13 @@ public class AttributeLowering {
     private Expression unsupported(MethodInvocationTree invocation, Scope scope) {
         return diagnostics.error(scope.path(), ErrorCode.VIEW_ATTRIBUTE_UNSUPPORTED, invocation.getMethodSelect());
     }
+
+    public boolean isStyle(Scope scope) {
+        if (!(javac.elementOf(scope) instanceof ExecutableElement method)) return false;
+
+        var details = method.getAnnotation(AttributeDetails.class);
+
+        return details != null && details.type() == AttributeType.STYLE;
+    }
+    
 }

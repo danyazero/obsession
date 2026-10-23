@@ -16,6 +16,7 @@ import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.Unit;
+import ua.danyazero.obsession.analyzer.lowering.style.Styles;
 import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
@@ -31,17 +32,20 @@ public class ComponentLowering {
 
     private final Javac javac;
     private final ViewLowering views;
+    private final Styles styles;
     private final Constructors constructors;
     private final Diagnostics diagnostics;
 
     public ComponentLowering(
         Javac javac,
         ViewLowering views,
+        Styles styles,
         Constructors constructors,
         Diagnostics diagnostics
     ) {
         this.javac = javac;
         this.views = views;
+        this.styles = styles;
         this.constructors = constructors;
         this.diagnostics = diagnostics;
     }
@@ -53,6 +57,7 @@ public class ComponentLowering {
 
     public ComponentBlueprint lower(TypeElement type) {
         var unit = new Unit(type.getQualifiedName().toString(), isReactive(type));
+        var view = viewOf(type, unit);
 
         return new ComponentBlueprint(
             unit.getQualifiedName(),
@@ -61,8 +66,8 @@ public class ComponentLowering {
             unit.isReactive(),
             stateOf(type),
             propsOf(type),
-            List.of(),
-            viewOf(type, unit)
+            styles.rulesOf(unit.getQualifiedName()),
+            view
         );
     }
 
