@@ -13,8 +13,8 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.ParameterBinding.Target;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.FieldValue;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 

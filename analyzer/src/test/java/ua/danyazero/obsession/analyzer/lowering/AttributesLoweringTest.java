@@ -7,9 +7,9 @@ import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 

@@ -23,8 +23,8 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.lowering.ValueLowering;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.RuleScope;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 
 class StyleLowering {
     private final Javac javac;

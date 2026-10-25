@@ -2,6 +2,8 @@ package ua.danyazero.obsession.api.diagnostics;
 
 import org.junit.jupiter.api.Test;
 
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class ErrorCodeTest {

@@ -16,7 +16,6 @@ import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.lowering.Concat;
 import ua.danyazero.obsession.analyzer.lowering.ValueLowering;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.api.style.CssCondition;
 import ua.danyazero.obsession.api.style.CssCustom;
 import ua.danyazero.obsession.api.style.CssGroup;
@@ -27,6 +26,7 @@ import ua.danyazero.obsession.api.style.CssProperty;
 import ua.danyazero.obsession.api.style.CssPseudo;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.RuleScope;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 

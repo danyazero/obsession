@@ -9,7 +9,7 @@ import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles.Session;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.api.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Attribute;
 import ua.danyazero.obsession.blueprint.expression.EventAttribute;
 import ua.danyazero.obsession.blueprint.expression.StyleVariable;
