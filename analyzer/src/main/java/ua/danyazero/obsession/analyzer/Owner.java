@@ -1,10 +1,10 @@
 package ua.danyazero.obsession.analyzer;
 
-public class Unit {
+public class Owner {
     private final String qualifiedName;
     private final boolean isReactive;
 
-    public Unit(String qualifiedName, boolean isReactive) {
+    public Owner(String qualifiedName, boolean isReactive) {
         this.qualifiedName = qualifiedName;
         this.isReactive = isReactive;
     }

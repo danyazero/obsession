@@ -15,7 +15,7 @@ import com.sun.source.util.TreePath;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
-import ua.danyazero.obsession.analyzer.Unit;
+import ua.danyazero.obsession.analyzer.Owner;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles;
 import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
@@ -56,7 +56,7 @@ public class ComponentLowering {
     }
 
     public ComponentBlueprint lower(TypeElement type) {
-        var unit = new Unit(type.getQualifiedName().toString(), isReactive(type));
+        var unit = new Owner(type.getQualifiedName().toString(), isReactive(type));
         var view = viewOf(type, unit);
 
         return new ComponentBlueprint(
@@ -82,7 +82,7 @@ public class ComponentLowering {
         return List.copyOf(constructors.propsOf(type).values());
     }
 
-    private Expression viewOf(TypeElement type, Unit unit) {
+    private Expression viewOf(TypeElement type, Owner unit) {
         var render = renderOf(type);
         var declaration = javac.declarationOf(render);
         var body = javac.bodyOf(declaration);

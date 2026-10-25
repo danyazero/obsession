@@ -67,7 +67,7 @@ public class AttributesLowering {
 
         return session.apply(
             new ElementAttributes(attributes, events, variables),
-            scope.unit().getQualifiedName()
+            scope.owner().getQualifiedName()
         );
     }
 

@@ -4,7 +4,7 @@ import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 
 public record Scope(
-        Unit unit,
+        Owner owner,
         TreePath path
 ) {
 
@@ -13,7 +13,7 @@ public record Scope(
     }
 
     public Scope at(TreePath path) {
-        return new Scope(unit, path);
+        return new Scope(owner, path);
     }
 
     public TreePath advance(Tree child) {

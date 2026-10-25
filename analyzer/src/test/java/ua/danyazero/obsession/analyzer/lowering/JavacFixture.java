@@ -10,7 +10,7 @@ import com.sun.source.util.TreePathScanner;
 import com.sun.source.util.Trees;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
-import ua.danyazero.obsession.analyzer.Unit;
+import ua.danyazero.obsession.analyzer.Owner;
 
 import javax.tools.JavaFileObject;
 import javax.tools.SimpleJavaFileObject;
@@ -46,7 +46,7 @@ public final class JavacFixture {
         var result = new Object() { Scope scope; };
         new TreePathScanner<Void, Void>() {
             @Override public Void visitVariable(VariableTree v, Void p) {
-                if (v.getName().contentEquals(name)) result.scope = new Scope(new Unit("T", false), getCurrentPath());
+                if (v.getName().contentEquals(name)) result.scope = new Scope(new Owner("T", false), getCurrentPath());
                 return super.visitVariable(v, p);
             }
         }.scan(unit, null);
@@ -60,7 +60,7 @@ public final class JavacFixture {
             @Override public Void visitVariable(VariableTree v, Void p) {
                 if (v.getName().contentEquals(name) && v.getInitializer() != null) {
                     var path = new TreePath(getCurrentPath(), v.getInitializer());
-                    result.scope = new Scope(new Unit("T", false), path);
+                    result.scope = new Scope(new Owner("T", false), path);
                 }
                 return super.visitVariable(v, p);
             }
@@ -73,7 +73,7 @@ public final class JavacFixture {
         var result = new Object() { Scope scope; };
         new TreePathScanner<Void, Void>() {
             @Override public Void visitAssignment(AssignmentTree a, Void p) {
-                if (result.scope == null) result.scope = new Scope(new Unit("T", false), getCurrentPath());
+                if (result.scope == null) result.scope = new Scope(new Owner("T", false), getCurrentPath());
                 return super.visitAssignment(a, p);
             }
         }.scan(unit, null);
@@ -85,7 +85,7 @@ public final class JavacFixture {
         var result = new Object() { Scope scope; };
         new TreePathScanner<Void, Void>() {
             @Override public Void visitCompoundAssignment(CompoundAssignmentTree a, Void p) {
-                if (result.scope == null) result.scope = new Scope(new Unit("T", false), getCurrentPath());
+                if (result.scope == null) result.scope = new Scope(new Owner("T", false), getCurrentPath());
                 return super.visitCompoundAssignment(a, p);
             }
         }.scan(unit, null);

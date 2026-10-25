@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import ua.danyazero.obsession.analyzer.Scope;
-import ua.danyazero.obsession.analyzer.Unit;
+import ua.danyazero.obsession.analyzer.Owner;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.LiteralKind;
@@ -1125,7 +1125,7 @@ public class ValueLoweringTest {
         var unit = mock(CompilationUnitTree.class);
         when(unit.getKind()).thenReturn(Tree.Kind.COMPILATION_UNIT);
 
-        var scope = new Scope(new Unit("test.Component", false), new TreePath(unit));
+        var scope = new Scope(new Owner("test.Component", false), new TreePath(unit));
 
         when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class)))
                 .thenReturn(Expression.ERROR);

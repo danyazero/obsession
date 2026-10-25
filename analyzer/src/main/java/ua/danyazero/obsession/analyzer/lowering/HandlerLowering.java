@@ -160,7 +160,7 @@ public class HandlerLowering {
     private static boolean isInherited(ExecutableElement method, Scope scope) {
         return method.getEnclosingElement() instanceof TypeElement owner 
             && !owner.getQualifiedName()
-                .contentEquals(scope.unit().getQualifiedName());
+                .contentEquals(scope.owner().getQualifiedName());
     }
 
     private static boolean isOverloaded(ExecutableElement method) {
