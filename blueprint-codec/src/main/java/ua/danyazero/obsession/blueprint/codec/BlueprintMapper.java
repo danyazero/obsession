@@ -12,6 +12,7 @@ import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.cfg.EnumFeature;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.expression.ErrorExpression;
@@ -41,6 +42,12 @@ final class BlueprintMapper {
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .enable(EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS)
             .build();
+    }
+
+    static JsonMapper withoutPositions() {
+        return create().rebuild()
+                .addModule(new SimpleModule().addSerializer(Position.class, new IgnorePositions()))
+                .build();
     }
 
     private static JsonFactory factory() {

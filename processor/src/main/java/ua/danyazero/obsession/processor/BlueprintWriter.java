@@ -35,7 +35,7 @@ public class BlueprintWriter {
             out.write(bytes);
         }
 
-        writeMarker(type, hash(bytes));
+        writeMarker(type, BlueprintCodec.fingerprint(unit));
     }
 
     private void writeMarker(TypeElement type, String hash) throws IOException {
@@ -48,11 +48,4 @@ public class BlueprintWriter {
         }
     }
 
-    private static String hash(byte[] bytes) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is required by the Java platform", e);
-        }
-    }
 }

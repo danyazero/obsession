@@ -1,6 +1,9 @@
 package ua.danyazero.obsession.blueprint.codec;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -12,14 +15,23 @@ public final class BlueprintCodec {
 
 	public static final int FORMAT = 1;
 	private static final JsonMapper MAPPER = BlueprintMapper.create();
+	private static final JsonMapper FINGERPRINT_MAPPER = BlueprintMapper.withoutPositions();
 
 	private BlueprintCodec() { }
 
 	public static byte[] encode(Unit unit) {
+		return (write(MAPPER, unit) + "\n").getBytes(StandardCharsets.UTF_8);
+	}
+
+	public static String fingerprint(Unit unit) {
+		var bytes = write(FINGERPRINT_MAPPER, unit).getBytes(StandardCharsets.UTF_8);
+
+		return hash(bytes);
+	}
+
+	private static String write(JsonMapper mapper, Unit unit) {
 	    try {
-			var json = MAPPER.writeValueAsString(new Envelope(FORMAT, Framework.VERSION, unit));
-			
-			return (json + "\n").getBytes(StandardCharsets.UTF_8);
+            return mapper.writeValueAsString(new Envelope(FORMAT, Framework.VERSION, unit));
 		} catch (JacksonException e) {
 		    if (e.getCause() instanceof IllegalStateException refused) throw refused;
 
@@ -60,5 +72,13 @@ public final class BlueprintCodec {
         if (!unit.isObject()) throw new BlueprintFormatException("the file has no unit");
         
 		return unit;
+	}
+
+	private static String hash(byte[] bytes) {
+		try {
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+		} catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException("SHA-256 is required by the Java platform", e);
+		}
 	}
 }

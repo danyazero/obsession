@@ -149,4 +149,13 @@ public class ObsessionProcessorTest {
         assertTrue(result.resource("META-INF/obsession/Row.json").isEmpty());
     }
 
+    @Test
+    void marker_hashIgnoresPositions() {
+        var first = Compilation.run(new ObsessionProcessor(), EMIT, HEADER + ROW);
+        var second = Compilation.run(new ObsessionProcessor(), EMIT, HEADER + "\n\n\n" + ROW);
+
+        assertEquals(first.generatedSource("Row$$Blueprint"), second.generatedSource("Row$$Blueprint"));
+        assertNotEquals(first.resource("META-INF/obsession/Row.json"), second.resource("META-INF/obsession/Row.json"));
+    }
+
 }

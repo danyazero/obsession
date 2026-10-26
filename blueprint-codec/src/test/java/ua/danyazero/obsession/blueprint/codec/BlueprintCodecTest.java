@@ -1,12 +1,5 @@
 package ua.danyazero.obsession.blueprint.codec;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
@@ -33,6 +26,8 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 class BlueprintCodecTest {
 
@@ -252,6 +247,40 @@ class BlueprintCodecTest {
         assertRejected(tooDeep);
     }
 
+    @Test
+    void fingerprint_ignoresPositions() {
+        assertEquals(
+                BlueprintCodec.fingerprint(named("x", new Position(1, 1))),
+                BlueprintCodec.fingerprint(named("x", new Position(40, 9))));
+    }
+
+    @Test
+    void fingerprint_changesWhenTheContentChanges() {
+        assertNotEquals(
+                BlueprintCodec.fingerprint(named("x", Samples.AT)),
+                BlueprintCodec.fingerprint(named("y", Samples.AT)));
+    }
+
+    @Test
+    void fingerprint_isSixtyFourHexDigits() {
+        assertTrue(BlueprintCodec.fingerprint(Samples.counter()).matches("[0-9a-f]{64}"));
+    }
+
+    @Test
+    void fingerprint_refusesErrorExpression() {
+        assertThrows(IllegalStateException.class,
+                () -> BlueprintCodec.fingerprint(Samples.unitWith(Expression.ERROR)));
+    }
+
+    @Test
+    void positions_stillGoToTheFile() {
+        var before = BlueprintCodec.dump(named("x", new Position(1, 1)));
+        var after = BlueprintCodec.dump(named("x", new Position(40, 9)));
+
+        assertTrue(before.contains("\"line\":1"), before);
+        assertTrue(after.contains("\"line\":40"), after);
+    }
+
     private static Unit roundTrip(Unit unit) {
         return BlueprintCodec.decode(BlueprintCodec.encode(unit));
     }
@@ -266,6 +295,10 @@ class BlueprintCodecTest {
 
     private static void assertRejected(String json) {
         assertThrows(BlueprintFormatException.class, () -> BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    private static Unit named(String name, Position at) {
+        return Samples.unitWith(new VariableExpression(name, VariableKind.LOCAL, at));
     }
 
     static Stream<Arguments> literals() {
