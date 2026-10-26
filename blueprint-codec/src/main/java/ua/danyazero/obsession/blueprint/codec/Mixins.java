@@ -27,7 +27,7 @@ final class Mixins {
         @Type(value = EnumConstantExpression.class, name = "enum"),
         @Type(value = Attribute.class, name = "attr"),
         @Type(value = EventAttribute.class, name = "evt"),
-        @Type(value = StyleVariable.class, name = "stylevar"),
+        @Type(value = StyleVariable.class, name = "svar"),
         @Type(value = ElementNode.class, name = "el"),
         @Type(value = TextNode.class, name = "text"),
         @Type(value = HandlerExpression.class, name = "handler"),
