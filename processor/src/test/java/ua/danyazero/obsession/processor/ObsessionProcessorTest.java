@@ -79,13 +79,17 @@ public class ObsessionProcessorTest {
     }
 
     @Test
-    void emit_writesBlueprint() {
+    void emit_writesBlueprintAndMarker() {
         var result = Compilation.run(processor, EMIT, HEADER + ROW + PAGE);
 
         assertTrue(result.errors().isEmpty(), result.errors().toString());
 
         var json = result.resource("META-INF/obsession/Page.json").orElseThrow();
         assertEquals(BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)), processor.getUnits().get("Page"));
+
+        var marker = result.generatedSource("Page$$Blueprint").orElseThrow();
+        assertTrue(marker.contains("@ua.danyazero.obsession.api.BlueprintHash(\""), marker);
+        assertTrue(marker.contains("final class Page$$Blueprint"), marker);
     }
 
     @Test
@@ -93,6 +97,38 @@ public class ObsessionProcessorTest {
         var result = Compilation.run(processor, HEADER + ROW + PAGE);
 
         assertTrue(result.resource("META-INF/obsession/Page.json").isEmpty());
+        assertTrue(result.generatedSource("Page$$Blueprint").isEmpty());
+    }
+
+    @Test
+    void emit_putsMarkerInThePackageOfTheComponent() {
+        var component = "package app.ui;\n" + HEADER + """
+                class Card implements StaticComponent {
+                    public StaticView render() { return StaticElements.p(Text.of("card")); }
+                }
+                """;
+
+        var result = Compilation.run(processor, EMIT, component);
+
+        assertTrue(result.errors().isEmpty(), result.errors().toString());
+        assertTrue(result.resource("META-INF/obsession/app.ui.Card.json").isPresent());
+        assertTrue(result.generatedSource("app.ui.Card$$Blueprint").orElseThrow().startsWith("package app.ui;"));
+    }
+
+    @Test
+    void marker_hashChangesWithTheBlueprint() {
+        var first = Compilation.run(new ObsessionProcessor(), EMIT, HEADER + ROW);
+        var second = Compilation.run(new ObsessionProcessor(), EMIT, HEADER + ROW.replace("\"row\"", "\"other\""));
+
+        assertNotEquals(first.generatedSource("Row$$Blueprint").orElseThrow(), second.generatedSource("Row$$Blueprint").orElseThrow());
+    }
+
+    @Test
+    void marker_hashIsStableForTheSameSource() {
+        var first = Compilation.run(new ObsessionProcessor(), EMIT, HEADER + ROW);
+        var second = Compilation.run(new ObsessionProcessor(), EMIT, HEADER + ROW);
+
+        assertEquals(first.generatedSource("Row$$Blueprint"), second.generatedSource("Row$$Blueprint"));
     }
 
     @Test
@@ -100,6 +136,7 @@ public class ObsessionProcessorTest {
         var result = Compilation.run(processor, EMIT, HEADER + ROW + BROKEN);
 
         assertTrue(result.resource("META-INF/obsession/Broken.json").isEmpty());
+        assertTrue(result.generatedSource("Broken$$Blueprint").isEmpty());
         assertTrue(result.resource("META-INF/obsession/Row.json").isPresent());
     }
 

@@ -47,6 +47,10 @@ final class Compilation {
         return Optional.ofNullable(outputs.get(path)).map(Output::text);
     }
 
+    Optional<String> generatedSource(String className) {
+        return Optional.ofNullable(outputs.get(className + ".java")).map(Output::text);
+    }
+
     List<String> errors() {
         return messages(Diagnostic.Kind.ERROR);
     }

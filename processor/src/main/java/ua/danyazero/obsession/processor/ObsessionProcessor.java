@@ -36,7 +36,7 @@ public final class ObsessionProcessor extends AbstractProcessor {
     public synchronized void init(ProcessingEnvironment env) {
         super.init(env);
         this.analyzer = new Analyzer(env);
-        this.writer = new BlueprintWriter(env.getFiler());
+        this.writer = new BlueprintWriter(env.getFiler(), env.getElementUtils());
         this.emit = Boolean.parseBoolean(env.getOptions().get(EMIT));
         this.dump = Boolean.parseBoolean(env.getOptions().get(DUMP));
     }
