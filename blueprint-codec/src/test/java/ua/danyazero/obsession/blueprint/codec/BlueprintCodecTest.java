@@ -1,0 +1,287 @@
+package ua.danyazero.obsession.blueprint.codec;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import ua.danyazero.obsession.blueprint.ComponentBlueprint;
+import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.CssRule;
+import ua.danyazero.obsession.blueprint.Framework;
+import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.RuleScope;
+import ua.danyazero.obsession.blueprint.Unit;
+import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.expression.ErrorExpression;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
+import ua.danyazero.obsession.blueprint.expression.TextNode;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+
+class BlueprintCodecTest {
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("expressions")
+    void everyNode_survivesRoundTrip(Expression node) {
+        var unit = Samples.unitWith(node);
+
+        assertEquals(unit, roundTrip(unit));
+    }
+
+    @Test
+    void samples_coverEveryExpressionType() {
+        var covered = Samples.expressions().stream().map(Object::getClass).collect(Collectors.toSet());
+        Set<Class<?>> expected = Arrays.stream(Expression.class.getPermittedSubclasses())
+                .filter(type -> type != ErrorExpression.class)
+                .collect(Collectors.toSet());
+
+        assertEquals(expected, covered, "add a sample (and a tag in Mixins) for the new Expression type");
+    }
+
+    @Test
+    void ruleScopes_surviveRoundTrip() {
+        var decoded = roundTrip(Samples.counter());
+
+        var componentUnit = assertInstanceOf(ComponentUnit.class, decoded);
+
+        var scopes = componentUnit.blueprint().rules().stream().map(CssRule::scope).toList();
+        assertEquals(List.of(RuleScope.PLAIN, new RuleScope.Pseudo(":hover", 1), new RuleScope.Grouped("CARD", "hover", 2)),
+                scopes);
+    }
+
+    @Test
+    void nullStateInitializer_survivesRoundTrip() {
+        var decoded = roundTrip(Samples.counter());
+        
+        var componentUnit = assertInstanceOf(ComponentUnit.class, decoded);
+        assertEquals(null, componentUnit.blueprint().state().get(1).init());
+    }
+
+    @Test
+    void positionNone_staysNoneAfterRoundTrip() {
+        var unit = Samples.unitWith(new VariableExpression("x", VariableKind.LOCAL, Position.NONE));
+
+        var decoded = roundTrip(unit);
+        var componentUnit = assertInstanceOf(ComponentUnit.class, decoded);
+        var view = componentUnit.blueprint().view();
+
+        assertTrue(view.position().isNopos());
+    }
+
+    @ParameterizedTest
+    @MethodSource("literals")
+    void literal_keepsValueAndJavaType(Object value, LiteralKind kind) {
+        var unit = Samples.literal(value, kind);
+
+        assertEquals(unit, roundTrip(unit));
+    }
+
+    @Test
+    void literal_isWrittenAsAsciiOnly() {
+        var bytes = BlueprintCodec.encode(Samples.literal("Привіт 😀 \uD800", LiteralKind.STRING));
+
+        for (byte b : bytes) assertTrue(b >= 0, "non-ASCII byte in the file");
+    }
+
+    @Test
+    void encode_isDeterministic() {
+        assertArrayEquals(BlueprintCodec.encode(Samples.counter()), BlueprintCodec.encode(Samples.counter()));
+    }
+
+    @Test
+    void encode_endsWithNewline() {
+        var text = new String(BlueprintCodec.encode(Samples.counter()), StandardCharsets.UTF_8);
+
+        assertTrue(text.endsWith("}\n"));
+    }
+
+    @Test
+    void encode_producesTheDocumentedFormat() {
+        var position = Samples.AT;
+        var unit = new ComponentUnit(new ComponentBlueprint("app.Hello", "Hello", "Hello.java", false,
+                List.of(), List.of(), List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1)),
+                new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
+
+        var expected = """
+                {"format":1,"version":"%s","unit":{"t":"component","blueprint":{\
+                "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,\
+                "state":[],"props":[],\
+                "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
+                "view":{"t":"text","value":{"t":"lit","value":"hi","kind":"STRING","position":{"line":3,"column":7}},\
+                "position":{"line":3,"column":7}}}}}
+                """.formatted(Framework.VERSION);
+
+        assertEquals(expected, BlueprintCodec.dump(unit));
+    }
+
+    @Test
+    void dump_isTheFileContent() {
+        var unit = Samples.counter();
+
+        assertEquals(new String(BlueprintCodec.encode(unit), StandardCharsets.UTF_8), BlueprintCodec.dump(unit));
+    }
+
+    @Test
+    void encode_refusesErrorExpression() {
+        var unit = Samples.unitWith(Expression.ERROR);
+
+        var thrown = assertThrows(IllegalStateException.class, () -> BlueprintCodec.encode(unit));
+        assertTrue(thrown.getMessage().contains("ErrorExpression"));
+    }
+
+    @Test
+    void encode_refusesErrorExpressionNestedDeep() {
+        var unit = Samples.unitWith(new TextNode(Expression.ERROR, Samples.AT));
+
+        assertThrows(IllegalStateException.class, () -> BlueprintCodec.encode(unit));
+    }
+
+    @Test
+    void decode_rejectsUnknownNodeTag() {
+        assertRejected(good().replace("\"t\":\"el\"", "\"t\":\"zzz\""));
+    }
+
+    @Test
+    void decode_rejectsUnknownUnitKind() {
+        assertRejected(good().replace("\"t\":\"component\"", "\"t\":\"widget\""));
+    }
+
+    @Test
+    void decode_rejectsOtherFormat_andNamesTheBuilder() {
+        var json = good().replace("\"format\":1", "\"format\":99");
+
+        var thrown = assertThrows(BlueprintFormatException.class,
+                () -> BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)));
+        assertTrue(thrown.getMessage().contains("rebuild"), thrown.getMessage());
+    }
+
+    @Test
+    void decode_rejectsUnknownField() {
+        assertRejected(good().replace("\"simpleName\"", "\"shortName\""));
+    }
+
+    @Test
+    void decode_rejectsExtraField() {
+        assertRejected(good().replace("\"simpleName\":", "\"extra\":1,\"simpleName\":"));
+    }
+
+    @Test
+    void decode_rejectsMissingField() {
+        assertRejected(good().replace("\"simpleName\":\"Counter\",", ""));
+    }
+
+    @Test
+    void decode_rejectsUnknownEnumName() {
+        assertRejected(good().replace("\"kind\":\"NORMAL\"", "\"kind\":\"WEIRD\""));
+    }
+
+    @Test
+    void decode_rejectsEnumAsNumber() {
+        assertRejected(good().replace("\"kind\":\"NORMAL\"", "\"kind\":0"));
+    }
+
+    @Test
+    void decode_rejectsWrongFieldType() {
+        assertRejected(good().replace("\"line\":3", "\"line\":\"x\""));
+    }
+
+    @Test
+    void decode_rejectsLiteralThatDoesNotMatchItsKind() {
+        var json = new String(BlueprintCodec.encode(Samples.literal(1, LiteralKind.INT)), StandardCharsets.UTF_8);
+
+        assertRejected(json.replace("\"value\":1", "\"value\":\"abc\""));
+    }
+
+    @Test
+    void decode_rejectsTrailingData() {
+        assertRejected(good() + "{}");
+    }
+
+    @Test
+    void decode_rejectsNullUnit() {
+        assertRejected("{\"format\":1,\"framework\":\"x\",\"unit\":null}");
+    }
+
+    @Test
+    void decode_rejectsEmptyAndGarbage() {
+        assertRejected("");
+        assertRejected("hello");
+        assertRejected("[]");
+    }
+
+    @Test
+    void decode_everyTruncationIsAFormatError() {
+        var bytes = BlueprintCodec.encode(Samples.counter());
+
+        for (int length = 0; length < bytes.length - 1; length++) {
+            var cut = Arrays.copyOf(bytes, length);
+            assertThrows(BlueprintFormatException.class, () -> BlueprintCodec.decode(cut), "length " + length);
+        }
+    }
+   
+    @Test
+    void deepTree_roundTrips() {
+        var unit = Samples.nested(400);
+
+        assertEquals(unit, roundTrip(unit));
+    }
+
+    @Test
+    void tooDeepTree_isAFormatErrorNotAStackOverflow() {
+        var bytes = assertDoesNotThrow(() -> BlueprintCodec.encode(Samples.nested(900)));
+
+        assertInstanceOf(Unit.class, BlueprintCodec.decode(bytes));
+        var tooDeep = new String(bytes, StandardCharsets.UTF_8)
+                .replace("\"view\":", "\"view\":" + "{\"t\":\"par\",\"expression\":".repeat(1100));
+        assertRejected(tooDeep);
+    }
+
+    private static Unit roundTrip(Unit unit) {
+        return BlueprintCodec.decode(BlueprintCodec.encode(unit));
+    }
+    
+    static Stream<Expression> expressions() {
+        return Samples.expressions().stream();
+    }
+
+    private static String good() {
+        return new String(BlueprintCodec.encode(Samples.counter()), StandardCharsets.UTF_8);
+    }
+
+    private static void assertRejected(String json) {
+        assertThrows(BlueprintFormatException.class, () -> BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    static Stream<Arguments> literals() {
+        return Stream.of(
+                Arguments.of(null, LiteralKind.NULL),
+                Arguments.of(true, LiteralKind.BOOLEAN),
+                Arguments.of(Integer.MIN_VALUE, LiteralKind.INT),
+                Arguments.of((short) 3, LiteralKind.INT),
+                Arguments.of(5L, LiteralKind.LONG),
+                Arguments.of(9007199254740993L, LiteralKind.LONG),
+                Arguments.of(0.1, LiteralKind.DOUBLE),
+                Arguments.of(0.1f, LiteralKind.DOUBLE),
+                Arguments.of(1e300, LiteralKind.DOUBLE),
+                Arguments.of(Double.NaN, LiteralKind.DOUBLE),
+                Arguments.of(Double.POSITIVE_INFINITY, LiteralKind.DOUBLE),
+                Arguments.of("\uD800 lone \u0000 \"q\" </script> 😀 Привіт", LiteralKind.STRING));
+    }
+	
+}

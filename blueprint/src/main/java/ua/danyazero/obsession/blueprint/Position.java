@@ -7,7 +7,7 @@ public record Position(
 	public static final Position NONE = new Position(-1, -1);
 
     public boolean isNopos() {
-        return this == NONE;
+        return equals(NONE);
     }
     
     @Override

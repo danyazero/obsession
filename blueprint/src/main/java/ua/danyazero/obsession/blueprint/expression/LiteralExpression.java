@@ -7,4 +7,14 @@ public record LiteralExpression(
         Object value,
         LiteralKind kind,
         Position position
-) implements Expression { }
+) implements Expression {
+    public LiteralExpression {
+        value = switch (kind) {
+            case INT -> ((Number) value).intValue();
+            case LONG -> ((Number) value).longValue();
+            case DOUBLE -> value instanceof String text
+                ? Double.parseDouble(text) : ((Number) value).doubleValue();
+            default -> value;
+        };
+    }
+}
