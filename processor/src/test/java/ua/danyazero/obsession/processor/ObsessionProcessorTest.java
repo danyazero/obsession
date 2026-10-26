@@ -1,10 +1,13 @@
 package ua.danyazero.obsession.processor;
 
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
 import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.codec.BlueprintCodec;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,6 +39,8 @@ public class ObsessionProcessorTest {
                 public ReactiveView render() { int x = 1; return div(Text.of(x)); }
             }
             """;
+
+    private static final List<String> EMIT = List.of("-Aobsession.emit=true");
 
     private final ObsessionProcessor processor = new ObsessionProcessor();
 
@@ -71,6 +76,40 @@ public class ObsessionProcessorTest {
         Compilation.run(processor, HEADER + ROW, HEADER + PAGE);
 
         assertEquals(Set.of("Page", "Row"), processor.getUnits().keySet());
+    }
+
+    @Test
+    void emit_writesBlueprint() {
+        var result = Compilation.run(processor, EMIT, HEADER + ROW + PAGE);
+
+        assertTrue(result.errors().isEmpty(), result.errors().toString());
+
+        var json = result.resource("META-INF/obsession/Page.json").orElseThrow();
+        assertEquals(BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)), processor.getUnits().get("Page"));
+    }
+
+    @Test
+    void emit_isOffByDefault() {
+        var result = Compilation.run(processor, HEADER + ROW + PAGE);
+
+        assertTrue(result.resource("META-INF/obsession/Page.json").isEmpty());
+    }
+
+    @Test
+    void emit_skipsBrokenComponents() {
+        var result = Compilation.run(processor, EMIT, HEADER + ROW + BROKEN);
+
+        assertTrue(result.resource("META-INF/obsession/Broken.json").isEmpty());
+        assertTrue(result.resource("META-INF/obsession/Row.json").isPresent());
+    }
+
+    @Test
+    void dump_printsTheBlueprintAsANote() {
+        var result = Compilation.run(processor, List.of("-Aobsession.dump=true"), HEADER + ROW);
+
+        assertTrue(result.notes().stream().anyMatch(it -> it.contains("\"qualifiedName\":\"Row\"")),
+                result.notes().toString());
+        assertTrue(result.resource("META-INF/obsession/Row.json").isEmpty());
     }
 
 }

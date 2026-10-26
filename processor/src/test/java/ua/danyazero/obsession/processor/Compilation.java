@@ -1,8 +1,7 @@
 package ua.danyazero.obsession.processor;
 
 import java.net.URI;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 import javax.annotation.processing.Processor;
 import javax.tools.Diagnostic;
@@ -14,9 +13,11 @@ import javax.tools.ToolProvider;
 final class Compilation {
 
     private final DiagnosticCollector<JavaFileObject> diagnostics;
+    private final Map<String, Output> outputs;
 
-    private Compilation(DiagnosticCollector<JavaFileObject> diagnostics) {
+    private Compilation(DiagnosticCollector<JavaFileObject> diagnostics, Map<String, Output> outputs) {
         this.diagnostics = diagnostics;
+        this.outputs = outputs;
     }
 
     static Compilation run(Processor processor, String... sources) {
@@ -29,11 +30,21 @@ final class Compilation {
 
         var compiler = ToolProvider.getSystemJavaCompiler();
         var collector = new DiagnosticCollector<JavaFileObject>();
-        var task = compiler.getTask(null, null, collector, List.of("-proc:only"), null, files);
+        var outputs = new HashMap<String, Output>();
+        var manager = new Capturing(compiler.getStandardFileManager(null, null, null), outputs);
+
+        var arguments = new ArrayList<>(List.of("-proc:only"));
+        arguments.addAll(options);
+
+        var task = compiler.getTask(null, manager, collector, arguments, null, files);
         task.setProcessors(List.of(processor));
         task.call();
 
-        return new Compilation(collector);
+        return new Compilation(collector, outputs);
+    }
+
+    Optional<String> resource(String path) {
+        return Optional.ofNullable(outputs.get(path)).map(Output::text);
     }
 
     List<String> errors() {

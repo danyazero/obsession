@@ -18,9 +18,17 @@ import javax.tools.Diagnostic;
 
 @AutoService(Processor.class)
 @SupportedAnnotationTypes("*")
+@SupportedOptions({ ObsessionProcessor.EMIT, ObsessionProcessor.DUMP })
 public final class ObsessionProcessor extends AbstractProcessor {
 
+    static final String EMIT = "obsession.emit";
+    static final String DUMP = "obsession.dump";
+
     private Analyzer analyzer;
+    private BlueprintWriter writer;
+    private boolean emit;
+    private boolean dump;
+
     private final Map<String, Unit> units = new TreeMap<>();
     private final Set<String> poisoned = new TreeSet<>();
 
@@ -28,6 +36,9 @@ public final class ObsessionProcessor extends AbstractProcessor {
     public synchronized void init(ProcessingEnvironment env) {
         super.init(env);
         this.analyzer = new Analyzer(env);
+        this.writer = new BlueprintWriter(env.getFiler());
+        this.emit = Boolean.parseBoolean(env.getOptions().get(EMIT));
+        this.dump = Boolean.parseBoolean(env.getOptions().get(DUMP));
     }
 
     @Override
@@ -48,9 +59,34 @@ public final class ObsessionProcessor extends AbstractProcessor {
 
     private void lower(TypeElement type) {
         var name = type.getQualifiedName().toString();
-        analyzer.analyze(type).ifPresentOrElse(
-                it -> units.put(name, it),
-                () -> poisoned.add(name)
+        var unit = analyzer.analyze(type);
+
+        if (unit.isEmpty()) {
+            poisoned.add(name);
+            return;
+        }
+
+        units.put(name, unit.get());
+        if (dump) note(BlueprintCodec.dump(unit.get()));
+        if (emit) write(type, unit.get());
+    }
+
+    private void write(TypeElement type, Unit unit) {
+        try {
+            writer.write(type, unit);
+        } catch (IOException | RuntimeException e) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "Cannot write the blueprint of " + unit.qualifiedName() + ": " + e.getMessage(),
+                    type
+            );
+        }
+    }
+
+    private void note(String message) {
+        processingEnv.getMessager().printMessage(
+                Diagnostic.Kind.NOTE,
+                message
         );
     }
 

@@ -42,6 +42,10 @@ public final class BlueprintCodec {
         return new String(encode(unit), StandardCharsets.UTF_8);
     }
 
+	public static String path(String qualifiedName) {
+		return "META-INF/obsession/" + qualifiedName + ".json";
+	}
+
 	private static JsonNode unitNode(JsonNode tree) {
     	if (!tree.isObject()) throw new BlueprintFormatException("the file is not a blueprint");
     
