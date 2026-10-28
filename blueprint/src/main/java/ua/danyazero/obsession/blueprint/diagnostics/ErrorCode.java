@@ -143,7 +143,16 @@ public enum ErrorCode {
 
     LINK_UNIT_MISSING(
             "No blueprint was found for '%s'. If the class is in a library, build the library with "
-            + "-Aobsession.emit=true so it writes its blueprints."),;
+            + "-Aobsession.emit=true so it writes its blueprints."),
+
+    LINK_COMPONENT_CYCLE(
+            "Component '%s' contains itself without a state boundary: %s. A component with no @State is placed "
+            + "into its parent, so it cannot include itself. Give the part that repeats its own @State field, or "
+            + "remove the recursion."),
+
+    LINK_INLINE_PROP_MISSING(
+            "Component '%s' is used without a value for its prop '%s'. The class changed after the module "
+            + "that uses it was built. Rebuild that module."),;
 
 
     ErrorCode(String template) {

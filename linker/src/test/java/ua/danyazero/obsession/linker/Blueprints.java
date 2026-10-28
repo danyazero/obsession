@@ -1,13 +1,7 @@
 package ua.danyazero.obsession.linker;
 
-import ua.danyazero.obsession.blueprint.ComponentBlueprint;
-import ua.danyazero.obsession.blueprint.ComponentUnit;
-import ua.danyazero.obsession.blueprint.Position;
-import ua.danyazero.obsession.blueprint.Unit;
-import ua.danyazero.obsession.blueprint.expression.ComponentReference;
-import ua.danyazero.obsession.blueprint.expression.ElementNode;
-import ua.danyazero.obsession.blueprint.expression.Expression;
-import ua.danyazero.obsession.blueprint.expression.TagKind;
+import ua.danyazero.obsession.blueprint.*;
+import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
 
@@ -19,8 +13,8 @@ final class Blueprints {
         return new Position(line, 1);
     }
 
-    static ComponentReference ref(String name, int line) {
-        return new ComponentReference(name, List.of(), List.of(), at(line));
+    static ComponentReference ref(String name, int line, FieldValue... props) {
+        return new ComponentReference(name, List.of(props), List.of(), at(line));
     }
 
     static ElementNode div(Expression... children) {
@@ -29,6 +23,29 @@ final class Blueprints {
 
     static ComponentUnit component(String name, Expression... children) {
         return withView(name, div(children));
+    }
+
+    static FieldValue arg(String field, Expression value) {
+        return new FieldValue(field, value);
+    }
+
+    static LiteralExpression lit(String text) {
+        return new LiteralExpression(text, LiteralKind.STRING, at(3));
+    }
+
+    static VariableExpression prop(String name) {
+        return new VariableExpression(name, VariableKind.REACTIVE_PROP, at(4));
+    }
+
+    static TextNode text(Expression value) {
+        return new TextNode(value, at(2));
+    }
+
+    static ComponentUnit stateful(String name, Expression... children) {
+        var simple = name.substring(name.lastIndexOf('.') + 1);
+
+        return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", true,
+                List.of(new StateField("count", "int", null)), List.of(), List.of(), div(children)));
     }
 
     static ComponentUnit withView(String name, Expression view) {

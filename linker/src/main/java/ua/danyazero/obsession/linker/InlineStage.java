@@ -1,0 +1,120 @@
+package ua.danyazero.obsession.linker;
+
+import ua.danyazero.obsession.blueprint.FieldValue;
+import ua.danyazero.obsession.blueprint.Unit;
+import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.expression.ComponentReference;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
+import ua.danyazero.obsession.linker.diagnostics.Trail;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static ua.danyazero.obsession.linker.Units.*;
+
+public class InlineStage {
+
+    private final Closure closure;
+    private final Trail trail;
+    private final Diagnostics diagnostics;
+
+    private InlineStage(Closure closure) {
+        this.closure = closure;
+        this.trail = new Trail((unit, positon) -> frameOf(closure.units().get(unit), positon));
+        this.diagnostics = new Diagnostics(trail);
+    }
+
+    static Inlined of(String root, Closure closure) {
+        var stage = new InlineStage(closure);
+        var views = new LinkedHashMap<String, Expression>();
+
+        for (var unit : closure.units().values()) {
+            if (unit.qualifiedName().equals(root) || !isInlinable(unit)) {
+                views.put(unit.qualifiedName(), stage.boundary(unit));
+            }
+        }
+
+        return new Inlined(views, stage.diagnostics.problems());
+    }
+
+    private Expression boundary(Unit unit) {
+        trail.enter(unit.qualifiedName());
+        try {
+            return expand(viewOf(unit), null);
+        } finally {
+            trail.leave();
+        }
+    }
+
+    private Expression expand(Expression node, Map<String, Expression> args) {
+        if (node instanceof ComponentReference reference) return place(reference, args);
+        if (node instanceof VariableExpression variable && args != null && isProp(variable)) return substitute(variable, args);
+
+        return ExpressionMapper.map(node, child -> expand(child, args));
+    }
+
+    private Expression substitute(VariableExpression read, Map<String, Expression> args) {
+        var value = args.get(read.name());
+        if (value == null) {
+            diagnostics.error(
+                    ErrorCode.LINK_INLINE_PROP_MISSING,
+                    List.of(trail.current(), read.name()),
+                    read.position()
+            );
+            return read;
+        }
+
+        return value.parenthesized();
+    }
+
+    private Expression place(ComponentReference reference, Map<String, Expression> args) {
+        var props = values(reference.props(), args);
+        var seeds = values(reference.seeds(), args);
+        var kept = new ComponentReference(reference.qualifiedName(), props, seeds, reference.position());
+
+        var target = closure.units().get(reference.qualifiedName());
+        if (target == null || !isInlinable(target)) return kept;
+
+        if (trail.contains(reference.qualifiedName())) {
+            reportCycle(reference);
+            return kept;
+        }
+
+        trail.enter(reference.qualifiedName(), reference.position());
+        try {
+            return expand(viewOf(target), byField(props));
+        } finally {
+            trail.leave();
+        }
+    }
+
+    private static Map<String, Expression> byField(List<FieldValue> fields) {
+        return fields.stream().collect(Collectors.toMap(FieldValue::field, FieldValue::value));
+    }
+
+    private void reportCycle(ComponentReference reference) {
+        var name = reference.qualifiedName();
+        var path = new ArrayList<>(trail.pathFrom(name));
+        path.add(name);
+
+        diagnostics.error(
+                ErrorCode.LINK_COMPONENT_CYCLE,
+                List.of(reference.qualifiedName(), String.join(" -> ", path)),
+                reference.position()
+        );
+    }
+
+    private List<FieldValue> values(List<FieldValue> fields, Map<String, Expression> args) {
+        return fields.stream()
+                .map(it -> new FieldValue(it.field(), expand(it.value(), args)))
+                .toList();
+    }
+
+    private boolean isProp(VariableExpression variable) {
+        return variable.kind() == VariableKind.PROP || variable.kind() == VariableKind.REACTIVE_PROP;
+    }
+
+}

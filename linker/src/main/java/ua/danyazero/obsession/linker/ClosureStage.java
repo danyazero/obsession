@@ -11,6 +11,8 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 
 import java.util.*;
 
+import static ua.danyazero.obsession.linker.Units.viewOf;
+
 public class ClosureStage {
     private final UnitSource source;
     private final Map<String, Unit> units = new LinkedHashMap<>();
@@ -53,12 +55,6 @@ public class ClosureStage {
             var children = Children.of(node);
             for (int i = children.size() - 1; i >= 0; i--) pending.push(children.get(i));
         }
-    }
-
-    private Expression viewOf(Unit unit) {
-        return switch (unit) {
-            case ComponentUnit component -> component.blueprint().view();
-        };
     }
 
     private void report(ErrorCode code, List<String> args, Referrer from) {

@@ -14,6 +14,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Function;
 
+import static ua.danyazero.obsession.linker.Units.frameOf;
+
 public class IdStage {
 
     private IdStage() { }
@@ -42,14 +44,8 @@ public class IdStage {
         return new Problem(ErrorCode.LINK_ID_COLLISION,
                 List.of(first.qualifiedName(), second.qualifiedName(), id),
                 Severity.ERROR,
-                List.of(frameOf(first), frameOf(second))
+                List.of(frameOf(first, Position.NONE), frameOf(second, Position.NONE))
         );
     }
 
-    private static Frame frameOf(Unit unit) {
-        return switch (unit) {
-            case ComponentUnit component ->
-                    new Frame(unit.qualifiedName(), component.blueprint().sourceFile(), Position.NONE);
-        };
-    }
 }
