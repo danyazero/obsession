@@ -135,7 +135,11 @@ public enum ErrorCode {
             "Style '%s' includes itself, directly or through other styles. Remove the cycle."),
 
     LINK_UNIT_FORMAT(
-            "Blueprint of '%s' cannot be read: %s. Rebuild the module that contains it."),;
+            "Blueprint of '%s' cannot be read: %s. Rebuild the module that contains it."),
+
+    LINK_UNIT_MISSING(
+            "No blueprint was found for '%s'. If the class is in a library, build the library with "
+            + "-Aobsession.emit=true so it writes its blueprints."),;
 
 
     ErrorCode(String template) {

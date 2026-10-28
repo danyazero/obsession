@@ -1,0 +1,55 @@
+package ua.danyazero.obsession.linker;
+
+import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.AttributeKind;
+import ua.danyazero.obsession.blueprint.FieldValue;
+import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.expression.*;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static ua.danyazero.obsession.linker.Blueprints.at;
+
+public class ChildrenTest {
+
+    private static final Expression ONE = new LiteralExpression(1, LiteralKind.INT, at(1));
+    private static final Expression TWO = new LiteralExpression(2, LiteralKind.INT, at(1));
+
+    @Test
+    void element_listsAttributesEventsStylesThenChildren() {
+        var attribute = new Attribute("class", "className", ONE, AttributeKind.CLASS, at(1));
+        var event = new EventAttribute("onclick", "onclick", ONE, at(1));
+        var style = new StyleVariable("--gap", ONE);
+        var element = new ElementNode("div", TagKind.NORMAL, List.of(attribute), List.of(event), List.of(style),
+                List.of(TWO), at(1));
+
+        assertEquals(List.of(attribute, event, style, TWO), Children.of(element));
+    }
+
+    @Test
+    void reference_listsPropsThenSeeds() {
+        var reference = new ComponentReference("app.Row", List.of(new FieldValue("label", ONE)),
+                List.of(new FieldValue("seed", TWO)), at(1));
+
+        assertEquals(List.of(ONE, TWO), Children.of(reference));
+    }
+
+    @Test
+    void handler_listsParametersThenBody() {
+        var parameter = new VariableExpression("e", VariableKind.EVENT, at(1));
+        var handler = new HandlerExpression(List.of(parameter), ONE, at(1));
+
+        assertEquals(List.of(parameter, ONE), Children.of(handler));
+    }
+
+    @Test
+    void leaves_haveNoChildren() {
+        assertTrue(Children.of(ONE).isEmpty());
+        assertTrue(Children.of(new VariableExpression("x", VariableKind.LOCAL, at(1))).isEmpty());
+        assertTrue(Children.of(new EnumConstantExpression("app.Theme", "DARK", at(1))).isEmpty());
+        assertTrue(Children.of(Expression.ERROR).isEmpty());
+    }
+}
