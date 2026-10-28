@@ -1,0 +1,117 @@
+package ua.danyazero.obsession.linker;
+
+import ua.danyazero.obsession.blueprint.FieldValue;
+import ua.danyazero.obsession.blueprint.expression.*;
+
+import java.util.List;
+import java.util.function.Function;
+
+public class ExpressionMapper {
+
+    private ExpressionMapper() { }
+
+    static Expression map(Expression node, Function<Expression, Expression> f) {
+        return switch (node) {
+            case BinaryExpression it            -> binary(f, it);
+            case TruncatingDivide it            -> truncatingDivide(f, it);
+            case JavaDouble it                  -> javaDouble(f, it);
+            case AssignmentExpression it        -> assignment(f, it);
+            case ConditionExpression it         -> condition(f, it);
+            case ParenthesisExpression it       -> parenthesis(f, it);
+            case UnaryExpression it             -> unary(f, it);
+            case MemberExpression it            -> member(f, it);
+            case Attribute it                   -> attribute(f, it);
+            case EventAttribute it              -> eventAttribute(f, it);
+            case StyleVariable it               -> styleVariable(f, it);
+            case TextNode it                    -> text(f, it);
+            case HandlerExpression it           -> handler(f, it);
+            case BlockExpression it             -> block(f, it);
+            case ElementNode it                 -> elementNode(f, it);
+            case ComponentReference it          -> reference(f, it);
+            case LiteralExpression ignored      -> node;
+            case VariableExpression ignored     -> node;
+            case EnumConstantExpression ignored -> node;
+            case ErrorExpression ignored        -> node;
+        };
+    }
+
+    private static JavaDouble javaDouble(Function<Expression, Expression> f, JavaDouble it) {
+        return new JavaDouble(f.apply(it.value()));
+    }
+
+    private static BinaryExpression binary(Function<Expression, Expression> f, BinaryExpression it) {
+        return new BinaryExpression(f.apply(it.left()), it.kind(), f.apply(it.right()), it.position());
+    }
+
+    private static TruncatingDivide truncatingDivide(Function<Expression, Expression> f, TruncatingDivide it) {
+        return new TruncatingDivide(f.apply(it.left()), f.apply(it.right()), it.position());
+    }
+
+    private static AssignmentExpression assignment(Function<Expression, Expression> f, AssignmentExpression it) {
+        return new AssignmentExpression(f.apply(it.over()), f.apply(it.expression()), it.position());
+    }
+
+    private static ConditionExpression condition(Function<Expression, Expression> f, ConditionExpression it) {
+        return new ConditionExpression(
+                f.apply(it.condition()), f.apply(it.left()), f.apply(it.right()), it.position());
+    }
+
+    private static ParenthesisExpression parenthesis(Function<Expression, Expression> f, ParenthesisExpression it) {
+        return new ParenthesisExpression(f.apply(it.expression()));
+    }
+
+    private static UnaryExpression unary(Function<Expression, Expression> f, UnaryExpression it) {
+        return new UnaryExpression(it.operator(), f.apply(it.operand()), it.position());
+    }
+
+    private static MemberExpression member(Function<Expression, Expression> f, MemberExpression it) {
+        return new MemberExpression(it.member(), f.apply(it.of()), it.position());
+    }
+
+    private static Attribute attribute(Function<Expression, Expression> f, Attribute it) {
+        return new Attribute(it.htmlName(), it.jsName(), f.apply(it.value()), it.kind(), it.position());
+    }
+
+    private static EventAttribute eventAttribute(Function<Expression, Expression> f, EventAttribute it) {
+        return new EventAttribute(it.htmlName(), it.jsName(), f.apply(it.handler()), it.position());
+    }
+
+    private static StyleVariable styleVariable(Function<Expression, Expression> f, StyleVariable it) {
+        return new StyleVariable(it.name(), f.apply(it.value()));
+    }
+
+    private static TextNode text(Function<Expression, Expression> f, TextNode it) {
+        return new TextNode(f.apply(it.value()), it.position());
+    }
+
+    private static ComponentReference reference(Function<Expression, Expression> f, ComponentReference it) {
+        return new ComponentReference(it.qualifiedName(),
+                values(it.props(), f), values(it.seeds(), f), it.position());
+    }
+
+    private static BlockExpression block(Function<Expression, Expression> f, BlockExpression it) {
+        return new BlockExpression(all(it.statements(), Expression.class, f), it.position());
+    }
+
+    private static HandlerExpression handler(Function<Expression, Expression> f, HandlerExpression it) {
+        return new HandlerExpression(
+                all(it.parameters(), VariableExpression.class, f), f.apply(it.body()), it.position());
+    }
+
+    private static ElementNode elementNode(Function<Expression, Expression> f, ElementNode it) {
+        return new ElementNode(it.tag(), it.kind(),
+                all(it.attributes(), Attribute.class, f),
+                all(it.events(), EventAttribute.class, f),
+                all(it.styles(), StyleVariable.class, f),
+                all(it.children(), Expression.class, f),
+                it.position());
+    }
+
+    private static List<FieldValue> values(List<FieldValue> fields, Function<Expression, Expression> f) {
+        return fields.stream().map(it -> new FieldValue(it.field(), f.apply(it.value()))).toList();
+    }
+
+    private static <T extends Expression> List<T> all(List<T> nodes, Class<T> kind, Function<Expression, Expression> f) {
+        return nodes.stream().map(it -> kind.cast(f.apply(it))).toList();
+    }
+}
