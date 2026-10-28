@@ -1,5 +1,7 @@
 package ua.danyazero.obsession.linker;
 
+import ua.danyazero.obsession.blueprint.Hash;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -13,7 +15,7 @@ public class ComponentId {
     private ComponentId() { }
 
     static String of(String qualifiedName) {
-        var bits = firstBytes(hash(qualifiedName));
+        var bits = firstBytes(Hash.digest(qualifiedName.getBytes(StandardCharsets.UTF_8)));
 
         var id = new StringBuilder(LENGTH);
         id.append((char) ('a' + Long.remainderUnsigned(bits, 26)));
@@ -34,11 +36,4 @@ public class ComponentId {
         return bits;
     }
 
-    private static byte[] hash(String text) {
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is required by the Java platform", e);
-        }
-    }
 }

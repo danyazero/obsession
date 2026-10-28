@@ -9,6 +9,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import ua.danyazero.obsession.blueprint.Framework;
+import ua.danyazero.obsession.blueprint.Hash;
 import ua.danyazero.obsession.blueprint.Unit;
 
 public final class BlueprintCodec {
@@ -26,7 +27,7 @@ public final class BlueprintCodec {
 	public static String fingerprint(Unit unit) {
 		var bytes = write(FINGERPRINT_MAPPER, unit).getBytes(StandardCharsets.UTF_8);
 
-		return hash(bytes);
+		return Hash.hex(bytes);
 	}
 
 	private static String write(JsonMapper mapper, Unit unit) {
@@ -74,11 +75,4 @@ public final class BlueprintCodec {
 		return unit;
 	}
 
-	private static String hash(byte[] bytes) {
-		try {
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-		} catch (NoSuchAlgorithmException e) {
-			throw new IllegalStateException("SHA-256 is required by the Java platform", e);
-		}
-	}
 }

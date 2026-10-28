@@ -134,6 +134,10 @@ public enum ErrorCode {
     STYLE_RECURSIVE(
             "Style '%s' includes itself, directly or through other styles. Remove the cycle."),
 
+    LINK_ID_COLLISION(
+            "Components '%s' and '%s' get the same id '%s'. An id is a hash of the class name, so rename "
+            + "one of the classes."),
+
     LINK_UNIT_FORMAT(
             "Blueprint of '%s' cannot be read: %s. Rebuild the module that contains it."),
 
