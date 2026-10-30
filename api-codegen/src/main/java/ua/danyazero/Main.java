@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 public class Main {
-    static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws IOException {
         var root = Path.of(args[0]);
         boolean checkOnly = args.length > 1 && args[1].equals("--check");
         var writer = new SourceWriter(root, checkOnly);
