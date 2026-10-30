@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes.Type;
 
 import ua.danyazero.obsession.blueprint.ComponentUnit;
 import ua.danyazero.obsession.blueprint.RuleScope;
+import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 final class Mixins {
@@ -49,4 +50,11 @@ final class Mixins {
 	    @Type(value = RuleScope.Grouped.class, name = "grouped")
 	})
 	interface RuleScopeMixin { }
+
+	@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
+	@JsonSubTypes({
+			@Type(value = Target.Prop.class, name = "prop"),
+			@Type(value = Target.StateSeed.class, name = "seed")
+	})
+	interface TargetMixin { }
 }

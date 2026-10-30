@@ -61,6 +61,21 @@ class BlueprintCodecTest {
     }
 
     @Test
+    void constructorBindings_surviveRoundTrip() {
+        var decoded = assertInstanceOf(ComponentUnit.class, roundTrip(Samples.counter()));
+
+        assertEquals(Samples.CONSTRUCTORS, decoded.blueprint().constructors());
+    }
+
+    @Test
+    void constructorTargets_areWrittenWithTheirKind() {
+        var json = good();
+
+        assertTrue(json.contains("{\"t\":\"prop\",\"field\":\"label\"}"), json);
+        assertTrue(json.contains("{\"t\":\"seed\",\"field\":\"count\"}"), json);
+    }
+
+    @Test
     void nullStateInitializer_survivesRoundTrip() {
         var decoded = roundTrip(Samples.counter());
         
@@ -150,6 +165,16 @@ class BlueprintCodecTest {
     @Test
     void decode_rejectsUnknownNodeTag() {
         assertRejected(good().replace("\"t\":\"el\"", "\"t\":\"zzz\""));
+    }
+
+    @Test
+    void decode_rejectsUnknownTargetKind() {
+        assertRejected(good().replace("\"t\":\"seed\"", "\"t\":\"zzz\""));
+    }
+
+    @Test
+    void decode_rejectsConstructorThatDoesNotBindEveryParameter() {
+        assertRejected(good().replace("[\"java.lang.String\",\"int\"]", "[\"java.lang.String\"]"));
     }
 
     @Test

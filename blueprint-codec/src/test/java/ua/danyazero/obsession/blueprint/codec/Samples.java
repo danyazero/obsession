@@ -1,19 +1,8 @@
 package ua.danyazero.obsession.blueprint.codec;
 
 import java.util.List;
-import ua.danyazero.obsession.blueprint.AttributeKind;
-import ua.danyazero.obsession.blueprint.BinaryOperator;
-import ua.danyazero.obsession.blueprint.ComponentBlueprint;
-import ua.danyazero.obsession.blueprint.ComponentUnit;
-import ua.danyazero.obsession.blueprint.CssRule;
-import ua.danyazero.obsession.blueprint.FieldValue;
-import ua.danyazero.obsession.blueprint.LiteralKind;
-import ua.danyazero.obsession.blueprint.Position;
-import ua.danyazero.obsession.blueprint.PropField;
-import ua.danyazero.obsession.blueprint.RuleScope;
-import ua.danyazero.obsession.blueprint.StateField;
-import ua.danyazero.obsession.blueprint.UnaryOperator;
-import ua.danyazero.obsession.blueprint.VariableKind;
+
+import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.Attribute;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
@@ -45,6 +34,21 @@ final class Samples {
         "count",
         VariableKind.STATE,
         AT
+    );
+
+    static final List<ConstructorBinding> CONSTRUCTORS = List.of(
+            new ConstructorBinding(
+                    List.of("java.lang.String", "java.lang.Runnable", "int"),
+                    List.of(
+                            ParameterBinding.of(new Target.Prop("label")),
+                            ParameterBinding.of(new Target.Prop("onDone")),
+                            ParameterBinding.of(new Target.StateSeed("count"))
+                    )
+            ),
+            new ConstructorBinding(
+                    List.of("java.lang.String", "int"),
+                    List.of(ParameterBinding.of(new Target.Prop("label")), ParameterBinding.SERVER_ONLY)
+            )
     );
 
     private static final HandlerExpression HANDLER = new HandlerExpression(
@@ -124,7 +128,7 @@ final class Samples {
             return new ComponentUnit(new ComponentBlueprint("app.Counter", "Counter", "Counter.java", true,
                     List.of(new StateField("count", "int", ONE), new StateField("later", "int", null)),
                     List.of(new PropField("label", "String", false), new PropField("onDone", "Runnable", true)),
-                    List.of(),
+                    CONSTRUCTORS,
                     List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1),
                             new CssRule("c2", new RuleScope.Pseudo(":hover", 1), "color", "blue", 1),
                             new CssRule("c3", new RuleScope.Grouped("CARD", "hover", 2), "color", "green", 1)),
