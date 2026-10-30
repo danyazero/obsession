@@ -13,6 +13,7 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.FieldValue;
+import ua.danyazero.obsession.blueprint.LookupResult;
 import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
@@ -51,7 +52,9 @@ public class ComponentRefLowering {
 			return diagnostics.error(at.path(), ErrorCode.VIEW_COMPONENT_UNSUPPORTED, tree);
 		}
 
-		var bindings = constructors.bindingOf(constructor).parameters();
+		var binding = constructors.bindingOf(constructor);
+		if (binding.isEmpty()) return unavailable(type, at);
+		var bindings = binding.get().parameters();
 		var props = new ArrayList<FieldValue>();
 		var seeds = new ArrayList<FieldValue>();
 
@@ -85,8 +88,19 @@ public class ComponentRefLowering {
 				if (prop.isPresent()) return prop.get().isCallback();
 			}
 		}
-		
+
 	    return false;
+	}
+
+	private Expression unavailable(TypeElement type, Scope at) {
+		var name = type.getQualifiedName();
+
+		return switch (constructors.lookupOf(type)) {
+			case LookupResult.Missing ignored -> diagnostics.error(at.path(), ErrorCode.VIEW_COMPONENT_BLUEPRINT_MISSING, name);
+			case LookupResult.Broken broken -> diagnostics.error(at.path(), ErrorCode.VIEW_COMPONENT_BLUEPRINT_BROKEN, name, broken.reason());
+			case LookupResult.Found ignored -> diagnostics.error(at.path(), ErrorCode.VIEW_COMPONENT_BLUEPRINT_BROKEN, name,
+					"it does not describe the constructor that is called");
+		};
 	}
 
 }

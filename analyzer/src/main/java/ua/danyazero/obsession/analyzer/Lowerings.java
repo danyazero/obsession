@@ -12,14 +12,19 @@ import ua.danyazero.obsession.analyzer.lowering.VariableLowering;
 import ua.danyazero.obsession.analyzer.lowering.ViewLowering;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.blueprint.UnitLookup;
 
 public final class Lowerings {
 
     private final ComponentLowering components;
 
     public Lowerings(Javac javac, Diagnostics diagnostics) {
+        this(javac, UnitLookup.EMPTY, diagnostics);
+    }
+
+    public Lowerings(Javac javac, UnitLookup lookup, Diagnostics diagnostics) {
         var literals = new LiteralLowering(javac, diagnostics);
-        var constructors = new Constructors(javac);
+        var constructors = new Constructors(javac, lookup);
         var variables = new VariableLowering(javac, literals, constructors, diagnostics);
         var values = new ValueLowering(javac, variables, literals, diagnostics);
         var statements = new StatementLowering(values, diagnostics);

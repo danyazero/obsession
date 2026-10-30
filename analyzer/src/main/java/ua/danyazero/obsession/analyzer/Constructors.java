@@ -8,11 +8,8 @@ import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.StatementTree;
 import com.sun.source.util.TreePath;
-import ua.danyazero.obsession.blueprint.ParameterBinding;
+import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.api.State;
-import ua.danyazero.obsession.blueprint.ConstructorBinding;
-import ua.danyazero.obsession.blueprint.PropField;
-import ua.danyazero.obsession.blueprint.Target;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
@@ -21,15 +18,7 @@ import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 public final class Constructors {
@@ -37,16 +26,23 @@ public final class Constructors {
     private static final String CSS_VALUE = "ua.danyazero.obsession.api.style.CssValue";
 
     private final Javac javac;
+    private final UnitLookup lookup;
     private final Map<ExecutableElement, ConstructorBinding> known = new HashMap<>();
     private final Map<TypeElement, Map<String, PropField>> propsByOwner = new HashMap<>();
 
     public Constructors(Javac javac) {
+        this(javac, UnitLookup.EMPTY);
+    }
+
+    public Constructors(Javac javac, UnitLookup lookup) {
         this.javac = javac;
+        this.lookup = lookup;
     }
 
     public List<ConstructorBinding> of(TypeElement owner) {
         return ElementFilter.constructorsIn(owner.getEnclosedElements()).stream()
                 .map(this::bindingOf)
+                .flatMap(Optional::stream)
                 .toList();
     }
     
@@ -59,6 +55,7 @@ public final class Constructors {
     }
 
     private Map<String, PropField> collectProps(TypeElement owner) {
+        if (isForeign(owner)) return foreignProps(owner);
         var bound = boundFields(of(owner));
         var props = new LinkedHashMap<String, PropField>();
 
@@ -70,7 +67,15 @@ public final class Constructors {
         return Collections.unmodifiableMap(props);
     }
 
-    public ConstructorBinding bindingOf(ExecutableElement constructor) {
+    public Optional<ConstructorBinding> bindingOf(ExecutableElement constructor) {
+        if (constructor.getEnclosingElement() instanceof TypeElement owner && isForeign(owner)) {
+            return foreignBindingOf(constructor, owner);
+        }
+
+        return Optional.of(sourceBindingOf(constructor));
+    }
+
+    public ConstructorBinding sourceBindingOf(ExecutableElement constructor) {
         var cached = known.get(constructor);
         if (cached != null) return cached;
 
@@ -78,6 +83,39 @@ public final class Constructors {
         known.put(constructor, binding);
 
         return binding;
+    }
+    
+    private Optional<ConstructorBinding> foreignBindingOf(ExecutableElement constructor, TypeElement owner) {
+        var signature = String.join(",", parameterTypesOf(constructor));
+        
+        return blueprintOf(owner).stream()
+                .map(ComponentBlueprint::constructors)
+                .flatMap(Collection::stream)
+                .filter(it -> it.signature().equals(signature))
+                .findFirst();
+    }
+
+    private Map<String, PropField> foreignProps(TypeElement owner) {
+        var blueprint = blueprintOf(owner);
+        if (blueprint.isEmpty()) return Map.of();
+
+        var props = new LinkedHashMap<String, PropField>();
+        for (var prop : blueprint.get().props()) {
+            props.put(prop.name(), prop);
+        }
+
+        return Collections.unmodifiableMap(props);
+    }
+
+    private Optional<ComponentBlueprint> blueprintOf(TypeElement owner) {
+        return lookupOf(owner) instanceof LookupResult.Found(Unit unit)
+               && unit instanceof ComponentUnit(ComponentBlueprint blueprint)
+                ? Optional.of(blueprint)
+                : Optional.empty();
+    }
+
+    public LookupResult lookupOf(TypeElement owner) {
+        return lookup.find(owner.getQualifiedName().toString());
     }
 
     private List<ParameterBinding> parametersOf(ExecutableElement constructor) {
@@ -119,7 +157,7 @@ public final class Constructors {
         if (!(callPath.getLeaf() instanceof MethodInvocationTree call)) return Map.of();
         if (delegate.isVarArgs()) return Map.of();
 
-        var bindings = bindingOf(delegate).parameters();
+        var bindings = sourceBindingOf(delegate).parameters();
         var arguments = call.getArguments();
 
         var slots = new LinkedHashMap<String, ConstructorSlot>();
@@ -236,5 +274,10 @@ public final class Constructors {
     private static String nameOf(VariableElement variable) {
         return variable.getSimpleName().toString();
     }
+
+    private boolean isForeign(TypeElement owner) {
+        return javac.pathOf(owner) == null;
+    }
+
 
 }

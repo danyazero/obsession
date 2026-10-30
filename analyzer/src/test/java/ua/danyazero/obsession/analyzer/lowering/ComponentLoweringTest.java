@@ -7,11 +7,7 @@ import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.blueprint.ComponentBlueprint;
-import ua.danyazero.obsession.blueprint.CssRule;
-import ua.danyazero.obsession.blueprint.Position;
-import ua.danyazero.obsession.blueprint.PropField;
-import ua.danyazero.obsession.blueprint.RuleScope;
+import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -123,6 +119,23 @@ class ComponentLoweringTest {
                 """);
 
         assertEquals(List.of(new PropField("label", "java.lang.String", false)), blueprint.props());
+    }
+
+    @Test
+    void constructors_comeFromTheirBindings() throws Exception {
+        var blueprint = lower("""
+                class T implements StaticComponent {
+                    String label;
+                    @State int count;
+                    T(String label, int start) { this.label = label; this.count = start; }
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        assertEquals(List.of(new ConstructorBinding(
+                        List.of("java.lang.String", "int"),
+                        List.of(ParameterBinding.of(new Target.Prop("label")), ParameterBinding.of(new Target.StateSeed("count"))))),
+                blueprint.constructors());
     }
 
     @Test

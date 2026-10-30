@@ -9,7 +9,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.diagnostics.Problem;
 import ua.danyazero.obsession.linker.LinkResult;
 import ua.danyazero.obsession.linker.Linker;
-import ua.danyazero.obsession.linker.Lookup;
+import ua.danyazero.obsession.blueprint.LookupResult;
 
 import java.io.IOException;
 import java.util.*;
@@ -40,8 +40,8 @@ public final class ObsessionProcessor extends AbstractProcessor {
     @Override
     public synchronized void init(ProcessingEnvironment env) {
         super.init(env);
-        this.analyzer = new Analyzer(env);
         this.classpath = new ClasspathUnits(env.getFiler());
+        this.analyzer = new Analyzer(env, classpath);
         this.writer = new BlueprintWriter(env.getFiler(), env.getElementUtils());
         this.emit = Boolean.parseBoolean(env.getOptions().get(EMIT));
         this.dump = Boolean.parseBoolean(env.getOptions().get(DUMP));
@@ -134,10 +134,10 @@ public final class ObsessionProcessor extends AbstractProcessor {
         return problem.code() == ErrorCode.LINK_UNIT_MISSING && poisoned.contains(problem.args().getFirst());
     }
 
-    private Lookup lookup(String name) {
+    private LookupResult lookup(String name) {
         var unit = units.get(name);
-        if (unit != null) return new Lookup.Found(unit);
-        if (poisoned.contains(name)) return new Lookup.Missing();
+        if (unit != null) return new LookupResult.Found(unit);
+        if (poisoned.contains(name)) return new LookupResult.Missing();
 
         return classpath.find(name);
     }

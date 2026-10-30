@@ -1,0 +1,189 @@
+package ua.danyazero.obsession.processor;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import ua.danyazero.obsession.blueprint.ComponentBlueprint;
+import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.FieldValue;
+import ua.danyazero.obsession.blueprint.codec.BlueprintCodec;
+import ua.danyazero.obsession.blueprint.expression.*;
+
+import javax.tools.ToolProvider;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+public class LibraryTest {
+
+    private static final String BADGE = """
+            package lib.ui;
+            import ua.danyazero.obsession.api.Text;
+            import ua.danyazero.obsession.api.component.*;
+            import ua.danyazero.obsession.api.elements.StaticElements;
+            import ua.danyazero.obsession.api.view.*;
+            public class Badge implements StaticComponent {
+                public String label;
+                public Badge(String label) { this.label = label; }
+                public StaticView render() { return StaticElements.p(Text.of(label)); }
+            }
+            """;
+
+    private static final String COUNTER = """
+            package lib.ui;
+            import static ua.danyazero.obsession.api.elements.ReactiveElements.div;
+            import ua.danyazero.obsession.api.State;
+            import ua.danyazero.obsession.api.Text;
+            import ua.danyazero.obsession.api.component.*;
+            import ua.danyazero.obsession.api.view.*;
+            public class Counter implements ReactiveComponent {
+                @State int n;
+                public Runnable onPress;
+                public Counter(int start, Runnable onPress) { this.n = start; this.onPress = onPress; }
+                public ReactiveView render() { return div(Text.of(n)); }
+            }
+            """;
+
+    private static final String HEADER = """
+            import static ua.danyazero.obsession.api.elements.ReactiveElements.div;
+            import ua.danyazero.obsession.api.State;
+            import ua.danyazero.obsession.api.component.*;
+            import ua.danyazero.obsession.api.view.*;
+            """;
+
+    private static final String HOME = HEADER + """
+            @ua.danyazero.obsession.api.Page
+            class Home implements ReactiveComponent {
+                public ReactiveView render() { return div(new lib.ui.Badge("new")); }
+            }
+            """;
+
+    private static final String HOME_WITH_COUNTER = HEADER + """
+            @ua.danyazero.obsession.api.Page
+            class Home implements ReactiveComponent {
+                @State int done;
+                public ReactiveView render() { return div(new lib.ui.Counter(5, () -> done++)); }
+            }
+            """;
+
+    @TempDir
+    Path library;
+
+    private final ObsessionProcessor processor = new ObsessionProcessor();
+
+    @Test
+    void componentOfAnotherModule_isLinkedIntoThePage() throws IOException {
+        buildLibrary(true, "Badge", BADGE);
+
+        var result = Compilation.run(processor, classpath(), HOME);
+
+        assertTrue(result.errors().isEmpty(), result.errors().toString());
+        var link = processor.getLinks().get("Home");
+        assertFalse(link.hasErrors(), link.problems().toString());
+
+        var home = assertInstanceOf(ElementNode.class, link.viewOf("Home"));
+        var badge = assertInstanceOf(ElementNode.class, home.children().getFirst());
+        assertEquals("p", badge.tag());
+    }
+
+    @Test
+    void propOfAComponentOfAnotherModule_isTheArgumentOfTheConstructor() throws IOException {
+        buildLibrary(true, "Badge", BADGE);
+
+        Compilation.run(processor, classpath(), HOME);
+
+        var home = assertInstanceOf(ElementNode.class, processor.getLinks().get("Home").viewOf("Home"));
+        assertFalse(home.children().isEmpty());
+        var badge = assertInstanceOf(ElementNode.class, home.children().getFirst());
+        assertFalse(badge.children().isEmpty());
+        var text = assertInstanceOf(TextNode.class, badge.children().getFirst());
+        assertEquals("new", assertInstanceOf(LiteralExpression.class, text.value()).value());
+    }
+
+    @Test
+    void seedAndCallbackOfAComponentOfAnotherModule_arriveWhereTheBlueprintSaysThey_do() throws IOException {
+        buildLibrary(true, "Counter", COUNTER);
+
+        var result = Compilation.run(processor, classpath(), HOME_WITH_COUNTER);
+
+        assertTrue(result.errors().isEmpty(), result.errors().toString());
+        var link = processor.getLinks().get("Home");
+        assertFalse(link.hasErrors(), link.problems().toString());
+
+        var home = assertInstanceOf(ElementNode.class, link.viewOf("Home"));
+        var counter = assertInstanceOf(ComponentReference.class, home.children().getFirst());
+        assertEquals("lib.ui.Counter", counter.qualifiedName());
+        assertEquals(List.of("n"), counter.seeds().stream().map(FieldValue::field).toList());
+        assertInstanceOf(LiteralExpression.class, counter.seeds().getFirst().value());
+        assertEquals(List.of("onPress"), counter.props().stream().map(FieldValue::field).toList());
+        assertInstanceOf(HandlerExpression.class, counter.props().getFirst().value());
+        assertNotNull(link.viewOf("lib.ui.Counter"));
+    }
+
+    @Test
+    void libraryBuiltWithoutBlueprints_isReportedOnTheUse() throws IOException {
+        buildLibrary(false, "Badge", BADGE);
+
+        var result = Compilation.run(processor, classpath(), HOME);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("OBS-VIEW-COMPONENT-BLUEPRINT-MISSING"), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("lib.ui.Badge"), result.errors().toString());
+    }
+
+    @Test
+    void blueprintThatCannotBeRead_isReportedWithTheReason() throws IOException {
+        buildLibrary(true, "Badge", BADGE);
+        Files.writeString(blueprint("lib.ui.Badge"), "{ not json");
+
+        var result = Compilation.run(processor, classpath(), HOME);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("OBS-VIEW-COMPONENT-BLUEPRINT-BROKEN"), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("lib.ui.Badge"), result.errors().toString());
+    }
+
+    @Test
+    void blueprintThatDoesNotDescribeTheConstructor_isReported() throws IOException {
+        buildLibrary(true, "Badge", BADGE);
+        var file = blueprint("lib.ui.Badge");
+        var unit = assertInstanceOf(ComponentUnit.class, BlueprintCodec.decode(Files.readAllBytes(file)));
+        var was = unit.blueprint();
+        Files.write(file, BlueprintCodec.encode(new ComponentUnit(new ComponentBlueprint(was.qualifiedName(),
+                was.simpleName(), was.sourceFile(), was.isReactive(), was.state(), was.props(), List.of(),
+                was.rules(), was.view()))));
+
+        var result = Compilation.run(processor, classpath(), HOME);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("OBS-VIEW-COMPONENT-BLUEPRINT-BROKEN"), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("does not describe the constructor"), result.errors().toString());
+    }
+
+    private Path blueprint(String qualifiedName) {
+        return library.resolve(BlueprintCodec.path(qualifiedName));
+    }
+
+    private List<String> classpath() {
+        return List.of("-classpath", library + File.pathSeparator + System.getProperty("java.class.path"));
+    }
+
+    private void buildLibrary(boolean emit, String name, String code) throws IOException {
+        var source = Files.createDirectories(library.resolve("src")).resolve(name + ".java");
+        Files.writeString(source, code);
+
+        var arguments = new ArrayList<>(List.of("-d", library.toString(), "-proc:full",
+                "-classpath", System.getProperty("java.class.path")));
+        if (emit) arguments.add("-Aobsession.emit=true");
+
+        var compiler = ToolProvider.getSystemJavaCompiler();
+        var files = compiler.getStandardFileManager(null, null, null).getJavaFileObjects(source);
+        var task = compiler.getTask(null, null, null, arguments, null, files);
+        task.setProcessors(List.of(new ObsessionProcessor()));
+        assertTrue(task.call());
+    }
+}

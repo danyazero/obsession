@@ -1,7 +1,8 @@
 package ua.danyazero.obsession.linker;
 
-import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.LookupResult;
 import ua.danyazero.obsession.blueprint.Unit;
+import ua.danyazero.obsession.blueprint.UnitLookup;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.diagnostics.Frame;
 import ua.danyazero.obsession.blueprint.diagnostics.Problem;
@@ -14,16 +15,16 @@ import java.util.*;
 import static ua.danyazero.obsession.linker.Units.viewOf;
 
 public class ClosureStage {
-    private final UnitSource source;
+    private final UnitLookup source;
     private final Map<String, Unit> units = new LinkedHashMap<>();
-    private final Map<String, Lookup> lookups = new HashMap<>();
+    private final Map<String, LookupResult> lookups = new HashMap<>();
     private final List<Problem> problems = new ArrayList<>();
 
-    private ClosureStage(UnitSource source) {
+    private ClosureStage(UnitLookup source) {
         this.source = source;
     }
 
-    static Closure of(String root, UnitSource source) {
+    static Closure of(String root, UnitLookup source) {
         var stage = new ClosureStage(source)
                 .enter(root, null);
 
@@ -34,9 +35,9 @@ public class ClosureStage {
         if (units.containsKey(name)) return this;
 
         switch (lookups.computeIfAbsent(name, source::find)) {
-            case Lookup.Found found -> visit(name, found.unit());
-            case Lookup.Missing ignored -> report(ErrorCode.LINK_UNIT_MISSING, List.of(name), from);
-            case Lookup.Broken broken -> report(ErrorCode.LINK_UNIT_FORMAT, List.of(name, broken.reason()), from);
+            case LookupResult.Found found -> visit(name, found.unit());
+            case LookupResult.Missing ignored -> report(ErrorCode.LINK_UNIT_MISSING, List.of(name), from);
+            case LookupResult.Broken broken -> report(ErrorCode.LINK_UNIT_FORMAT, List.of(name, broken.reason()), from);
         }
 
         return this;

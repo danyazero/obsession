@@ -12,34 +12,51 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.Owner;
 
+import javax.lang.model.util.Elements;
 import javax.tools.JavaFileObject;
 import javax.tools.SimpleJavaFileObject;
 import javax.tools.ToolProvider;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
 
 public final class JavacFixture {
     public final Javac javac;
     public final Trees trees;
+    public final Elements elements;
     public final CompilationUnitTree unit;
 
-    private JavacFixture(Javac javac, Trees trees, CompilationUnitTree unit) {
-        this.javac = javac; this.trees = trees; this.unit = unit;
+    private JavacFixture(Javac javac, Trees trees, Elements elements, CompilationUnitTree unit) {
+        this.javac = javac;
+        this.trees = trees;
+        this.elements = elements;
+        this.unit = unit;
     }
 
     public static JavacFixture compile(String source) throws Exception {
+        return compile(source, List.of());
+    }
+
+    public static JavacFixture compile(String source, List<String> options) throws Exception {
         var compiler = ToolProvider.getSystemJavaCompiler();
         var file = new SimpleJavaFileObject(URI.create("string:///T.java"), JavaFileObject.Kind.SOURCE) {
             @Override public CharSequence getCharContent(boolean ignore) { return source; }
         };
 
-        var task = (JavacTask) compiler.getTask(null, null, null, List.of("-proc:none"), null, List.of(file));
+        var task = (JavacTask) compiler.getTask(null, null, null, javacOptions(options), null, List.of(file));
         var unit = task.parse().iterator().next();
         task.analyze();
 
         return new JavacFixture(
                 new Javac(Trees.instance(task), task.getTypes(), task.getElements()),
-                Trees.instance(task), unit);
+                Trees.instance(task), task.getElements(), unit);
+    }
+
+    private static List<String> javacOptions(List<String> options) {
+        var all = new ArrayList<>(List.of("-proc:none"));
+        all.addAll(options);
+
+        return all;
     }
 
     public Scope scopeOfDeclaration(String name) {

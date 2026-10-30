@@ -71,6 +71,15 @@ public enum ErrorCode {
             + "it.cls(\"card\").onClick(this::save). Nothing here is executed, so the lambda holds no "
             + "statements and computes no values."),
 
+    VIEW_COMPONENT_BLUEPRINT_MISSING(
+            "Component '%s' has no blueprint on the classpath, so the compiler cannot tell which constructor "
+            + "argument is which prop. The module that declares it must be built with the obsession processor "
+            + "and -Aobsession.emit=true, in the same version as this one."),
+
+    VIEW_COMPONENT_BLUEPRINT_BROKEN(
+            "The blueprint of component '%s' cannot be used: %s. Rebuild the module that declares it with the "
+            + "same version of the obsession processor as this one."),
+
     VIEW_COMPONENT_UNSUPPORTED(
             "'%s' cannot be created here. A child component is written as 'new Name(arguments)' of a class that "
             + "implements ReactiveComponent or StaticComponent, with a constructor that is not varargs, and "

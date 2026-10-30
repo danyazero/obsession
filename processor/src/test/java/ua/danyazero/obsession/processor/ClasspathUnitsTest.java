@@ -8,7 +8,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.codec.BlueprintCodec;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
-import ua.danyazero.obsession.linker.Lookup;
+import ua.danyazero.obsession.blueprint.LookupResult;
 
 import javax.annotation.processing.AbstractProcessor;
 import javax.annotation.processing.RoundEnvironment;
@@ -39,19 +39,19 @@ public class ClasspathUnitsTest {
 
         var lookup = withClasspath(units -> units.find("lib.ui.Badge"));
 
-        assertEquals(new Lookup.Found(BADGE), lookup);
+        assertEquals(new LookupResult.Found(BADGE), lookup);
     }
 
     @Test
     void componentThatIsNotOnTheClasspath_isMissing() {
-        assertEquals(new Lookup.Missing(), withClasspath(units -> units.find("lib.ui.Badge")));
+        assertEquals(new LookupResult.Missing(), withClasspath(units -> units.find("lib.ui.Badge")));
     }
 
     @Test
     void blueprintThatIsNotJson_isBroken() throws IOException {
         write("lib.ui.Badge", "{ not json".getBytes());
 
-        var lookup = assertInstanceOf(Lookup.Broken.class, withClasspath(units -> units.find("lib.ui.Badge")));
+        var lookup = assertInstanceOf(LookupResult.Broken.class, withClasspath(units -> units.find("lib.ui.Badge")));
 
         assertFalse(lookup.reason().isBlank());
     }
@@ -60,7 +60,7 @@ public class ClasspathUnitsTest {
     void blueprintOfAnotherClass_isBroken() throws IOException {
         write("lib.ui.Other", BlueprintCodec.encode(BADGE));
 
-        var lookup = assertInstanceOf(Lookup.Broken.class, withClasspath(units -> units.find("lib.ui.Other")));
+        var lookup = assertInstanceOf(LookupResult.Broken.class, withClasspath(units -> units.find("lib.ui.Other")));
 
         assertEquals("the file describes lib.ui.Badge", lookup.reason());
     }
@@ -76,7 +76,7 @@ public class ClasspathUnitsTest {
             return units.find("lib.ui.Badge");
         });
 
-        assertEquals(new Lookup.Found(BADGE), second);
+        assertEquals(new LookupResult.Found(BADGE), second);
     }
 
     private void write(String qualifiedName, byte[] bytes) throws IOException {
