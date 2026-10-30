@@ -10,6 +10,7 @@ repositories {
 dependencies {
     implementation project(':analyzer')
     implementation project(':blueprint')
+    implementation project(':linker')
     implementation project(':blueprint-codec')
     implementation project(':api')
 

@@ -2,14 +2,17 @@ package ua.danyazero.obsession.processor;
 
 import com.google.auto.service.AutoService;
 import ua.danyazero.obsession.analyzer.Analyzer;
+import ua.danyazero.obsession.api.Page;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.codec.BlueprintCodec;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.diagnostics.Problem;
+import ua.danyazero.obsession.linker.LinkResult;
+import ua.danyazero.obsession.linker.Linker;
+import ua.danyazero.obsession.linker.Lookup;
 
 import java.io.IOException;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
+import java.util.*;
 
 import javax.annotation.processing.*;
 import javax.lang.model.SourceVersion;
@@ -31,6 +34,7 @@ public final class ObsessionProcessor extends AbstractProcessor {
 
     private final Map<String, Unit> units = new TreeMap<>();
     private final Set<String> poisoned = new TreeSet<>();
+    private final Map<String, LinkResult> links = new TreeMap<>();
 
     @Override
     public synchronized void init(ProcessingEnvironment env) {
@@ -45,9 +49,18 @@ public final class ObsessionProcessor extends AbstractProcessor {
     public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
         if (roundEnv.processingOver()) return false;
 
+        var pages = new ArrayList<TypeElement>();
         for (var element : roundEnv.getRootElements()) {
-            if (element instanceof TypeElement type && analyzer.isComponent(type)) lower(type);
+            if (
+                    element instanceof TypeElement type
+                    && analyzer.isComponent(type)
+                    && lower(type)
+                    && isPage(type)
+            ) {
+                pages.add(type);
+            }
         }
+        pages.forEach(this::link);
 
         return false;
     }
@@ -57,18 +70,72 @@ public final class ObsessionProcessor extends AbstractProcessor {
         return SourceVersion.latestSupported();
     }
 
-    private void lower(TypeElement type) {
+    Map<String, Unit> getUnits() {
+        return units;
+    }
+
+    Set<String> getPoisoned() {
+        return poisoned;
+    }
+
+    Map<String, LinkResult> getLinks() {
+        return links;
+    }
+
+    private boolean lower(TypeElement type) {
         var name = type.getQualifiedName().toString();
         var unit = analyzer.analyze(type);
 
         if (unit.isEmpty()) {
             poisoned.add(name);
-            return;
+            return false;
         }
 
         units.put(name, unit.get());
         if (dump) note(BlueprintCodec.dump(unit.get()));
         if (emit) write(type, unit.get());
+
+        return true;
+    }
+
+    private void link(TypeElement page) {
+        var name = page.getQualifiedName().toString();
+        var result = Linker.link(name, this::lookup);
+
+        links.put(name, result);
+        result.problems().stream()
+                .filter(problem -> !isAboutPoisoned(problem))
+                .forEach(problem -> report(problem, page));
+
+    }
+
+    private void report(Problem problem, TypeElement page) {
+        var message = new StringBuilder(problem.message());
+        for (var frame : problem.trail()) {
+            message.append("\n  at ").append(frame.unit())
+                    .append(" (").append(frame.sourceFile())
+                    .append(":").append(frame.position()).append(')');
+        }
+
+        processingEnv.getMessager().printMessage(kindOf(problem), message, page);
+    }
+
+    private static Diagnostic.Kind kindOf(Problem problem) {
+        return switch (problem.severity()) {
+            case ERROR -> Diagnostic.Kind.ERROR;
+            case WARNING -> Diagnostic.Kind.WARNING;
+            case NOTE ->  Diagnostic.Kind.NOTE;
+        };
+    }
+
+    private boolean isAboutPoisoned(Problem problem) {
+        return problem.code() == ErrorCode.LINK_UNIT_MISSING && poisoned.contains(problem.args().getFirst());
+    }
+
+    private Lookup lookup(String name) {
+        var unit = units.get(name);
+
+        return unit == null ? new Lookup.Missing() : new Lookup.Found(unit);
     }
 
     private void write(TypeElement type, Unit unit) {
@@ -90,12 +157,8 @@ public final class ObsessionProcessor extends AbstractProcessor {
         );
     }
 
-    Map<String, Unit> getUnits() {
-        return units;
-    }
-
-    Set<String> getPoisoned() {
-        return poisoned;
+    private static boolean isPage(TypeElement type) {
+        return type.getAnnotation(Page.class) != null;
     }
 
 }
