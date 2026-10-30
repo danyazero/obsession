@@ -29,6 +29,7 @@ public final class ObsessionProcessor extends AbstractProcessor {
 
     private Analyzer analyzer;
     private BlueprintWriter writer;
+    private ClasspathUnits classpath;
     private boolean emit;
     private boolean dump;
 
@@ -40,6 +41,7 @@ public final class ObsessionProcessor extends AbstractProcessor {
     public synchronized void init(ProcessingEnvironment env) {
         super.init(env);
         this.analyzer = new Analyzer(env);
+        this.classpath = new ClasspathUnits(env.getFiler());
         this.writer = new BlueprintWriter(env.getFiler(), env.getElementUtils());
         this.emit = Boolean.parseBoolean(env.getOptions().get(EMIT));
         this.dump = Boolean.parseBoolean(env.getOptions().get(DUMP));
@@ -134,8 +136,10 @@ public final class ObsessionProcessor extends AbstractProcessor {
 
     private Lookup lookup(String name) {
         var unit = units.get(name);
+        if (unit != null) return new Lookup.Found(unit);
+        if (poisoned.contains(name)) return new Lookup.Missing();
 
-        return unit == null ? new Lookup.Missing() : new Lookup.Found(unit);
+        return classpath.find(name);
     }
 
     private void write(TypeElement type, Unit unit) {
