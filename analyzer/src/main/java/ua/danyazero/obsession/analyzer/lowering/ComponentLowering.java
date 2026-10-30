@@ -66,6 +66,7 @@ public class ComponentLowering {
             unit.isReactive(),
             stateOf(type),
             propsOf(type),
+            List.of(),
             styles.rulesOf(unit.getQualifiedName()),
             view
         );

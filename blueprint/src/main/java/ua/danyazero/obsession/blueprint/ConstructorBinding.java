@@ -1,4 +1,4 @@
-package ua.danyazero.obsession.analyzer;
+package ua.danyazero.obsession.blueprint;
 
 import java.util.List;
 

@@ -11,6 +11,7 @@ public record ComponentBlueprint(
     boolean isReactive,
     List<StateField> state,
     List<PropField> props,
+    List<ConstructorBinding> constructors,
     List<CssRule> rules,
     Expression view
 ) {

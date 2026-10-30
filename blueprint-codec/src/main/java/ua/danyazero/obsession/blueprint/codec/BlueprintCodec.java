@@ -1,9 +1,6 @@
 package ua.danyazero.obsession.blueprint.codec;
 
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -14,7 +11,7 @@ import ua.danyazero.obsession.blueprint.Unit;
 
 public final class BlueprintCodec {
 
-	public static final int FORMAT = 1;
+	public static final int FORMAT = 2;
 	private static final JsonMapper MAPPER = BlueprintMapper.create();
 	private static final JsonMapper FINGERPRINT_MAPPER = BlueprintMapper.withoutPositions();
 

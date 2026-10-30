@@ -2,10 +2,11 @@ package ua.danyazero.obsession.analyzer;
 
 import com.sun.source.util.TreePath;
 import org.junit.jupiter.api.Test;
-import ua.danyazero.obsession.analyzer.ParameterBinding.Target.Prop;
-import ua.danyazero.obsession.analyzer.ParameterBinding.Target.StateSeed;
+import ua.danyazero.obsession.blueprint.ParameterBinding;
 import ua.danyazero.obsession.analyzer.lowering.JavacFixture;
+import ua.danyazero.obsession.blueprint.ConstructorBinding;
 import ua.danyazero.obsession.blueprint.PropField;
+import ua.danyazero.obsession.blueprint.Target;
 
 import javax.lang.model.element.TypeElement;
 import java.util.List;
@@ -29,7 +30,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(1, constructors.size());
-        assertEquals(List.of(ParameterBinding.of(new Prop("label"))), constructors.getFirst().parameters());
+        assertEquals(List.of(ParameterBinding.of(new Target.Prop("label"))), constructors.getFirst().parameters());
     }
 
     @Test
@@ -39,7 +40,7 @@ class ConstructorsTest {
                 T(int initial) { this.count = initial; }
                 """);
 
-        assertEquals(List.of(ParameterBinding.of(new StateSeed("count"))), constructors.getFirst().parameters());
+        assertEquals(List.of(ParameterBinding.of(new Target.StateSeed("count"))), constructors.getFirst().parameters());
     }
 
     @Test
@@ -49,7 +50,7 @@ class ConstructorsTest {
                 T(String text) { this.label = text; }
                 """);
 
-        assertEquals(List.of(ParameterBinding.of(new Prop("label"))), constructors.getFirst().parameters());
+        assertEquals(List.of(ParameterBinding.of(new Target.Prop("label"))), constructors.getFirst().parameters());
     }
 
     @Test
@@ -60,7 +61,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(ParameterBinding.of(new Prop("label")), ParameterBinding.SERVER_ONLY),
+                List.of(ParameterBinding.of(new Target.Prop("label")), ParameterBinding.SERVER_ONLY),
                 constructors.getFirst().parameters());
     }
 
@@ -115,9 +116,9 @@ class ConstructorsTest {
                 T(String label, int size) { this.label = label; this.size = size; }
                 """);
 
-        assertEquals(List.of(ParameterBinding.of(new Prop("label"))), constructors.get(0).parameters());
+        assertEquals(List.of(ParameterBinding.of(new Target.Prop("label"))), constructors.get(0).parameters());
         assertEquals(
-                List.of(ParameterBinding.of(new Prop("label")), ParameterBinding.of(new Prop("size"))),
+                List.of(ParameterBinding.of(new Target.Prop("label")), ParameterBinding.of(new Target.Prop("size"))),
                 constructors.get(1).parameters());
     }
 
@@ -132,7 +133,7 @@ class ConstructorsTest {
 
         assertEquals(List.of(), constructors.get(0).parameters());
         assertEquals(
-                List.of(ParameterBinding.of(new Prop("label"))),
+                List.of(ParameterBinding.of(new Target.Prop("label"))),
                 constructors.get(1).parameters());
     }
 
@@ -147,8 +148,8 @@ class ConstructorsTest {
 
         assertEquals(
                 List.of(ParameterBinding.SERVER_ONLY,
-                        ParameterBinding.of(new Prop("second")),
-                        ParameterBinding.of(new Prop("first"))),
+                        ParameterBinding.of(new Target.Prop("second")),
+                        ParameterBinding.of(new Target.Prop("first"))),
                 constructors.get(0).parameters());
     }
 
@@ -161,7 +162,7 @@ class ConstructorsTest {
                 T(String label, int size) { this.label = label; this.size = size; }
                 """);
 
-        assertEquals(List.of(ParameterBinding.of(new Prop("size"))), constructors.get(0).parameters());
+        assertEquals(List.of(ParameterBinding.of(new Target.Prop("size"))), constructors.get(0).parameters());
     }
 
     @Test
@@ -174,7 +175,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(ParameterBinding.of(new Prop("first"), new Prop("second"))),
+                List.of(ParameterBinding.of(new Target.Prop("first"), new Target.Prop("second"))),
                 constructors.get(0).parameters());
     }
 
@@ -199,7 +200,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(ParameterBinding.of(new Prop("label"), new Prop("title")), ParameterBinding.SERVER_ONLY),
+                List.of(ParameterBinding.of(new Target.Prop("label"), new Target.Prop("title")), ParameterBinding.SERVER_ONLY),
                 constructors.get(0).parameters());
     }
 
@@ -225,7 +226,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(ParameterBinding.of(new Prop("label"), new Prop("title"))),
+                List.of(ParameterBinding.of(new Target.Prop("label"), new Target.Prop("title"))),
                 constructors.getFirst().parameters());
     }
 
@@ -238,7 +239,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(ParameterBinding.of(new Prop("label"), new StateSeed("draft"))),
+                List.of(ParameterBinding.of(new Target.Prop("label"), new Target.StateSeed("draft"))),
                 constructors.getFirst().parameters());
     }
 
@@ -250,7 +251,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(ParameterBinding.SERVER_ONLY, ParameterBinding.of(new Prop("label"))),
+                List.of(ParameterBinding.SERVER_ONLY, ParameterBinding.of(new Target.Prop("label"))),
                 constructors.getFirst().parameters());
     }
 
@@ -283,7 +284,7 @@ class ConstructorsTest {
                 T(String label) { super(); this.label = label; }
                 """);
 
-        assertEquals(List.of(ParameterBinding.of(new Prop("label"))), constructors.getFirst().parameters());
+        assertEquals(List.of(ParameterBinding.of(new Target.Prop("label"))), constructors.getFirst().parameters());
     }
 
     @Test

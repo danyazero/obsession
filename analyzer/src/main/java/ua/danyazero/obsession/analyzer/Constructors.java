@@ -8,9 +8,11 @@ import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.StatementTree;
 import com.sun.source.util.TreePath;
-import ua.danyazero.obsession.analyzer.ParameterBinding.Target;
+import ua.danyazero.obsession.blueprint.ParameterBinding;
 import ua.danyazero.obsession.api.State;
+import ua.danyazero.obsession.blueprint.ConstructorBinding;
 import ua.danyazero.obsession.blueprint.PropField;
+import ua.danyazero.obsession.blueprint.Target;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
