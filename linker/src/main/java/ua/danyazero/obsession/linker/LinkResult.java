@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.linker;
 
 import ua.danyazero.obsession.blueprint.diagnostics.Problem;
+import ua.danyazero.obsession.blueprint.diagnostics.Severity;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 
 import java.util.Collections;
@@ -30,7 +31,7 @@ public record LinkResult(
     }
 
     public boolean hasErrors() {
-        return !problems.isEmpty();
+        return problems.stream().anyMatch(it -> it.severity() == Severity.ERROR);
     }
 
 }

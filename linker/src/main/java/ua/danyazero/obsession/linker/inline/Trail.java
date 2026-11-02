@@ -1,7 +1,8 @@
-package ua.danyazero.obsession.linker.diagnostics;
+package ua.danyazero.obsession.linker.inline;
 
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.diagnostics.Frame;
+import ua.danyazero.obsession.linker.diagnostics.FrameResolver;
 
 import java.util.*;
 

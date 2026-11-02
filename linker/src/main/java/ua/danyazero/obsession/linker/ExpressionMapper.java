@@ -10,7 +10,7 @@ public class ExpressionMapper {
 
     private ExpressionMapper() { }
 
-    static Expression map(Expression node, Function<Expression, Expression> f) {
+    public static Expression map(Expression node, Function<Expression, Expression> f) {
         return switch (node) {
             case BinaryExpression it            -> binary(f, it);
             case TruncatingDivide it            -> truncatingDivide(f, it);

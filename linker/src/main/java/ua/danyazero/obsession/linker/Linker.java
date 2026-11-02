@@ -1,24 +1,21 @@
 package ua.danyazero.obsession.linker;
 
 import ua.danyazero.obsession.blueprint.UnitLookup;
-import ua.danyazero.obsession.blueprint.diagnostics.Problem;
-
-import java.util.ArrayList;
+import ua.danyazero.obsession.linker.closure.ClosureStage;
+import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
+import ua.danyazero.obsession.linker.id.IdStage;
+import ua.danyazero.obsession.linker.inline.InlineStage;
 
 public final class Linker {
 
     private Linker() { }
 
     public static LinkResult link(String root, UnitLookup source) {
-        var closure = ClosureStage.of(root, source);
-        var ids = IdStage.of(closure);
-        var inlined = InlineStage.of(root, closure);
+        var diagnostics = new Diagnostics();
+        var closure = ClosureStage.of(root, source, diagnostics);
+        var ids = IdStage.of(closure, diagnostics);
+        var inlined = InlineStage.of(root, closure, diagnostics);
 
-        var problems = new ArrayList<Problem>();
-        problems.addAll(closure.problems());
-        problems.addAll(ids.problems());
-        problems.addAll(inlined.problems());
-
-        return new LinkResult(root, ids.byName(), inlined.views(), problems);
+        return new LinkResult(root, ids.byName(), inlined.views(), diagnostics.problems());
     }
 }

@@ -1,4 +1,4 @@
-package ua.danyazero.obsession.linker;
+package ua.danyazero.obsession.linker.inline;
 
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.Unit;
@@ -7,8 +7,9 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.linker.ExpressionMapper;
+import ua.danyazero.obsession.linker.closure.Closure;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
-import ua.danyazero.obsession.linker.diagnostics.Trail;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -21,14 +22,14 @@ public class InlineStage {
     private final Trail trail;
     private final Diagnostics diagnostics;
 
-    private InlineStage(Closure closure) {
+    private InlineStage(Closure closure, Diagnostics diagnostics) {
         this.closure = closure;
         this.trail = new Trail((unit, positon) -> frameOf(closure.units().get(unit), positon));
-        this.diagnostics = new Diagnostics(trail);
+        this.diagnostics = diagnostics;
     }
 
-    static Inlined of(String root, Closure closure) {
-        var stage = new InlineStage(closure);
+    public static Inlined of(String root, Closure closure, Diagnostics diagnostics) {
+        var stage = new InlineStage(closure, diagnostics);
         var views = new LinkedHashMap<String, Expression>();
 
         for (var unit : closure.units().values()) {
@@ -37,7 +38,7 @@ public class InlineStage {
             }
         }
 
-        return new Inlined(views, stage.diagnostics.problems());
+        return new Inlined(views);
     }
 
     private Expression boundary(Unit unit) {
@@ -62,7 +63,7 @@ public class InlineStage {
             diagnostics.error(
                     ErrorCode.LINK_INLINE_PROP_MISSING,
                     List.of(trail.current(), read.name()),
-                    read.position()
+                    trail.framesAt(read.position())
             );
             return read;
         }
@@ -103,7 +104,7 @@ public class InlineStage {
         diagnostics.error(
                 ErrorCode.LINK_COMPONENT_CYCLE,
                 List.of(reference.qualifiedName(), String.join(" -> ", path)),
-                reference.position()
+                trail.framesAt(reference.position())
         );
     }
 

@@ -1,4 +1,4 @@
-package ua.danyazero.obsession.linker;
+package ua.danyazero.obsession.linker.inline;
 
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
@@ -6,6 +6,9 @@ import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.diagnostics.Frame;
+import ua.danyazero.obsession.blueprint.diagnostics.Problem;
+import ua.danyazero.obsession.linker.closure.ClosureStage;
+import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
@@ -15,6 +18,8 @@ import static ua.danyazero.obsession.linker.Blueprints.*;
 
 public class InlineStageTest {
 
+    private final Diagnostics diagnostics = new Diagnostics();
+
     @Test
     void componentWithoutState_isPlacedIntoItsParent() {
         var inlined = inline("app.Home",
@@ -22,7 +27,7 @@ public class InlineStageTest {
                 component("app.Badge", text(lit("new"))));
 
         assertEquals(div(div(text(lit("new")))), inlined.viewOf("app.Home"));
-        assertFalse(inlined.hasErrors());
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
@@ -32,6 +37,7 @@ public class InlineStageTest {
                 component("app.Badge", text(lit("new"))));
 
         assertEquals(div(div(text(lit("new"))), div(text(lit("new")))), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
@@ -45,6 +51,7 @@ public class InlineStageTest {
         var badge = assertInstanceOf(ElementNode.class, element.children().getFirst());
         assertFalse(badge.children().isEmpty());
         assertEquals(at(2), badge.children().getFirst().position());
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
@@ -55,6 +62,7 @@ public class InlineStageTest {
                 component("app.C", text(lit("deep"))));
 
         assertEquals(div(div(div(text(lit("deep"))))), inlined.viewOf("app.A"));
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
@@ -64,6 +72,7 @@ public class InlineStageTest {
                 component("app.Pair", text(prop("x")), text(prop("x"))));
 
         assertEquals(div(div(text(lit("v")), text(lit("v")))), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
@@ -73,6 +82,7 @@ public class InlineStageTest {
                 component("app.Badge", text(prop("label"))));
 
         assertEquals(div(div(text(lit("hi")))), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
@@ -88,6 +98,7 @@ public class InlineStageTest {
         var expected = div(div(text(
                 new BinaryExpression(new ParenthesisExpression(sum), BinaryOperator.MULTIPLY, lit("2"), at(8)))));
         assertEquals(expected, inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
@@ -98,6 +109,7 @@ public class InlineStageTest {
                 component("app.C", text(prop("y"))));
 
         assertEquals(div(div(div(text(lit("v"))))), inlined.viewOf("app.A"));
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
@@ -105,7 +117,7 @@ public class InlineStageTest {
         var inlined = inline("app.Page", component("app.Page", text(prop("title"))));
 
         assertEquals(div(text(prop("title"))), inlined.viewOf("app.Page"));
-        assertFalse(inlined.hasErrors());
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
@@ -114,7 +126,8 @@ public class InlineStageTest {
                 component("app.Home", ref("app.Badge", 5)),
                 component("app.Badge", text(prop("label"))));
 
-        var problem = inlined.problems().getFirst();
+        assertEquals(List.of(ErrorCode.LINK_INLINE_PROP_MISSING), codes());
+        var problem = diagnostics.problems().getFirst();
         assertEquals(ErrorCode.LINK_INLINE_PROP_MISSING, problem.code());
         assertEquals(List.of("app.Badge", "label"), problem.args());
         assertEquals(List.of(new Frame("app.Badge", "Badge.java", at(4)), new Frame("app.Home", "Home.java", at(5))),
@@ -135,6 +148,7 @@ public class InlineStageTest {
         assertEquals(List.of(arg("start", lit("1"))), reference.props());
 
         assertEquals(div(div(text(lit("b")))), inlined.viewOf("app.Counter"));
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
@@ -147,6 +161,7 @@ public class InlineStageTest {
         var reference = (ComponentReference) ((ElementNode) ((ElementNode) inlined.viewOf("app.Home")).children().getFirst())
                 .children().getFirst();
         assertEquals(List.of(arg("start", lit("t"))), reference.props());
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
@@ -157,6 +172,7 @@ public class InlineStageTest {
                 stateful("app.Counter"));
 
         assertEquals(List.of("app.Home", "app.Counter"), List.copyOf(inlined.views().keySet()));
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
@@ -167,13 +183,14 @@ public class InlineStageTest {
 
         assertEquals(List.of("app.Page"), List.copyOf(inlined.views().keySet()));
         assertEquals(div(div(text(lit("b")))), inlined.viewOf("app.Page"));
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     @Test
     void componentWithStateThatContainsItself_isNotACycle() {
         var inlined = inline("app.Tree", stateful("app.Tree", ref("app.Tree", 3)));
 
-        assertFalse(inlined.hasErrors());
+        assertEquals(List.of(), diagnostics.problems());
         var element = assertInstanceOf(ElementNode.class, inlined.viewOf("app.Tree"));
         assertFalse(element.children().isEmpty());
         assertInstanceOf(ComponentReference.class, element.children().getFirst());
@@ -185,8 +202,8 @@ public class InlineStageTest {
                 component("app.A", ref("app.B", 5)),
                 component("app.B", ref("app.A", 6)));
 
-        assertEquals(1, inlined.problems().size());
-        var problem = inlined.problems().getFirst();
+        assertEquals(List.of(ErrorCode.LINK_COMPONENT_CYCLE), codes());
+        var problem = diagnostics.problems().getFirst();
         assertEquals(ErrorCode.LINK_COMPONENT_CYCLE, problem.code());
         assertEquals(List.of("app.A", "app.A -> app.B -> app.A"), problem.args());
         assertEquals(List.of(new Frame("app.B", "B.java", at(6)), new Frame("app.A", "A.java", at(5))), problem.trail());
@@ -196,7 +213,8 @@ public class InlineStageTest {
     void componentThatContainsItself_withoutState_isReported() {
         var inlined = inline("app.Tree", component("app.Tree", ref("app.Tree", 3)));
 
-        assertEquals(List.of("app.Tree", "app.Tree -> app.Tree"), inlined.problems().getFirst().args());
+        assertEquals(List.of(ErrorCode.LINK_COMPONENT_CYCLE), codes());
+        assertEquals(List.of("app.Tree", "app.Tree -> app.Tree"), diagnostics.problems().getFirst().args());
     }
 
     @Test
@@ -206,14 +224,15 @@ public class InlineStageTest {
                 component("app.A", ref("app.B", 1)),
                 component("app.B", ref("app.A", 1)));
 
-        assertEquals("app.A -> app.B -> app.A", inlined.problems().getFirst().args().get(1));
+        assertEquals(List.of(ErrorCode.LINK_COMPONENT_CYCLE), codes());
+        assertEquals("app.A -> app.B -> app.A", diagnostics.problems().getFirst().args().get(1));
     }
 
     @Test
     void unitMissingFromTheClosure_staysAReference_withoutAnotherProblem() {
         var inlined = inline("app.Home", component("app.Home", ref("app.Gone", 1)));
 
-        assertFalse(inlined.hasErrors());
+        assertEquals(List.of(), diagnostics.problems());
         var element = assertInstanceOf(ElementNode.class, inlined.viewOf("app.Home"));
         assertFalse(element.children().isEmpty());
         assertInstanceOf(ComponentReference.class, element.children().getFirst());
@@ -233,9 +252,14 @@ public class InlineStageTest {
         Expression node = element.children().getFirst();
         while (node instanceof BinaryExpression binary) node = binary.left();
         assertEquals(lit("0"), node);
+        assertEquals(List.of(), diagnostics.problems());
     }
 
-    private static Inlined inline(String root, Unit... units) {
-        return InlineStage.of(root, ClosureStage.of(root, source(units)));
+    private Inlined inline(String root, Unit... units) {
+        return InlineStage.of(root, ClosureStage.of(root, source(units), new Diagnostics()), diagnostics);
+    }
+
+    private List<ErrorCode> codes() {
+        return diagnostics.problems().stream().map(Problem::code).toList();
     }
 }

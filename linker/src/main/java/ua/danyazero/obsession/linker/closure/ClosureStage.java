@@ -1,14 +1,14 @@
-package ua.danyazero.obsession.linker;
+package ua.danyazero.obsession.linker.closure;
 
 import ua.danyazero.obsession.blueprint.LookupResult;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.UnitLookup;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.diagnostics.Frame;
-import ua.danyazero.obsession.blueprint.diagnostics.Problem;
-import ua.danyazero.obsession.blueprint.diagnostics.Severity;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.linker.Children;
+import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
 
 import java.util.*;
 
@@ -18,17 +18,18 @@ public class ClosureStage {
     private final UnitLookup source;
     private final Map<String, Unit> units = new LinkedHashMap<>();
     private final Map<String, LookupResult> lookups = new HashMap<>();
-    private final List<Problem> problems = new ArrayList<>();
+    private final Diagnostics diagnostics;
 
-    private ClosureStage(UnitLookup source) {
+    private ClosureStage(UnitLookup source, Diagnostics diagnostics) {
         this.source = source;
+        this.diagnostics = diagnostics;
     }
 
-    static Closure of(String root, UnitLookup source) {
-        var stage = new ClosureStage(source)
+    public static Closure of(String root, UnitLookup source, Diagnostics diagnostics) {
+        var stage = new ClosureStage(source, diagnostics)
                 .enter(root, null);
 
-        return new Closure(stage.units, stage.problems);
+        return new Closure(stage.units);
     }
 
     private ClosureStage enter(String name, Referrer from) {
@@ -61,7 +62,7 @@ public class ClosureStage {
     private void report(ErrorCode code, List<String> args, Referrer from) {
         var trail = from == null ? List.<Frame>of() : List.of(from.frame());
 
-        problems.add(new Problem(code, args, Severity.ERROR, trail));
+        diagnostics.error(code, args, trail);
     }
 
 }

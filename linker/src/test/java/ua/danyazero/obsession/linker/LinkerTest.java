@@ -21,7 +21,7 @@ public class LinkerTest {
         assertFalse(result.hasErrors());
         assertEquals("app.Home", result.root());
         assertEquals(List.of("app.Home", "app.Badge", "app.Counter"), List.copyOf(result.ids().keySet()));
-        assertEquals(ComponentId.of("app.Counter"), result.idOf("app.Counter"));
+        assertEquals("wgutgk", result.idOf("app.Counter"));
         assertEquals(List.of("app.Home", "app.Counter"), List.copyOf(result.views().keySet()));
         assertNotNull(result.viewOf("app.Home"));
     }

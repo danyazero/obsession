@@ -11,7 +11,7 @@ public class Source implements UnitLookup {
     final Map<String, Unit> found = new HashMap<>();
     final Map<String, String> broken = new HashMap<>();
 
-    Source broken(String name, String reason) {
+    public Source broken(String name, String reason) {
         broken.put(name, reason);
         return this;
     }

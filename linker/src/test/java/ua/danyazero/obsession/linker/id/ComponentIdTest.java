@@ -1,4 +1,4 @@
-package ua.danyazero.obsession.linker;
+package ua.danyazero.obsession.linker.id;
 
 import org.junit.jupiter.api.Test;
 
@@ -11,33 +11,33 @@ public class ComponentIdTest {
     @Test
     void id_hasTheDocumentedShape() {
         for (int i = 0; i < 2000; i++) {
-            var id = ComponentId.of("app.ui.C" + i);
+            var id = IdStage.componentId("app.ui.C" + i);
 
             assertTrue(id.matches("[a-z][a-z2-7]{5}"), id);
-            assertEquals(ComponentId.LENGTH, id.length());
+            assertEquals(IdStage.ID_LENGTH, id.length());
         }
     }
 
     @Test
     void id_isTheSameEveryTime() {
-        assertEquals(ComponentId.of("app.ui.Badge"), ComponentId.of("app.ui.Badge"));
+        assertEquals(IdStage.componentId("app.ui.Badge"), IdStage.componentId("app.ui.Badge"));
     }
 
     @Test
     void id_dependsOnTheWholeName() {
-        assertNotEquals(ComponentId.of("app.ui.Badge"), ComponentId.of("app.ui.Badge2"));
-        assertNotEquals(ComponentId.of("app.ui.Badge"), ComponentId.of("app.Badge"));
+        assertNotEquals(IdStage.componentId("app.ui.Badge"), IdStage.componentId("app.ui.Badge2"));
+        assertNotEquals(IdStage.componentId("app.ui.Badge"), IdStage.componentId("app.Badge"));
     }
 
     @Test
     void id_isPinned() {
-        assertEquals("vb5h5l", ComponentId.of("app.ui.Badge"));
+        assertEquals("vb5h5l", IdStage.componentId("app.ui.Badge"));
     }
 
     @Test
     void id_usesEveryFirstLetter() {
         var letters = new HashSet<Character>();
-        for (int i = 0; i < 5000; i++) letters.add(ComponentId.of("app.C" + i).charAt(0));
+        for (int i = 0; i < 5000; i++) letters.add(IdStage.componentId("app.C" + i).charAt(0));
 
         assertEquals(26, letters.size());
     }
@@ -45,7 +45,7 @@ public class ComponentIdTest {
     @Test
     void ids_ofManyNames_rarelyCollide() {
         var ids = new HashSet<String>();
-        for (int i = 0; i < 10_000; i++) ids.add(ComponentId.of("app.ui.C" + i));
+        for (int i = 0; i < 10_000; i++) ids.add(IdStage.componentId("app.ui.C" + i));
 
         assertTrue(ids.size() >= 9_998, "distinct ids: " + ids.size());
     }

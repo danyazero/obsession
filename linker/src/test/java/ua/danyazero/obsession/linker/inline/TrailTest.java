@@ -1,4 +1,4 @@
-package ua.danyazero.obsession.linker.diagnostics;
+package ua.danyazero.obsession.linker.inline;
 
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.Position;

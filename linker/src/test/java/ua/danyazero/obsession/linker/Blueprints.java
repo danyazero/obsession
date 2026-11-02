@@ -5,57 +5,57 @@ import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
 
-final class Blueprints {
+public final class Blueprints {
 
     private Blueprints() { }
 
-    static Position at(int line) {
+    public static Position at(int line) {
         return new Position(line, 1);
     }
 
-    static ComponentReference ref(String name, int line, FieldValue... props) {
+    public static ComponentReference ref(String name, int line, FieldValue... props) {
         return new ComponentReference(name, List.of(props), List.of(), at(line));
     }
 
-    static ElementNode div(Expression... children) {
+    public static ElementNode div(Expression... children) {
         return new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(children), at(1));
     }
 
-    static ComponentUnit component(String name, Expression... children) {
+    public static ComponentUnit component(String name, Expression... children) {
         return withView(name, div(children));
     }
 
-    static FieldValue arg(String field, Expression value) {
+    public static FieldValue arg(String field, Expression value) {
         return new FieldValue(field, value);
     }
 
-    static LiteralExpression lit(String text) {
+    public static LiteralExpression lit(String text) {
         return new LiteralExpression(text, LiteralKind.STRING, at(3));
     }
 
-    static VariableExpression prop(String name) {
+    public static VariableExpression prop(String name) {
         return new VariableExpression(name, VariableKind.REACTIVE_PROP, at(4));
     }
 
-    static TextNode text(Expression value) {
+    public static TextNode text(Expression value) {
         return new TextNode(value, at(2));
     }
 
-    static ComponentUnit stateful(String name, Expression... children) {
+    public static ComponentUnit stateful(String name, Expression... children) {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
         return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", true,
                 List.of(new StateField("count", "int", null)), List.of(), List.of(), List.of(), div(children)));
     }
 
-    static ComponentUnit withView(String name, Expression view) {
+    public static ComponentUnit withView(String name, Expression view) {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
         return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java",
                 false, List.of(), List.of(), List.of(), List.of(), view));
     }
 
-    static Source source(Unit... units) {
+    public static Source source(Unit... units) {
         var source = new Source();
         for (var unit : units) source.found.put(unit.qualifiedName(), unit);
 

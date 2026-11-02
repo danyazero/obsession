@@ -9,7 +9,7 @@ public class Children {
 
     private Children() { }
 
-    static List<Expression> of(Expression node) {
+    public static List<Expression> of(Expression node) {
         var children = new ArrayList<Expression>();
         ExpressionMapper.map(node, child -> {
             children.add(child);
