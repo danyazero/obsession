@@ -21,11 +21,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.VariableKind;
-import ua.danyazero.obsession.blueprint.expression.ErrorExpression;
-import ua.danyazero.obsession.blueprint.expression.Expression;
-import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
-import ua.danyazero.obsession.blueprint.expression.TextNode;
-import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.expression.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -110,6 +106,13 @@ class BlueprintCodecTest {
     }
 
     @Test
+    void slot_isWrittenWithItsName() {
+        var unit = Samples.unitWith(new SlotExpression("content", Samples.AT));
+
+        assertTrue(BlueprintCodec.dump(unit).contains("\"view\":{\"t\":\"slot\",\"name\":\"content\","));
+    }
+
+    @Test
     void encode_isDeterministic() {
         assertArrayEquals(BlueprintCodec.encode(Samples.counter()), BlueprintCodec.encode(Samples.counter()));
     }
@@ -129,7 +132,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":2,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":3,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,\
                 "state":[],"props":[],"constructors":[],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
@@ -184,7 +187,7 @@ class BlueprintCodecTest {
 
     @Test
     void decode_rejectsOtherFormat_andNamesTheBuilder() {
-        var json = good().replace("\"format\":2", "\"format\":99");
+        var json = good().replace("\"format\":3", "\"format\":99");
 
         var thrown = assertThrows(BlueprintFormatException.class,
                 () -> BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)));

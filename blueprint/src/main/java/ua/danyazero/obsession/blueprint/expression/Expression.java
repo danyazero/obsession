@@ -11,7 +11,7 @@ public sealed interface Expression
                 ParenthesisExpression, UnaryExpression, MemberExpression,
                 EnumConstantExpression, Attribute, EventAttribute,
                 StyleVariable, ElementNode, TextNode, HandlerExpression,
-                BlockExpression, ComponentReference {
+                BlockExpression, ComponentReference, SlotExpression {
 
     ErrorExpression ERROR = new ErrorExpression();
 
