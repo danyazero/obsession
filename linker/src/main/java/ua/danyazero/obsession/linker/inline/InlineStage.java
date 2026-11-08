@@ -34,6 +34,8 @@ public class InlineStage {
         var views = new LinkedHashMap<String, Expression>();
 
         for (var unit : closure.units().values()) {
+            stage.checkRepeats(unit);
+            
             if (unit.qualifiedName().equals(root) || !isInlinable(unit)) {
                 views.put(unit.qualifiedName(), stage.boundary(unit));
             }
@@ -56,7 +58,7 @@ public class InlineStage {
         return switch (node) {
             case ComponentReference reference -> place(reference, args);
             case VariableExpression variable when args != null && isProp(variable) -> substitute(variable, args);
-            case SlotExpression slot when args != null -> fill(slot, args);
+            case SlotExpression slot when args != null -> args.getOrDefault(slot.name(), slot);
             default -> ExpressionMapper.map(node, child -> expand(child, args));
         };
     }
@@ -75,27 +77,17 @@ public class InlineStage {
         return value.parenthesized();
     }
 
-    private Expression fill(SlotExpression slot, Map<String, Expression> args) {
-        var content = args.get(slot.name());
-        if (content == null) {
-            diagnostics.error(
-                    ErrorCode.LINK_INLINE_PROP_MISSING,
-                    List.of(trail.current(), slot.name()),
-                    trail.framesAt(slot.position())
-            );
-            return slot;
-        }
-
-        return content;
-    }
-
     private Expression place(ComponentReference reference, Map<String, Expression> args) {
         var props = values(reference.props(), args);
         var seeds = values(reference.seeds(), args);
         var kept = new ComponentReference(reference.qualifiedName(), props, seeds, reference.position());
 
         var target = closure.units().get(reference.qualifiedName());
-        if (target == null || !isInlinable(target)) return kept;
+        if (target == null) return kept;
+
+        checkContent(reference, target);
+
+        if (!isInlinable(target)) return kept;
 
         if (trail.contains(reference.qualifiedName())) {
             reportCycle(reference);
@@ -107,6 +99,38 @@ public class InlineStage {
             return expand(viewOf(target), byField(props));
         } finally {
             trail.leave();
+        }
+    }
+
+    private void checkRepeats(Unit unit) {
+        var shown = new HashSet<String>();
+        var reported = new HashSet<String>();
+
+        for (var slot : Slots.in(viewOf(unit))) {
+            if (shown.add(slot.name()) || !reported.add(slot.name())) continue;
+
+            diagnostics.error(
+                    ErrorCode.LINK_SLOT_REPEATED,
+                    List.of(unit.qualifiedName(), slot.name()),
+                    List.of(frameOf(unit, slot.position()))
+            );
+        }
+    }
+
+    private void checkContent(ComponentReference reference, Unit target) {
+        var given = reference.props().stream()
+                .map(FieldValue::field)
+                .collect(Collectors.toSet());
+        var reported = new HashSet<String>();
+
+        for (var slot : Slots.in(viewOf(target))) {
+            if (given.contains(slot.name()) || !reported.add(slot.name())) continue;
+
+            diagnostics.error(
+                    ErrorCode.LINK_SLOT_CONTENT_MISSING,
+                    List.of(reference.qualifiedName(), slot.name()),
+                    trail.framesAt(reference.position())
+            );
         }
     }
 

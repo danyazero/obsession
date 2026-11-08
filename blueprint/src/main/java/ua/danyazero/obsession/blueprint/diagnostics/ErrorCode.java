@@ -161,7 +161,15 @@ public enum ErrorCode {
 
     LINK_INLINE_PROP_MISSING(
             "Component '%s' is used without a value for its prop '%s'. The class changed after the module "
-            + "that uses it was built. Rebuild that module."),;
+            + "that uses it was built. Rebuild that module."),
+
+    LINK_SLOT_CONTENT_MISSING(
+            "Component '%s' shows the content '%s' in its view, but the constructor that is called does not "
+            + "set it. Call a constructor that does, or, if the class changed, rebuild the module that uses it."),
+
+    LINK_SLOT_REPEATED(
+            "Component '%s' shows the content '%s' more than once. Content that is passed from outside has "
+            + "one place in the page, so show it one time."),;
 
 
     ErrorCode(String template) {

@@ -351,6 +351,40 @@ class ViewLoweringTest {
         verifyNoInteractions(diagnostics);
     }
 
+    @Test
+    void staticElementField_isNotASlot() throws Exception {
+        stubErrors();
+
+        var result = lowerChild("""
+                class T {
+                    static ua.danyazero.obsession.api.view.Element header;
+                    Object x = f(header);
+                    static Object f(Object... children) { return null; }
+                }
+                """);
+
+        assertNotNull(result);
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_CHILD_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void inheritedElementField_isNotASlot() throws Exception {
+        stubErrors();
+
+        var result = lowerChild("""
+                class Base { ua.danyazero.obsession.api.view.Element content; }
+                class T extends Base {
+                    Object x = f(content);
+                    static Object f(Object... children) { return null; }
+                }
+                """);
+
+        assertNotNull(result);
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_CHILD_UNSUPPORTED), any(Object[].class));
+    }
+
     private void stubErrors() {
         when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
     }

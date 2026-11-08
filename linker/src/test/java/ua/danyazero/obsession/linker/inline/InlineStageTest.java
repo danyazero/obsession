@@ -267,6 +267,40 @@ public class InlineStageTest {
     }
 
     @Test
+    void slotsOfDifferentNames_areFilledByName() {
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Card", 5,
+                        arg("body", text(lit("b"))), arg("header", text(lit("h"))))),
+                component("app.Card", slot("header"), slot("body")));
+
+        assertEquals(div(div(text(lit("h")), text(lit("b")))), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void slotPassedOn_isFilledAtEveryLevel() {
+        var inlined = inline("app.A",
+                component("app.A", ref("app.Outer", 1, arg("content", text(lit("deep"))))),
+                component("app.Outer", ref("app.Inner", 1, arg("content", slot("content")))),
+                component("app.Inner", slot("content")));
+
+        assertEquals(div(div(div(text(lit("deep"))))), inlined.viewOf("app.A"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void slotWithoutContent_isReported() {
+        inline("app.Home",
+                component("app.Home", ref("app.Panel", 5)),
+                component("app.Panel", slot("content")));
+
+        assertEquals(List.of(ErrorCode.LINK_SLOT_CONTENT_MISSING), codes());
+        var problem = diagnostics.problems().getFirst();
+        assertEquals(List.of("app.Panel", "content"), problem.args());
+        assertEquals(List.of(new Frame("app.Home", "Home.java", at(5))), problem.trail());
+    }
+
+    @Test
     void slotContent_keepsTheStateOfTheCaller() {
         var count = new VariableExpression("count", VariableKind.STATE, at(9));
 
@@ -287,6 +321,51 @@ public class InlineStageTest {
 
         assertEquals(div(div(div(text(lit("panel")), text(lit("mid"))))), inlined.viewOf("app.Home"));
         assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void statefulWrapperWithoutContent_isReported() {
+        inline("app.Home",
+                component("app.Home", ref("app.Panel", 5)),
+                stateful("app.Panel", slot("content")));
+
+        assertEquals(List.of(ErrorCode.LINK_SLOT_CONTENT_MISSING), codes());
+    }
+
+    @Test
+    void statefulWrapper_keepsTheContentAsAPropAndTheSlotInItsView() {
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Panel", 5, arg("content", text(lit("hi"))))),
+                stateful("app.Panel", slot("content")));
+
+        var reference = assertInstanceOf(ComponentReference.class,
+                ((ElementNode) inlined.viewOf("app.Home")).children().getFirst());
+        assertEquals(List.of(arg("content", text(lit("hi")))), reference.props());
+        assertEquals(div(slot("content")), inlined.viewOf("app.Panel"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void slotShownTwice_isReported() {
+        inline("app.Home",
+                component("app.Home", ref("app.Panel", 5, arg("content", text(lit("x"))))),
+                component("app.Panel", slot("content"), slot("content")));
+
+        assertEquals(List.of(ErrorCode.LINK_SLOT_REPEATED), codes());
+        var problem = diagnostics.problems().getFirst();
+        assertEquals(List.of("app.Panel", "content"), problem.args());
+        assertEquals(List.of(new Frame("app.Panel", "Panel.java", at(3))), problem.trail());
+    }
+
+    @Test
+    void slotShownTwice_isReportedOncePerUnit_notPerUse() {
+        inline("app.Home",
+                component("app.Home",
+                        ref("app.Panel", 5, arg("content", text(lit("a")))),
+                        ref("app.Panel", 6, arg("content", text(lit("b"))))),
+                component("app.Panel", slot("content"), slot("content")));
+
+        assertEquals(List.of(ErrorCode.LINK_SLOT_REPEATED), codes());
     }
 
     private Inlined inline(String root, Unit... units) {

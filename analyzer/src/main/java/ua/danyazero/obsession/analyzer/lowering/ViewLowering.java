@@ -14,6 +14,8 @@ import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
 
 import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 
 public class ViewLowering {
@@ -54,13 +56,20 @@ public class ViewLowering {
 
         if (
                 javac.elementOf(at) instanceof VariableElement field
-                && field.getKind() == ElementKind.FIELD
-                && javac.isElement(field.asType())
+                && isOwnElementField(field, scope)
         ) {
             return new SlotExpression(field.getSimpleName().toString(), javac.positionOf(at.path()));
         }
 
         return unsupportedView(at);
+    }
+
+    private boolean isOwnElementField(VariableElement field, Scope scope) {
+        return field.getKind() == ElementKind.FIELD
+                && !field.getModifiers().contains(Modifier.STATIC)
+                && javac.isElement(field.asType())
+                && field.getEnclosingElement() instanceof TypeElement owner
+                && owner.getQualifiedName().contentEquals(scope.owner().getQualifiedName());
     }
 
     private Expression invocation(MethodInvocationTree invocation, Scope scope) {
