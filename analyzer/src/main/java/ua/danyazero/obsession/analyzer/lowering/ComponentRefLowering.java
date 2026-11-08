@@ -5,7 +5,9 @@ import java.util.List;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.TypeMirror;
 
+import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.NewClassTree;
 
 import ua.danyazero.obsession.analyzer.Constructors;
@@ -22,26 +24,30 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 public class ComponentRefLowering {
 
 	private final Javac javac;
+	private final ViewLowering views;
 	private final ValueLowering values;
 	private final Constructors constructors;
 	private final HandlerLowering handlers;
 	private final Diagnostics diagnostics;
 
+
 	public ComponentRefLowering(
 	    Javac javac,
+		ViewLowering views,
 		ValueLowering values,
-		Constructors constructors,
 		HandlerLowering handlers,
+		Constructors constructors,
 		Diagnostics diagnostics
 	) {
 	    this.javac = javac;
+		this.views = views;
 		this.values = values;
 		this.constructors = constructors;
 		this.handlers = handlers;
 		this.diagnostics = diagnostics;
 	}
 
-	Expression lower(NewClassTree tree, Scope scope) {
+    Expression lower(NewClassTree tree, Scope scope) {
 	    var at = scope.at(tree);
 		if (tree.getClassBody() != null
             || !(javac.elementOf(at) instanceof ExecutableElement constructor) 
@@ -63,9 +69,17 @@ public class ComponentRefLowering {
 			if (targets.isEmpty()) continue;
 			
 			var argument = tree.getArguments().get(i);
-			var value = isCallback(type, targets)
-			    ? handlers.lower(argument, constructor.getParameters().get(i).asType(), at)
-				: values.lower(argument, at);
+
+			var parameterType = constructor.getParameters().get(i).asType();
+
+			final Expression value;
+			if (javac.isElement(parameterType)) {
+				value = views.lower(argument, at);
+			} else if (isCallback(type, targets)) {
+				value = handlers.lower(argument, parameterType, at);
+			} else {
+				value = values.lower(argument, at);
+			}
 			if (value.isError()) return Expression.ERROR;
 
 			for (var target : targets) {

@@ -33,6 +33,10 @@ public final class Blueprints {
         return new LiteralExpression(text, LiteralKind.STRING, at(3));
     }
 
+    public static SlotExpression slot(String name) {
+        return new SlotExpression(name, at(3));
+    }
+
     public static VariableExpression prop(String name) {
         return new VariableExpression(name, VariableKind.REACTIVE_PROP, at(4));
     }

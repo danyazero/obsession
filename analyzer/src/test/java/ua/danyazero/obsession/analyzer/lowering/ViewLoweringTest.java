@@ -7,14 +7,7 @@ import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
-import ua.danyazero.obsession.blueprint.expression.ComponentReference;
-import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
-import ua.danyazero.obsession.blueprint.expression.ElementNode;
-import ua.danyazero.obsession.blueprint.expression.Expression;
-import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
-import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
-import ua.danyazero.obsession.blueprint.expression.TagKind;
-import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.expression.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -29,8 +22,11 @@ class ViewLoweringTest {
 
     private static final String HEADER = """
             import ua.danyazero.obsession.api.State;
-            import ua.danyazero.obsession.api.component.*;
-            import ua.danyazero.obsession.api.view.*;
+            import ua.danyazero.obsession.api.component.ReactiveComponent;
+            import ua.danyazero.obsession.api.component.StaticComponent;
+            import ua.danyazero.obsession.api.view.ReactiveView;
+            import ua.danyazero.obsession.api.view.StaticView;
+            import ua.danyazero.obsession.api.view.Element;
             class Header implements StaticComponent {
                 public StaticView render() { return null; }
             }
@@ -38,6 +34,11 @@ class ViewLoweringTest {
                 Runnable onPress;
                 Button(Runnable onPress) { this.onPress = onPress; }
                 public ReactiveView render() { return null; }
+            }
+            class Panel implements StaticComponent {
+                Element content;
+                Panel(Element content) { this.content = content; }
+                public StaticView render() { return null; }
             }
             class Card implements StaticComponent {
                 String title;
@@ -317,6 +318,39 @@ class ViewLoweringTest {
         verify(diagnostics).error(any(), eq(ErrorCode.STMT_UNSUPPORTED), any(Object[].class));
     }
 
+    @Test
+    void elementField_becomesASlotNamedAfterTheField() throws Exception {
+        var slot = assertInstanceOf(SlotExpression.class, lowerChild("""
+                class T {
+                    ua.danyazero.obsession.api.view.Element content;
+                    Object x = f(content);
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+
+        assertEquals("content", slot.name());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void elementArgument_isLoweredAsAChildOfTheReference() throws Exception {
+        var reference = assertInstanceOf(ComponentReference.class, lowerChild(HEADER  + """
+                class T {
+                    @ua.danyazero.obsession.api.elements.ElementFactory("div")
+                    static ua.danyazero.obsession.api.view.Element box(Object... children) { return null; }
+                    
+                    Object x = f(new Panel(box()));
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+
+        assertFalse(reference.props().isEmpty());
+        var content = reference.props().getFirst();
+        assertEquals("content", content.field());
+        assertEquals("div", assertInstanceOf(ElementNode.class, content.value()).tag());
+        verifyNoInteractions(diagnostics);
+    }
+
     private void stubErrors() {
         when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
     }
@@ -341,8 +375,7 @@ class ViewLoweringTest {
         var variables = new VariableLowering(javac, literals, constructors, diagnostics);
         var statements = new StatementLowering(values, diagnostics);
         var handlers = new HandlerLowering(javac, values, variables, statements, diagnostics);
-        var refs = new ComponentRefLowering(javac, values, constructors, handlers, diagnostics);
 
-        return new ViewLowering(javac, values, attributes, refs, diagnostics);
+        return new ViewLowering(javac, values, attributes, handlers, constructors, diagnostics);
     }
 }

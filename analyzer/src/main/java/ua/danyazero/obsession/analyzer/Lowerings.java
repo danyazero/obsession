@@ -31,8 +31,8 @@ public final class Lowerings {
         var handlers = new HandlerLowering(javac, values, variables, statements, diagnostics);
         var styles = new Styles(javac, values, diagnostics);
         var attributes = new AttributesLowering(new AttributeLowering(javac, values, handlers, diagnostics), styles, diagnostics);
-        var refs = new ComponentRefLowering(javac, values, constructors, handlers, diagnostics);
-        var views = new ViewLowering(javac, values, attributes, refs, diagnostics);
+        var views = new ViewLowering(javac, values, attributes, handlers, constructors, diagnostics);
+        var refs = new ComponentRefLowering(javac, views, values, handlers, constructors, diagnostics);
 
         this.components = new ComponentLowering(javac, views, styles, constructors, diagnostics);
     }

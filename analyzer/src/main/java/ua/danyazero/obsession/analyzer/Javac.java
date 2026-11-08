@@ -238,4 +238,8 @@ public class Javac {
     	return isAssignable(type, "ua.danyazero.obsession.api.Text");
 	}
 
+    public boolean isElement(TypeMirror type) {
+        return isAssignable(type, "ua.danyazero.obsession.api.view.Element");
+    }
+
 }

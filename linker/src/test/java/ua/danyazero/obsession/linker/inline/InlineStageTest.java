@@ -255,6 +255,40 @@ public class InlineStageTest {
         assertEquals(List.of(), diagnostics.problems());
     }
 
+    @Test
+    void slot_isFilledWithTheContentTheParentPassed() {
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Panel", 5, arg("content", text(lit("hi"))))),
+                component("app.Panel", text(lit("title")), slot("content"))
+        );
+
+        assertEquals(div(div(text(lit("title")), text(lit("hi")))), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void slotContent_keepsTheStateOfTheCaller() {
+        var count = new VariableExpression("count", VariableKind.STATE, at(9));
+
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Panel", 5, arg("content", text(count)))),
+                component("app.Panel", slot("content")));
+
+        assertEquals(div(div(text(count))), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void slotContent_isNotCapturedByThePropsOfTheWrapper() {
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Mid", 1, arg("x", lit("mid")))),
+                component("app.Mid", ref("app.Panel", 2, arg("x", lit("panel")), arg("content", text(prop("x"))))),
+                component("app.Panel", text(prop("x")), slot("content")));
+
+        assertEquals(div(div(div(text(lit("panel")), text(lit("mid"))))), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
     private Inlined inline(String root, Unit... units) {
         return InlineStage.of(root, ClosureStage.of(root, source(units), new Diagnostics()), diagnostics);
     }

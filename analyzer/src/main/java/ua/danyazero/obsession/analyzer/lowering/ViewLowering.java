@@ -1,11 +1,7 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
-import com.sun.source.tree.ConditionalExpressionTree;
-import com.sun.source.tree.ExpressionTree;
-import com.sun.source.tree.MethodInvocationTree;
-import com.sun.source.tree.NewClassTree;
-import com.sun.source.tree.Tree;
-
+import com.sun.source.tree.*;
+import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
@@ -14,7 +10,11 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
+
+import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.VariableElement;
 
 public class ViewLowering {
 
@@ -28,14 +28,15 @@ public class ViewLowering {
         Javac javac,
         ValueLowering values,
         AttributesLowering attributes,
-        ComponentRefLowering components,
+        HandlerLowering handlers,
+        Constructors constructors,
         Diagnostics diagnostics
     ) {
         this.javac = javac;
         this.values = values;
         this.diagnostics = diagnostics;
         this.elements = new ElementLowering(javac, this, attributes);
-        this.components = components;
+        this.components = new ComponentRefLowering(javac, this, values, handlers, constructors, diagnostics);
     }
 
     public Expression lower(Tree tree, Scope scope) {
@@ -43,8 +44,23 @@ public class ViewLowering {
             case MethodInvocationTree invocation -> invocation(invocation, scope);
             case ConditionalExpressionTree conditional -> conditional(conditional, scope);
             case NewClassTree ref -> components.lower(ref, scope);
+            case IdentifierTree identifier -> identifier(identifier, scope);
             default -> unsupportedView(scope.at(tree));
         };
+    }
+
+    private Expression identifier(IdentifierTree identifier, Scope scope) {
+        var at = scope.at(identifier);
+
+        if (
+                javac.elementOf(at) instanceof VariableElement field
+                && field.getKind() == ElementKind.FIELD
+                && javac.isElement(field.asType())
+        ) {
+            return new SlotExpression(field.getSimpleName().toString(), javac.positionOf(at.path()));
+        }
+
+        return unsupportedView(at);
     }
 
     private Expression invocation(MethodInvocationTree invocation, Scope scope) {

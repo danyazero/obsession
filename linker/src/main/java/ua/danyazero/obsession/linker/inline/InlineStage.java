@@ -6,6 +6,7 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.linker.ExpressionMapper;
 import ua.danyazero.obsession.linker.closure.Closure;
@@ -18,8 +19,8 @@ import static ua.danyazero.obsession.linker.Units.*;
 
 public class InlineStage {
 
-    private final Closure closure;
     private final Trail trail;
+    private final Closure closure;
     private final Diagnostics diagnostics;
 
     private InlineStage(Closure closure, Diagnostics diagnostics) {
@@ -51,10 +52,13 @@ public class InlineStage {
     }
 
     private Expression expand(Expression node, Map<String, Expression> args) {
-        if (node instanceof ComponentReference reference) return place(reference, args);
-        if (node instanceof VariableExpression variable && args != null && isProp(variable)) return substitute(variable, args);
 
-        return ExpressionMapper.map(node, child -> expand(child, args));
+        return switch (node) {
+            case ComponentReference reference -> place(reference, args);
+            case VariableExpression variable when args != null && isProp(variable) -> substitute(variable, args);
+            case SlotExpression slot when args != null -> fill(slot, args);
+            default -> ExpressionMapper.map(node, child -> expand(child, args));
+        };
     }
 
     private Expression substitute(VariableExpression read, Map<String, Expression> args) {
@@ -69,6 +73,20 @@ public class InlineStage {
         }
 
         return value.parenthesized();
+    }
+
+    private Expression fill(SlotExpression slot, Map<String, Expression> args) {
+        var content = args.get(slot.name());
+        if (content == null) {
+            diagnostics.error(
+                    ErrorCode.LINK_INLINE_PROP_MISSING,
+                    List.of(trail.current(), slot.name()),
+                    trail.framesAt(slot.position())
+            );
+            return slot;
+        }
+
+        return content;
     }
 
     private Expression place(ComponentReference reference, Map<String, Expression> args) {
