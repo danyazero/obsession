@@ -59,6 +59,10 @@ final class Compilation {
         return messages(Diagnostic.Kind.NOTE);
     }
 
+    List<String> warnings() {
+        return messages(Diagnostic.Kind.WARNING);
+    }
+
     private List<String> messages(Diagnostic.Kind kind) {
         return diagnostics.getDiagnostics().stream()
                 .filter(it -> it.getKind() == kind)
