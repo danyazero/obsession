@@ -345,29 +345,6 @@ public class InlineStageTest {
         assertEquals(List.of(), diagnostics.problems());
     }
 
-    @Test
-    void slotShownTwice_isReported() {
-        inline("app.Home",
-                component("app.Home", ref("app.Panel", 5, arg("content", text(lit("x"))))),
-                component("app.Panel", slot("content"), slot("content")));
-
-        assertEquals(List.of(ErrorCode.LINK_SLOT_REPEATED), codes());
-        var problem = diagnostics.problems().getFirst();
-        assertEquals(List.of("app.Panel", "content"), problem.args());
-        assertEquals(List.of(new Frame("app.Panel", "Panel.java", at(3))), problem.trail());
-    }
-
-    @Test
-    void slotShownTwice_isReportedOncePerUnit_notPerUse() {
-        inline("app.Home",
-                component("app.Home",
-                        ref("app.Panel", 5, arg("content", text(lit("a")))),
-                        ref("app.Panel", 6, arg("content", text(lit("b"))))),
-                component("app.Panel", slot("content"), slot("content")));
-
-        assertEquals(List.of(ErrorCode.LINK_SLOT_REPEATED), codes());
-    }
-
     private Inlined inline(String root, Unit... units) {
         return InlineStage.of(root, ClosureStage.of(root, source(units), new Diagnostics()), diagnostics);
     }

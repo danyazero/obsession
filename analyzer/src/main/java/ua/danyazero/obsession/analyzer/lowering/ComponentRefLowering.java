@@ -19,7 +19,9 @@ import ua.danyazero.obsession.blueprint.LookupResult;
 import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
+import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 
 public class ComponentRefLowering {
 
@@ -75,6 +77,9 @@ public class ComponentRefLowering {
 			final Expression value;
 			if (javac.isElement(parameterType)) {
 				value = views.lower(argument, at);
+				if (forwardsSlot(value)) {
+					return diagnostics.error(at.at(argument).path(), ErrorCode.VIEW_SLOT_FORWARDED, slotNameIn(value));
+				}
 			} else if (isCallback(type, targets)) {
 				value = handlers.lower(argument, parameterType, at);
 			} else {
@@ -95,7 +100,23 @@ public class ComponentRefLowering {
 		);
 	}
 
-	private boolean isCallback(TypeElement type, List<Target> targets) {
+    private static boolean forwardsSlot(Expression value) {
+        return switch (value) {
+			case SlotExpression ignored -> true;
+			case ConditionExpression condition -> forwardsSlot(condition.left()) || forwardsSlot(condition.right());
+            default -> false;
+		};
+    }
+
+	private static String slotNameIn(Expression value) {
+		return switch (value) {
+			case SlotExpression slot -> slot.name();
+			case ConditionExpression condition -> forwardsSlot(condition.left()) ? slotNameIn(condition.left()) : slotNameIn(condition.right());
+			default -> throw new IllegalArgumentException("Not a forwarded slot: " + value);
+		};
+	}
+
+    private boolean isCallback(TypeElement type, List<Target> targets) {
 	    for (var target : targets) {
 			if (target instanceof Target.Prop) {
 			    var prop = constructors.propOf(type, target.field());
@@ -108,7 +129,6 @@ public class ComponentRefLowering {
 
 	private Expression unavailable(TypeElement type, Scope at) {
 		var name = type.getQualifiedName();
-
 		return switch (constructors.lookupOf(type)) {
 			case LookupResult.Missing ignored -> diagnostics.error(at.path(), ErrorCode.VIEW_COMPONENT_BLUEPRINT_MISSING, name);
 			case LookupResult.Broken broken -> diagnostics.error(at.path(), ErrorCode.VIEW_COMPONENT_BLUEPRINT_BROKEN, name, broken.reason());

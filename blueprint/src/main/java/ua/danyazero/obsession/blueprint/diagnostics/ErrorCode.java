@@ -71,6 +71,18 @@ public enum ErrorCode {
             + "it.cls(\"card\").onClick(this::save). Nothing here is executed, so the lambda holds no "
             + "statements and computes no values."),
 
+    VIEW_SLOT_REPEATED(
+            "Component '%s' shows the content '%s' more than once. Content that is passed from outside has "
+            + "one place in the page, so show it one time."),
+
+    VIEW_SLOT_UNUSED(
+            "The content '%s' is a constructor parameter, but render() never shows it. Show it in the view, "
+            + "or remove the parameter."),
+
+    VIEW_SLOT_FORWARDED(
+            "The content '%s' is passed straight to another component. Content can only be shown by the "
+            + "component that receives it, so put it inside an element of this component."),
+
     VIEW_COMPONENT_BLUEPRINT_MISSING(
             "Component '%s' has no blueprint on the classpath, so the compiler cannot tell which constructor "
             + "argument is which prop. The module that declares it must be built with the obsession processor "
@@ -165,11 +177,7 @@ public enum ErrorCode {
 
     LINK_SLOT_CONTENT_MISSING(
             "Component '%s' shows the content '%s' in its view, but the constructor that is called does not "
-            + "set it. Call a constructor that does, or, if the class changed, rebuild the module that uses it."),
-
-    LINK_SLOT_REPEATED(
-            "Component '%s' shows the content '%s' more than once. Content that is passed from outside has "
-            + "one place in the page, so show it one time."),;
+            + "set it. Call a constructor that does, or, if the class changed, rebuild the module that uses it."),;
 
 
     ErrorCode(String template) {

@@ -3,6 +3,7 @@ package ua.danyazero.obsession.analyzer.lowering;
 import java.util.List;
 
 import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.util.ElementFilter;
@@ -88,7 +89,26 @@ public class ComponentLowering {
         var declaration = javac.declarationOf(render);
         var body = javac.bodyOf(declaration);
 
-        return returnedView(body, new Scope(unit, new TreePath(declaration, body)));
+        var scope = new Scope(unit, new TreePath(declaration, body));
+        var view =returnedView(body, scope);
+        if (!view.isError()) reportUnusedContent(type, unit, scope);
+
+
+        return view;
+    }
+
+    private void reportUnusedContent(TypeElement type, Owner unit, Scope scope) {
+        for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
+            var name = field.getSimpleName().toString();
+            if (
+                    !field.getModifiers().contains(Modifier.STATIC)
+                    && javac.isElement(field.asType())
+                    && constructors.propOf(type, name).isPresent()
+                    && !unit.showsSlot(name)
+            ) {
+                diagnostics.warning(scope.path(), ErrorCode.VIEW_SLOT_UNUSED, name);
+            }
+        }
     }
 
     private Expression returnedView(BlockTree body, Scope scope) {

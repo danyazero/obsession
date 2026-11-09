@@ -34,8 +34,6 @@ public class InlineStage {
         var views = new LinkedHashMap<String, Expression>();
 
         for (var unit : closure.units().values()) {
-            stage.checkRepeats(unit);
-            
             if (unit.qualifiedName().equals(root) || !isInlinable(unit)) {
                 views.put(unit.qualifiedName(), stage.boundary(unit));
             }
@@ -99,21 +97,6 @@ public class InlineStage {
             return expand(viewOf(target), byField(props));
         } finally {
             trail.leave();
-        }
-    }
-
-    private void checkRepeats(Unit unit) {
-        var shown = new HashSet<String>();
-        var reported = new HashSet<String>();
-
-        for (var slot : Slots.in(viewOf(unit))) {
-            if (shown.add(slot.name()) || !reported.add(slot.name())) continue;
-
-            diagnostics.error(
-                    ErrorCode.LINK_SLOT_REPEATED,
-                    List.of(unit.qualifiedName(), slot.name()),
-                    List.of(frameOf(unit, slot.position()))
-            );
         }
     }
 

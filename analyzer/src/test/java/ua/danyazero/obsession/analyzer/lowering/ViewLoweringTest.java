@@ -58,6 +58,12 @@ class ViewLoweringTest {
                 static Object plain(Object... children) { return null; }
             """;
 
+    private static final String FACTORY_ELEMENT = """
+            class T {
+                @ua.danyazero.obsession.api.elements.ElementFactory("div")
+                static ua.danyazero.obsession.api.view.Element box(Object... children) { return null; }
+            """;
+
     @Test
     void stringChild_isUnsupported() throws Exception {
         stubErrors();
@@ -323,6 +329,7 @@ class ViewLoweringTest {
         var slot = assertInstanceOf(SlotExpression.class, lowerChild("""
                 class T {
                     ua.danyazero.obsession.api.view.Element content;
+                    T(ua.danyazero.obsession.api.view.Element content) { this.content = content; }
                     Object x = f(content);
                     static Object f(Object... children) { return null; }
                 }
@@ -383,6 +390,74 @@ class ViewLoweringTest {
         assertNotNull(result);
         assertTrue(result.isError());
         verify(diagnostics).error(any(), eq(ErrorCode.VIEW_CHILD_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void elementFieldThatIsNotAConstructorParameter_isNotASlot() throws Exception {
+        stubErrors();
+
+        var result = lowerChild("""
+                class T {
+                    ua.danyazero.obsession.api.view.Element content;
+                    Object x = f(content);
+                    static Object f(Object... children) { return null; }
+                }
+                """);
+
+        assertNotNull(result);
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_CHILD_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void slotShownTwice_isReportedAtTheSecondShow() throws Exception {
+        stubErrors();
+
+        var result = lowerChild("""
+                class T {
+                    ua.danyazero.obsession.api.view.Element content;
+                    boolean flag;
+                    T(ua.danyazero.obsession.api.view.Element content) { this.content = content; }
+                    Object x = f(flag ? content : content);
+                    static Object f(Object... children) { return null; }
+                }
+                """);
+
+        assertNotNull(result);
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_SLOT_REPEATED), eq("T"), eq("content"));
+    }
+
+    @Test
+    void slotPassedStraightToAComponent_isReported() throws Exception {
+        stubErrors();
+
+        var result = lowerChild(HEADER + """
+                class T {
+                    ua.danyazero.obsession.api.view.Element content;
+                    T(ua.danyazero.obsession.api.view.Element content) { this.content = content; }
+                    Object x = f(new Panel(content));
+                    static Object f(Object... children) { return null; }
+                }
+                """);
+
+        assertNotNull(result);
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_SLOT_FORWARDED), eq("content"));
+    }
+
+    @Test
+    void slotInsideAnElement_passedToAComponent_isNotForwarded() throws Exception {
+        var reference = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + FACTORY_ELEMENT + """
+                    ua.danyazero.obsession.api.view.Element content;
+                    T(ua.danyazero.obsession.api.view.Element content) { this.content = content; }
+                    Object x = f(new Panel(box(content)));
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+
+        assertEquals("content", reference.props().getFirst().field());
+        verifyNoInteractions(diagnostics);
     }
 
     private void stubErrors() {

@@ -21,8 +21,9 @@ import javax.lang.model.element.VariableElement;
 public class ViewLowering {
 
     private final Javac javac;
-    private final ElementLowering elements;
     private final ValueLowering values;
+    private final ElementLowering elements;
+    private final Constructors constructors;
     private final ComponentRefLowering components;
     private final Diagnostics diagnostics;
 
@@ -37,6 +38,7 @@ public class ViewLowering {
         this.javac = javac;
         this.values = values;
         this.diagnostics = diagnostics;
+        this.constructors = constructors;
         this.elements = new ElementLowering(javac, this, attributes);
         this.components = new ComponentRefLowering(javac, this, values, handlers, constructors, diagnostics);
     }
@@ -58,7 +60,12 @@ public class ViewLowering {
                 javac.elementOf(at) instanceof VariableElement field
                 && isOwnElementField(field, scope)
         ) {
-            return new SlotExpression(field.getSimpleName().toString(), javac.positionOf(at.path()));
+            var name = field.getSimpleName().toString();
+            if (scope.owner().showSlot(name) > 1) {
+                return diagnostics.error(at.path(), ErrorCode.VIEW_SLOT_REPEATED, scope.owner().getQualifiedName(), name);
+            }
+
+            return new SlotExpression(name, javac.positionOf(at.path()));
         }
 
         return unsupportedView(at);
@@ -69,7 +76,8 @@ public class ViewLowering {
                 && !field.getModifiers().contains(Modifier.STATIC)
                 && javac.isElement(field.asType())
                 && field.getEnclosingElement() instanceof TypeElement owner
-                && owner.getQualifiedName().contentEquals(scope.owner().getQualifiedName());
+                && owner.getQualifiedName().contentEquals(scope.owner().getQualifiedName())
+                && constructors.propOf(owner, field.getSimpleName().toString()).isPresent();
     }
 
     private Expression invocation(MethodInvocationTree invocation, Scope scope) {

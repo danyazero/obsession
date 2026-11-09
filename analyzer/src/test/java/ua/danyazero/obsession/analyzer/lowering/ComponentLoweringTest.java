@@ -37,6 +37,8 @@ class ComponentLoweringTest {
     private final Styles styles = mock(Styles.class);
     private final ElementNode view = ElementNode.builder("view", TagKind.NORMAL, Position.NONE).build();
 
+    { when(views.lower(any(Tree.class), any(Scope.class))).thenReturn(view); }
+
     @Test
     void reactiveComponent_isMarkedReactive() throws Exception {
         var blueprint = lower("""
@@ -230,6 +232,35 @@ class ComponentLoweringTest {
                 abstract class T implements StaticComponent {
                 }
                 """));
+    }
+
+    @Test
+    void contentParameterThatIsNeverShown_isReported() throws Exception {
+        lower("""
+                class T implements StaticComponent {
+                    ua.danyazero.obsession.api.view.Element body;
+                    T(ua.danyazero.obsession.api.view.Element body) { this.body = body; }
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics).warning(any(), eq(ErrorCode.VIEW_SLOT_UNUSED), eq("body"));
+        verify(diagnostics, never()).error(any(), any(), any(Object[].class));
+    }
+
+    @Test
+    void contentParameter_whenTheViewFailed_isNotReportedAsUnused() throws Exception {
+        when(views.lower(any(Tree.class), any(Scope.class))).thenReturn(Expression.ERROR);
+
+        lower("""
+                class T implements StaticComponent {
+                    ua.danyazero.obsession.api.view.Element body;
+                    T(ua.danyazero.obsession.api.view.Element body) { this.body = body; }
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics, never()).warning(any(), eq(ErrorCode.VIEW_SLOT_UNUSED), any(Object[].class));
     }
 
     private void stubErrors() {
