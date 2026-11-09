@@ -6,3 +6,5 @@ include 'blueprint'
 include 'blueprint-codec'
 include 'processor'
 include 'linker'
+
+include 'plan'
