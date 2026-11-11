@@ -3,6 +3,9 @@ package ua.danyazero.obsession.linker;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.diagnostics.Problem;
+import ua.danyazero.obsession.plan.ElementPlan;
+import ua.danyazero.obsession.plan.StaticText;
+import ua.danyazero.obsession.plan.UnitKind;
 
 import java.util.List;
 
@@ -24,6 +27,42 @@ public class LinkerTest {
         assertEquals("wgutgk", result.idOf("app.Counter"));
         assertEquals(List.of("app.Home", "app.Counter"), List.copyOf(result.views().keySet()));
         assertNotNull(result.viewOf("app.Home"));
+    }
+
+    @Test
+    void everyViewOfTheResult_hasAPlan_ofTheSameOwner() {
+        var result = Linker.link("app.Home", source(
+                component("app.Home", ref("app.Badge", 5, arg("label", lit("hi"))), ref("app.Counter", 6)),
+                component("app.Badge", text(prop("label"))),
+                stateful("app.Counter")));
+
+        assertEquals(List.copyOf(result.views().keySet()), List.copyOf(result.plans().keySet()));
+        assertEquals("app.Home", result.planOf("app.Home").owner());
+        assertEquals("app.Counter", result.planOf("app.Counter").owner());
+        assertNull(result.planOf("app.Badge"));
+    }
+
+    @Test
+    void unitThatIsInlined_isPartOfThePlanOfItsParent() {
+        var result = Linker.link("app.Home", source(
+                component("app.Home", ref("app.Badge", 5, arg("label", lit("hi")))),
+                component("app.Badge", text(prop("label")))));
+
+        var home = result.planOf("app.Home");
+        assertEquals(UnitKind.COMPONENT, home.kind());
+        var page = assertInstanceOf(ElementPlan.class, home.roots().getFirst());
+        var badge = assertInstanceOf(ElementPlan.class, page.children().getFirst());
+        assertEquals(new StaticText(lit("hi")), badge.children().getFirst());
+    }
+
+    @Test
+    void withErrors_thereAreNoPlans() {
+        var result = Linker.link("app.Home", source(
+                component("app.Home", ref("app.Gone", 1), ref("app.Badge", 2)),
+                component("app.Badge", text(prop("label")))));
+
+        assertTrue(result.hasErrors());
+        assertTrue(result.plans().isEmpty());
     }
 
     @Test

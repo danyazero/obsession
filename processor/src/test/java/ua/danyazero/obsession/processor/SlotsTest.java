@@ -3,6 +3,7 @@ package ua.danyazero.obsession.processor;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
 
@@ -124,5 +125,41 @@ public class SlotsTest {
 
         assertEquals(1, result.errors().size(), result.errors().toString());
         assertTrue(result.errors().getFirst().contains("OBS-VIEW-SLOT-FORWARDED"), result.errors().toString());
+    }
+
+    @Test
+    void wrapperWithoutState_isPartOfThePlanOfThePage() {
+        Compilation.run(processor, HEADER + PANEL + HOME);
+
+        var link = processor.getLinks().get("Home");
+        assertEquals(List.of("Home"), List.copyOf(link.plans().keySet()));
+
+        var page = assertInstanceOf(ElementPlan.class, link.planOf("Home").roots().getFirst());
+        var panel = assertInstanceOf(ElementPlan.class, page.children().getFirst());
+        assertInstanceOf(StaticText.class, panel.children().getFirst());
+        var content = assertInstanceOf(BoundElement.class, panel.children().get(1));
+        assertEquals(new Address(0), content.address());
+        assertTrue(content.bindings().stream().anyMatch(it -> it instanceof EventBinding event && event.delegated()));
+        assertTrue(content.bindings().stream().anyMatch(TextContentBinding.class::isInstance));
+    }
+
+    @Test
+    void wrapperWithState_keepsItsPlan_andGetsTheContentAsAUnitOfTheCaller() {
+        var result = Compilation.run(processor, HEADER + STATEFUL_PANEL + HOME);
+
+        assertTrue(result.errors().isEmpty(), result.errors().toString());
+        var link = processor.getLinks().get("Home");
+        assertEquals(List.of("Home", "Panel"), List.copyOf(link.plans().keySet()));
+
+        var page = assertInstanceOf(ElementPlan.class, link.planOf("Home").roots().getFirst());
+        var panel = assertInstanceOf(ComponentPlan.class, page.children().getFirst());
+        assertEquals(new BoundaryId(0), panel.id());
+        var body = assertInstanceOf(FragmentContent.class, panel.contents().getFirst());
+        assertEquals("body", body.slot());
+        assertEquals(UnitKind.SLOT, body.unit().kind());
+        assertEquals(new Address(0), assertInstanceOf(BoundElement.class, body.unit().roots().getFirst()).address());
+
+        var shell = assertInstanceOf(BoundElement.class, link.planOf("Panel").roots().getFirst());
+        assertEquals(new SlotPlan("body"), shell.children().getFirst());
     }
 }
