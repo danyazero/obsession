@@ -56,7 +56,7 @@ public class AttributeLowering {
         var handler = handlers.lower(tree, method, scope);
         if (handler.isError()) return Expression.ERROR;
 
-        return new EventAttribute(details.value(), details.jsValue(), handler, javac.positionOf(scope.path()));
+        return new EventAttribute(details.value(), details.jsValue(), details.delegated(), handler, javac.positionOf(scope.path()));
     }
 
     private Expression attribute(AttributeDetails details, ExpressionTree tree, Scope scope) {

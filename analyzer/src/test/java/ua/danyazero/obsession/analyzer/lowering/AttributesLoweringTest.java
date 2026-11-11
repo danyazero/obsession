@@ -44,6 +44,12 @@ class AttributesLoweringTest {
                     Attrs cls(String value);
 
                     Attrs plain(String value);
+
+                    @AttributeDetails(value = "onclick", jsValue = "click", type = AttributeType.EVENT, delegated = true)
+                    Attrs onClick(Runnable handler);
+
+                    @AttributeDetails(value = "onfocus", jsValue = "focus", type = AttributeType.EVENT)
+                    Attrs onFocus(Runnable handler);
                 }
 
                 static Object div(Consumer<Attrs> attributes) { return null; }
@@ -84,6 +90,18 @@ class AttributesLoweringTest {
         assertEquals(AttributeKind.VALUE, result.attributes().get(0).kind());
         assertEquals(AttributeKind.VALUE, result.attributes().get(1).kind());
         assertEquals(AttributeKind.BOOLEAN, result.attributes().get(2).kind());
+    }
+
+    @Test
+    void delegatedFlag_isCarriedFromDetails_andIsOffByDefault() throws Exception {
+        var result = lower("Object x = div(a -> a.onClick(() -> {}).onFocus(() -> {}));");
+
+        assertEquals(2, result.events().size());
+        assertEquals("click", result.events().get(0).jsName());
+        assertTrue(result.events().get(0).delegated());
+        assertEquals("focus", result.events().get(1).jsName());
+        assertFalse(result.events().get(1).delegated());
+        verifyNoInteractions(diagnostics);
     }
 
     @Test

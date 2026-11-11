@@ -76,4 +76,14 @@ public class BindingsTest {
 
         assertInstanceOf(PlainElement.class, plan(view).roots().getFirst());
     }
+
+    @Test
+    void eventBinding_passesOnTheDelegatedFlag_ofEachEvent() {
+        var view = element("input", List.of(), List.of(click(), focus()), List.of());
+
+        var bindings = bound(plan(view).roots().getFirst()).bindings();
+
+        assertTrue(assertInstanceOf(EventBinding.class, bindings.get(0)).delegated());
+        assertFalse(assertInstanceOf(EventBinding.class, bindings.get(1)).delegated());
+    }
 }

@@ -52,7 +52,7 @@ class ElementNodeTest {
     void reactiveRefs_collectsFromAttributesEventsStylesAndChildren() {
         var node = ElementNode.builder("div", TagKind.NORMAL, Position.NONE)
                 .addAttribute(new Attribute("id", "id", new VariableExpression("a", VariableKind.STATE, Position.NONE), AttributeKind.VALUE, Position.NONE))
-                .addEvent(new EventAttribute("onclick", "onclick", new VariableExpression("b", VariableKind.STATE, Position.NONE), Position.NONE))
+                .addEvent(new EventAttribute("onclick", "onclick", true, new VariableExpression("b", VariableKind.STATE, Position.NONE), Position.NONE))
                 .addStyle(new StyleVariable("--c", new VariableExpression("c", VariableKind.REACTIVE_PROP, Position.NONE)))
                 .addChild(new TextNode(new VariableExpression("d", VariableKind.STATE, Position.NONE), Position.NONE))
                 .build();

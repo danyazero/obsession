@@ -132,7 +132,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":3,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":4,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,\
                 "state":[],"props":[],"constructors":[],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
@@ -141,6 +141,17 @@ class BlueprintCodecTest {
                 """.formatted(Framework.VERSION);
 
         assertEquals(expected, BlueprintCodec.dump(unit));
+    }
+
+    @Test
+    void delegatedFlag_isWrittenAndSurvivesRoundTrip() {
+        var handler = new HandlerExpression(List.of(), new LiteralExpression("x", LiteralKind.STRING, Samples.AT), Samples.AT);
+        var delegated = new EventAttribute("onclick", "click", true, handler, Samples.AT);
+        var direct = new EventAttribute("onfocus", "focus", false, handler, Samples.AT);
+
+        assertTrue(BlueprintCodec.dump(Samples.unitWith(delegated)).contains("\"jsName\":\"click\",\"delegated\":true,"));
+        assertTrue(BlueprintCodec.dump(Samples.unitWith(direct)).contains("\"jsName\":\"focus\",\"delegated\":false,"));
+        assertEquals(Samples.unitWith(direct), roundTrip(Samples.unitWith(direct)));
     }
 
     @Test
@@ -187,7 +198,7 @@ class BlueprintCodecTest {
 
     @Test
     void decode_rejectsOtherFormat_andNamesTheBuilder() {
-        var json = good().replace("\"format\":3", "\"format\":99");
+        var json = good().replace("\"format\":4", "\"format\":99");
 
         var thrown = assertThrows(BlueprintFormatException.class,
                 () -> BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)));

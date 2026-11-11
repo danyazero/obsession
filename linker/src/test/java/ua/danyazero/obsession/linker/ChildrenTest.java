@@ -21,7 +21,7 @@ public class ChildrenTest {
     @Test
     void element_listsAttributesEventsStylesThenChildren() {
         var attribute = new Attribute("class", "className", ONE, AttributeKind.CLASS, at(1));
-        var event = new EventAttribute("onclick", "onclick", ONE, at(1));
+        var event = new EventAttribute("onclick", "onclick", true, ONE, at(1));
         var style = new StyleVariable("--gap", ONE);
         var element = new ElementNode("div", TagKind.NORMAL, List.of(attribute), List.of(event), List.of(style),
                 List.of(TWO), at(1));

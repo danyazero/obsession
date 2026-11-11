@@ -55,6 +55,7 @@ final class Samples {
     private static final EventAttribute EVENT = new EventAttribute(
             "onclick",
             "onclick",
+            true,
             HANDLER,
             AT
     );

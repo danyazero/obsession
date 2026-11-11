@@ -74,7 +74,7 @@ public class ExpressionMapper {
     }
 
     private static EventAttribute eventAttribute(Function<Expression, Expression> f, EventAttribute it) {
-        return new EventAttribute(it.htmlName(), it.jsName(), f.apply(it.handler()), it.position());
+        return new EventAttribute(it.htmlName(), it.jsName(), it.delegated(), f.apply(it.handler()), it.position());
     }
 
     private static StyleVariable styleVariable(Function<Expression, Expression> f, StyleVariable it) {

@@ -7,6 +7,7 @@ import ua.danyazero.obsession.blueprint.Position;
 public record EventAttribute(
         String htmlName,
         String jsName,
+        boolean delegated,
         Expression handler,
         Position position
 ) implements Expression {

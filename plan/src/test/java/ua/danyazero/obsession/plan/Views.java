@@ -38,7 +38,11 @@ public class Views {
     }
 
     static EventAttribute click() {
-        return new EventAttribute("onclick", "click", new HandlerExpression(List.of(), lit("x"), AT), AT);
+        return new EventAttribute("onclick", "click", true, new HandlerExpression(List.of(), lit("x"), AT), AT);
+    }
+
+    static EventAttribute focus() {
+        return new EventAttribute("onfocus", "focus", false, new HandlerExpression(List.of(), lit("x"), AT), AT);
     }
 
     static ElementNode element(String tag, List<Attribute> attributes, List<EventAttribute> events,
