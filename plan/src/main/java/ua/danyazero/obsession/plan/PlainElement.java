@@ -1,0 +1,24 @@
+package ua.danyazero.obsession.plan;
+
+import ua.danyazero.obsession.blueprint.expression.Attribute;
+import ua.danyazero.obsession.blueprint.expression.StyleVariable;
+import ua.danyazero.obsession.blueprint.expression.TagKind;
+
+import java.util.List;
+
+public record PlainElement(
+        String tag,
+        TagKind kind,
+        List<Attribute> attributes,
+        List<StyleVariable> styles,
+        List<PlanNode> children
+) implements ElementPlan {
+
+    public PlainElement {
+        attributes = List.copyOf(attributes);
+        children = List.copyOf(children);
+        styles = List.copyOf(styles);
+        Constant.requireAttributes(tag, attributes);
+        Constant.requireStyles(tag, styles);
+    }
+}

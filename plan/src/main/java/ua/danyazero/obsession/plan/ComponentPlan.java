@@ -4,7 +4,7 @@ import java.util.List;
 
 public record ComponentPlan(
         String qualifiedName,
-        int id,
+        BoundaryId id,
         List<ContentPlan> contents
 ) implements PlanNode {
 

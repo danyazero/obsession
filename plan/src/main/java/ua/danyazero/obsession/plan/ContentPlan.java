@@ -1,7 +1,7 @@
 package ua.danyazero.obsession.plan;
 
-public record ContentPlan(
-        String slot,
-        int id,
-        UnitPlan unit
-) implements PlanNode { }
+public sealed interface ContentPlan permits FragmentContent, TextContent {
+    String slot();
+
+    BoundaryId id();
+}

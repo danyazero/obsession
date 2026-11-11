@@ -1,0 +1,88 @@
+package ua.danyazero.obsession.plan;
+
+import ua.danyazero.obsession.blueprint.*;
+import ua.danyazero.obsession.blueprint.expression.*;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+
+public class Views {
+
+    static final Position AT = new Position(1, 1);
+
+    private Views() { }
+
+    static LiteralExpression lit(String text) {
+        return new LiteralExpression(text, LiteralKind.STRING, AT);
+    }
+
+    static VariableExpression state(String name) {
+        return new VariableExpression(name, VariableKind.STATE, AT);
+    }
+
+    static VariableExpression prop(String name) {
+        return new VariableExpression(name, VariableKind.PROP, AT);
+    }
+
+    static TextNode text(Expression value) {
+        return new TextNode(value, AT);
+    }
+
+    static TextNode dynamic() {
+        return text(state("count"));
+    }
+
+    static Attribute attribute(String name, Expression value) {
+        return new Attribute(name, name, value, AttributeKind.VALUE, AT);
+    }
+
+    static EventAttribute click() {
+        return new EventAttribute("onclick", "click", new HandlerExpression(List.of(), lit("x"), AT), AT);
+    }
+
+    static ElementNode element(String tag, List<Attribute> attributes, List<EventAttribute> events,
+                               List<StyleVariable> styles, Expression... children) {
+        return new ElementNode(tag, TagKind.NORMAL, attributes, events, styles, List.of(children), AT);
+    }
+
+    static ElementNode div(Expression... children) {
+        return element("div", List.of(), List.of(), List.of(), children);
+    }
+
+    static ElementNode clickable(String tag, Expression... children) {
+        return element(tag, List.of(), List.of(click()), List.of(), children);
+    }
+
+    static ComponentReference reference(String name, FieldValue... props) {
+        return new ComponentReference(name, List.of(props), List.of(), AT);
+    }
+
+    static FieldValue content(String field, Expression value) {
+        return new FieldValue(field, value);
+    }
+
+    static UnitPlan plan(Expression view) {
+        return PlanBuilder.componentPlan("app.Home", view);
+    }
+
+    static ElementPlan root(UnitPlan unit) {
+        return assertInstanceOf(ElementPlan.class, unit.roots().getFirst());
+    }
+
+    static ElementPlan child(ElementPlan parent, int index) {
+        return assertInstanceOf(ElementPlan.class, parent.children().get(index));
+    }
+
+    static BoundElement bound(PlanNode node) {
+        return assertInstanceOf(BoundElement.class, node);
+    }
+
+    static ComponentPlan component(ElementPlan parent, int index) {
+        return assertInstanceOf(ComponentPlan.class, parent.children().get(index));
+    }
+
+    static UnitPlan unitOf(ContentPlan content) {
+        return assertInstanceOf(FragmentContent.class, content).unit();
+    }
+}

@@ -1,0 +1,107 @@
+package ua.danyazero.obsession.plan;
+
+import ua.danyazero.obsession.blueprint.expression.*;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class UnitWriter {
+
+    private final String owner;
+    private int addresses;
+    private int boundaries;
+
+    private UnitWriter(String owner) {
+        this.owner = owner;
+    }
+
+    static UnitWriter of(String owner) {
+        return new UnitWriter(owner);
+    }
+
+    List<PlanNode> nodes(List<Expression> siblings) {
+        var nodes = new ArrayList<PlanNode>();
+        for (var sibling : siblings) {
+            nodes.add(node(sibling));
+        }
+
+        return nodes;
+    }
+
+    private PlanNode node(Expression expression) {
+        return switch (expression) {
+            case ElementNode element -> element(element);
+            case TextNode text -> text(text);
+            case SlotExpression slot -> new SlotPlan(slot.name());
+            case ComponentReference reference -> component(reference);
+            default -> throw new IllegalArgumentException(owner + " has " + expression.getClass().getSimpleName() + " in its view, and the plan does not support it yet");
+        };
+    }
+
+    private ElementPlan element(ElementNode element) {
+        var parts = ElementParts.of(element);
+
+        if (parts.isPlain()) {
+            return new PlainElement(
+                    element.tag(), element.kind(), parts.attributes(),
+                    parts.styles(), nodes(element.children())
+            );
+        }
+
+        var address = new Address(addresses++);
+        var children = parts.textBound()
+                ? List.<PlanNode>of()
+                : nodes(element.children());
+
+        return new BoundElement(
+                element.tag(), element.kind(), address, parts.attributes(),
+                parts.styles(), parts.bindings(), children
+        );
+    }
+
+    private PlanNode text(TextNode text) {
+        if (text.value() instanceof LiteralExpression literal) {
+            return new StaticText(literal);
+        }
+
+        return new BoundaryText(nextBoundary(), text.value());
+    }
+
+    private ComponentPlan component(ComponentReference reference) {
+        var id = nextBoundary();
+        var contents = new ArrayList<ContentPlan>();
+
+        for (var prop : reference.props()) {
+            if (isView(prop.value())) {
+                contents.add(content(prop.field(), prop.value()));
+            }
+        }
+
+        return new ComponentPlan(reference.qualifiedName(), id, contents);
+    }
+
+    private ContentPlan content(String slot, Expression value) {
+        var id = nextBoundary();
+
+        if (value instanceof TextNode text && !text.isStatic()) {
+            return new TextContent(slot, id, text.value());
+        }
+
+        var unit = new UnitPlan(
+                owner, UnitKind.SLOT,
+                new UnitWriter(owner).nodes(List.of(value))
+        );
+
+        return new FragmentContent(slot, id, unit);
+    }
+
+    private BoundaryId nextBoundary() {
+        return new BoundaryId(boundaries++);
+    }
+
+    private static boolean isView(Expression value) {
+        return value instanceof ElementNode
+               || value instanceof TextNode
+               || value instanceof ComponentReference;
+    }
+}

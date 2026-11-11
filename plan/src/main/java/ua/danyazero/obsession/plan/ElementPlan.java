@@ -7,23 +7,16 @@ import ua.danyazero.obsession.blueprint.expression.TagKind;
 
 import java.util.List;
 
-public record ElementPlan(
-        String tag,
-        TagKind kind,
-        int address,
-        List<Attribute> attributes,
-        List<EventAttribute> events,
-        List<StyleVariable> styles,
-        List<PlanNode> children
-) implements PlanNode {
-    public ElementPlan {
-        attributes = List.copyOf(attributes);
-        events = List.copyOf(events);
-        styles = List.copyOf(styles);
-        children = List.copyOf(children);
-    }
+public sealed interface ElementPlan extends PlanNode permits PlainElement, BoundElement {
 
-    public boolean isBound() {
-        return address != NONE;
-    }
+    String tag();
+
+    TagKind kind();
+
+    List<Attribute> attributes();
+
+    List<StyleVariable> styles();
+
+    List<PlanNode> children();
+
 }

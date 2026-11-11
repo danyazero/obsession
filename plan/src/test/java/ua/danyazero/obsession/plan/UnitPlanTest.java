@@ -7,35 +7,48 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static ua.danyazero.obsession.plan.PlanNode.NONE;
+import static ua.danyazero.obsession.plan.Views.*;
 
 public class UnitPlanTest {
-
-
-    @Test
-    void elementWithoutAddress_isNotBound() {
-        assertFalse(element(NONE).isBound());
-        assertTrue(element(0).isBound());
-    }
 
     @Test
     void componentUnit_needsExactlyOneRoot() {
         assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.COMPONENT, List.of()));
         assertThrows(IllegalArgumentException.class,
-                () -> new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(element(NONE), element(NONE))));
+                () -> new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(plain(), plain())));
     }
 
     @Test
     void slotUnit_isAFragment() {
-        var unit = new UnitPlan("app.Home", UnitKind.SLOT, List.of(element(0), new TextPlan(null, NONE)));
+        var unit = new UnitPlan("app.Home", UnitKind.SLOT, List.of(plain(), new StaticText(lit("x"))));
 
         assertEquals(2, unit.roots().size());
     }
 
     @Test
+    void plainElement_cannotHoldADynamicAttribute() {
+        var error = assertThrows(IllegalArgumentException.class, () -> new PlainElement("a", TagKind.NORMAL,
+                List.of(attribute("title", state("title"))), List.of(), List.of()));
+
+        assertTrue(error.getMessage().contains("title"));
+    }
+
+    @Test
+    void boundElement_needsSomethingToBind() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new BoundElement("div", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of()));
+    }
+
+    @Test
+    void elementThatSetsItsTextByBinding_cannotHaveChildren() {
+        assertThrows(IllegalArgumentException.class, () -> new BoundElement("div", TagKind.NORMAL, new Address(0),
+                List.of(), List.of(), List.of(new TextContentBinding(state("count"))), List.of(plain())));
+    }
+
+    @Test
     void nodes_doNotChangeAfterCreation() {
         var children = new ArrayList<PlanNode>(List.of(new SlotPlan("body")));
-        var div = new ElementPlan("div", TagKind.NORMAL, NONE, List.of(), List.of(), List.of(), children);
+        var div = new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), children);
 
         children.clear();
 
@@ -43,7 +56,7 @@ public class UnitPlanTest {
         assertThrows(UnsupportedOperationException.class, () -> div.children().clear());
     }
 
-    private static ElementPlan element(int address) {
-        return new ElementPlan("div", TagKind.NORMAL, address, List.of(), List.of(), List.of(), List.of());
+    private static PlainElement plain() {
+        return new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of());
     }
 }

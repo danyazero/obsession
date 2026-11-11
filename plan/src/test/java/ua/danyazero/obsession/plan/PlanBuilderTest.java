@@ -9,97 +9,86 @@ import ua.danyazero.obsession.blueprint.expression.*;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static ua.danyazero.obsession.plan.PlanNode.NONE;
+import static ua.danyazero.obsession.plan.Views.*;
 
 public class PlanBuilderTest {
-    private static final Position AT = new Position(1, 1);
 
     @Test
-    void elementsAndTexts_keepTheirOrderAndAreNotNumbered() {
-        var unit = PlanBuilder.componentPlan("app.Home", div(text("a"), div(text("b"))));
+    void staticView_keepsItsOrderAndHasNoBoundElements() {
+        var unit = plan(div(text(lit("a")), div(text(lit("b")))));
 
         assertEquals(UnitKind.COMPONENT, unit.kind());
         assertEquals("app.Home", unit.owner());
-        var root = assertInstanceOf(ElementPlan.class, unit.roots().getFirst());
+        var root = assertInstanceOf(PlainElement.class, unit.roots().getFirst());
         assertEquals("div", root.tag());
-        assertEquals(NONE, root.address());
         assertEquals(2, root.children().size());
-        var first = assertInstanceOf(TextPlan.class, root.children().getFirst());
-        assertTrue(first.isStatic());
-        assertEquals(NONE, first.id());
-        assertInstanceOf(ElementPlan.class, root.children().get(1));
+        assertEquals(lit("a"), assertInstanceOf(StaticText.class, root.children().getFirst()).value());
+        assertInstanceOf(PlainElement.class, root.children().get(1));
+    }
+
+    @Test
+    void constantAttributesAndStyles_stayInTheElement() {
+        var view = element("a", List.of(attribute("href", lit("/"))), List.of(), List.of());
+
+        var element = assertInstanceOf(PlainElement.class, plan(view).roots().getFirst());
+
+        assertEquals("href", element.attributes().getFirst().htmlName());
     }
 
     @Test
     void slot_becomesAPlaceForTheContent() {
-        var unit = PlanBuilder.componentPlan("app.Panel", div(new SlotExpression("body", AT)));
+        var unit = plan(div(new SlotExpression("body", AT)));
 
-        var root = assertInstanceOf(ElementPlan.class, unit.roots().getFirst());
-        assertEquals(new SlotPlan("body"), root.children().getFirst());
+        assertEquals(new SlotPlan("body"), root(unit).children().getFirst());
     }
 
     @Test
     void childComponent_receivesItsViewsAsContentOfTheCaller() {
-        var content = div(text("hi"));
-        var unit = PlanBuilder.componentPlan("app.Home",
-                div(reference("app.Panel", new FieldValue("body", content))));
+        var unit = plan(div(reference("app.Panel", content("body", div(text(lit("hi")))))));
 
-        var root = assertInstanceOf(ElementPlan.class, unit.roots().getFirst());
-        var panel = assertInstanceOf(ComponentPlan.class, root.children().getFirst());
+        var panel = component(root(unit), 0);
         assertEquals("app.Panel", panel.qualifiedName());
-        assertEquals(NONE, panel.id());
 
         var body = panel.contents().getFirst();
         assertEquals("body", body.slot());
-        assertEquals(UnitKind.SLOT, body.unit().kind());
-        assertEquals("app.Home", body.unit().owner());
-        assertEquals("div", assertInstanceOf(ElementPlan.class, body.unit().roots().getFirst()).tag());
+        var slot = unitOf(body);
+        assertEquals(UnitKind.SLOT, slot.kind());
+        assertEquals("app.Home", slot.owner());
+        assertEquals("div", root(slot).tag());
     }
 
     @Test
     void dataProps_areNotContent() {
-        var unit = PlanBuilder.componentPlan("app.Home",
-                div(reference("app.Badge", new FieldValue("count", lit("1")))));
+        var unit = plan(div(reference("app.Badge", content("count", lit("1")))));
 
-        var root = assertInstanceOf(ElementPlan.class, unit.roots().getFirst());
-        assertTrue(assertInstanceOf(ComponentPlan.class, root.children().getFirst()).contents().isEmpty());
+        assertTrue(component(root(unit), 0).contents().isEmpty());
     }
 
     @Test
     void contentOfContent_isOwnedByTheSameCaller() {
-        var inner = div(reference("app.Card", new FieldValue("body", text("x"))));
-        var unit = PlanBuilder.componentPlan("app.Home",
-                div(reference("app.Panel", new FieldValue("body", inner))));
+        var inner = div(reference("app.Card", content("body", text(lit("x")))));
+        var unit = plan(div(reference("app.Panel", content("body", inner))));
 
-        var root = assertInstanceOf(ElementPlan.class, unit.roots().getFirst());
-        var panel = assertInstanceOf(ComponentPlan.class, root.children().getFirst());
-        var content = assertInstanceOf(ElementPlan.class, panel.contents().getFirst().unit().roots().getFirst());
-        var card = assertInstanceOf(ComponentPlan.class, content.children().getFirst());
-        assertEquals("app.Home", card.contents().getFirst().unit().owner());
+        var panel = component(root(unit), 0);
+        var card = component(root(unitOf(panel.contents().getFirst())), 0);
+
+        assertEquals("app.Home", unitOf(card.contents().getFirst()).owner());
     }
 
     @Test
     void unsupportedExpression_isNamedInTheError() {
-        var error = assertThrows(IllegalArgumentException.class,
-                () -> PlanBuilder.componentPlan("app.Home", div(Expression.ERROR)));
+        var error = assertThrows(IllegalArgumentException.class, () -> plan(div(Expression.ERROR)));
 
         assertTrue(error.getMessage().contains("app.Home"));
         assertTrue(error.getMessage().contains("ErrorExpression"));
     }
 
-    private static LiteralExpression lit(String text) {
-        return new LiteralExpression(text, LiteralKind.STRING, AT);
+    @Test
+    void buildingTwice_givesTheSamePlan() {
+        var view = div(clickable("a"), dynamic(), reference("app.Panel", content("body", div(clickable("b")))));
+
+        assertEquals(plan(view), plan(view));
     }
 
-    private static TextNode text(String value) {
-        return new TextNode(lit(value), AT);
-    }
 
-    private static ElementNode div(Expression... children) {
-        return new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(children), AT);
-    }
-
-    private static ComponentReference reference(String name, FieldValue... props) {
-        return new ComponentReference(name, List.of(props), List.of(), AT);
-    }
 }
