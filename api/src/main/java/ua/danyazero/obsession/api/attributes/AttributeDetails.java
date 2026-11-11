@@ -14,4 +14,5 @@ public @interface AttributeDetails {
     String jsValue();
     AttributeType type() default AttributeType.EFFECT;
     AttributeKind kind() default AttributeKind.VALUE;
+    boolean delegated() default false;
 }

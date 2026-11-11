@@ -1,6 +1,8 @@
   - method: "onClick"
     html: "onclick"
     js: "click"
+    delegated: true
   - method: "onKeyUp"
     html: "onkeyup"
     js: "keyup"
+    delegated: true

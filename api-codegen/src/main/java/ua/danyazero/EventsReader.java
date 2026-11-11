@@ -24,7 +24,8 @@ class EventsReader extends Reader<List<EventsReader.Event>> {
     public record Event(
             @JsonProperty(required = true) String method,
             @JsonProperty(required = true) String html,
-            @JsonProperty(required = true) String js
+            @JsonProperty(required = true) String js,
+            @JsonProperty(required = true) boolean delegated
     ) { }
 
 }

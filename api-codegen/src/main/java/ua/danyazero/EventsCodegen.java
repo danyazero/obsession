@@ -6,7 +6,8 @@ import java.util.List;
 class EventsCodegen {
     private static final String SOURCE = "events.yaml";
 
-    private EventsCodegen() {}
+    private EventsCodegen() {
+    }
 
     public static JavaClass generate(List<EventsReader.Event> events, Problems problems) {
         var out = new StringBuilder();
@@ -55,8 +56,9 @@ class EventsCodegen {
 
     private static String attributeAnnotation(EventsReader.Event event) {
         return "\t@AttributeDetails(value = \"" + event.html()
-                + "\", jsValue = \"" + event.js()
-                + "\", type = AttributeType.EVENT)\n";
+               + "\", jsValue = \"" + event.js()
+               + (event.delegated() ? ", delegated = true" : "")
+               + "\", type = AttributeType.EVENT)\n";
     }
 
     private static void imports(StringBuilder out) {
