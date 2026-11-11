@@ -57,8 +57,9 @@ class EventsCodegen {
     private static String attributeAnnotation(EventsReader.Event event) {
         return "\t@AttributeDetails(value = \"" + event.html()
                + "\", jsValue = \"" + event.js()
+               + "\", type = AttributeType.EVENT"
                + (event.delegated() ? ", delegated = true" : "")
-               + "\", type = AttributeType.EVENT)\n";
+                + ")\n";
     }
 
     private static void imports(StringBuilder out) {
