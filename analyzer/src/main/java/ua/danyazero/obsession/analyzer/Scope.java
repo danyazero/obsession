@@ -5,19 +5,28 @@ import com.sun.source.util.TreePath;
 
 public record Scope(
         Owner owner,
-        TreePath path
+        TreePath path,
+        boolean inList
 ) {
+
+    public Scope(Owner owner, TreePath path) {
+        this(owner, path, false);
+    }
 
     public Scope at(Tree child) {
         return at(advance(child));
     }
 
     public Scope at(TreePath path) {
-        return new Scope(owner, path);
+        return new Scope(owner, path, inList);
     }
 
     public TreePath advance(Tree child) {
         return new TreePath(path(), child);
+    }
+
+    public Scope insideList() {
+        return new Scope(owner, path, true);
     }
 
 }

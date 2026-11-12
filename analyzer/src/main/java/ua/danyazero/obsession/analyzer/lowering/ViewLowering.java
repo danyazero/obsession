@@ -21,6 +21,7 @@ import javax.lang.model.element.VariableElement;
 public class ViewLowering {
 
     private final Javac javac;
+    private final EachLowering lists;
     private final ValueLowering values;
     private final ElementLowering elements;
     private final Constructors constructors;
@@ -41,6 +42,7 @@ public class ViewLowering {
         this.constructors = constructors;
         this.elements = new ElementLowering(javac, this, attributes);
         this.components = new ComponentRefLowering(javac, this, values, handlers, constructors, diagnostics);
+        this.lists = new EachLowering(javac, this, values, diagnostics);
     }
 
     public Expression lower(Tree tree, Scope scope) {
@@ -61,6 +63,9 @@ public class ViewLowering {
                 && isOwnElementField(field, scope)
         ) {
             var name = field.getSimpleName().toString();
+            if (scope.inList()) {
+                return diagnostics.error(at.path(), ErrorCode.VIEW_SLOT_IN_LIST, scope.owner().getQualifiedName(), name);
+            }
             if (scope.owner().showSlot(name) > 1) {
                 return diagnostics.error(at.path(), ErrorCode.VIEW_SLOT_REPEATED, scope.owner().getQualifiedName(), name);
             }
@@ -82,10 +87,19 @@ public class ViewLowering {
 
     private Expression invocation(MethodInvocationTree invocation, Scope scope) {
         var invocationScope = scope.at(invocation);
-        var factory = javac.methodOf(invocationScope).getAnnotation(ElementFactory.class);
+        var method = javac.methodOf(invocationScope);
+        var factory = method.getAnnotation(ElementFactory.class);
 
-        if (factory != null) return elements.lower(invocation, factory, scope);
-        if (javac.isText(javac.typeOf(invocationScope))) return text(invocation, invocationScope);
+        if (javac.isEach(method)) return lists.each(invocation, invocationScope);
+        if (javac.isEmpty(method)) return lists.empty(invocation, invocationScope);
+
+        if (factory != null) {
+            return elements.lower(invocation, factory, scope);
+        }
+
+        if (javac.isText(javac.typeOf(invocationScope))) {
+            return text(invocation, invocationScope);
+        }
 
         return unsupportedView(invocationScope);
     }

@@ -16,6 +16,10 @@ public record EachNode(
         Position position
 ) implements Expression {
 
+    public EachNode withEmpty(Expression empty) {
+        return new EachNode(source, item, body, keyField, empty, position);
+    }
+
     public boolean hasEmpty() {
         return empty != null;
     }

@@ -65,6 +65,7 @@ public class VariableLowering {
 
     VariableKind variableKind(VariableElement variable) {
         if (isEventParameter(variable)) return VariableKind.EVENT;
+        if (javac.isEachItem(variable)) return VariableKind.LOOP_ITEM;
         if (isLocal(variable)) return VariableKind.LOCAL;
         if (isStateField(variable)) return VariableKind.STATE;
         var prop = propOf(variable);

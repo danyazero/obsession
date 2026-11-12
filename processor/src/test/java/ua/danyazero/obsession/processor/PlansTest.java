@@ -32,4 +32,28 @@ public class PlansTest {
         assertTrue(result.errors().getFirst().contains("ConditionExpression"), result.errors().toString());
         assertTrue(processor.getLinks().get("Home").plans().isEmpty());
     }
+
+    @Test
+    void listInTheView_reachesTheLinker_andIsReportedAsNotPlannedYet() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                enum Status { OPEN, DONE }
+                record TaskData(int id, String data, Status status) { }
+                class Task implements ReactiveComponent {
+                    Ref<TaskData> task;
+                    Task(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() { return div(); }
+                }
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> new Task(task)));
+                    }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("EachNode"), result.errors().toString());
+    }
 }

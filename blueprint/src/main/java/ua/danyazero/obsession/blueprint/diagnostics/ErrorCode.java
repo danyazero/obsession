@@ -101,6 +101,27 @@ public enum ErrorCode {
             "A view must be a single return of a view, or an if/else whose branches each return one. It is "
             + "compiled to HTML and JavaScript rather than executed, so local variables and other statements "
             + "cannot be part of it. Found %s."),
+
+    VIEW_EACH_UNSUPPORTED(
+            "This call of '%s' is not written in a form the compiler can read. A list is shown in place: "
+            + "write list.each(TaskData::id, task -> new Task(task)), and put .empty(view) right after it."),
+
+    VIEW_EACH_FACTORY_UNSUPPORTED(
+            "The factory of a list must be a lambda with one parameter and an expression, such as "
+            + "task -> new Task(task). The parameter is the Ref of the row, and the expression is the view of one row."),
+
+    VIEW_EACH_ROOT_UNSUPPORTED(
+            "A row of a list must be one element or one component, and this one is %s. The page marks the row "
+            + "by its root, so wrap the row in an element."),
+
+    VIEW_EACH_KEY_UNSUPPORTED(
+            "The key of a list must be a component of the record of an item, written TaskData::id or "
+            + "t -> t.id(). The key is read in the browser by the name of the field, so a computed key "
+            + "cannot be used."),
+
+    VIEW_SLOT_IN_LIST(
+            "Component '%s' shows the content '%s' inside a list. The content is shown once, and a row repeats, "
+            + "so show it outside the list."),
     
     STYLE_NOT_A_CHAIN(
             "A style must be a chain of declarations, like s -> s.color(...).display(...). "

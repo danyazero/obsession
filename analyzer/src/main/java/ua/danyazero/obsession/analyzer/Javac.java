@@ -1,9 +1,6 @@
 package ua.danyazero.obsession.analyzer;
 
-import com.sun.source.tree.BlockTree;
-import com.sun.source.tree.IdentifierTree;
-import com.sun.source.tree.MethodTree;
-import com.sun.source.tree.Tree;
+import com.sun.source.tree.*;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.Trees;
 
@@ -12,13 +9,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
-
-import javax.lang.model.element.Element;
-import javax.lang.model.element.ElementKind;
-import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.Modifier;
-import javax.lang.model.element.Name;
-import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.*;
 import javax.lang.model.type.ArrayType;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
@@ -237,6 +228,39 @@ public class Javac {
 	public boolean isText(TypeMirror type) {
     	return isAssignable(type, "ua.danyazero.obsession.api.Text");
 	}
+
+    public boolean isReactiveList(TypeMirror type) {
+        return isAssignable(type, "ua.danyazero.obsession.api.list.ReactiveList");
+    }
+
+    public boolean isReactiveEach(TypeMirror type) {
+        return isAssignable(type, "ua.danyazero.obsession.api.list.ReactiveEach");
+    }
+
+    public boolean isEachItem(VariableElement variable) {
+        if (variable.getKind() != ElementKind.PARAMETER) return false;
+
+        var path = pathOf(variable);
+        if (path == null || !(path.getParentPath().getLeaf() instanceof LambdaExpressionTree lambda)) return false;
+        if (!(path.getParentPath().getParentPath().getLeaf() instanceof MethodInvocationTree call)) return false;
+        if (call.getArguments().size() != 2 || call.getArguments().get(1) != lambda) return false;
+
+        var method = elementOf(path.getParentPath().getParentPath());
+
+        return method instanceof ExecutableElement each && isEach(each);
+    }
+
+    public boolean isEach(ExecutableElement method) {
+        return method.getSimpleName().contentEquals("each")
+                && method.getEnclosingElement() instanceof TypeElement owner
+                && isReactiveList(owner.asType());
+    }
+
+    public boolean isEmpty(ExecutableElement method) {
+        return method.getSimpleName().contentEquals("empty")
+                && method.getEnclosingElement() instanceof TypeElement owner
+                && isReactiveEach(owner.asType());
+    }
 
     public boolean isElement(TypeMirror type) {
         return isAssignable(type, "ua.danyazero.obsession.api.view.Element");
