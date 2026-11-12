@@ -34,7 +34,7 @@ public class UnitWriter {
             case TextNode text -> text(text);
             case SlotExpression slot -> new SlotPlan(slot.name());
             case ComponentReference reference -> component(reference);
-            default -> throw new IllegalArgumentException(owner + " has " + expression.getClass().getSimpleName() + " in its view, and the plan does not support it yet");
+            default -> throw new UnsupportedNodeException(owner, expression.getClass().getSimpleName());
         };
     }
 

@@ -3,6 +3,7 @@ package ua.danyazero.obsession.linker;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.diagnostics.Problem;
+import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.plan.ElementPlan;
 import ua.danyazero.obsession.plan.StaticText;
 import ua.danyazero.obsession.plan.UnitKind;
@@ -62,6 +63,19 @@ public class LinkerTest {
                 component("app.Badge", text(prop("label")))));
 
         assertTrue(result.hasErrors());
+        assertTrue(result.plans().isEmpty());
+    }
+
+    @Test
+    void viewWithAConditionThePlanDoesNotKnow_isAnErrorOfTheBuild_notACrash() {
+        var condition = new ConditionExpression(lit("c"), div(), div(), at(1));
+        var result = Linker.link("app.Home", source(
+                component("app.Home", condition),
+                stateful("app.Counter")));
+
+        assertEquals(List.of(ErrorCode.LINK_PLAN_UNSUPPORTED),
+                result.problems().stream().map(Problem::code).toList());
+        assertEquals(List.of("app.Home", "ConditionExpression"), result.problems().getFirst().args());
         assertTrue(result.plans().isEmpty());
     }
 

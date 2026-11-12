@@ -77,7 +77,7 @@ public class PlanBuilderTest {
 
     @Test
     void unsupportedExpression_isNamedInTheError() {
-        var error = assertThrows(IllegalArgumentException.class, () -> plan(div(Expression.ERROR)));
+        var error = assertThrows(UnsupportedNodeException.class, () -> plan(div(Expression.ERROR)));
 
         assertTrue(error.getMessage().contains("app.Home"));
         assertTrue(error.getMessage().contains("ErrorExpression"));

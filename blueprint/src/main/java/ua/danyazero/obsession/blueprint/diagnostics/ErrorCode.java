@@ -177,7 +177,11 @@ public enum ErrorCode {
 
     LINK_SLOT_CONTENT_MISSING(
             "Component '%s' shows the content '%s' in its view, but the constructor that is called does not "
-            + "set it. Call a constructor that does, or, if the class changed, rebuild the module that uses it."),;
+            + "set it. Call a constructor that does, or, if the class changed, rebuild the module that uses it."),
+
+    LINK_PLAN_UNSUPPORTED(
+            "Component '%s' uses %s in its view, and the render plan does not support it yet. "
+            + "Remove it from the view until it is supported."),;
 
 
     ErrorCode(String template) {

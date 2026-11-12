@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.linker;
 
 import ua.danyazero.obsession.blueprint.UnitLookup;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.linker.closure.ClosureStage;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
@@ -8,8 +9,10 @@ import ua.danyazero.obsession.linker.id.IdStage;
 import ua.danyazero.obsession.linker.inline.InlineStage;
 import ua.danyazero.obsession.plan.PlanBuilder;
 import ua.danyazero.obsession.plan.UnitPlan;
+import ua.danyazero.obsession.plan.UnsupportedNodeException;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public final class Linker {
@@ -21,7 +24,9 @@ public final class Linker {
         var closure = ClosureStage.of(root, source, diagnostics);
         var ids = IdStage.of(closure, diagnostics);
         var inlined = InlineStage.of(root, closure, diagnostics);
-        var plans = diagnostics.hasErrors() ? Map.<String, UnitPlan>of() : plansOf(inlined.views());
+        var plans = diagnostics.hasErrors()
+                ? Map.<String, UnitPlan>of()
+                : plansOf(inlined.views(), diagnostics);
 
         return new LinkResult(
                 root, ids.byName(), inlined.views(),
@@ -29,14 +34,22 @@ public final class Linker {
         );
     }
 
-    private static Map<String, UnitPlan> plansOf(Map<String, Expression> views) {
+    private static Map<String, UnitPlan> plansOf(Map<String, Expression> views, Diagnostics diagnostics) {
+        if (diagnostics.hasErrors()) return Map.of();
+
         var plans = new LinkedHashMap<String, UnitPlan>();
 
         for (var view : views.entrySet()) {
-            var plan = PlanBuilder.componentPlan(view.getKey(), view.getValue());
-            plans.put(view.getKey(), plan);
+
+            try {
+                plans.put(view.getKey(), PlanBuilder.componentPlan(view.getKey(), view.getValue()));
+            } catch (UnsupportedNodeException e) {
+                diagnostics.error(ErrorCode.LINK_PLAN_UNSUPPORTED, List.of(e.owner(), e.node()), List.of());
+            }
         }
 
-        return plans;
+        return diagnostics.hasErrors()
+                ? Map.of()
+                : plans;
     }
 }
