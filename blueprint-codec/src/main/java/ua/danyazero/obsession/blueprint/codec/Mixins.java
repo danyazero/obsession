@@ -3,7 +3,6 @@ package ua.danyazero.obsession.blueprint.codec;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonSubTypes.Type;
-
 import ua.danyazero.obsession.blueprint.ComponentUnit;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.Target;
@@ -11,51 +10,57 @@ import ua.danyazero.obsession.blueprint.expression.*;
 
 final class Mixins {
 
-	private Mixins() { }
+    private Mixins() {
+    }
 
-	@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
-	@JsonSubTypes({
-	    @Type(value = BinaryExpression.class, name = "bin"),
-	    @Type(value = TruncatingDivide.class, name = "tdiv"),
-	    @Type(value = JavaDouble.class, name = "jdbl"),
-	    @Type(value = LiteralExpression.class, name = "lit"),
-	    @Type(value = VariableExpression.class, name = "var"),
-		@Type(value = AssignmentExpression.class, name = "asg"),
-        @Type(value = ConditionExpression.class, name = "cond"),
-        @Type(value = ParenthesisExpression.class, name = "par"),
-        @Type(value = UnaryExpression.class, name = "un"),
-        @Type(value = MemberExpression.class, name = "mem"),
-        @Type(value = EnumConstantExpression.class, name = "enum"),
-        @Type(value = Attribute.class, name = "attr"),
-        @Type(value = EventAttribute.class, name = "evt"),
-        @Type(value = StyleVariable.class, name = "svar"),
-        @Type(value = ElementNode.class, name = "el"),
-        @Type(value = TextNode.class, name = "text"),
-        @Type(value = HandlerExpression.class, name = "handler"),
-        @Type(value = BlockExpression.class, name = "block"),
-        @Type(value = ComponentReference.class, name = "ref"),
-			@Type(value = SlotExpression.class, name = "slot")
-	})
-	interface ExpressionMixin { }
-	
-	@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
-	@JsonSubTypes({
-	    @Type(value = ComponentUnit.class, name = "component")
-	})
-	interface UnitMixin { }
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
+    @JsonSubTypes({
+            @Type(value = BinaryExpression.class, name = "bin"),
+            @Type(value = TruncatingDivide.class, name = "tdiv"),
+            @Type(value = JavaDouble.class, name = "jdbl"),
+            @Type(value = LiteralExpression.class, name = "lit"),
+            @Type(value = VariableExpression.class, name = "var"),
+            @Type(value = AssignmentExpression.class, name = "asg"),
+            @Type(value = ConditionExpression.class, name = "cond"),
+            @Type(value = ParenthesisExpression.class, name = "par"),
+            @Type(value = UnaryExpression.class, name = "un"),
+            @Type(value = MemberExpression.class, name = "mem"),
+            @Type(value = EnumConstantExpression.class, name = "enum"),
+            @Type(value = Attribute.class, name = "attr"),
+            @Type(value = EventAttribute.class, name = "evt"),
+            @Type(value = StyleVariable.class, name = "svar"),
+            @Type(value = ElementNode.class, name = "el"),
+            @Type(value = TextNode.class, name = "text"),
+            @Type(value = HandlerExpression.class, name = "handler"),
+            @Type(value = BlockExpression.class, name = "block"),
+            @Type(value = ComponentReference.class, name = "ref"),
+            @Type(value = SlotExpression.class, name = "slot"),
+            @Type(value = EachNode.class, name = "each")
+    })
+    interface ExpressionMixin {
+    }
 
-	@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
-	@JsonSubTypes({
-	    @Type(value = RuleScope.Plain.class, name = "plain"),
-	    @Type(value = RuleScope.Pseudo.class, name = "pseudo"),
-	    @Type(value = RuleScope.Grouped.class, name = "grouped")
-	})
-	interface RuleScopeMixin { }
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
+    @JsonSubTypes({
+            @Type(value = ComponentUnit.class, name = "component")
+    })
+    interface UnitMixin {
+    }
 
-	@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
-	@JsonSubTypes({
-			@Type(value = Target.Prop.class, name = "prop"),
-			@Type(value = Target.StateSeed.class, name = "seed")
-	})
-	interface TargetMixin { }
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
+    @JsonSubTypes({
+            @Type(value = RuleScope.Plain.class, name = "plain"),
+            @Type(value = RuleScope.Pseudo.class, name = "pseudo"),
+            @Type(value = RuleScope.Grouped.class, name = "grouped")
+    })
+    interface RuleScopeMixin {
+    }
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
+    @JsonSubTypes({
+            @Type(value = Target.Prop.class, name = "prop"),
+            @Type(value = Target.StateSeed.class, name = "seed")
+    })
+    interface TargetMixin {
+    }
 }

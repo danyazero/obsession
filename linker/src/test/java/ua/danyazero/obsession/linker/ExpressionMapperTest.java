@@ -2,13 +2,10 @@ package ua.danyazero.obsession.linker;
 
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.LiteralKind;
-import ua.danyazero.obsession.blueprint.expression.EventAttribute;
-import ua.danyazero.obsession.blueprint.expression.Expression;
-import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
+import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.expression.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static ua.danyazero.obsession.linker.Blueprints.at;
 
 public class ExpressionMapperTest {
@@ -29,5 +26,25 @@ public class ExpressionMapperTest {
         assertTrue(mappedDelegated.delegated());
         assertEquals(TWO, mappedDirect.handler());
         assertFalse(mappedDirect.delegated());
+    }
+
+    @Test
+    void each_keepsItsKeyFieldAndPosition_andMapsEveryPart() {
+        var item = new VariableExpression("task", VariableKind.LOOP_ITEM, at(1));
+        var each = new EachNode(ONE, item, ONE, "id", ONE, at(5));
+
+        var mapped = assertInstanceOf(EachNode.class, ExpressionMapper.map(each, it -> it == ONE ? TWO : it));
+
+        assertEquals(new EachNode(TWO, item, TWO, "id", TWO, at(5)), mapped);
+    }
+
+    @Test
+    void each_withoutAnEmptyView_staysWithout() {
+        var item = new VariableExpression("task", VariableKind.LOOP_ITEM, at(1));
+        var each = new EachNode(ONE, item, ONE, "id", null, at(5));
+
+        var mapped = assertInstanceOf(EachNode.class, ExpressionMapper.map(each, it -> it == ONE ? TWO : it));
+
+        assertNull(mapped.empty());
     }
 }

@@ -1,0 +1,30 @@
+package ua.danyazero.obsession.blueprint.expression;
+
+import ua.danyazero.obsession.blueprint.Position;
+
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+public record EachNode(
+        Expression source,
+        VariableExpression item,
+        Expression body,
+        String keyField,
+        Expression empty,
+        Position position
+) implements Expression {
+
+    public boolean hasEmpty() {
+        return empty != null;
+    }
+
+    @Override
+    public Set<String> reactiveRefs() {
+        return Stream.of(source, body, empty)
+                .filter(Objects::nonNull)
+                .flatMap(it -> it.reactiveRefs().stream())
+                .collect(Collectors.toUnmodifiableSet());
+    }
+}

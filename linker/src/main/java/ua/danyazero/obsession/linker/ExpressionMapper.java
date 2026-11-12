@@ -8,32 +8,44 @@ import java.util.function.Function;
 
 public class ExpressionMapper {
 
-    private ExpressionMapper() { }
+    private ExpressionMapper() {
+    }
 
     public static Expression map(Expression node, Function<Expression, Expression> f) {
         return switch (node) {
-            case BinaryExpression it            -> binary(f, it);
-            case TruncatingDivide it            -> truncatingDivide(f, it);
-            case JavaDouble it                  -> javaDouble(f, it);
-            case AssignmentExpression it        -> assignment(f, it);
-            case ConditionExpression it         -> condition(f, it);
-            case ParenthesisExpression it       -> parenthesis(f, it);
-            case UnaryExpression it             -> unary(f, it);
-            case MemberExpression it            -> member(f, it);
-            case Attribute it                   -> attribute(f, it);
-            case EventAttribute it              -> eventAttribute(f, it);
-            case StyleVariable it               -> styleVariable(f, it);
-            case TextNode it                    -> text(f, it);
-            case HandlerExpression it           -> handler(f, it);
-            case BlockExpression it             -> block(f, it);
-            case ElementNode it                 -> elementNode(f, it);
-            case ComponentReference it          -> reference(f, it);
-            case LiteralExpression ignored      -> node;
-            case VariableExpression ignored     -> node;
+            case BinaryExpression it -> binary(f, it);
+            case TruncatingDivide it -> truncatingDivide(f, it);
+            case JavaDouble it -> javaDouble(f, it);
+            case AssignmentExpression it -> assignment(f, it);
+            case ConditionExpression it -> condition(f, it);
+            case ParenthesisExpression it -> parenthesis(f, it);
+            case UnaryExpression it -> unary(f, it);
+            case MemberExpression it -> member(f, it);
+            case Attribute it -> attribute(f, it);
+            case EventAttribute it -> eventAttribute(f, it);
+            case StyleVariable it -> styleVariable(f, it);
+            case TextNode it -> text(f, it);
+            case HandlerExpression it -> handler(f, it);
+            case BlockExpression it -> block(f, it);
+            case ElementNode it -> elementNode(f, it);
+            case ComponentReference it -> reference(f, it);
+            case EachNode it -> each(f, it);
+            case LiteralExpression ignored -> node;
+            case VariableExpression ignored -> node;
             case EnumConstantExpression ignored -> node;
-            case SlotExpression ignored         -> node;
-            case ErrorExpression ignored        -> node;
+            case SlotExpression ignored -> node;
+            case ErrorExpression ignored -> node;
         };
+    }
+
+    private static EachNode each(Function<Expression, Expression> f, EachNode node) {
+
+        return new EachNode(
+                f.apply(node.source()),  (VariableExpression) f.apply(node.item()),
+                f.apply(node.body()), node.keyField(),
+                node.hasEmpty() ? f.apply(node.empty()) : null,
+                node.position()
+        );
     }
 
     private static JavaDouble javaDouble(Function<Expression, Expression> f, JavaDouble it) {

@@ -91,7 +91,20 @@ final class Samples {
                         List.of(new FieldValue("seed", COUNT)),
                         AT
                 ),
-                new SlotExpression("content", AT)
+                new SlotExpression("content", AT),
+                each(null),
+                each(TEXT)
+        );
+    }
+
+    static EachNode each(Expression empty) {
+        return new EachNode(
+                new VariableExpression("tasks", VariableKind.STATE, AT),
+                new VariableExpression("task", VariableKind.LOOP_ITEM, AT),
+                element(),
+                "id",
+                empty,
+                AT
         );
     }
 
