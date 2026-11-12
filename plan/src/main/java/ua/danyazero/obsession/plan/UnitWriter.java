@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.plan;
 
+import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.ArrayList;
@@ -35,7 +36,30 @@ public class UnitWriter {
             case SlotExpression slot -> new SlotPlan(slot.name());
             case ComponentReference reference -> component(reference);
             case EachNode each -> list(each);
+            case ConditionExpression condition -> show(condition);
             default -> throw new UnsupportedNodeException(owner, expression.getClass().getSimpleName());
+        };
+    }
+
+    private ShowPlan show(ConditionExpression condition) {
+        var id = nextBoundary();
+
+        return new ShowPlan(id, condition.condition(), branch(condition.left()), branch(condition.right()));
+    }
+
+    private UnitPlan branch(Expression branch) {
+        var roots = isNull(branch) ? List.<PlanNode>of() : List.of(new UnitWriter(owner).branchRoot(branch));
+
+        return new UnitPlan(owner, UnitKind.BRANCH, roots);
+    }
+
+    private PlanNode branchRoot(Expression branch) {
+        return switch (branch) {
+            case ElementNode element -> element(element);
+            case ComponentReference reference -> component(reference);
+            case SlotExpression slot -> new SlotPlan(slot.name());
+            case ConditionExpression condition -> show(condition);
+            default -> throw new UnsupportedNodeException(owner, "a branch that is " + branch.getClass().getSimpleName());
         };
     }
 
@@ -123,9 +147,15 @@ public class UnitWriter {
         return new BoundaryId(boundaries++);
     }
 
+    private static boolean isNull(Expression value) {
+        return value instanceof LiteralExpression literal && literal.kind() == LiteralKind.NULL;
+    }
+
     private static boolean isView(Expression value) {
         return value instanceof ElementNode
                || value instanceof TextNode
-               || value instanceof ComponentReference;
+               || value instanceof ComponentReference
+               || value instanceof ConditionExpression condition
+                  && (isView(condition.left()) || isView(condition.right()));
     }
 }

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.plan.ElementPlan;
 import ua.danyazero.obsession.plan.ListPlan;
 import ua.danyazero.obsession.plan.RowComponent;
+import ua.danyazero.obsession.plan.ShowPlan;
 
 import java.util.List;
 
@@ -21,19 +22,19 @@ public class PlansTest {
     private final ObsessionProcessor processor = new ObsessionProcessor();
 
     @Test
-    void conditionInTheView_isReportedAsAnError_andDoesNotCrashTheCompiler() {
+    void nodeThePlanDoesNotKnow_isReportedAsAnError_andDoesNotCrashTheCompiler() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page
                 class Home implements ReactiveComponent {
                     @State int count;
                     public ReactiveView render() {
-                        return div(count > 0 ? div(Text.of("yes")) : div(Text.of("no")));
+                        return div(count > 0 ? Text.of("yes") : div(Text.of("no")));
                     }
                 }
                 """);
 
         assertEquals(1, result.errors().size(), result.errors().toString());
-        assertTrue(result.errors().getFirst().contains("ConditionExpression"), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("a branch that is TextNode"), result.errors().toString());
         assertTrue(processor.getLinks().get("Home").plans().isEmpty());
     }
 
@@ -96,5 +97,28 @@ public class PlansTest {
                 assertInstanceOf(ElementPlan.class, plan.roots().getFirst()).children().getFirst());
 
         assertEquals("div", assertInstanceOf(ElementPlan.class, list.row().roots().getFirst()).tag());
+    }
+
+    @Test
+    void conditionInTheView_isPlannedWithABranchForEachSide() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() {
+                        return div(count > 0 ? div(Text.of("yes")) : null, count > 5 ? div() : div(Text.of("no")));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var root = assertInstanceOf(ElementPlan.class, processor.getLinks().get("Home").planOf("Home").roots().getFirst());
+        var first = assertInstanceOf(ShowPlan.class, root.children().get(0));
+        var second = assertInstanceOf(ShowPlan.class, root.children().get(1));
+
+        assertEquals(1, first.whenTrue().roots().size());
+        assertTrue(first.whenFalse().roots().isEmpty());
+        assertEquals(1, second.id().value());
     }
 }

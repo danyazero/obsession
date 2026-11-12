@@ -66,6 +66,18 @@ public class Views {
         return new FieldValue(field, value);
     }
 
+    static LiteralExpression nothing() {
+        return new LiteralExpression(null, LiteralKind.NULL, AT);
+    }
+
+    static ConditionExpression when(Expression whenTrue, Expression whenFalse) {
+        return new ConditionExpression(state("open"), whenTrue, whenFalse, AT);
+    }
+
+    static ShowPlan show(ElementPlan parent, int index) {
+        return assertInstanceOf(ShowPlan.class, parent.children().get(index));
+    }
+
     static VariableExpression item(String name) {
         return new VariableExpression(name, VariableKind.LOOP_ITEM, AT);
     }

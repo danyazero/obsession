@@ -67,15 +67,15 @@ public class LinkerTest {
     }
 
     @Test
-    void viewWithAConditionThePlanDoesNotKnow_isAnErrorOfTheBuild_notACrash() {
-        var condition = new ConditionExpression(lit("c"), div(), div(), at(1));
+    void viewWithANodeThePlanDoesNotKnow_isAnErrorOfTheBuild_notACrash() {
+        var condition = new ConditionExpression(lit("c"), text(lit("a")), div(), at(1));
         var result = Linker.link("app.Home", source(
                 component("app.Home", condition),
                 stateful("app.Counter")));
 
         assertEquals(List.of(ErrorCode.LINK_PLAN_UNSUPPORTED),
                 result.problems().stream().map(Problem::code).toList());
-        assertEquals(List.of("app.Home", "ConditionExpression"), result.problems().getFirst().args());
+        assertEquals(List.of("app.Home", "a branch that is TextNode"), result.problems().getFirst().args());
         assertTrue(result.plans().isEmpty());
     }
 
