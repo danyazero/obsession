@@ -34,6 +34,7 @@ public class UnitWriter {
             case TextNode text -> text(text);
             case SlotExpression slot -> new SlotPlan(slot.name());
             case ComponentReference reference -> component(reference);
+            case EachNode each -> list(each);
             default -> throw new UnsupportedNodeException(owner, expression.getClass().getSimpleName());
         };
     }
@@ -69,15 +70,18 @@ public class UnitWriter {
 
     private ComponentPlan component(ComponentReference reference) {
         var id = nextBoundary();
-        var contents = new ArrayList<ContentPlan>();
 
-        for (var prop : reference.props()) {
-            if (isView(prop.value())) {
-                contents.add(content(prop.field(), prop.value()));
-            }
-        }
+        return new ComponentPlan(reference.qualifiedName(), id, contents(reference));
+    }
 
-        return new ComponentPlan(reference.qualifiedName(), id, contents);
+    private ListPlan list(EachNode each) {
+        var id = nextBoundary();
+        var row = new UnitPlan(owner, UnitKind.ITEM, List.of(new UnitWriter(owner).row(each.body())));
+        var empty = each.hasEmpty()
+                ? new UnitPlan(owner, UnitKind.EMPTY, new UnitWriter(owner).nodes(List.of(each.empty())))
+                : null;
+
+        return new ListPlan(id, each.source(), each.item().name(), each.keyField(), row, empty);
     }
 
     private ContentPlan content(String slot, Expression value) {
@@ -93,6 +97,26 @@ public class UnitWriter {
         );
 
         return new FragmentContent(slot, id, unit);
+    }
+
+    private List<ContentPlan> contents(ComponentReference reference) {
+        var contents = new ArrayList<ContentPlan>();
+
+        for (var prop : reference.props()) {
+            if (isView(prop.value())) {
+                contents.add(content(prop.field(), prop.value()));
+            }
+        }
+
+        return contents;
+    }
+
+    private PlanNode row(Expression body) {
+        return switch (body) {
+            case ElementNode element -> element(element);
+            case ComponentReference reference -> new RowComponent(reference.qualifiedName(), contents(reference));
+            default -> throw new UnsupportedNodeException(owner, "a row that is " + body.getClass().getSimpleName());
+        };
     }
 
     private BoundaryId nextBoundary() {

@@ -66,6 +66,22 @@ public class Views {
         return new FieldValue(field, value);
     }
 
+    static VariableExpression item(String name) {
+        return new VariableExpression(name, VariableKind.LOOP_ITEM, AT);
+    }
+
+    static EachNode each(Expression row) {
+        return new EachNode(state("tasks"), item("task"), row, "id", null, AT);
+    }
+
+    static EachNode each(Expression row, Expression empty) {
+        return new EachNode(state("tasks"), item("task"), row, "id", empty, AT);
+    }
+
+    static ListPlan list(ElementPlan parent, int index) {
+        return assertInstanceOf(ListPlan.class, parent.children().get(index));
+    }
+
     static UnitPlan plan(Expression view) {
         return PlanBuilder.componentPlan("app.Home", view);
     }

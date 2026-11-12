@@ -1,0 +1,155 @@
+package ua.danyazero.obsession.plan;
+
+import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.expression.EachNode;
+import ua.danyazero.obsession.blueprint.expression.ElementNode;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.SlotExpression;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static ua.danyazero.obsession.plan.Views.*;
+
+public class ListsTest {
+
+    @Test
+    void list_takesTheNextNumberOfTheUnit_likeAnyBoundary() {
+        var unit = plan(div(reference("app.A"), each(rowWith()), dynamic(), each(rowWith())));
+
+        assertEquals(new BoundaryId(0), component(root(unit), 0).id());
+        assertEquals(new BoundaryId(1), list(root(unit), 1).id());
+        assertEquals(new BoundaryId(2), assertInstanceOf(BoundaryText.class, root(unit).children().get(2)).id());
+        assertEquals(new BoundaryId(3), list(root(unit), 3).id());
+    }
+
+    @Test
+    void list_keepsItsSourceItemNameAndKey() {
+        var list = list(root(plan(div(each(rowWith())))), 0);
+
+        assertEquals(state("tasks"), list.source());
+        assertEquals("task", list.itemName());
+        assertEquals("id", list.keyField());
+        assertTrue(list.reactive());
+        assertFalse(list.hasEmpty());
+        assertNull(list.empty());
+    }
+
+    @Test
+    void list_ofAConstantSource_isNotReactive() {
+        var each = new EachNode(prop("tasks"), item("task"), rowWith(), "id", null, AT);
+
+        assertFalse(list(root(plan(div(each))), 0).reactive());
+    }
+
+    @Test
+    void row_isAUnitOfItsOwn_withItsOwnNumbersOfElements() {
+        var unit = plan(div(
+                clickable("button"),
+                each(rowWith(clickable("span"), clickable("b")))));
+
+        assertEquals(new Address(0), bound(child(root(unit), 0)).address());
+
+        var row = list(root(unit), 1).row();
+        assertEquals(UnitKind.ITEM, row.kind());
+        var li = bound(row.roots().getFirst());
+        assertEquals(new Address(0), li.address());
+        assertEquals(new Address(1), bound(li.children().get(0)).address());
+        assertEquals(new Address(2), bound(li.children().get(1)).address());
+    }
+
+    @Test
+    void row_isAUnitOfItsOwn_withItsOwnNumbersOfBoundaries() {
+        var unit = plan(div(reference("app.A"), each(rowWith(reference("app.B"), dynamic()))));
+
+        var li = root(list(root(unit), 1).row());
+        assertEquals(new BoundaryId(0), component(li, 0).id());
+        assertEquals(new BoundaryId(1), assertInstanceOf(BoundaryText.class, li.children().get(1)).id());
+    }
+
+    @Test
+    void row_thatReadsItsItem_isBoundWithoutAnEvent() {
+        var row = element("li", List.of(attribute("title", item("task"))), List.of(), List.of());
+
+        var li = bound(list(root(plan(div(each(row)))), 0).row().roots().getFirst());
+
+        assertEquals(1, li.bindings().size());
+        assertInstanceOf(AttributeBinding.class, li.bindings().getFirst());
+    }
+
+    @Test
+    void row_thatIsAComponent_isOneBoundaryWithTheRow_andTakesNoNumber() {
+        var row = reference("app.Task",
+                content("body", div(text(lit("b")))),
+                content("title", text(state("title"))));
+        var unit = plan(div(each(row)));
+
+        var component = assertInstanceOf(RowComponent.class, list(root(unit), 0).row().roots().getFirst());
+
+        assertEquals("app.Task", component.qualifiedName());
+        assertEquals(new BoundaryId(0), component.contents().get(0).id());
+        assertEquals(new BoundaryId(1), component.contents().get(1).id());
+    }
+
+    @Test
+    void listInARow_belongsToTheRow() {
+        var unit = plan(div(reference("app.A"), each(rowWith(each(rowWith())))));
+
+        var outer = list(root(unit), 1);
+        assertEquals(new BoundaryId(1), outer.id());
+
+        var inner = list(root(outer.row()), 0);
+        assertEquals(new BoundaryId(0), inner.id());
+        assertEquals(UnitKind.ITEM, inner.row().kind());
+    }
+
+    @Test
+    void emptyView_isAUnitOfItsOwn() {
+        var unit = plan(div(clickable("button"), each(rowWith(), div(clickable("p"), reference("app.A")))));
+
+        var list = list(root(unit), 1);
+        assertTrue(list.hasEmpty());
+        assertEquals(UnitKind.EMPTY, list.empty().kind());
+
+        var empty = root(list.empty());
+        assertEquals(new Address(0), bound(empty.children().getFirst()).address());
+        assertEquals(new BoundaryId(0), component(empty, 1).id());
+    }
+
+    @Test
+    void emptyView_doesNotTakeANumberFromTheUnit() {
+        var unit = plan(div(each(rowWith(), div(reference("app.A"))), reference("app.B")));
+
+        assertEquals(new BoundaryId(0), list(root(unit), 0).id());
+        assertEquals(new BoundaryId(1), component(root(unit), 1).id());
+    }
+
+    @Test
+    void emptyView_canShowTheContentOfTheOwner() {
+        var list = list(root(plan(div(each(rowWith(), new SlotExpression("body", AT))))), 0);
+
+        assertEquals(new SlotPlan("body"), list.empty().roots().getFirst());
+    }
+
+    @Test
+    void row_thatIsNotAnElementOrAComponent_isNamedInTheError() {
+        var error = assertThrows(UnsupportedNodeException.class, () -> plan(div(each(text(lit("x"))))));
+
+        assertEquals("app.Home", error.owner());
+        assertEquals("a row that is TextNode", error.node());
+    }
+
+    @Test
+    void unitOfAnotherKind_cannotBeTheRowOrTheEmptyView() {
+        var row = new UnitPlan("app.Home", UnitKind.SLOT, List.of());
+
+        assertThrows(IllegalArgumentException.class, () -> new ListPlan(new BoundaryId(0), state("tasks"), "task", "id", row, null));
+        assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.ITEM, List.of()));
+        assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.ITEM,
+                List.of(new StaticText(lit("x")))));
+    }
+
+    private static ElementNode rowWith(Expression... children) {
+        return clickable("li", children);
+    }
+}

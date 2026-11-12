@@ -1,9 +1,13 @@
 package ua.danyazero.obsession.processor;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.plan.ElementPlan;
+import ua.danyazero.obsession.plan.ListPlan;
+import ua.danyazero.obsession.plan.RowComponent;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 public class PlansTest {
     private static final String HEADER = """
@@ -34,7 +38,39 @@ public class PlansTest {
     }
 
     @Test
-    void listInTheView_reachesTheLinker_andIsReportedAsNotPlannedYet() {
+    void listInTheView_isPlannedWithARowThatIsAComponent() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                enum Status { OPEN, DONE }
+                record TaskData(int id, String data, Status status) { }
+                class Task implements ReactiveComponent {
+                    @State int clicks;
+                    Ref<TaskData> task;
+                    Task(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() { return div(); }
+                }
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> new Task(task)));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var plan = processor.getLinks().get("Home").planOf("Home");
+        var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
+        var list = assertInstanceOf(ListPlan.class, root.children().getFirst());
+
+        assertEquals("id", list.keyField());
+        assertEquals("task", list.itemName());
+        assertEquals("Task", assertInstanceOf(RowComponent.class, list.row().roots().getFirst()).qualifiedName());
+    }
+
+    @Test
+    void rowThatIsAComponentWithoutState_isPlacedIntoTheRow() {
         var result = Compilation.run(processor, HEADER + """
                 import ua.danyazero.obsession.api.list.*;
                 enum Status { OPEN, DONE }
@@ -53,7 +89,12 @@ public class PlansTest {
                 }
                 """);
 
-        assertEquals(1, result.errors().size(), result.errors().toString());
-        assertTrue(result.errors().getFirst().contains("EachNode"), result.errors().toString());
+        assertEquals(List.of(), result.errors());
+
+        var plan = processor.getLinks().get("Home").planOf("Home");
+        var list = assertInstanceOf(ListPlan.class,
+                assertInstanceOf(ElementPlan.class, plan.roots().getFirst()).children().getFirst());
+
+        assertEquals("div", assertInstanceOf(ElementPlan.class, list.row().roots().getFirst()).tag());
     }
 }
