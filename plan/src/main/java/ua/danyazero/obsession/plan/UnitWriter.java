@@ -105,7 +105,10 @@ public class UnitWriter {
                 ? new UnitPlan(owner, UnitKind.EMPTY, new UnitWriter(owner).nodes(List.of(each.empty())))
                 : null;
 
-        return new ListPlan(id, each.source(), each.item().name(), each.keyField(), row, empty);
+        return new ListPlan(
+                id, each.source(), each.item().name(),
+                each.keyField(), each.itemReads(), row, empty
+        );
     }
 
     private ContentPlan content(String slot, Expression value) {

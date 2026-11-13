@@ -1,12 +1,14 @@
 package ua.danyazero.obsession.plan;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.expression.EachNode;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static ua.danyazero.obsession.plan.Views.*;
@@ -143,10 +145,49 @@ public class ListsTest {
     void unitOfAnotherKind_cannotBeTheRowOrTheEmptyView() {
         var row = new UnitPlan("app.Home", UnitKind.SLOT, List.of());
 
-        assertThrows(IllegalArgumentException.class, () -> new ListPlan(new BoundaryId(0), state("tasks"), "task", "id", row, null));
+        assertThrows(IllegalArgumentException.class, () -> new ListPlan(new BoundaryId(0), state("tasks"), "task", "id", Set.of(), row, null));
         assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.ITEM, List.of()));
         assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.ITEM,
                 List.of(new StaticText(lit("x")))));
+    }
+
+    @Test
+    void list_knowsWhichFacetsOfTheItemItsRowReads() {
+        var row = rowWith(text(read(item("task"), RefFacet.VALUE)), text(read(item("task"), RefFacet.PENDING)));
+        var list = list(root(plan(div(each(row)))), 0);
+
+        assertEquals(Set.of("value", "pending"), list.itemReads());
+        assertTrue(list.reads(RefFacet.VALUE));
+        assertTrue(list.reads(RefFacet.PENDING));
+        assertFalse(list.reads(RefFacet.ERROR));
+        assertFalse(list.tracksPosition());
+    }
+
+    @Test
+    void list_tracksThePosition_whenARowReadsItsIndexOrItsEdges() {
+        for (var facet : List.of(RefFacet.INDEX, RefFacet.FIRST, RefFacet.LAST)) {
+            var list = list(root(plan(div(each(rowWith(text(read(item("task"), facet))))))), 0);
+
+            assertTrue(list.tracksPosition(), facet.name());
+        }
+    }
+
+    @Test
+    void list_countsAReadInsideACondition_andInAnAttribute() {
+        var hidden = element("b", List.of(attribute("hidden", read(item("task"), RefFacet.LAST))), List.of(), List.of());
+        var row = rowWith(when(div(text(read(item("task"), RefFacet.ERROR))), nothing()), hidden);
+        var list = list(root(plan(div(each(row)))), 0);
+
+        assertEquals(Set.of("error", "position"), list.itemReads());
+    }
+
+    @Test
+    void list_doesNotCountAReadOfAnotherItem_orOfState() {
+        var row = rowWith(text(read(item("group"), RefFacet.INDEX)), dynamic());
+        var list = list(root(plan(div(each(row)))), 0);
+
+        assertEquals(Set.of(), list.itemReads());
+        assertFalse(list.tracksPosition());
     }
 
     private static ElementNode rowWith(Expression... children) {

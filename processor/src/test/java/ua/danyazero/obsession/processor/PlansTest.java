@@ -163,4 +163,67 @@ public class PlansTest {
         assertEquals(1, result.errors().size(), result.errors().toString());
         assertTrue(result.errors().getFirst().contains("OBS-VALUE-REF-BARE"), result.errors().toString());
     }
+
+    @Test
+    void listWithARowComponentWithoutState_knowsTheFacetsThatTheComponentReads() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                record TaskData(int id, String data) { }
+                class Task implements ReactiveComponent {
+                    Ref<TaskData> task;
+                    Task(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() {
+                        return div(Text.of(task.isFirst() ? "first" : task.get().data()));
+                    }
+                }
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> new Task(task)));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var plan = processor.getLinks().get("Home").planOf("Home");
+        var list = assertInstanceOf(ListPlan.class,
+                assertInstanceOf(ElementPlan.class, plan.roots().getFirst()).children().getFirst());
+
+        assertEquals(Set.of("value", "position"), list.itemReads());
+        assertTrue(list.tracksPosition());
+    }
+
+    @Test
+    void listWithARowComponentWithState_leavesTheReadsToTheComponent() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                record TaskData(int id, String data) { }
+                class Task implements ReactiveComponent {
+                    @State int clicks;
+                    Ref<TaskData> task;
+                    Task(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() { return div(Text.of(task.index() + clicks)); }
+                }
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> new Task(task)));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var links = processor.getLinks().get("Home");
+        var list = assertInstanceOf(ListPlan.class,
+                assertInstanceOf(ElementPlan.class, links.planOf("Home").roots().getFirst()).children().getFirst());
+        var row = assertInstanceOf(BoundElement.class, links.planOf("Task").roots().getFirst());
+        var text = assertInstanceOf(TextContentBinding.class, row.bindings().getFirst());
+
+        assertEquals(Set.of(), list.itemReads());
+        assertEquals(Set.of("prop:task#position", "state:clicks"), text.value().reactiveRefs());
+    }
 }

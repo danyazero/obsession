@@ -16,6 +16,19 @@ public record EachNode(
         Position position
 ) implements Expression {
 
+    public Set<String> itemReads() {
+        var ownItem = ownItem();
+
+        return body.reactiveRefs().stream()
+                .filter(it -> it.startsWith(ownItem))
+                .map(it -> it.substring(ownItem.length()))
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private String ownItem() {
+        return RefRead.itemRef(item.name()) + "#";
+    }
+
     public EachNode withEmpty(Expression empty) {
         return new EachNode(source, item, body, keyField, empty, position);
     }

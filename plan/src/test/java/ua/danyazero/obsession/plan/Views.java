@@ -74,6 +74,10 @@ public class Views {
         return new ConditionExpression(state("open"), whenTrue, whenFalse, AT);
     }
 
+    static RefRead read(Expression ref, RefFacet facet) {
+        return new RefRead(ref, facet, AT);
+    }
+
     static ShowPlan show(ElementPlan parent, int index) {
         return assertInstanceOf(ShowPlan.class, parent.children().get(index));
     }
