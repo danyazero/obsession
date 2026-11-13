@@ -12,6 +12,9 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
+import java.util.Arrays;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -23,10 +26,15 @@ public class RefActionLoweringTest {
             record TaskData(int id, String data) { }
             class T {
                 interface Attrs { Attrs onClick(BrowserHandler handler); }
+                record Wide(long count, Integer boxed) { }
+                record Box<V>(int id, V value) { }
                 static Attrs attrs() { return null; }
 
+                Ref<Wide> wide;
                 Ref<TaskData> task;
+                Ref<Box<String>> box;
                 TaskData other;
+                Integer boxed;
                 String draft;
                 T(Ref<TaskData> task) { this.task = task; }
                 void drop() { task.remove(); }
@@ -102,6 +110,50 @@ public class RefActionLoweringTest {
 
         assertSame(Expression.ERROR, values(fx).lower(scope.path().getLeaf(), scope));
         verify(diagnostics).error(any(), eq(ErrorCode.VALUE_REF_ACTION_OUTSIDE_HANDLER), any(Object[].class));
+    }
+
+    @Test
+    void valueOfTheTypeOfTheField_isAccepted() throws Exception {
+        assertEquals(RefActionKind.PATCH, actionOf("() -> task.set(TaskData::id, 5)").kind());
+        assertEquals(RefActionKind.PATCH, actionOf("() -> wide.set(Wide::count, 5)").kind());
+        assertEquals(RefActionKind.PATCH, actionOf("() -> wide.set(Wide::boxed, 5)").kind());
+        assertEquals(RefActionKind.PATCH, actionOf("() -> task.set(TaskData::data, null)").kind());
+        assertEquals(RefActionKind.PATCH, actionOf("() -> task.set(t -> t.data(), draft + 1)").kind());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void valueOfAnotherType_isReported() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> task.set(TaskData::data, 5)", true).isError());
+        assertTrue(lower("() -> task.set(t -> t.id(), draft)", true).isError());
+        assertTrue(lower("() -> task.set(TaskData::id, null)", true).isError());
+        assertTrue(lower("() -> task.set(TaskData::id, boxed)", true).isError());
+        verify(diagnostics, times(4)).error(any(), eq(ErrorCode.VALUE_REF_FIELD_TYPE_MISMATCH), any(Object[].class));
+    }
+
+    @Test
+    void fieldOfAGenericRecord_isCheckedAgainstTheTypeOfTheItem() throws Exception {
+        stubErrors();
+
+        assertEquals(RefActionKind.PATCH, actionOf("() -> box.set(Box::value, draft)").kind());
+        verifyNoInteractions(diagnostics);
+
+        assertTrue(lower("() -> box.set(Box::value, 5)", true).isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_REF_FIELD_TYPE_MISMATCH), any(Object[].class));
+    }
+
+    @Test
+    void mismatch_namesTheFieldAndBothTypes() throws Exception {
+        stubErrors();
+        lower("() -> task.set(TaskData::data, 5)", true);
+
+        var reported = mockingDetails(diagnostics).getInvocations().iterator().next().getArguments();
+
+        assertEquals(ErrorCode.VALUE_REF_FIELD_TYPE_MISMATCH, reported[1]);
+        assertEquals(List.of("data", "java.lang.String", "int"),
+                Arrays.stream(reported).skip(2).map(String::valueOf).toList());
     }
 
     private RefAction actionOf(String handler) throws Exception {

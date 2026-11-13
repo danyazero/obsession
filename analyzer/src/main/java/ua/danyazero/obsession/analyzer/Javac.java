@@ -10,12 +10,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import javax.lang.model.element.*;
-import javax.lang.model.type.ArrayType;
-import javax.lang.model.type.DeclaredType;
-import javax.lang.model.type.TypeKind;
-import javax.lang.model.type.TypeMirror;
-import javax.lang.model.type.TypeVariable;
-import javax.lang.model.type.WildcardType;
+import javax.lang.model.type.*;
 import javax.lang.model.util.ElementFilter;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
@@ -280,6 +275,26 @@ public class Javac {
                 && owner.getKind() == ElementKind.RECORD
                 && owner.getRecordComponents().stream()
                        .anyMatch(it -> it.getSimpleName().contentEquals(method.getSimpleName()));
+    }
+
+    public TypeMirror fieldTypeOf(ExecutableElement accessor, TypeMirror ref) {
+        if (
+                ref instanceof DeclaredType declaredType
+                && declaredType.getTypeArguments().size() == 1
+                && declaredType.getTypeArguments().getFirst() instanceof DeclaredType item
+                && types.isSameType(types.erasure(item), types.erasure(accessor.getEnclosingElement().asType()))
+                && types.asMemberOf(item, accessor) instanceof ExecutableType fieldType
+        ) {
+            return fieldType.getReturnType();
+        }
+
+        return types.erasure(accessor.getReturnType());
+    }
+
+    public boolean isAssignable(TypeMirror value, TypeMirror target) {
+        if (target.getKind().isPrimitive() && !value.getKind().isPrimitive()) return false;
+
+        return types.isAssignable(value, target);
     }
 
     public boolean isElement(TypeMirror type) {

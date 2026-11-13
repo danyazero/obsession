@@ -17,6 +17,10 @@ public class RecordAccessors {
     }
 
     Optional<String> fieldOf(ExpressionTree tree, Scope scope) {
+        return accessorOf(tree, scope).map(it -> it.getSimpleName().toString());
+    }
+
+    Optional<ExecutableElement> accessorOf(ExpressionTree tree, Scope scope) {
         var accessor = switch (tree) {
             case MemberReferenceTree ignored -> javac.elementOf(scope);
             case LambdaExpressionTree lambda -> accessorCalledOn(lambda, scope);
@@ -24,7 +28,7 @@ public class RecordAccessors {
         };
 
         return accessor instanceof ExecutableElement method && javac.isRecordAccessor(method)
-                ? Optional.of(method.getSimpleName().toString())
+                ? Optional.of(method)
                 : Optional.empty();
     }
 

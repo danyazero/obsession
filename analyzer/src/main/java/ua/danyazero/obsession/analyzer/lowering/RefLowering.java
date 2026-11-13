@@ -67,7 +67,7 @@ public class RefLowering {
         var position = javac.positionOf(scope.path());
 
         return switch (actionKind) {
-            case PATCH -> patch(ref, arguments.get(0), arguments.get(1), scope, position);
+            case PATCH -> patch(ref, select, arguments.get(0), arguments.get(1), scope, position);
             case REPLACE -> replace(ref, arguments.getFirst(), scope, position);
             case REMOVE -> RefAction.remove(ref, position);
         };
@@ -80,16 +80,27 @@ public class RefLowering {
         return RefAction.replace(ref, value, position);
     }
 
-    private Expression patch(Expression ref, ExpressionTree fieldTree, ExpressionTree valueTree, Scope scope, Position position) {
-        var field = accessors.fieldOf(fieldTree, scope.at(fieldTree));
-        if (field.isEmpty()) {
+    private Expression patch(
+            Expression ref, MemberSelectTree select, ExpressionTree fieldTree,
+            ExpressionTree valueTree, Scope scope, Position position
+    ) {
+        var accessor = accessors.accessorOf(fieldTree, scope.at(fieldTree));
+        if (accessor.isEmpty()) {
             return diagnostics.error(scope.advance(fieldTree), ErrorCode.VALUE_REF_FIELD_UNSUPPORTED, fieldTree);
         }
 
         var value = values.lower(valueTree, scope);
         if (value.isError()) return Expression.ERROR;
 
-        return RefAction.patch(ref, List.of(new FieldValue(field.get(), value)), position);
+        var field = accessor.get().getSimpleName().toString();
+        var fieldType = javac.fieldTypeOf(accessor.get(), javac.typeOf(scope.at(select.getExpression())));
+        var valueType = javac.typeOf(scope.at(valueTree));
+
+        if (valueType != null && !javac.isAssignable(valueType, fieldType)) {
+            return diagnostics.error(scope.advance(valueTree), ErrorCode.VALUE_REF_FIELD_TYPE_MISMATCH, field, fieldType, valueType);
+        }
+
+        return RefAction.patch(ref, List.of(new FieldValue(field, value)), position);
     }
 
     Expression read(MemberSelectTree select, RefFacet facet, Scope scope) {

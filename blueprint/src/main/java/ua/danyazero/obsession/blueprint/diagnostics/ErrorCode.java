@@ -46,6 +46,11 @@ public enum ErrorCode {
             "%s does not name a field of the item. The field to set must be a component of the record, written "
             + "TaskData::data or t -> t.data(), because the change is sent by the name of the field."),
 
+    VALUE_REF_FIELD_TYPE_MISMATCH(
+            "Field '%s' is of type '%s', and the value set is of type '%s'. Javac accepts any value in set(...), "
+            + "because it infers a type that fits both, so the mismatch would only show in the browser. "
+            + "Pass a value of the type of the field."),
+
     STMT_UNSUPPORTED("An event handler cannot contain %s. It may contain local variable declarations, "
             + "method calls, assignments, compound assignments, ++/--, if/else, try/catch/finally and return."),
 
