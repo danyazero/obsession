@@ -30,7 +30,7 @@ public class ValueLowering {
         this.variables = variables;
         this.literals = literals;
         this.diagnostics = diagnostics;
-        this.refs = new RefLowering(javac, variables, diagnostics);
+        this.refs = new RefLowering(javac, this, variables, diagnostics);
     }
 
     public Expression lower(Tree tree, Scope scope) {
@@ -67,7 +67,7 @@ public class ValueLowering {
                 invocation.getMethodSelect() instanceof MemberSelectTree select
                 && javac.elementOf(scope) instanceof ExecutableElement method
         ) {
-            if (javac.isRefMethod(method)) return refs.read(invocation, select, method, scope);
+            if (javac.isRefMethod(method)) return refs.invocation(invocation, select, method, scope);
             if (javac.isRecordAccessor(method)) return memberAccess(select, scope);
         }
 

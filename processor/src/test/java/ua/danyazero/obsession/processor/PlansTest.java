@@ -1,6 +1,11 @@
 package ua.danyazero.obsession.processor;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.RefActionKind;
+import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
+import ua.danyazero.obsession.blueprint.expression.RefAction;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
@@ -225,5 +230,39 @@ public class PlansTest {
 
         assertEquals(Set.of(), list.itemReads());
         assertEquals(Set.of("prop:task#position", "state:clicks"), text.value().reactiveRefs());
+    }
+
+    @Test
+    void actionOfARowComponentWithoutState_actsOnTheItemOfTheList() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                record TaskData(int id, String data) { }
+                class Task implements ReactiveComponent {
+                    Ref<TaskData> task;
+                    Task(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() { return div(a -> a.onClick(() -> task.remove())); }
+                }
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> new Task(task)));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var plan = processor.getLinks().get("Home").planOf("Home");
+        var list = assertInstanceOf(ListPlan.class,
+                assertInstanceOf(ElementPlan.class, plan.roots().getFirst()).children().getFirst());
+        var row = assertInstanceOf(BoundElement.class, list.row().roots().getFirst());
+        var click = assertInstanceOf(EventBinding.class, row.bindings().getFirst());
+        var handler = assertInstanceOf(HandlerExpression.class, click.event().handler());
+        var action = assertInstanceOf(RefAction.class, handler.body());
+
+        assertEquals(RefActionKind.REMOVE, action.kind());
+        assertEquals(VariableKind.LOOP_ITEM, assertInstanceOf(VariableExpression.class, action.ref()).kind());
+        assertEquals(Set.of(), list.itemReads());
     }
 }

@@ -89,7 +89,7 @@ public class HandlerLowering {
         if (!isBindable(method, refScope)) return Expression.ERROR;
         
         var declaration = javac.declarationOf(method);
-        var declarationScope = scope.at(declaration);
+        var declarationScope = scope.at(declaration).insideHandler();
         var body = javac.bodyOf(declaration);
         
         return new HandlerExpression(
@@ -104,7 +104,7 @@ public class HandlerLowering {
         Scope scope,
         boolean isEvent
     ) {
-        var lambdaScope = scope.at(lambda);
+        var lambdaScope = scope.at(lambda).insideHandler();
         var parameters = new ArrayList<VariableExpression>();
         if (isEvent) {
             if (!(values.lower(lambda.getParameters().getFirst(), lambdaScope) instanceof VariableExpression event)) {

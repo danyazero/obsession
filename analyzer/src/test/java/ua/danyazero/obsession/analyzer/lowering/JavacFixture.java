@@ -1,9 +1,6 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
-import com.sun.source.tree.AssignmentTree;
-import com.sun.source.tree.CompilationUnitTree;
-import com.sun.source.tree.CompoundAssignmentTree;
-import com.sun.source.tree.VariableTree;
+import com.sun.source.tree.*;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
@@ -57,6 +54,20 @@ public final class JavacFixture {
         all.addAll(options);
 
         return all;
+    }
+
+    public Scope scopeOfCall(String method) {
+        var result = new Object() { Scope scope; };
+        new TreePathScanner<Void, Void>() {
+            @Override public Void visitMethodInvocation(MethodInvocationTree call, Void p) {
+                if (call.getMethodSelect() instanceof MemberSelectTree select && select.getIdentifier().contentEquals(method)) {
+                    result.scope = new Scope(new Owner("T", false), getCurrentPath());
+                }
+                return super.visitMethodInvocation(call, p);
+            }
+        }.scan(unit, null);
+
+        return result.scope;
     }
 
     public Scope scopeOfDeclaration(String name) {

@@ -8,7 +8,6 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
-import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import java.util.Optional;
 
@@ -17,6 +16,7 @@ public class EachLowering {
     private final Javac javac;
     private final ViewLowering views;
     private final ValueLowering values;
+    private final RecordAccessors accessors;
     private final Diagnostics diagnostics;
 
     EachLowering(
@@ -29,6 +29,7 @@ public class EachLowering {
         this.views = views;
         this.values = values;
         this.diagnostics = diagnostics;
+        this.accessors = new RecordAccessors(javac);
     }
 
     Expression each(MethodInvocationTree tree, Scope scope) {
@@ -102,33 +103,10 @@ public class EachLowering {
     }
 
     private Optional<String> keyField(ExpressionTree key, Scope keyScope) {
-        var accessor = switch (key) {
-            case MemberReferenceTree ignored -> javac.elementOf(keyScope);
-            case LambdaExpressionTree lambda -> accessorCalledOn(lambda, keyScope);
-            default -> null;
-        };
+        var field = accessors.fieldOf(key, keyScope);
+        if (field.isEmpty()) diagnostics.error(keyScope.path(), ErrorCode.VIEW_EACH_KEY_UNSUPPORTED);
 
-        if (accessor instanceof ExecutableElement method && javac.isRecordAccessor(method)) {
-            return Optional.of(method.getSimpleName().toString());
-        }
-
-        diagnostics.error(keyScope.path(), ErrorCode.VIEW_EACH_KEY_UNSUPPORTED);
-        return Optional.empty();
-    }
-
-    // t -> t.id()
-    private Element accessorCalledOn(LambdaExpressionTree lambda, Scope scope) {
-        if (
-                lambda.getParameters().size() != 1
-                || !(lambda.getBody() instanceof MethodInvocationTree call)
-                || !(call.getMethodSelect() instanceof MemberSelectTree select)
-                || !(select.getExpression() instanceof IdentifierTree receiver)
-                || !receiver.getName().equals(lambda.getParameters().getFirst().getName())
-        ) {
-            return null;
-        }
-
-        return javac.elementOf(scope.at(call));
+        return field;
     }
 
     private Expression unsupported(Scope scope, String call) {

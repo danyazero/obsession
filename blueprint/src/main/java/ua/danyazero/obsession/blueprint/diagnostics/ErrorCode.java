@@ -33,6 +33,19 @@ public enum ErrorCode {
             "%s cannot be used as a Ref here. A Ref is named where it was given: the parameter of each(...), "
             + "or a field of the component that its constructor sets, written as 'task' or 'this.task'."),
 
+    VALUE_REF_ACTION_OUTSIDE_HANDLER(
+            "'%s' changes the item, so it can only be called from an event handler. render() is compiled into "
+            + "the page and runs again whenever a value changes, so an action there would repeat. Call it from "
+            + "onClick(...) or another handler."),
+
+    VALUE_REF_ACTION_STATIC(
+            "'%s' cannot be called in '%s'. A static component is rendered once on the server, so its Ref can "
+            + "only be read. Make the component a ReactiveComponent to change the item."),
+
+    VALUE_REF_FIELD_UNSUPPORTED(
+            "%s does not name a field of the item. The field to set must be a component of the record, written "
+            + "TaskData::data or t -> t.data(), because the change is sent by the name of the field."),
+
     STMT_UNSUPPORTED("An event handler cannot contain %s. It may contain local variable declarations, "
             + "method calls, assignments, compound assignments, ++/--, if/else, try/catch/finally and return."),
 
