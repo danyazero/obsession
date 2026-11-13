@@ -66,4 +66,16 @@ public class ChildrenTest {
 
         assertEquals(List.of(item), Children.of(new RefRead(item, RefFacet.VALUE, at(1))));
     }
+
+    @Test
+    void refAction_listsItsRefItsChangesThenItsValue_andSkipsAMissingValue() {
+        assertEquals(List.of(ONE, TWO), Children.of(RefAction.patch(ONE, List.of(new FieldValue("data", TWO)), at(1))));
+        assertEquals(List.of(ONE, TWO), Children.of(RefAction.replace(ONE, TWO, at(1))));
+        assertEquals(List.of(ONE), Children.of(RefAction.remove(ONE, at(1))));
+    }
+
+    @Test
+    void recordPatch_listsItsBaseThenItsChanges() {
+        assertEquals(List.of(ONE, TWO), Children.of(new RecordPatch(ONE, List.of(new FieldValue("data", TWO)), at(1))));
+    }
 }

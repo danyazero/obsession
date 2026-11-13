@@ -60,6 +60,7 @@ final class Samples {
             HANDLER,
             AT
     );
+    static final Expression ITEM = new VariableExpression("task", VariableKind.LOOP_ITEM, AT);
     private static final StyleVariable STYLE = new StyleVariable("--gap", ONE);
     private static final TextNode TEXT = new TextNode(COUNT, AT);
 
@@ -95,12 +96,20 @@ final class Samples {
                 new SlotExpression("content", AT),
                 each(null),
                 each(TEXT),
-                refRead(RefFacet.VALUE)
+                refRead(RefFacet.VALUE),
+                RefAction.patch(ITEM, List.of(new FieldValue("data", ONE)), AT),
+                RefAction.replace(ITEM, recordPatch(), AT),
+                RefAction.remove(ITEM, AT),
+                recordPatch()
         );
     }
 
     static RefRead refRead(RefFacet facet) {
-        return new RefRead(new VariableExpression("task", VariableKind.LOOP_ITEM, AT), facet, AT);
+        return new RefRead(ITEM, facet, AT);
+    }
+
+    static RecordPatch recordPatch() {
+        return new RecordPatch(refRead(RefFacet.VALUE), List.of(new FieldValue("data", ONE)), AT);
     }
 
     static EachNode each(Expression empty) {

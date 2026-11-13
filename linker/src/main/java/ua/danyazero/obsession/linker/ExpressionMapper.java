@@ -31,6 +31,8 @@ public class ExpressionMapper {
             case ComponentReference it -> reference(f, it);
             case EachNode it -> each(f, it);
             case RefRead it -> refRead(f, it);
+            case RefAction it -> refAction(f, it);
+            case RecordPatch it -> recordPatch(f, it);
             case LiteralExpression ignored -> node;
             case VariableExpression ignored -> node;
             case EnumConstantExpression ignored -> node;
@@ -41,6 +43,17 @@ public class ExpressionMapper {
 
     private static RefRead refRead(Function<Expression, Expression> f, RefRead refRead) {
         return new RefRead(f.apply(refRead.ref()), refRead.facet(), refRead.position());
+    }
+
+    private static RefAction refAction(Function<Expression, Expression> f, RefAction it) {
+        return new RefAction(
+                f.apply(it.ref()), it.kind(), values(it.changes(), f),
+                it.value() == null ? null : f.apply(it.value()), it.position()
+        );
+    }
+
+    private static RecordPatch recordPatch(Function<Expression, Expression> f, RecordPatch it) {
+        return new RecordPatch(f.apply(it.base()), values(it.changes(), f), it.position());
     }
 
     private static EachNode each(Function<Expression, Expression> f, EachNode node) {

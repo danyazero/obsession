@@ -1,10 +1,14 @@
 package ua.danyazero.obsession.linker;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
+
+import java.util.List;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static ua.danyazero.obsession.linker.Blueprints.at;
@@ -54,5 +58,23 @@ public class ExpressionMapperTest {
         var read = new RefRead(ONE, RefFacet.PENDING, at(5));
 
         assertEquals(new RefRead(TWO, RefFacet.PENDING, at(5)), ExpressionMapper.map(read, it -> it == ONE ? TWO : it));
+    }
+
+    @Test
+    void refAction_keepsItsKind_andMapsItsRefItsChangesAndItsValue() {
+        Function<Expression, Expression> replace = it -> it == ONE ? TWO : it;
+        var patch = RefAction.patch(ONE, List.of(new FieldValue("data", ONE)), at(5));
+
+        assertEquals(RefAction.patch(TWO, List.of(new FieldValue("data", TWO)), at(5)), ExpressionMapper.map(patch, replace));
+        assertEquals(RefAction.replace(TWO, TWO, at(5)), ExpressionMapper.map(RefAction.replace(ONE, ONE, at(5)), replace));
+        assertEquals(RefAction.remove(TWO, at(5)), ExpressionMapper.map(RefAction.remove(ONE, at(5)), replace));
+    }
+
+    @Test
+    void recordPatch_mapsItsBaseAndItsChanges() {
+        var patch = new RecordPatch(ONE, List.of(new FieldValue("data", ONE)), at(5));
+
+        assertEquals(new RecordPatch(TWO, List.of(new FieldValue("data", TWO)), at(5)),
+                ExpressionMapper.map(patch, it -> it == ONE ? TWO : it));
     }
 }

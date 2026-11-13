@@ -140,7 +140,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":6,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":7,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,\
                 "state":[],"props":[],"constructors":[],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
@@ -206,7 +206,7 @@ class BlueprintCodecTest {
 
     @Test
     void decode_rejectsOtherFormat_andNamesTheBuilder() {
-        var json = good().replace("\"format\":6", "\"format\":99");
+        var json = good().replace("\"format\":7", "\"format\":99");
 
         var thrown = assertThrows(BlueprintFormatException.class,
                 () -> BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)));
@@ -334,6 +334,24 @@ class BlueprintCodecTest {
 
         assertTrue(json.contains("\"view\":{\"t\":\"read\",\"ref\":{\"t\":\"var\",\"name\":\"task\""), json);
         assertTrue(json.contains("\"facet\":\"PENDING\""), json);
+    }
+
+    @Test
+    void patchAction_isWrittenWithItsKindAndItsChanges() {
+        var action = RefAction.patch(Samples.ITEM, List.of(new FieldValue("data", Samples.ONE)), Samples.AT);
+        var json = BlueprintCodec.dump(Samples.unitWith(action));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"action\",\"ref\":{\"t\":\"var\",\"name\":\"task\""), json);
+        assertTrue(json.contains("\"kind\":\"PATCH\",\"changes\":[{\"field\":\"data\",\"value\":{\"t\":\"lit\""), json);
+    }
+
+    @Test
+    void removeAction_staysWithoutChangesAndValue() {
+        var unit = Samples.unitWith(RefAction.remove(Samples.ITEM, Samples.AT));
+        var back = (RefAction) ((ComponentUnit) roundTrip(unit)).blueprint().view();
+
+        assertTrue(back.changes().isEmpty());
+        assertNull(back.value());
     }
 
     private static Unit roundTrip(Unit unit) {
