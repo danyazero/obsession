@@ -2,6 +2,7 @@ package ua.danyazero.obsession.linker;
 
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 
@@ -46,5 +47,12 @@ public class ExpressionMapperTest {
         var mapped = assertInstanceOf(EachNode.class, ExpressionMapper.map(each, it -> it == ONE ? TWO : it));
 
         assertNull(mapped.empty());
+    }
+
+    @Test
+    void refRead_keepsItsFacetAndPosition_andMapsItsRef() {
+        var read = new RefRead(ONE, RefFacet.PENDING, at(5));
+
+        assertEquals(new RefRead(TWO, RefFacet.PENDING, at(5)), ExpressionMapper.map(read, it -> it == ONE ? TWO : it));
     }
 }

@@ -1,10 +1,7 @@
 package ua.danyazero.obsession.linker;
 
 import org.junit.jupiter.api.Test;
-import ua.danyazero.obsession.blueprint.AttributeKind;
-import ua.danyazero.obsession.blueprint.FieldValue;
-import ua.danyazero.obsession.blueprint.LiteralKind;
-import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
@@ -61,5 +58,12 @@ public class ChildrenTest {
 
         assertEquals(List.of(ONE, item, TWO, ONE), Children.of(with));
         assertEquals(List.of(ONE, item, TWO), Children.of(without));
+    }
+
+    @Test
+    void refRead_listsItsRef() {
+        var item = new VariableExpression("task", VariableKind.LOOP_ITEM, at(1));
+
+        assertEquals(List.of(item), Children.of(new RefRead(item, RefFacet.VALUE, at(1))));
     }
 }

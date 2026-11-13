@@ -26,9 +26,12 @@ public record EachNode(
 
     @Override
     public Set<String> reactiveRefs() {
+        var ownItem = RefRead.itemRef(item.name()) + "#";
+
         return Stream.of(source, body, empty)
                 .filter(Objects::nonNull)
                 .flatMap(it -> it.reactiveRefs().stream())
+                .filter(it -> !it.startsWith(ownItem))
                 .collect(Collectors.toUnmodifiableSet());
     }
 }

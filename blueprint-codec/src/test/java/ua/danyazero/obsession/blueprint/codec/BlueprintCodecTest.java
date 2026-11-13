@@ -11,16 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-
-import ua.danyazero.obsession.blueprint.ComponentBlueprint;
-import ua.danyazero.obsession.blueprint.ComponentUnit;
-import ua.danyazero.obsession.blueprint.CssRule;
-import ua.danyazero.obsession.blueprint.Framework;
-import ua.danyazero.obsession.blueprint.LiteralKind;
-import ua.danyazero.obsession.blueprint.Position;
-import ua.danyazero.obsession.blueprint.RuleScope;
-import ua.danyazero.obsession.blueprint.Unit;
-import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -149,7 +140,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":5,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":6,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,\
                 "state":[],"props":[],"constructors":[],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
@@ -215,7 +206,7 @@ class BlueprintCodecTest {
 
     @Test
     void decode_rejectsOtherFormat_andNamesTheBuilder() {
-        var json = good().replace("\"format\":5", "\"format\":99");
+        var json = good().replace("\"format\":6", "\"format\":99");
 
         var thrown = assertThrows(BlueprintFormatException.class,
                 () -> BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)));
@@ -335,6 +326,14 @@ class BlueprintCodecTest {
 
         assertTrue(before.contains("\"line\":1"), before);
         assertTrue(after.contains("\"line\":40"), after);
+    }
+
+    @Test
+    void refRead_isWrittenWithItsRefAndItsFacet() {
+        var json = BlueprintCodec.dump(Samples.unitWith(Samples.refRead(RefFacet.PENDING)));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"read\",\"ref\":{\"t\":\"var\",\"name\":\"task\""), json);
+        assertTrue(json.contains("\"facet\":\"PENDING\""), json);
     }
 
     private static Unit roundTrip(Unit unit) {

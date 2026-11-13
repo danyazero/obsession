@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.blueprint.codec;
 
+import java.sql.Ref;
 import java.util.List;
 
 import ua.danyazero.obsession.blueprint.*;
@@ -93,8 +94,13 @@ final class Samples {
                 ),
                 new SlotExpression("content", AT),
                 each(null),
-                each(TEXT)
+                each(TEXT),
+                refRead(RefFacet.VALUE)
         );
+    }
+
+    static RefRead refRead(RefFacet facet) {
+        return new RefRead(new VariableExpression("task", VariableKind.LOOP_ITEM, AT), facet, AT);
     }
 
     static EachNode each(Expression empty) {

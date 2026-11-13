@@ -35,7 +35,8 @@ final class Mixins {
             @Type(value = BlockExpression.class, name = "block"),
             @Type(value = ComponentReference.class, name = "ref"),
             @Type(value = SlotExpression.class, name = "slot"),
-            @Type(value = EachNode.class, name = "each")
+            @Type(value = EachNode.class, name = "each"),
+            @Type(value = RefRead.class, name = "read")
     })
     interface ExpressionMixin {
     }

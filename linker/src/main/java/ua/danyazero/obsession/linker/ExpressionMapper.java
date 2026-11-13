@@ -30,12 +30,17 @@ public class ExpressionMapper {
             case ElementNode it -> elementNode(f, it);
             case ComponentReference it -> reference(f, it);
             case EachNode it -> each(f, it);
+            case RefRead it -> refRead(f, it);
             case LiteralExpression ignored -> node;
             case VariableExpression ignored -> node;
             case EnumConstantExpression ignored -> node;
             case SlotExpression ignored -> node;
             case ErrorExpression ignored -> node;
         };
+    }
+
+    private static RefRead refRead(Function<Expression, Expression> f, RefRead refRead) {
+        return new RefRead(f.apply(refRead.ref()), refRead.facet(), refRead.position());
     }
 
     private static EachNode each(Function<Expression, Expression> f, EachNode node) {
