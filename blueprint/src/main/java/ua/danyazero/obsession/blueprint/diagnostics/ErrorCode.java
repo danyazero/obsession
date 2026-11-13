@@ -25,6 +25,14 @@ public enum ErrorCode {
             + "constructor was given. Make it a @State field seeded from the constructor, or, to change the "
             + "parent's value, take a callback prop that assigns the parent's own @State."),
 
+    VALUE_REF_BARE(
+            "'%s' is a Ref, and a Ref is not a value by itself. Read it with get(), isPending(), error(), "
+            + "index(), isFirst() or isLast(), or pass it to a component whose constructor takes a Ref."),
+
+    VALUE_REF_SOURCE_UNSUPPORTED(
+            "%s cannot be used as a Ref here. A Ref is named where it was given: the parameter of each(...), "
+            + "or a field of the component that its constructor sets, written as 'task' or 'this.task'."),
+
     STMT_UNSUPPORTED("An event handler cannot contain %s. It may contain local variable declarations, "
             + "method calls, assignments, compound assignments, ++/--, if/else, try/catch/finally and return."),
 

@@ -22,6 +22,8 @@ import javax.lang.model.util.Types;
 import javax.tools.Diagnostic;
 
 public class Javac {
+    private static final String REF = "ua.danyazero.obsession.api.list.Ref";
+
     private final Trees trees;
     private final Types types;
     private final Elements elements;
@@ -260,6 +262,24 @@ public class Javac {
         return method.getSimpleName().contentEquals("empty")
                 && method.getEnclosingElement() instanceof TypeElement owner
                 && isReactiveEach(owner.asType());
+    }
+
+    public boolean isRef(TypeMirror type) {
+        return isAssignable(type, REF);
+    }
+
+    public boolean isRefMethod(ExecutableElement method) {
+        return method.getEnclosingElement() instanceof TypeElement owner
+                && owner.getQualifiedName().contentEquals(REF);
+    }
+
+    public boolean isRecordAccessor(ExecutableElement method) {
+        return method.getParameters().isEmpty()
+                && !method.getModifiers().contains(Modifier.STATIC)
+                && method.getEnclosingElement() instanceof TypeElement owner
+                && owner.getKind() == ElementKind.RECORD
+                && owner.getRecordComponents().stream()
+                       .anyMatch(it -> it.getSimpleName().contentEquals(method.getSimpleName()));
     }
 
     public boolean isElement(TypeMirror type) {

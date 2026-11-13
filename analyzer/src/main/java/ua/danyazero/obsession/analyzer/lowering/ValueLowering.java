@@ -11,6 +11,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import java.util.Optional;
@@ -19,6 +20,7 @@ import static ua.danyazero.obsession.analyzer.lowering.VariableLowering.isInline
 
 public class ValueLowering {
     private final Javac javac;
+    private final RefLowering refs;
     private final VariableLowering variables;
     private final LiteralLowering literals;
     private final Diagnostics diagnostics;
@@ -28,6 +30,7 @@ public class ValueLowering {
         this.variables = variables;
         this.literals = literals;
         this.diagnostics = diagnostics;
+        this.refs = new RefLowering(javac, variables, diagnostics);
     }
 
     public Expression lower(Tree tree, Scope scope) {
@@ -42,10 +45,33 @@ public class ValueLowering {
             case BinaryTree binary -> lowerBinary(binary, advancedScope);
             case UnaryTree unary -> lowerUnary(unary, advancedScope);
             case MemberSelectTree member -> lowerMember(member, advancedScope);
-            case IdentifierTree identifier -> variables.lower(identifier, advancedScope);
+            case IdentifierTree identifier -> lowerIdentifier(identifier, advancedScope);
+            case MethodInvocationTree invocation -> lowerInvocation(invocation, advancedScope);
             case ParenthesizedTree parenthesized -> lowerParenthesized(parenthesized, advancedScope);
             default -> diagnostics.error(scope.advance(tree), ErrorCode.VALUE_UNSUPPORTED, tree);
         };
+    }
+
+    public Expression lowerRef(Tree tree, Scope scope) {
+        return refs.ref(tree, scope);
+    }
+
+    private Expression lowerIdentifier(IdentifierTree identifier, Scope scope) {
+        return refs.isRef(scope)
+                ? diagnostics.error(scope.path(), ErrorCode.VALUE_REF_BARE, javac.nameOf(scope))
+                : variables.lower(identifier, scope);
+    }
+
+    private Expression lowerInvocation(MethodInvocationTree invocation, Scope scope) {
+        if (
+                invocation.getMethodSelect() instanceof MemberSelectTree select
+                && javac.elementOf(scope) instanceof ExecutableElement method
+        ) {
+            if (javac.isRefMethod(method)) return refs.read(invocation, select, method, scope);
+            if (javac.isRecordAccessor(method)) return memberAccess(select, scope);
+        }
+
+        return diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, invocation);
     }
 
     private Expression lowerParenthesized(ParenthesizedTree parenthesized, Scope scope) {
@@ -56,6 +82,8 @@ public class ValueLowering {
     }
 
     private Expression lowerMember(MemberSelectTree tree, Scope scope) {
+        if (refs.isRef(scope)) return diagnostics.error(scope.path(), ErrorCode.VALUE_REF_BARE, javac.nameOf(scope));
+
         return switch (javac.elementOf(scope)) {
             case VariableElement element when isInlinedConstant(element) 
                         || isThisFieldAccess(tree, element) 

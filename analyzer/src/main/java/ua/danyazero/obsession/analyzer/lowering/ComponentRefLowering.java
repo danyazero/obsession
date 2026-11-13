@@ -80,6 +80,8 @@ public class ComponentRefLowering {
 				if (forwardsSlot(value)) {
 					return diagnostics.error(at.at(argument).path(), ErrorCode.VIEW_SLOT_FORWARDED, slotNameIn(value));
 				}
+			} else if (javac.isRef(parameterType)) {
+				value = values.lowerRef(argument, at);
 			} else if (isCallback(type, targets)) {
 				value = handlers.lower(argument, parameterType, at);
 			} else {

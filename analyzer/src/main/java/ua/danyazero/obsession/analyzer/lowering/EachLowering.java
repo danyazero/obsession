@@ -9,10 +9,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import javax.lang.model.element.Element;
-import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.Modifier;
-import javax.lang.model.element.TypeElement;
 import java.util.Optional;
 
 public class EachLowering {
@@ -111,7 +108,7 @@ public class EachLowering {
             default -> null;
         };
 
-        if (accessor instanceof ExecutableElement method && isRecordAccessor(method)) {
+        if (accessor instanceof ExecutableElement method && javac.isRecordAccessor(method)) {
             return Optional.of(method.getSimpleName().toString());
         }
 
@@ -132,15 +129,6 @@ public class EachLowering {
         }
 
         return javac.elementOf(scope.at(call));
-    }
-
-    private boolean isRecordAccessor(ExecutableElement method) {
-        return method.getParameters().isEmpty()
-                && !method.getModifiers().contains(Modifier.STATIC)
-                && method.getEnclosingElement() instanceof TypeElement owner
-                && owner.getKind() == ElementKind.RECORD
-                && owner.getRecordComponents().stream()
-                       .anyMatch(it -> it.getSimpleName().contentEquals(method.getSimpleName()));
     }
 
     private Expression unsupported(Scope scope, String call) {
