@@ -51,6 +51,11 @@ public enum ErrorCode {
             + "because it infers a type that fits both, so the mismatch would only show in the browser. "
             + "Pass a value of the type of the field."),
 
+    VALUE_REF_EDIT_UNSUPPORTED(
+            "%s is not an edit the compiler can read. An edit is written as one chain that starts at the Ref "
+            + "and ends with save() or value(): task.edit().with(TaskData::data, text).save(). It cannot be "
+            + "kept in a variable, and save() needs at least one with(...)."),
+
     STMT_UNSUPPORTED("An event handler cannot contain %s. It may contain local variable declarations, "
             + "method calls, assignments, compound assignments, ++/--, if/else, try/catch/finally and return."),
 

@@ -67,6 +67,7 @@ public class ValueLowering {
                 invocation.getMethodSelect() instanceof MemberSelectTree select
                 && javac.elementOf(scope) instanceof ExecutableElement method
         ) {
+            if (refs.isEditStep(method)) return refs.edit(invocation, select, scope);
             if (javac.isRefMethod(method)) return refs.invocation(invocation, select, method, scope);
             if (javac.isRecordAccessor(method)) return memberAccess(select, scope);
         }

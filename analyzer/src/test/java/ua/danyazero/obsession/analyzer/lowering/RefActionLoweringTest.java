@@ -8,6 +8,7 @@ import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.RefActionKind;
+import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -36,6 +37,7 @@ public class RefActionLoweringTest {
                 TaskData other;
                 Integer boxed;
                 String draft;
+                Edit<TaskData> kept;
                 T(Ref<TaskData> task) { this.task = task; }
                 void drop() { task.remove(); }
             """;
@@ -154,6 +156,58 @@ public class RefActionLoweringTest {
         assertEquals(ErrorCode.VALUE_REF_FIELD_TYPE_MISMATCH, reported[1]);
         assertEquals(List.of("data", "java.lang.String", "int"),
                 Arrays.stream(reported).skip(2).map(String::valueOf).toList());
+    }
+
+    @Test
+    void savedEdit_becomesOnePatchOfAllItsChanges() throws Exception {
+        var action = actionOf("() -> task.edit().with(TaskData::data, draft).with(t -> t.id(), 5).save()");
+
+        assertEquals(RefActionKind.PATCH, action.kind());
+        assertEquals("task", assertInstanceOf(VariableExpression.class, action.ref()).name());
+        assertEquals(List.of("data", "id"), action.changes().stream().map(FieldValue::field).toList());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void valueOfAnEdit_becomesAPatchOfTheValueOfTheRef() throws Exception {
+        var replace = actionOf("() -> task.update(task.edit().with(TaskData::data, draft).value())");
+        var patch = assertInstanceOf(RecordPatch.class, replace.value());
+
+        assertEquals(RefFacet.VALUE, assertInstanceOf(RefRead.class, patch.base()).facet());
+        assertEquals(List.of("data"), patch.changes().stream().map(FieldValue::field).toList());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void editThatIsNotOneWholeChain_isReported() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> task.edit()", true).isError());
+        assertTrue(lower("() -> task.edit().with(TaskData::data, draft)", true).isError());
+        assertTrue(lower("() -> task.edit().save()", true).isError());
+        assertTrue(lower("() -> kept.save()", true).isError());
+        assertTrue(lower("() -> kept.with(TaskData::data, draft).save()", true).isError());
+        verify(diagnostics, times(5)).error(any(), eq(ErrorCode.VALUE_REF_EDIT_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void changeOfAnEdit_isCheckedLikeTheValueOfSet() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> task.edit().with(TaskData::data, 5).save()", true).isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_REF_FIELD_TYPE_MISMATCH), any(Object[].class));
+        verify(diagnostics, never()).error(any(), eq(ErrorCode.VALUE_REF_EDIT_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void saveInAStaticComponent_isReported_andNamesTheComponent() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> task.edit().with(TaskData::data, draft).save()", false).isError());
+
+        var reported = mockingDetails(diagnostics).getInvocations().iterator().next().getArguments();
+        assertEquals(ErrorCode.VALUE_REF_ACTION_STATIC, reported[1]);
+        assertEquals(List.of("save", "T"), Arrays.stream(reported).skip(2).map(String::valueOf).toList());
     }
 
     private RefAction actionOf(String handler) throws Exception {

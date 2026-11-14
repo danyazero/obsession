@@ -13,6 +13,7 @@ public interface Ref<T> {
     @RefActions(RefActionKind.PATCH)
     <V> void set(Function<T, V> field, V value);
 
+    @EditStep(EditStep.Kind.START)
     Edit<T> edit();
 
     @RefActions(RefActionKind.REPLACE)

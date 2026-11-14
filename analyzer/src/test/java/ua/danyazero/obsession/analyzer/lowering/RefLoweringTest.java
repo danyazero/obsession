@@ -99,9 +99,8 @@ public class RefLoweringTest {
     void callThatIsNotARead_isUnsupported() throws Exception {
         stubErrors();
 
-        assertSame(Expression.ERROR, lower("task.edit()"));
         assertSame(Expression.ERROR, lower("plain.toString()"));
-        verify(diagnostics, times(2)).error(any(), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class));
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class));
     }
 
     private void stubErrors() {
