@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.linker;
 
 import ua.danyazero.obsession.blueprint.FieldValue;
+import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
@@ -33,12 +34,29 @@ public class ExpressionMapper {
             case RefRead it -> refRead(f, it);
             case RefAction it -> refAction(f, it);
             case RecordPatch it -> recordPatch(f, it);
+            case ListQuery it -> listQuery(f, it);
             case LiteralExpression ignored -> node;
             case VariableExpression ignored -> node;
             case EnumConstantExpression ignored -> node;
             case SlotExpression ignored -> node;
             case ErrorExpression ignored -> node;
         };
+    }
+
+    private static ListQuery listQuery(Function<Expression, Expression> f, ListQuery listQuery) {
+        return new ListQuery(f.apply(listQuery.root()), listQuery.stages().stream().map(stage -> stage(f, stage)).toList(), listQuery.position());
+    }
+
+    private static ListStage stage(Function<Expression, Expression> f, ListStage stage) {
+
+        if (stage instanceof ListStage.Where(VariableExpression item, Expression predicate)) {
+            var mapped = f.apply(item);
+            if (mapped instanceof VariableExpression where) {
+                return new ListStage.Where(where, f.apply(predicate));
+            }
+        }
+
+        return stage;
     }
 
     private static RefRead refRead(Function<Expression, Expression> f, RefRead refRead) {

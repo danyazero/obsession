@@ -1,10 +1,7 @@
 package ua.danyazero.obsession.linker;
 
 import org.junit.jupiter.api.Test;
-import ua.danyazero.obsession.blueprint.FieldValue;
-import ua.danyazero.obsession.blueprint.LiteralKind;
-import ua.danyazero.obsession.blueprint.RefFacet;
-import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
@@ -76,5 +73,25 @@ public class ExpressionMapperTest {
 
         assertEquals(new RecordPatch(TWO, List.of(new FieldValue("data", TWO)), at(5)),
                 ExpressionMapper.map(patch, it -> it == ONE ? TWO : it));
+    }
+
+    @Test
+    void listQuery_mapsItsRootAndItsPredicates_andKeepsTheOtherStages() {
+        var item = new VariableExpression("t", VariableKind.LOCAL, at(1));
+        var query = new ListQuery(ONE, List.of(new ListStage.Where(item, ONE), new ListStage.SortedBy("data"), ListStage.REVERSED), at(5));
+
+        assertEquals(
+                new ListQuery(TWO, List.of(new ListStage.Where(item, TWO), new ListStage.SortedBy("data"), ListStage.REVERSED), at(5)),
+                ExpressionMapper.map(query, it -> it == ONE ? TWO : it));
+    }
+
+    @Test
+    void listQuery_whoseRootBecomesAQuery_continuesThatQuery() {
+        var sorted = new ListQuery(ONE, List.of(new ListStage.SortedBy("data")), at(1));
+        var reversed = new ListQuery(TWO, List.of(ListStage.REVERSED), at(5));
+
+        assertEquals(
+                new ListQuery(ONE, List.of(new ListStage.SortedBy("data"), ListStage.REVERSED), at(5)),
+                ExpressionMapper.map(reversed, it -> it == TWO ? sorted : it));
     }
 }

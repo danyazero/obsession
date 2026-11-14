@@ -12,10 +12,7 @@ import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.cfg.EnumFeature;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
-import ua.danyazero.obsession.blueprint.Position;
-import ua.danyazero.obsession.blueprint.RuleScope;
-import ua.danyazero.obsession.blueprint.Target;
-import ua.danyazero.obsession.blueprint.Unit;
+import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.ErrorExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 
@@ -33,6 +30,7 @@ final class BlueprintMapper {
                 .addMixIn(Unit.class, Mixins.UnitMixin.class)
                 .addMixIn(RuleScope.class, Mixins.RuleScopeMixin.class)
                 .addMixIn(Target.class, Mixins.TargetMixin.class)
+                .addMixIn(ListStage.class, Mixins.ListStageMixin.class)
                 .changeDefaultVisibility(it -> it
                         .withVisibility(PropertyAccessor.ALL, Visibility.NONE)
                         .withVisibility(PropertyAccessor.FIELD, Visibility.ANY)

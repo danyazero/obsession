@@ -140,7 +140,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":7,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":8,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,\
                 "state":[],"props":[],"constructors":[],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
@@ -206,7 +206,7 @@ class BlueprintCodecTest {
 
     @Test
     void decode_rejectsOtherFormat_andNamesTheBuilder() {
-        var json = good().replace("\"format\":7", "\"format\":99");
+        var json = good().replace("\"format\":8", "\"format\":99");
 
         var thrown = assertThrows(BlueprintFormatException.class,
                 () -> BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)));
@@ -352,6 +352,15 @@ class BlueprintCodecTest {
 
         assertTrue(back.changes().isEmpty());
         assertNull(back.value());
+    }
+
+    @Test
+    void listQuery_isWrittenWithItsRootAndItsStagesInOrder() {
+        var json = BlueprintCodec.dump(Samples.unitWith(Samples.listQuery()));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"query\",\"root\":{\"t\":\"var\",\"name\":\"tasks\""), json);
+        assertTrue(json.contains("\"stages\":[{\"t\":\"where\",\"item\":{\"t\":\"var\",\"name\":\"t\""), json);
+        assertTrue(json.contains("{\"t\":\"sort\",\"field\":\"data\"},{\"t\":\"reverse\"}]"), json);
     }
 
     private static Unit roundTrip(Unit unit) {

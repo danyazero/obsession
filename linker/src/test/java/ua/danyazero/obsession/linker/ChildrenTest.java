@@ -78,4 +78,12 @@ public class ChildrenTest {
     void recordPatch_listsItsBaseThenItsChanges() {
         assertEquals(List.of(ONE, TWO), Children.of(new RecordPatch(ONE, List.of(new FieldValue("data", TWO)), at(1))));
     }
+
+    @Test
+    void listQuery_listsItsRootThenTheItemAndThePredicateOfEachWhere() {
+        var item = new VariableExpression("t", VariableKind.LOCAL, at(1));
+        var query = new ListQuery(ONE, List.of(new ListStage.SortedBy("data"), new ListStage.Where(item, TWO)), at(1));
+
+        assertEquals(List.of(ONE, item, TWO), Children.of(query));
+    }
 }

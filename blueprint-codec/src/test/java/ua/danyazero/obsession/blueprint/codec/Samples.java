@@ -100,8 +100,20 @@ final class Samples {
                 RefAction.patch(ITEM, List.of(new FieldValue("data", ONE)), AT),
                 RefAction.replace(ITEM, recordPatch(), AT),
                 RefAction.remove(ITEM, AT),
-                recordPatch()
+                recordPatch(),
+                listQuery()
         );
+    }
+
+    static ListQuery listQuery() {
+        var item = new VariableExpression("t", VariableKind.LOCAL, AT);
+        var stages = List.of(
+                new ListStage.Where(item, new MemberExpression("done", item, AT)),
+                new ListStage.SortedBy("data"),
+                ListStage.REVERSED
+        );
+
+        return new ListQuery(new VariableExpression("tasks", VariableKind.STATE, AT), stages, AT);
     }
 
     static RefRead refRead(RefFacet facet) {

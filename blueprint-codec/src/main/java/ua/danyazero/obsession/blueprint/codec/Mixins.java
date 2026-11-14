@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonSubTypes.Type;
 import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -38,7 +39,8 @@ final class Mixins {
             @Type(value = EachNode.class, name = "each"),
             @Type(value = RefRead.class, name = "read"),
             @Type(value = RefAction.class, name = "action"),
-            @Type(value = RecordPatch.class, name = "patch")
+            @Type(value = RecordPatch.class, name = "patch"),
+            @Type(value = ListQuery.class, name = "query")
     })
     interface ExpressionMixin {
     }
@@ -66,4 +68,12 @@ final class Mixins {
     })
     interface TargetMixin {
     }
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
+    @JsonSubTypes({
+            @Type(value = ListStage.Where.class, name = "where"),
+            @Type(value = ListStage.SortedBy.class, name = "sort"),
+            @Type(value = ListStage.Reversed.class, name = "reverse")
+    })
+    interface ListStageMixin { }
 }
