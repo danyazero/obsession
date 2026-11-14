@@ -1,0 +1,83 @@
+package ua.danyazero.obsession.analyzer.lowering;
+
+import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.LambdaExpressionTree;
+import com.sun.source.tree.MemberSelectTree;
+import com.sun.source.tree.MethodInvocationTree;
+import ua.danyazero.obsession.analyzer.Javac;
+import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.list.ListStep;
+import ua.danyazero.obsession.blueprint.ListStage;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.ListQuery;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+
+import javax.lang.model.element.ExecutableElement;
+import java.util.List;
+import java.util.Optional;
+
+public class ListLowering {
+
+    private final Javac javac;
+    private final ValueLowering values;
+    private final RecordAccessors accessors;
+    private final Diagnostics diagnostics;
+
+
+    public ListLowering(Javac javac, ValueLowering values, Diagnostics diagnostics) {
+        this.javac = javac;
+        this.values = values;
+        this.diagnostics = diagnostics;
+        this.accessors = new RecordAccessors(javac);
+    }
+
+    Expression step(MethodInvocationTree invocation, MemberSelectTree select, ListStep step, Scope scope) {
+        var source = values.lower(select.getExpression(), scope);
+        if (source.isError()) return Expression.ERROR;
+
+        var arguments = invocation.getArguments();
+        var stage = switch (step.value()) {
+            case WHERE -> where(arguments.getFirst(), scope);
+            case SORTED_BY -> sortedBy(arguments.getFirst(), scope);
+            case REVERSED -> Optional.of(ListStage.REVERSED);
+        };
+
+        return stage
+                .<Expression>map(it -> new ListQuery(source, List.of(it), javac.positionOf(scope.path())))
+                .orElse(Expression.ERROR);
+    }
+
+    private Optional<ListStage> where(ExpressionTree tree, Scope scope) {
+        if (
+                !(tree instanceof LambdaExpressionTree lambda)
+                || lambda.getParameters().size() != 1
+                || lambda.getBodyKind() != LambdaExpressionTree.BodyKind.EXPRESSION
+        ) {
+            diagnostics.error(scope.advance(tree), ErrorCode.VALUE_LIST_PREDICATE_UNSUPPORTED, tree);
+            return Optional.empty();
+        }
+
+        var lambdaScope = scope.at(lambda);
+        var predicate = values.lower(lambda.getBody(), lambdaScope);
+        if (
+                predicate.isError()
+                || !(values.lower(lambda.getParameters().getFirst(), lambdaScope) instanceof VariableExpression item)
+        ) {
+            return Optional.empty();
+        }
+
+        return Optional.of(new ListStage.Where(item, predicate));
+    }
+
+    private Optional<ListStage> sortedBy(ExpressionTree tree, Scope scope) {
+        var field = accessors.fieldOf(tree, scope.at(tree));
+        if (field.isEmpty()) {
+            diagnostics.error(scope.advance(tree), ErrorCode.VALUE_LIST_SORT_UNSUPPORTED, tree);
+        }
+
+        return field.map(ListStage.SortedBy::new);
+    }
+
+}

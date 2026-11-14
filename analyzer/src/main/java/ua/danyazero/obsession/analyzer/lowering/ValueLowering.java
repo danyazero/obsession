@@ -4,6 +4,8 @@ import com.sun.source.tree.*;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.list.EditStep;
+import ua.danyazero.obsession.api.list.ListStep;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -21,6 +23,7 @@ import static ua.danyazero.obsession.analyzer.lowering.VariableLowering.isInline
 public class ValueLowering {
     private final Javac javac;
     private final RefLowering refs;
+    private final ListLowering lists;
     private final VariableLowering variables;
     private final LiteralLowering literals;
     private final Diagnostics diagnostics;
@@ -30,6 +33,7 @@ public class ValueLowering {
         this.variables = variables;
         this.literals = literals;
         this.diagnostics = diagnostics;
+        this.lists = new ListLowering(javac, this, diagnostics);
         this.refs = new RefLowering(javac, this, variables, diagnostics);
     }
 
@@ -67,7 +71,10 @@ public class ValueLowering {
                 invocation.getMethodSelect() instanceof MemberSelectTree select
                 && javac.elementOf(scope) instanceof ExecutableElement method
         ) {
-            if (refs.isEditStep(method)) return refs.edit(invocation, select, scope);
+            var listStep = method.getAnnotation(ListStep.class);
+            if (listStep != null) return lists.step(invocation, select, listStep, scope);
+            var editStep = method.getAnnotation(EditStep.class);
+            if (editStep != null) return refs.edit(invocation, select, editStep, scope);
             if (javac.isRefMethod(method)) return refs.invocation(invocation, select, method, scope);
             if (javac.isRecordAccessor(method)) return memberAccess(select, scope);
         }

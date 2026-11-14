@@ -56,6 +56,16 @@ public enum ErrorCode {
             + "and ends with save() or value(): task.edit().with(TaskData::data, text).save(). It cannot be "
             + "kept in a variable, and save() needs at least one with(...)."),
 
+    VALUE_LIST_PREDICATE_UNSUPPORTED(
+            "%s cannot be the condition of where(...). The condition must be a lambda with one parameter and "
+            + "an expression, such as t -> t.status() == filter, because it is compiled to JavaScript and "
+            + "runs in the browser for every item."),
+
+    VALUE_LIST_SORT_UNSUPPORTED(
+            "%s cannot be the order of sortedBy(...). A list is sorted by one component of the record of an "
+            + "item, written TaskData::data or t -> t.data(), because the order is read in the browser by the "
+            + "name of the field."),
+
     STMT_UNSUPPORTED("An event handler cannot contain %s. It may contain local variable declarations, "
             + "method calls, assignments, compound assignments, ++/--, if/else, try/catch/finally and return."),
 

@@ -8,11 +8,14 @@ import java.util.function.Predicate;
 
 public interface ReactiveList<T> extends List<T> {
 
+    @ListStep(ListStep.Kind.WHERE)
     ReactiveList<T> where(Predicate<? super T> predicate);
 
+    @ListStep(ListStep.Kind.SORTED_BY)
     <K extends Comparable<? super K>> ReactiveList<T> sortedBy(Function<? super T, ? extends K> field);
 
     @Override
+    @ListStep(ListStep.Kind.REVERSED)
     ReactiveList<T> reversed();
 
     int count(Predicate<? super T> predicate);

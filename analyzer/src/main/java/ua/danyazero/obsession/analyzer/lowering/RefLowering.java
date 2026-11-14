@@ -44,17 +44,12 @@ public class RefLowering {
                && javac.isRef(variable.asType());
     }
 
-    public boolean isEditStep(ExecutableElement method) {
-        return method.getAnnotation(EditStep.class) != null;
-    }
-
-    public Expression edit(MethodInvocationTree chain, MemberSelectTree select, Scope scope) {
-        var kind = editStepOf(scope);
-        if (kind != EditStep.Kind.SAVE && kind != EditStep.Kind.VALUE) {
+    public Expression edit(MethodInvocationTree chain, MemberSelectTree select, EditStep step, Scope scope) {
+        if (step.value() != EditStep.Kind.SAVE && step.value() != EditStep.Kind.VALUE) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_REF_EDIT_UNSUPPORTED, chain);
         }
 
-        if (kind == EditStep.Kind.SAVE && !canAct(select.getIdentifier(), scope)) return Expression.ERROR;
+        if (step.value() == EditStep.Kind.SAVE && !canAct(select.getIdentifier(), scope)) return Expression.ERROR;
 
         var changes = new ArrayList<FieldValue>();
         var ref = edited(select.getExpression(), scope, changes);
@@ -66,7 +61,7 @@ public class RefLowering {
 
         var position = javac.positionOf(scope.path());
 
-        return kind == EditStep.Kind.SAVE
+        return step.value() == EditStep.Kind.SAVE
                 ? RefAction.patch(ref, changes, position)
                 : new RecordPatch(new RefRead(ref, RefFacet.VALUE, position), changes, position);
     }
@@ -76,10 +71,11 @@ public class RefLowering {
         if (
                 edit instanceof MethodInvocationTree call
                 && call.getMethodSelect() instanceof MemberSelectTree select
+                && javac.elementOf(at) instanceof ExecutableElement method
+                && method.getAnnotation(EditStep.class) instanceof EditStep step
         ) {
-            var kind = editStepOf(at);
-            if (kind == EditStep.Kind.START) return ref(select.getExpression(), at);
-            if (kind == EditStep.Kind.CHANGE) {
+            if (step.value() == EditStep.Kind.START) return ref(select.getExpression(), at);
+            if (step.value() == EditStep.Kind.CHANGE) {
                 var ref = edited(select.getExpression(), at, changes);
                 if (ref.isError()) return Expression.ERROR;
 
@@ -92,13 +88,6 @@ public class RefLowering {
         }
 
         return diagnostics.error(at.path(), ErrorCode.VALUE_REF_EDIT_UNSUPPORTED, edit);
-    }
-
-    private EditStep.Kind editStepOf(Scope scope) {
-        return javac.elementOf(scope) instanceof ExecutableElement method
-               && method.getAnnotation(EditStep.class) instanceof EditStep step
-                ? step.value()
-                : null;
     }
 
     Expression invocation(MethodInvocationTree invocation, MemberSelectTree select, ExecutableElement method, Scope scope) {

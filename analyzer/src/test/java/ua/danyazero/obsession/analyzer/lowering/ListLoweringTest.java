@@ -1,0 +1,108 @@
+package ua.danyazero.obsession.analyzer.lowering;
+
+import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.analyzer.Constructors;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.blueprint.ListStage;
+import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.ListQuery;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+public class ListLoweringTest {
+
+    private static final String HEADER = """
+            import ua.danyazero.obsession.api.State;
+            import ua.danyazero.obsession.api.list.*;
+            record TaskData(int id, String data, boolean done) { }
+            class T {
+                @State ReactiveList<TaskData> tasks;
+                @State String filter;
+                static boolean matches(TaskData task) { return true; }
+            """;
+
+    private final Diagnostics diagnostics = mock(Diagnostics.class);
+
+    @Test
+    void where_becomesAQueryOfTheList_withThePredicateOverItsItem() throws Exception {
+        var query = queryOf("tasks.where(t -> t.data() == filter)");
+        var where = assertInstanceOf(ListStage.Where.class, query.stages().getFirst());
+
+        assertEquals("tasks", assertInstanceOf(VariableExpression.class, query.root()).name());
+        assertEquals(new VariableExpression("t", VariableKind.LOCAL, where.item().position()), where.item());
+        assertInstanceOf(BinaryExpression.class, where.predicate());
+        assertEquals(Set.of("state:tasks", "state:filter"), query.reactiveRefs());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void sortedBy_takesTheFieldAsAReferenceOrAsALambda() throws Exception {
+        assertEquals(List.of(new ListStage.SortedBy("data")), queryOf("tasks.sortedBy(TaskData::data)").stages());
+        assertEquals(List.of(new ListStage.SortedBy("id")), queryOf("tasks.sortedBy(t -> t.id())").stages());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void chain_becomesOneQueryOfItsRoot_withTheStagesInTheOrderWritten() throws Exception {
+        var query = queryOf("tasks.where(t -> t.done()).sortedBy(TaskData::data).reversed()");
+
+        assertEquals("tasks", assertInstanceOf(VariableExpression.class, query.root()).name());
+        assertEquals(3, query.stages().size());
+        assertInstanceOf(ListStage.Where.class, query.stages().get(0));
+        assertEquals(new ListStage.SortedBy("data"), query.stages().get(1));
+        assertEquals(ListStage.REVERSED, query.stages().get(2));
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void predicateThatIsNotALambdaWithAnExpression_isReported() throws Exception {
+        stubErrors();
+
+        assertSame(Expression.ERROR, lower("tasks.where(T::matches)"));
+        assertSame(Expression.ERROR, lower("tasks.where(t -> { return t.done(); })"));
+        verify(diagnostics, times(2)).error(any(), eq(ErrorCode.VALUE_LIST_PREDICATE_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void predicateThatCannotBeLowered_reportsWhatItContains() throws Exception {
+        stubErrors();
+
+        assertSame(Expression.ERROR, lower("tasks.where(t -> matches(t))"));
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class));
+        verify(diagnostics, never()).error(any(), eq(ErrorCode.VALUE_LIST_PREDICATE_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void orderThatIsNotAFieldOfTheItem_isReported() throws Exception {
+        stubErrors();
+
+        assertSame(Expression.ERROR, lower("tasks.sortedBy(t -> t.data().length())"));
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_SORT_UNSUPPORTED), any(Object[].class));
+    }
+
+    private ListQuery queryOf(String expression) throws Exception {
+        return assertInstanceOf(ListQuery.class, lower(expression));
+    }
+
+    private void stubErrors() {
+        when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
+    }
+
+    private Expression lower(String expression) throws Exception {
+        var fx = JavacFixture.compile(HEADER + "    Object x = " + expression + ";\n}\n");
+        var scope = fx.scopeOfInitializer("x");
+        var literals = new LiteralLowering(fx.javac, diagnostics);
+        var variables = new VariableLowering(fx.javac, literals, new Constructors(fx.javac), diagnostics);
+
+        return new ValueLowering(fx.javac, variables, literals, diagnostics).lower(scope.path().getLeaf(), scope);
+    }
+}
