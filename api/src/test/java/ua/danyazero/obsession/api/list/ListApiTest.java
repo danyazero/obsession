@@ -1,4 +1,4 @@
-package ua.danyazero.obsession.api.diagnostics;
+package ua.danyazero.obsession.api.list;
 
 import org.junit.jupiter.api.Test;
 

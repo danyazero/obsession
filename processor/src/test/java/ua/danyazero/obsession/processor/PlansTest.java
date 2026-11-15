@@ -315,4 +315,29 @@ public class PlansTest {
         assertEquals(1, result.errors().size(), result.errors().toString());
         assertTrue(result.errors().getFirst().contains("written Task::new"), result.errors().toString());
     }
+
+    @Test
+    void resourceFilledByALoader_isPlannedAsAList() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                record TaskData(int id, String data) { }
+                interface TaskService { java.util.List<TaskData> getTasks(); }
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    @State Resource<TaskData> tasks;
+                    @ua.danyazero.obsession.api.Load
+                    void load(TaskService service) { tasks = Resource.of(service::getTasks, TaskData::id); }
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> div(Text.of(task.get().data()))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var plan = processor.getLinks().get("Home").planOf("Home");
+        var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
+
+        assertEquals("id", assertInstanceOf(ListPlan.class, root.children().getFirst()).keyField());
+    }
 }
