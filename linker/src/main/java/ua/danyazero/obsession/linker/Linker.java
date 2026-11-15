@@ -29,8 +29,8 @@ public final class Linker {
                 : plansOf(inlined.views(), diagnostics);
 
         return new LinkResult(
-                root, ids.byName(), inlined.views(),
-                plans, diagnostics.problems()
+                root, closure.units(), ids.byName(),
+                inlined.views(), plans, diagnostics.problems()
         );
     }
 

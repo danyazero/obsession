@@ -121,4 +121,28 @@ public class LinkerTest {
                 result.problems().stream().map(Problem::code).toList());
         assertNotNull(result.viewOf("app.Counter"));
     }
+
+    @Test
+    void result_hasEveryUnitOfTheClosure_alsoTheInlinedOnes() {
+        var badge = component("app.Badge", text(prop("label")));
+        var result = Linker.link("app.Home", source(
+                component("app.Home", ref("app.Badge", 5, arg("label", lit("hi"))), ref("app.Counter", 6)),
+                badge,
+                stateful("app.Counter"),
+                stateful("app.Unused")));
+
+        assertEquals(List.of("app.Home", "app.Badge", "app.Counter"), List.copyOf(result.units().keySet()));
+        assertSame(badge, result.unitOf("app.Badge"));
+        assertNull(result.unitOf("app.Unused"));
+    }
+
+    @Test
+    void withErrors_theUnitsThatWereFound_stayInTheResult() {
+        var result = Linker.link("app.Home", source(
+                component("app.Home", ref("app.Gone", 1), ref("app.Badge", 2)),
+                component("app.Badge", text(prop("label")))));
+
+        assertTrue(result.hasErrors());
+        assertEquals(List.of("app.Home", "app.Badge"), List.copyOf(result.units().keySet()));
+    }
 }
