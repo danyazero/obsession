@@ -77,12 +77,17 @@ public class ListLowering {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_SOURCE_UNSUPPORTED, select.getExpression());
         }
 
-        var value = values.lower(invocation.getArguments().getFirst(), scope);
+        return switch (action.value()) {
+            case ADD -> add(list, invocation.getArguments().getFirst(), scope);
+            case RELOAD -> new ListReload(list, javac.positionOf(scope.path()));
+        };
+    }
+
+    private Expression add(Expression list, ExpressionTree valueTree, Scope scope) {
+        var value = values.lower(valueTree, scope);
         if (value.isError()) return Expression.ERROR;
 
-        return switch (action.value()) {
-            case ADD -> new ListAdd(list, value, javac.positionOf(scope.path()));
-        };
+        return new ListAdd(list, value, javac.positionOf(scope.path()));
     }
 
     private Optional<ListStage> where(ExpressionTree tree, Scope scope) {

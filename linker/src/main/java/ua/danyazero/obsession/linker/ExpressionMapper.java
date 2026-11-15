@@ -40,12 +40,17 @@ public class ExpressionMapper {
             case ListSize it -> listSize(f, it);
             case RecordValue it -> recordValue(f, it);
             case ListAdd it -> listAdd(f, it);
+            case ListReload it -> listReload(f, it);
             case LiteralExpression ignored -> node;
             case VariableExpression ignored -> node;
             case EnumConstantExpression ignored -> node;
             case SlotExpression ignored -> node;
             case ErrorExpression ignored -> node;
         };
+    }
+
+    private static ListReload listReload(Function<Expression, Expression> f, ListReload listReload) {
+        return new ListReload(f.apply(listReload.list()), listReload.position());
     }
 
     private static ListAdd listAdd(Function<Expression, Expression> f, ListAdd listAdd) {

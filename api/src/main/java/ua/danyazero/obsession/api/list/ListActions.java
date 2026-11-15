@@ -12,6 +12,7 @@ public @interface ListActions {
     Kind value();
 
     enum Kind {
-        ADD
+        ADD,
+        RELOAD
     }
 }

@@ -25,6 +25,7 @@ public class ListActionLoweringTest {
                 static Attrs attrs() { return null; }
 
                 @State ReactiveList<TaskData> tasks;
+                @State Resource<TaskData> remote;
                 @State String draft;
             """;
 
@@ -64,6 +65,15 @@ public class ListActionLoweringTest {
 
         assertTrue(lower("() -> tasks.add(new TaskData(0, draft))", false).isError());
         verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_ACTION_STATIC), any(Object[].class));
+    }
+
+    @Test
+    void reload_becomesAnActionOnTheResource() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("() -> remote.reload()", true));
+        var reload = assertInstanceOf(ListReload.class, handler.body());
+
+        assertEquals("remote", assertInstanceOf(VariableExpression.class, reload.list()).name());
+        verifyNoInteractions(diagnostics);
     }
 
     private Expression lower(String handler, boolean reactive) throws Exception {

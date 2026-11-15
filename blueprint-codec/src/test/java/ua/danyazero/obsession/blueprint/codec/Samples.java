@@ -104,7 +104,8 @@ final class Samples {
                 listQuery(),
                 new ListSize(listQuery(), AT),
                 new RecordValue(List.of(new FieldValue("data", ONE)), AT),
-                new ListAdd(new VariableExpression("tasks", VariableKind.STATE, AT), ONE, AT)
+                new ListAdd(new VariableExpression("tasks", VariableKind.STATE, AT), ONE, AT),
+                new ListReload(new VariableExpression("tasks", VariableKind.STATE, AT), AT)
         );
     }
 
