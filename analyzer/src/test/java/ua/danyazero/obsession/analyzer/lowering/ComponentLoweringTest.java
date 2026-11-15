@@ -3,6 +3,7 @@ package ua.danyazero.obsession.analyzer.lowering;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles;
@@ -261,6 +262,64 @@ class ComponentLoweringTest {
                 """);
 
         verify(diagnostics, never()).warning(any(), eq(ErrorCode.VIEW_SLOT_UNUSED), any(Object[].class));
+    }
+
+    @Test
+    void privateStateField_isReported_atTheField() throws Exception {
+        var at = ArgumentCaptor.forClass(TreePath.class);
+
+        lower("""
+                class T implements ReactiveComponent {
+                    @State private int count;
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics).error(at.capture(), eq(ErrorCode.COMPONENT_FIELD_PRIVATE), eq("count"));
+        assertEquals(Tree.Kind.VARIABLE, at.getValue().getLeaf().getKind());
+    }
+
+    @Test
+    void privateDataProp_isReported() throws Exception {
+        lower("""
+                class T implements StaticComponent {
+                    private final String label;
+                    T(String label) { this.label = label; }
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_FIELD_PRIVATE), eq("label"));
+    }
+
+    @Test
+    void privateField_thatTheRendererDoesNotRead_isNotReported() throws Exception {
+        lower("""
+                class T implements StaticComponent {
+                    private final Runnable onSave;
+                    private final ua.danyazero.obsession.api.view.Element body;
+                    private int plain;
+                    T(Runnable onSave, ua.danyazero.obsession.api.view.Element body) { this.onSave = onSave; this.body = body; }
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics, never()).error(any(), any(), any(Object[].class));
+    }
+
+    @Test
+    void fieldThatIsNotPrivate_isNotReported() throws Exception {
+        lower("""
+                class T implements ReactiveComponent {
+                    @State int count;
+                    protected @State int total;
+                    public final String label;
+                    T(String label) { this.label = label; }
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics, never()).error(any(), any(), any(Object[].class));
     }
 
     private void stubErrors() {

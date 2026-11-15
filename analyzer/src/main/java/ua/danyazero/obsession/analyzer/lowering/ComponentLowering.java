@@ -60,6 +60,8 @@ public class ComponentLowering {
         var unit = new Owner(type.getQualifiedName().toString(), isReactive(type));
         var view = viewOf(type, unit);
 
+        reportPrivateFields(type);
+
         return new ComponentBlueprint(
             unit.getQualifiedName(),
             type.getSimpleName().toString(),
@@ -71,6 +73,24 @@ public class ComponentLowering {
             styles.rulesOf(unit.getQualifiedName()),
             view
         );
+    }
+
+    private void reportPrivateFields(TypeElement type) {
+        for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
+            var name = field.getSimpleName().toString();
+            if (field.getModifiers().contains(Modifier.PRIVATE) && isReadByRenderer(type, field)) {
+                diagnostics.error(javac.pathOf(field), ErrorCode.COMPONENT_FIELD_PRIVATE, name);
+            }
+        }
+    }
+
+    private boolean isReadByRenderer(TypeElement type, VariableElement field) {
+        if (field.getAnnotation(State.class) != null) return true;
+        if (javac.isElement(field.asType())) return false;
+
+        return constructors.propOf(type, field.getSimpleName().toString())
+                .filter(it -> !it.isCallback())
+                .isPresent();
     }
 
     private List<StateField> stateOf(TypeElement type) {

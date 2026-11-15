@@ -182,6 +182,11 @@ public enum ErrorCode {
     VIEW_SLOT_IN_LIST(
             "Component '%s' shows the content '%s' inside a list. The content is shown once, and a row repeats, "
             + "so show it outside the list."),
+
+    COMPONENT_FIELD_PRIVATE(
+            "Field '%s' is private, and the renderer of the component must read it. The renderer is a generated "
+            + "class in the package of the component, and it reads a @State field or a prop directly, without "
+            + "reflection. Remove 'private' from the field."),
     
     STYLE_NOT_A_CHAIN(
             "A style must be a chain of declarations, like s -> s.color(...).display(...). "
