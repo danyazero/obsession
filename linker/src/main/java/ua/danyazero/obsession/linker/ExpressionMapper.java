@@ -38,12 +38,17 @@ public class ExpressionMapper {
             case RecordPatch it -> recordPatch(f, it);
             case ListQuery it -> listQuery(f, it);
             case ListSize it -> listSize(f, it);
+            case RecordValue it -> recordValue(f, it);
             case LiteralExpression ignored -> node;
             case VariableExpression ignored -> node;
             case EnumConstantExpression ignored -> node;
             case SlotExpression ignored -> node;
             case ErrorExpression ignored -> node;
         };
+    }
+
+    private static RecordValue recordValue(Function<Expression, Expression> f, RecordValue recordValue) {
+        return new RecordValue(values(recordValue.fields(), f), recordValue.position());
     }
 
     private static ListSize listSize(Function<Expression, Expression> f, ListSize listSize) {

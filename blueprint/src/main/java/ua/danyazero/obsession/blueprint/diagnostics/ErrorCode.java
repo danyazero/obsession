@@ -5,6 +5,11 @@ public enum ErrorCode {
             "%s cannot be written where a value is expected. A value may be a literal, a field or local read, "
             + "an kind, a ternary, a record accessor, or a call from the supported set."),
 
+    VALUE_NEW_UNSUPPORTED(
+            "%s cannot be created where a value is expected. Only a record can be created in a component, with "
+            + "the constructor that takes all of its components, such as new TaskData(0, draft, Status.OPEN). "
+            + "It is compiled to a JavaScript object with the same fields, so no constructor runs in the browser."),
+
     VALUE_OPERATOR_UNSUPPORTED(
             "The '%s' kind is outside the subset of Java that a component may contain. A component's code is "
             + "compiled to Java and to JavaScript from the same source, and JavaScript coerces the operands of a "

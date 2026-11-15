@@ -8,6 +8,7 @@ import ua.danyazero.obsession.api.list.EditStep;
 import ua.danyazero.obsession.api.list.ListReads;
 import ua.danyazero.obsession.api.list.ListStep;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
+import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -17,6 +18,7 @@ import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import java.util.ArrayList;
 import java.util.Optional;
 
 import static ua.danyazero.obsession.analyzer.lowering.VariableLowering.isInlinedConstant;
@@ -53,8 +55,29 @@ public class ValueLowering {
             case IdentifierTree identifier -> lowerIdentifier(identifier, advancedScope);
             case MethodInvocationTree invocation -> lowerInvocation(invocation, advancedScope);
             case ParenthesizedTree parenthesized -> lowerParenthesized(parenthesized, advancedScope);
+            case NewClassTree created -> lowerRecord(created, advancedScope);
             default -> diagnostics.error(scope.advance(tree), ErrorCode.VALUE_UNSUPPORTED, tree);
         };
+    }
+
+    private Expression lowerRecord(NewClassTree tree, Scope scope) {
+        if (
+                tree.getClassBody() != null
+                || !(javac.elementOf(scope) instanceof ExecutableElement constructor)
+                || !javac.isCanonicalConstructor(constructor)
+        ) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_NEW_UNSUPPORTED, tree);
+        }
+
+        var fields = new ArrayList<FieldValue>();
+        for (int i = 0; i < tree.getArguments().size(); i++) {
+            var value = lower(tree.getArguments().get(i), scope);
+            if (value.isError()) return Expression.ERROR;
+
+            fields.add(new FieldValue(constructor.getParameters().get(i).getSimpleName().toString(), value));
+        }
+
+        return new RecordValue(fields, javac.positionOf(scope.path()));
     }
 
     public Expression lowerRef(Tree tree, Scope scope) {

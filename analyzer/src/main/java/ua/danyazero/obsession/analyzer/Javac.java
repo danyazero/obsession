@@ -277,6 +277,30 @@ public class Javac {
                        .anyMatch(it -> it.getSimpleName().contentEquals(method.getSimpleName()));
     }
 
+    public boolean isCanonicalConstructor(ExecutableElement constructor) {
+        if (
+                !(constructor.getEnclosingElement() instanceof TypeElement owner)
+                || owner.getKind() != ElementKind.RECORD
+        ) {
+            return false;
+        }
+
+        var components = owner.getRecordComponents();
+        var parameters = constructor.getParameters();
+        if (components.size() != parameters.size()) return false;
+
+        for (int i = 0; i < components.size(); i++) {
+            if (!(types.isSameType(
+                    components.get(i).asType(),
+                    parameters.get(i).asType()
+            ))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public TypeMirror fieldTypeOf(ExecutableElement accessor, TypeMirror ref) {
         if (
                 ref instanceof DeclaredType declaredType

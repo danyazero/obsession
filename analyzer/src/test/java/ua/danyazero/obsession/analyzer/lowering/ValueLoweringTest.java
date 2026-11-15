@@ -16,18 +16,7 @@ import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
-import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
-import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
-import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
-import ua.danyazero.obsession.blueprint.expression.EnumConstantExpression;
-import ua.danyazero.obsession.blueprint.expression.Expression;
-import ua.danyazero.obsession.blueprint.expression.JavaDouble;
-import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
-import ua.danyazero.obsession.blueprint.expression.MemberExpression;
-import ua.danyazero.obsession.blueprint.expression.ParenthesisExpression;
-import ua.danyazero.obsession.blueprint.expression.TruncatingDivide;
-import ua.danyazero.obsession.blueprint.expression.UnaryExpression;
-import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.Map;
 import java.util.Set;
@@ -1139,6 +1128,51 @@ public class ValueLoweringTest {
         assertSame(tree, at.getValue().getLeaf());
 
         verifyNoMoreInteractions(diagnostics);
+    }
+
+    @Test
+    void newRecord_becomesTheValueOfEachComponent_byItsName() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var value = assertInstanceOf(RecordValue.class, lower("""
+                import ua.danyazero.obsession.api.State;
+                record TaskData(int id, String data) { }
+                class T { @State String draft; Object x = new TaskData(0, draft); }
+                """, "x", diagnostics));
+
+        assertEquals("id", value.fields().get(0).field());
+        assertEquals(0, assertInstanceOf(LiteralExpression.class, value.fields().get(0).value()).value());
+        assertEquals("data", value.fields().get(1).field());
+        assertEquals("draft", assertInstanceOf(VariableExpression.class, value.fields().get(1).value()).name());
+        assertEquals(Set.of("state:draft"), value.reactiveRefs());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void newRecordInsideARecord_isLoweredTheSameWay() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var value = assertInstanceOf(RecordValue.class, lower("""
+                record Author(String name) { }
+                record TaskData(int id, Author author) { }
+                class T { Object x = new TaskData(0, new Author("me")); }
+                """, "x", diagnostics));
+
+        assertInstanceOf(RecordValue.class, value.fields().get(1).value());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void newThatIsNotTheCanonicalConstructorOfARecord_isReported() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
+
+        assertSame(Expression.ERROR, lower("""
+                record TaskData(int id, String data) { TaskData(String data) { this(0, data); } }
+                class T { Object x = new TaskData("a"); }
+                """, "x", diagnostics));
+        assertSame(Expression.ERROR, lower("""
+                class T { Object x = new StringBuilder(); }
+                """, "x", diagnostics));
+        verify(diagnostics, times(2)).error(any(), eq(ErrorCode.VALUE_NEW_UNSUPPORTED), any(Object[].class));
     }
 
     private static Expression lowerDeclaration(String source, String target, Diagnostics diagnostics) throws Exception {

@@ -102,7 +102,8 @@ final class Samples {
                 RefAction.remove(ITEM, AT),
                 recordPatch(),
                 listQuery(),
-                new ListSize(listQuery(), AT)
+                new ListSize(listQuery(), AT),
+                new RecordValue(List.of(new FieldValue("data", ONE)), AT)
         );
     }
 
