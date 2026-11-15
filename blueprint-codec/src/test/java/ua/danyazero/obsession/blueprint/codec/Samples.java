@@ -101,7 +101,8 @@ final class Samples {
                 RefAction.replace(ITEM, recordPatch(), AT),
                 RefAction.remove(ITEM, AT),
                 recordPatch(),
-                listQuery()
+                listQuery(),
+                new ListSize(listQuery(), AT)
         );
     }
 

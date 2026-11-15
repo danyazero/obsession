@@ -18,6 +18,15 @@ public interface ReactiveList<T> extends List<T> {
     @ListStep(ListStep.Kind.REVERSED)
     ReactiveList<T> reversed();
 
+    @Override
+    @ListReads(ListReads.Kind.SIZE)
+    int size();
+
+    @Override
+    @ListReads(ListReads.Kind.EMPTY)
+    boolean isEmpty();
+
+    @ListReads(ListReads.Kind.COUNT)
     int count(Predicate<? super T> predicate);
 
     ReactiveEach<T> each(Function<? super T, ?> key, Function<? super Ref<T>, ? extends Element> factory);

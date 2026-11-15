@@ -40,7 +40,8 @@ final class Mixins {
             @Type(value = RefRead.class, name = "read"),
             @Type(value = RefAction.class, name = "action"),
             @Type(value = RecordPatch.class, name = "patch"),
-            @Type(value = ListQuery.class, name = "query")
+            @Type(value = ListQuery.class, name = "query"),
+            @Type(value = ListSize.class, name = "size")
     })
     interface ExpressionMixin {
     }

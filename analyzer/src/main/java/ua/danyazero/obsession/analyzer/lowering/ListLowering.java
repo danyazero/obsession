@@ -7,12 +7,14 @@ import com.sun.source.tree.MethodInvocationTree;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.list.ListReads;
 import ua.danyazero.obsession.api.list.ListStep;
+import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.ListStage;
+import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
-import ua.danyazero.obsession.blueprint.expression.Expression;
-import ua.danyazero.obsession.blueprint.expression.ListQuery;
-import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.expression.*;
 
 import javax.lang.model.element.ExecutableElement;
 import java.util.List;
@@ -49,6 +51,21 @@ public class ListLowering {
                 .orElse(Expression.ERROR);
     }
 
+    Expression read(MethodInvocationTree invocation, MemberSelectTree select, ListReads reads, Scope scope) {
+        var source = values.lower(select.getExpression(), scope);
+        if (source.isError()) return Expression.ERROR;
+
+        var position = javac.positionOf(scope.path());
+
+        return switch (reads.value()) {
+            case SIZE -> new ListSize(source, position);
+            case EMPTY -> isEmpty(source, position);
+            case COUNT -> where(invocation.getArguments().getFirst(), scope)
+                    .<Expression>map(it -> new ListSize(new ListQuery(source, List.of(it), position), position))
+                    .orElse(Expression.ERROR);
+        };
+    }
+
     private Optional<ListStage> where(ExpressionTree tree, Scope scope) {
         if (
                 !(tree instanceof LambdaExpressionTree lambda)
@@ -78,6 +95,14 @@ public class ListLowering {
         }
 
         return field.map(ListStage.SortedBy::new);
+    }
+
+    private static Expression isEmpty(Expression source, Position position) {
+        return new BinaryExpression(
+                new ListSize(source, position), BinaryOperator.EQUAL,
+                new LiteralExpression(0, LiteralKind.INT, position),
+                position
+        );
     }
 
 }

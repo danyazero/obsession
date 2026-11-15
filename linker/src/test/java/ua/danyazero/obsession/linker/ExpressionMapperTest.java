@@ -94,4 +94,9 @@ public class ExpressionMapperTest {
                 new ListQuery(ONE, List.of(new ListStage.SortedBy("data"), ListStage.REVERSED), at(5)),
                 ExpressionMapper.map(reversed, it -> it == TWO ? sorted : it));
     }
+
+    @Test
+    void listSize_mapsItsList() {
+        assertEquals(new ListSize(TWO, at(5)), ExpressionMapper.map(new ListSize(ONE, at(5)), it -> it == ONE ? TWO : it));
+    }
 }

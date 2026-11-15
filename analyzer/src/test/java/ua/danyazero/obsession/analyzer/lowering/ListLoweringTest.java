@@ -3,13 +3,11 @@ package ua.danyazero.obsession.analyzer.lowering;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
-import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
-import ua.danyazero.obsession.blueprint.expression.Expression;
-import ua.danyazero.obsession.blueprint.expression.ListQuery;
-import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
 import java.util.Set;
@@ -87,6 +85,51 @@ public class ListLoweringTest {
 
         assertSame(Expression.ERROR, lower("tasks.sortedBy(t -> t.data().length())"));
         verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_SORT_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void size_becomesTheSizeOfTheList_andDependsOnIt() throws Exception {
+        var size = assertInstanceOf(ListSize.class, lower("tasks.size()"));
+
+        assertEquals("tasks", assertInstanceOf(VariableExpression.class, size.list()).name());
+        assertEquals(Set.of("state:tasks"), size.reactiveRefs());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void sizeOfAQuery_isTheSizeAfterItsStages() throws Exception {
+        var size = assertInstanceOf(ListSize.class, lower("tasks.where(t -> t.done()).size()"));
+
+        assertEquals(1, assertInstanceOf(ListQuery.class, size.list()).stages().size());
+    }
+
+    @Test
+    void isEmpty_comparesTheSizeWithZero() throws Exception {
+        var empty = assertInstanceOf(BinaryExpression.class, lower("tasks.isEmpty()"));
+
+        assertEquals(BinaryOperator.EQUAL, empty.kind());
+        assertInstanceOf(ListSize.class, empty.left());
+        assertEquals(0, assertInstanceOf(LiteralExpression.class, empty.right()).value());
+        assertEquals(Set.of("state:tasks"), empty.reactiveRefs());
+    }
+
+    @Test
+    void count_isTheSizeOfTheListFilteredByItsPredicate() throws Exception {
+        var count = assertInstanceOf(ListSize.class, lower("tasks.count(t -> t.data() == filter)"));
+        var query = assertInstanceOf(ListQuery.class, count.list());
+
+        assertEquals("tasks", assertInstanceOf(VariableExpression.class, query.root()).name());
+        assertInstanceOf(ListStage.Where.class, query.stages().getFirst());
+        assertEquals(Set.of("state:tasks", "state:filter"), count.reactiveRefs());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void countWithAPredicateThatIsNotALambda_isReported() throws Exception {
+        stubErrors();
+
+        assertSame(Expression.ERROR, lower("tasks.count(T::matches)"));
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_PREDICATE_UNSUPPORTED), any(Object[].class));
     }
 
     private ListQuery queryOf(String expression) throws Exception {

@@ -5,6 +5,7 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.list.EditStep;
+import ua.danyazero.obsession.api.list.ListReads;
 import ua.danyazero.obsession.api.list.ListStep;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
@@ -73,6 +74,8 @@ public class ValueLowering {
         ) {
             var listStep = method.getAnnotation(ListStep.class);
             if (listStep != null) return lists.step(invocation, select, listStep, scope);
+            var listReads = method.getAnnotation(ListReads.class);
+            if (listReads != null) return lists.read(invocation, select, listReads, scope);
             var editStep = method.getAnnotation(EditStep.class);
             if (editStep != null) return refs.edit(invocation, select, editStep, scope);
             if (javac.isRefMethod(method)) return refs.invocation(invocation, select, method, scope);

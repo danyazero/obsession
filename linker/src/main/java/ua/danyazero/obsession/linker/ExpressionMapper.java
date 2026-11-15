@@ -1,5 +1,7 @@
 package ua.danyazero.obsession.linker;
 
+import com.sun.source.tree.MemberSelectTree;
+import com.sun.source.tree.MethodInvocationTree;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -35,12 +37,17 @@ public class ExpressionMapper {
             case RefAction it -> refAction(f, it);
             case RecordPatch it -> recordPatch(f, it);
             case ListQuery it -> listQuery(f, it);
+            case ListSize it -> listSize(f, it);
             case LiteralExpression ignored -> node;
             case VariableExpression ignored -> node;
             case EnumConstantExpression ignored -> node;
             case SlotExpression ignored -> node;
             case ErrorExpression ignored -> node;
         };
+    }
+
+    private static ListSize listSize(Function<Expression, Expression> f, ListSize listSize) {
+        return new ListSize(f.apply(listSize.list()), listSize.position());
     }
 
     private static ListQuery listQuery(Function<Expression, Expression> f, ListQuery listQuery) {
