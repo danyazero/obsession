@@ -1,18 +1,12 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
-import com.sun.source.tree.ExpressionTree;
-import com.sun.source.tree.LambdaExpressionTree;
-import com.sun.source.tree.MemberSelectTree;
-import com.sun.source.tree.MethodInvocationTree;
+import com.sun.source.tree.*;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.list.ListReads;
 import ua.danyazero.obsession.api.list.ListStep;
-import ua.danyazero.obsession.blueprint.BinaryOperator;
-import ua.danyazero.obsession.blueprint.ListStage;
-import ua.danyazero.obsession.blueprint.LiteralKind;
-import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
@@ -67,6 +61,7 @@ public class ListLowering {
     }
 
     private Optional<ListStage> where(ExpressionTree tree, Scope scope) {
+        if (tree instanceof MemberReferenceTree reference) return whereField(reference, scope);
         if (
                 !(tree instanceof LambdaExpressionTree lambda)
                 || lambda.getParameters().size() != 1
@@ -86,6 +81,22 @@ public class ListLowering {
         }
 
         return Optional.of(new ListStage.Where(item, predicate));
+    }
+
+    private Optional<ListStage> whereField(MemberReferenceTree reference, Scope scope) {
+        var at = scope.at(reference);
+        var field =accessors.fieldOf(reference, at);
+        if (field.isEmpty()) {
+            diagnostics.error(at.path(), ErrorCode.VALUE_LIST_PREDICATE_UNSUPPORTED, reference);
+            return Optional.empty();
+        }
+
+        var position = javac.positionOf(at.path());
+        var item = new VariableExpression("it", VariableKind.LOCAL, position);
+
+        return Optional.of(
+                new ListStage.Where(item, new MemberExpression(field.get(), item, position))
+        );
     }
 
     private Optional<ListStage> sortedBy(ExpressionTree tree, Scope scope) {

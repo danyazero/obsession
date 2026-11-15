@@ -43,6 +43,23 @@ public class ListLoweringTest {
     }
 
     @Test
+    void where_takesAFieldOfTheItemAsAReference() throws Exception {
+        var where = assertInstanceOf(ListStage.Where.class, queryOf("tasks.where(TaskData::done)").stages().getFirst());
+
+        assertEquals(VariableKind.LOCAL, where.item().kind());
+        assertEquals(new MemberExpression("done", where.item(), where.item().position()), where.predicate());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void count_takesAFieldOfTheItemAsAReference() throws Exception {
+        var count = assertInstanceOf(ListSize.class, lower("tasks.count(TaskData::done)"));
+
+        assertInstanceOf(ListStage.Where.class, assertInstanceOf(ListQuery.class, count.list()).stages().getFirst());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
     void sortedBy_takesTheFieldAsAReferenceOrAsALambda() throws Exception {
         assertEquals(List.of(new ListStage.SortedBy("data")), queryOf("tasks.sortedBy(TaskData::data)").stages());
         assertEquals(List.of(new ListStage.SortedBy("id")), queryOf("tasks.sortedBy(t -> t.id())").stages());
@@ -62,7 +79,7 @@ public class ListLoweringTest {
     }
 
     @Test
-    void predicateThatIsNotALambdaWithAnExpression_isReported() throws Exception {
+    void predicateThatIsNeitherAFieldNorALambdaWithAnExpression_isReported() throws Exception {
         stubErrors();
 
         assertSame(Expression.ERROR, lower("tasks.where(T::matches)"));
@@ -125,7 +142,7 @@ public class ListLoweringTest {
     }
 
     @Test
-    void countWithAPredicateThatIsNotALambda_isReported() throws Exception {
+    void countWithAPredicateThatIsNotAField_isReported() throws Exception {
         stubErrors();
 
         assertSame(Expression.ERROR, lower("tasks.count(T::matches)"));
