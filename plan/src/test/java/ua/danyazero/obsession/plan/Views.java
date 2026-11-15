@@ -94,6 +94,18 @@ public class Views {
         return new EachNode(state("tasks"), item("task"), row, "id", empty, AT);
     }
 
+    static EachNode eachOf(Expression source, Expression row) {
+        return new EachNode(source, item("task"), row, "id", null, AT);
+    }
+
+    static ListQuery query(Expression root, ListStage... stages) {
+        return new ListQuery(root, List.of(stages), AT);
+    }
+
+    static ListStage.Where where(Expression predicate) {
+        return new ListStage.Where(new VariableExpression("t", VariableKind.LOCAL, AT), predicate);
+    }
+
     static ListPlan list(ElementPlan parent, int index) {
         return assertInstanceOf(ListPlan.class, parent.children().get(index));
     }

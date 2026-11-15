@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.plan;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.expression.EachNode;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
@@ -42,6 +43,34 @@ public class ListsTest {
         var each = new EachNode(prop("tasks"), item("task"), rowWith(), "id", null, AT);
 
         assertFalse(list(root(plan(div(each))), 0).reactive());
+    }
+
+    @Test
+    void list_thatIsNotAQuery_isItsOwnRoot_andHasNoStages() {
+        var list = list(root(plan(div(each(rowWith())))), 0);
+
+        assertEquals(state("tasks"), list.root());
+        assertEquals(List.of(), list.stages());
+    }
+
+    @Test
+    void list_ofAQuery_keepsTheRootApartFromTheStages() {
+        var sorted = new ListStage.SortedBy("data");
+        var source = query(state("tasks"), where(state("filter")), sorted, ListStage.REVERSED);
+        var list = list(root(plan(div(eachOf(source, rowWith())))), 0);
+
+        assertEquals(source, list.source());
+        assertEquals(state("tasks"), list.root());
+        assertEquals(List.of(where(state("filter")), sorted, ListStage.REVERSED), list.stages());
+    }
+
+    @Test
+    void list_ofAQuery_isReactive_whenOnlyAPredicateReadsState() {
+        var filtered = eachOf(query(prop("tasks"), where(state("filter"))), rowWith());
+        var sorted = eachOf(query(prop("tasks"), new ListStage.SortedBy("data")), rowWith());
+
+        assertTrue(list(root(plan(div(filtered))), 0).reactive());
+        assertFalse(list(root(plan(div(sorted))), 0).reactive());
     }
 
     @Test
