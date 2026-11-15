@@ -107,4 +107,9 @@ public class ExpressionMapperTest {
     void listSize_mapsItsList() {
         assertEquals(new ListSize(TWO, at(5)), ExpressionMapper.map(new ListSize(ONE, at(5)), it -> it == ONE ? TWO : it));
     }
+
+    @Test
+    void listAdd_mapsItsListAndItsValue() {
+        assertEquals(new ListAdd(TWO, TWO, at(5)), ExpressionMapper.map(new ListAdd(ONE, ONE, at(5)), it -> it == ONE ? TWO : it));
+    }
 }

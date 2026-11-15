@@ -66,6 +66,19 @@ public enum ErrorCode {
             + "an expression, such as t -> t.status() == filter, because it is compiled to JavaScript and "
             + "runs in the browser for every item."),
 
+    VALUE_LIST_ACTION_OUTSIDE_HANDLER(
+            "'%s' changes the list, so it can only be called from an event handler. render() is compiled into "
+            + "the page and runs again whenever a value changes, so an action there would repeat. Call it from "
+            + "onClick(...) or another handler."),
+
+    VALUE_LIST_ACTION_STATIC(
+            "'%s' cannot be called in '%s'. A static component is rendered once on the server, so its list can "
+            + "only be read. Make the component a ReactiveComponent to change the list."),
+
+    VALUE_LIST_ACTION_SOURCE_UNSUPPORTED(
+            "%s cannot be changed. An action is called on the list itself, such as tasks.add(task), because "
+            + "where(...), sortedBy(...) and reversed() only describe how the list is shown."),
+
     VALUE_LIST_SORT_UNSUPPORTED(
             "%s cannot be the order of sortedBy(...). A list is sorted by one component of the record of an "
             + "item, written TaskData::data or t -> t.data(), because the order is read in the browser by the "

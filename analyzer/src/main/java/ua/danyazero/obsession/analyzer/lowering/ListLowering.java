@@ -4,6 +4,7 @@ import com.sun.source.tree.*;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.list.ListActions;
 import ua.danyazero.obsession.api.list.ListReads;
 import ua.danyazero.obsession.api.list.ListStep;
 import ua.danyazero.obsession.blueprint.*;
@@ -57,6 +58,30 @@ public class ListLowering {
             case COUNT -> where(invocation.getArguments().getFirst(), scope)
                     .<Expression>map(it -> new ListSize(new ListQuery(source, List.of(it), position), position))
                     .orElse(Expression.ERROR);
+        };
+    }
+
+    Expression action(MethodInvocationTree invocation, MemberSelectTree select, ListActions action, Scope scope) {
+        var name = select.getIdentifier();
+        if (!scope.owner().isReactive()) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_STATIC, name, scope.owner().getQualifiedName());
+        }
+
+        if (!scope.inHandler()) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_OUTSIDE_HANDLER, name);
+        }
+
+        var list = values.lower(select.getExpression(), scope);
+        if (list.isError()) return Expression.ERROR;
+        if (!(list instanceof VariableExpression)) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_SOURCE_UNSUPPORTED, select.getExpression());
+        }
+
+        var value = values.lower(invocation.getArguments().getFirst(), scope);
+        if (value.isError()) return Expression.ERROR;
+
+        return switch (action.value()) {
+            case ADD -> new ListAdd(list, value, javac.positionOf(scope.path()));
         };
     }
 
