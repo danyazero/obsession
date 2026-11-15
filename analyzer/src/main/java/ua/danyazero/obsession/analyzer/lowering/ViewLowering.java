@@ -55,6 +55,10 @@ public class ViewLowering {
         };
     }
 
+    Expression lowerRow(MemberReferenceTree factory, Expression item, Scope scope) {
+        return components.lowerRow(factory, item, scope);
+    }
+
     private Expression identifier(IdentifierTree identifier, Scope scope) {
         var at = scope.at(identifier);
 

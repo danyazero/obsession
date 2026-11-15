@@ -149,7 +149,8 @@ public enum ErrorCode {
 
     VIEW_EACH_FACTORY_UNSUPPORTED(
             "The factory of a list must be a lambda with one parameter and an expression, such as "
-            + "task -> new Task(task). The parameter is the Ref of the row, and the expression is the view of one row."),
+            + "task -> new Task(task), or the constructor of a component that takes the Ref, written Task::new. "
+            + "The parameter is the Ref of the row, and the expression is the view of one row."),
 
     VIEW_EACH_ROOT_UNSUPPORTED(
             "A row of a list must be one element or one component, and this one is %s. The page marks the row "

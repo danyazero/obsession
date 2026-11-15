@@ -8,6 +8,7 @@ import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.TypeMirror;
 
 import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.NewClassTree;
 
 import ua.danyazero.obsession.analyzer.Constructors;
@@ -48,6 +49,40 @@ public class ComponentRefLowering {
 		this.handlers = handlers;
 		this.diagnostics = diagnostics;
 	}
+
+    public Expression lowerRow(MemberReferenceTree factory, Expression item, Scope scope) {
+		if (
+				factory.getMode() != MemberReferenceTree.ReferenceMode.NEW
+				|| !(javac.elementOf(scope) instanceof ExecutableElement constructor)
+				|| constructor.isVarArgs()
+				|| constructor.getParameters().size() != 1
+				|| !javac.isRef(constructor.getParameters().getFirst().asType())
+				|| !(constructor.getEnclosingElement() instanceof TypeElement type)
+				|| !javac.isComponent(type.asType())
+		) {
+			return diagnostics.error(scope.path(), ErrorCode.VIEW_EACH_FACTORY_UNSUPPORTED);
+		}
+
+		var binding = constructors.bindingOf(constructor);
+		if (binding.isEmpty()) return unavailable(type, scope);
+
+		var props = new ArrayList<FieldValue>();
+		var seeds = new ArrayList<FieldValue>();
+		for (var target : binding.get().parameters().getFirst().targets()) {
+			if (target instanceof Target.Prop) {
+				props.add(new FieldValue(target.field(), item));
+			} else {
+				seeds.add(new FieldValue(target.field(), item));
+			}
+		}
+
+        return new ComponentReference(
+				type.getQualifiedName().toString(),
+				props,
+				seeds,
+				javac.positionOf(scope.path())
+		);
+    }
 
     Expression lower(NewClassTree tree, Scope scope) {
 	    var at = scope.at(tree);

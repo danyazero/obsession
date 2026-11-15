@@ -39,7 +39,7 @@ public class EachLowering {
 
         var keyTree = tree.getArguments().get(0);
         var factoryTree = tree.getArguments().get(1);
-        if (!(factoryTree instanceof LambdaExpressionTree factory) || !isRowFactory(factory)) {
+        if (!isRowFactory(factoryTree)) {
             return diagnostics.error(scope.advance(factoryTree), ErrorCode.VIEW_EACH_FACTORY_UNSUPPORTED);
         }
 
@@ -49,14 +49,12 @@ public class EachLowering {
         var source = values.lower(select.getExpression(), scope);
         if (source.isError()) return Expression.ERROR;
 
-        var factoryScope = scope.at(factory);
-        var row = row(factory.getBody(), factoryScope);
+        var factoryScope = scope.at(factoryTree);
+        var item = item(factoryTree, factoryScope);
+        var row = row(factoryTree, item, factoryScope);
         if (row.isError()) return Expression.ERROR;
 
-        return new EachNode(
-                source, item(factory, factoryScope), row,
-                key.get(), null, javac.positionOf(scope.path())
-        );
+        return new EachNode(source, item, row, key.get(), null, javac.positionOf(scope.path()));
     }
 
     Expression empty(MethodInvocationTree tree, Scope scope) {
@@ -81,13 +79,18 @@ public class EachLowering {
         return list.withEmpty(whenEmpty);
     }
 
-    private boolean isRowFactory(LambdaExpressionTree factory) {
-        return factory.getParameters().size() == 1
-                && factory.getBodyKind() == LambdaExpressionTree.BodyKind.EXPRESSION;
+    private boolean isRowFactory(ExpressionTree factory) {
+        return factory instanceof MemberReferenceTree
+                || factory instanceof LambdaExpressionTree lambda
+                && lambda.getParameters().size() == 1
+                && lambda.getBodyKind() == LambdaExpressionTree.BodyKind.EXPRESSION;
     }
 
-    private VariableExpression item(LambdaExpressionTree factory, Scope factoryScope) {
-        var parameter = factory.getParameters().getFirst();
+    private VariableExpression item(ExpressionTree factory, Scope factoryScope) {
+        if (!(factory instanceof LambdaExpressionTree lambda)) {
+            return new VariableExpression("it", VariableKind.LOOP_ITEM, javac.positionOf(factoryScope.path()));
+        }
+        var parameter = lambda.getParameters().getFirst();
 
         return new VariableExpression(
                 parameter.getName().toString(), VariableKind.LOOP_ITEM,
@@ -95,7 +98,13 @@ public class EachLowering {
         );
     }
 
-    private Expression row(Tree body, Scope scope) {
+    private Expression row(ExpressionTree factory, VariableExpression item, Scope scope) {
+        if (factory instanceof MemberReferenceTree reference) return views.lowerRow(reference, item, scope);
+        if (!(factory instanceof LambdaExpressionTree lambda)) {
+            return diagnostics.error(scope.path(), ErrorCode.VIEW_EACH_FACTORY_UNSUPPORTED);
+        }
+
+        var body = lambda.getBody();
         var view = views.lower(body, scope.insideList());
         if (view.isError() || view instanceof ElementNode || view instanceof ComponentReference) return view;
 
