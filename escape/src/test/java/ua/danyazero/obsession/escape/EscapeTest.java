@@ -65,6 +65,33 @@ public class EscapeTest {
     }
 
     @Test
+    void key_keepsLettersDigitsAndSafePunctuation() throws IOException {
+        assertEquals("Task_42.v2:a", run(Escape::key, "Task_42.v2:a"));
+    }
+
+    @Test
+    void key_writesEveryOtherCharacterAsTildeAndFourHexDigits() throws IOException {
+        assertEquals("a~0020b~003dc~002dd~003e~0021", run(Escape::key, "a b=c-d>!"));
+    }
+
+    @Test
+    void key_escapesTheTildeItself() throws IOException {
+        assertEquals("~007e0041", run(Escape::key, "~0041"));
+    }
+
+    @Test
+    void key_writesOneEscapeForEachUtf16CodeUnit() throws IOException {
+        assertEquals("~0457~d83d~de00", run(Escape::key, "ї😀"));
+    }
+
+    @Test
+    void key_neverWritesTheCloseOfAComment() throws IOException {
+        var key = run(Escape::key, "--> <!-- --!>");
+
+        assertFalse(key.contains("-") || key.contains(">") || key.contains("<") || key.contains(" "), key);
+    }
+
+    @Test
     void json_escapesOnlyLessThan() throws IOException {
         assertEquals("{\"a\":\"\\u003c/script>&\\\"\"}", run(Escape::json, "{\"a\":\"</script>&\\\"\"}"));
     }

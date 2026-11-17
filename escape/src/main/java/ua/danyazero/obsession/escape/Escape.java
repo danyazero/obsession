@@ -3,6 +3,7 @@ package ua.danyazero.obsession.escape;
 import java.io.IOException;
 
 public final class Escape {
+    private static final char[] HEX = "0123456789abcdef".toCharArray();
 
     private Escape() { }
 
@@ -49,6 +50,17 @@ public final class Escape {
         attribute(value, out);
     }
 
+    public static void key(CharSequence key, Appendable out) throws IOException {
+        for (int i = 0; i < key.length(); i++) {
+            var c = key.charAt(i);
+            if (isSafeInKey(c)) {
+                out.append(c);
+            } else {
+                out.append('~').append(HEX[c >> 12 & 0xF]).append(HEX[c >> 8 & 0xF]).append(HEX[c >> 4 & 0xF]).append(HEX[c & 0xF]);
+            }
+        }
+    }
+
     public static void json(CharSequence json, Appendable out) throws IOException {
         int start = 0;
         for (int i = 0; i < json.length(); i++) {
@@ -58,5 +70,9 @@ public final class Escape {
             start = i + 1;
         }
         out.append(json, start, json.length());
+    }
+
+    private static boolean isSafeInKey(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '.' || c == ':';
     }
 }
