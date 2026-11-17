@@ -1,0 +1,149 @@
+package ua.danyazero.obsession.generator.markup;
+
+import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.AttributeKind;
+import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.plan.*;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+public class MarkupBuilderTest {
+
+    @Test
+    void plainElements_andTheirText_areOneStatic() {
+        var unit = unit(element("div", List.of(), List.of(), element("h1", List.of(), List.of(), text("Tasks")), text("All done")));
+
+        assertEquals(List.of(new Static("<div><h1>Tasks</h1>All done</div>")), build(unit));
+    }
+
+    @Test
+    void roots_ofAUnit_areMergedIntoOneStatic() {
+        var unit = new UnitPlan("app.Home", UnitKind.SLOT, List.of(element("b", List.of(), List.of()), text(" and "), element("i", List.of(), List.of())));
+
+        assertEquals(List.of(new Static("<b></b> and <i></i>")), build(unit));
+    }
+
+    @Test
+    void text_isEscaped_whenTheProgramIsBuilt() {
+        assertEquals(List.of(new Static("<p>a &amp; &lt;b> \"c\"</p>")), build(unit(element("p", List.of(), List.of(), text("a & <b> \"c\"")))));
+    }
+
+    @Test
+    void textThatIsNullOrEmpty_writesNothing() {
+        var unit = unit(element("p", List.of(), List.of(), new StaticText(literal(null, LiteralKind.NULL)), text("")));
+
+        assertEquals(List.of(new Static("<p></p>")), build(unit));
+    }
+
+    @Test
+    void numberAndEnumConstant_areWrittenAsJavaWritesThem() {
+        var unit = unit(element("p", List.of(), List.of(),
+                new StaticText(literal(42, LiteralKind.INT)), new StaticText(literal(0.5, LiteralKind.DOUBLE))));
+        var withEnum = unit(element("p", List.of(attribute("data-state", new EnumConstantExpression("app.State", "OPEN", Position.NONE), AttributeKind.VALUE)), List.of()));
+
+        assertEquals(List.of(new Static("<p>420.5</p>")), build(unit));
+        assertEquals(List.of(new Static("<p data-state=\"OPEN\"></p>")), build(withEnum));
+    }
+
+    @Test
+    void attributes_keepTheOrderOfThePlan_andAreEscaped() {
+        var unit = unit(element("a", List.of(
+                attribute("href", string("/a?x=1&y=\"2\""), AttributeKind.VALUE),
+                attribute("title", string("it's <b>"), AttributeKind.VALUE)), List.of()));
+
+        assertEquals(List.of(new Static("<a href=\"/a?x=1&amp;y=&quot;2&quot;\" title=\"it's &lt;b>\"></a>")), build(unit));
+    }
+
+    @Test
+    void attributeWithoutAValue_isNotWritten() {
+        var unit = unit(element("div", List.of(
+                attribute("title", literal(null, LiteralKind.NULL), AttributeKind.VALUE),
+                attribute("class", string(""), AttributeKind.CLASS),
+                attribute("hidden", literal(false, LiteralKind.BOOLEAN), AttributeKind.BOOLEAN)), List.of()));
+
+        assertEquals(List.of(new Static("<div></div>")), build(unit));
+    }
+
+    @Test
+    void trueBooleanAttribute_isOnlyItsName_andClassIsAValue() {
+        var unit = unit(element("input", TagKind.VOID, List.of(
+                attribute("disabled", literal(true, LiteralKind.BOOLEAN), AttributeKind.BOOLEAN),
+                attribute("class", string("big"), AttributeKind.CLASS)), List.of()));
+
+        assertEquals(List.of(new Static("<input disabled class=\"big\">")), build(unit));
+    }
+
+    @Test
+    void styleVariables_areOneStyleAttribute_afterTheOtherAttributes() {
+        var unit = unit(element("div", List.of(attribute("id", string("x"), AttributeKind.VALUE)), List.of(
+                new StyleVariable("--w", string("10px")),
+                new StyleVariable("--skip", literal(null, LiteralKind.NULL)),
+                new StyleVariable("--bg", string("url(\"a.png\")")))));
+
+        assertEquals(List.of(new Static("<div id=\"x\" style=\"--w:10px;--bg:url(&quot;a.png&quot;);\"></div>")), build(unit));
+    }
+
+    @Test
+    void styleThatLeavesTheDeclaration_isRejected() {
+        var unit = unit(element("div", List.of(), List.of(new StyleVariable("--w", string("1px; color: red")))));
+
+        assertThrows(IllegalArgumentException.class, () -> MarkupBuilder.build(unit));
+    }
+
+    @Test
+    void voidElement_hasNoClosingTag_andNoChildren() {
+        assertEquals(List.of(new Static("<p><br>a</p>")),
+                build(unit(element("p", List.of(), List.of(), element("br", TagKind.VOID, List.of(), List.of()), text("a")))));
+        assertThrows(IllegalArgumentException.class,
+                () -> MarkupBuilder.build(unit(element("br", TagKind.VOID, List.of(), List.of(), text("a")))));
+    }
+
+    @Test
+    void emptyBranch_hasNoOperations() {
+        assertEquals(List.of(), build(new UnitPlan("app.Home", UnitKind.BRANCH, List.of())));
+    }
+
+    @Test
+    void nodeThatTheProgramDoesNotSupportYet_isRejected() {
+        var unit = unit(element("p", List.of(), List.of(), new BoundaryText(new BoundaryId(0), string("x"))));
+
+        assertThrows(IllegalArgumentException.class, () -> MarkupBuilder.build(unit));
+    }
+
+    private static List<Op> build(UnitPlan unit) {
+        return MarkupBuilder.build(unit).ops();
+    }
+
+    private static UnitPlan unit(PlanNode root) {
+        return new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(root));
+    }
+
+    private static PlainElement element(String tag, List<Attribute> attributes, List<StyleVariable> styles, PlanNode... children) {
+        return element(tag, TagKind.NORMAL, attributes, styles, children);
+    }
+
+    private static PlainElement element(String tag, TagKind kind, List<Attribute> attributes, List<StyleVariable> styles, PlanNode... children) {
+        return new PlainElement(tag, kind, attributes, styles, List.of(children));
+    }
+
+    private static Attribute attribute(String name, Expression value, AttributeKind kind) {
+        return new Attribute(name, name, value, kind, Position.NONE);
+    }
+
+    private static StaticText text(String value) {
+        return new StaticText(string(value));
+    }
+
+    private static LiteralExpression string(String value) {
+        return literal(value, LiteralKind.STRING);
+    }
+
+    private static LiteralExpression literal(Object value, LiteralKind kind) {
+        return new LiteralExpression(value, kind, Position.NONE);
+    }
+}
