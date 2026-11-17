@@ -1,0 +1,108 @@
+package ua.danyazero.obsession.generator.java;
+
+import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.generator.names.ClassName;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+public class JavaWriterTest {
+
+    @Test
+    void file_hasThePackage_theImports_theConstants_andTheBody() {
+        var java = new JavaWriter(ClassName.renderer("app.Home"));
+        var context = java.type("ua.danyazero.obsession.runtime.RenderContext");
+        var constant = java.constant("byte[]", java.type("ua.danyazero.obsession.runtime.Html") + ".bytes(" + JavaWriter.string("<div>") + ")");
+        java.open("public static void render(" + java.type("app.Home") + " self, " + context + " ctx) throws " + java.type("java.io.IOException") + " {")
+                .line("ctx.write(" + constant + ");")
+                .close("}");
+
+        assertEquals("""
+                package app;
+
+                import java.io.IOException;
+                import ua.danyazero.obsession.runtime.Html;
+                import ua.danyazero.obsession.runtime.RenderContext;
+
+                public final class Home$$Renderer {
+
+                    private static final byte[] C0 = Html.bytes("<div>");
+
+                    private Home$$Renderer() { }
+
+                    public static void render(Home self, RenderContext ctx) throws IOException {
+                        ctx.write(C0);
+                    }
+                }
+                """, java.finish());
+    }
+
+    @Test
+    void classWithoutImportsAndConstants_inTheUnnamedPackage() {
+        assertEquals("""
+                public final class Counter$$Renderer {
+
+                    private Counter$$Renderer() { }
+                }
+                """, new JavaWriter(ClassName.renderer("Counter")).finish());
+    }
+
+    @Test
+    void constants_areNumberedInTheOrderOfTheCalls() {
+        var java = new JavaWriter(ClassName.renderer("app.Home"));
+
+        assertEquals("C0", java.constant("int", "1"));
+        assertEquals("C1", java.constant("int", "1"));
+    }
+
+    @Test
+    void typeOfTheSamePackageOrOfJavaLang_isNotImported() {
+        var java = new JavaWriter(ClassName.renderer("app.Home"));
+
+        assertEquals("Panel", java.type("app.Panel"));
+        assertEquals("String", java.type("java.lang.String"));
+        assertFalse(java.finish().contains("import"));
+    }
+
+    @Test
+    void secondTypeWithTheSameSimpleName_isWrittenQualified() {
+        var java = new JavaWriter(ClassName.renderer("app.Home"));
+
+        assertEquals("Panel", java.type("app.Panel"));
+        assertEquals("lib.Panel", java.type("lib.Panel"));
+        assertEquals("Panel", java.type("app.Panel"));
+        assertFalse(java.finish().contains("import lib.Panel"));
+    }
+
+    @Test
+    void typeWithTheSimpleNameOfTheClass_isWrittenQualified() {
+        var java = new JavaWriter(ClassName.renderer("app.Home"));
+
+        assertEquals("lib.Home$$Renderer", java.type("lib.Home$$Renderer"));
+    }
+
+    @Test
+    void typeWithoutAPackage_isWrittenAsItIs() {
+        assertEquals("int", new JavaWriter(ClassName.renderer("app.Home")).type("int"));
+    }
+
+    @Test
+    void string_escapesQuotesBackslashesAndControlCharacters() {
+        assertEquals("\"a\\\"b\\\\c\\nd\\re\\tf\\000g\"", JavaWriter.string("a\"b\\c\nd\re\tf\0g"));
+    }
+
+    @Test
+    void string_writesNonAsciiAsUnicodeEscapes() {
+        assertEquals("\"\\u0457 \\ud83d\\ude00\"", JavaWriter.string("ї 😀"));
+    }
+
+    @Test
+    void textWithALineBreak_isRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new JavaWriter(ClassName.renderer("app.Home")).write("a\nb"));
+    }
+
+    @Test
+    void openAndClose_mustAgree() {
+        assertThrows(IllegalStateException.class, () -> new JavaWriter(ClassName.renderer("app.Home")).close("}"));
+        assertThrows(IllegalStateException.class, () -> new JavaWriter(ClassName.renderer("app.Home")).open("{").finish());
+    }
+}
