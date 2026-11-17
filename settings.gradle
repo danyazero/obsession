@@ -8,3 +8,4 @@ include 'processor'
 include 'linker'
 
 include 'plan'
+include 'escape'
