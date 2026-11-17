@@ -154,7 +154,7 @@ public class LibraryTest {
         var unit = assertInstanceOf(ComponentUnit.class, BlueprintCodec.decode(Files.readAllBytes(file)));
         var was = unit.blueprint();
         Files.write(file, BlueprintCodec.encode(new ComponentUnit(new ComponentBlueprint(was.qualifiedName(),
-                was.simpleName(), was.sourceFile(), was.isReactive(), was.state(), was.props(), List.of(),
+                was.simpleName(), was.sourceFile(), was.isReactive(), was.page(), was.state(), was.props(), List.of(),
                 was.rules(), was.view()))));
 
         var result = Compilation.run(processor, classpath(), HOME);

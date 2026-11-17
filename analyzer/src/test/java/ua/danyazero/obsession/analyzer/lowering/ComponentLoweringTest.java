@@ -25,6 +25,7 @@ import static org.mockito.Mockito.*;
 
 class ComponentLoweringTest {
     private static final String PRELUDE = """
+            import ua.danyazero.obsession.api.Page;
             import ua.danyazero.obsession.api.State;
             import ua.danyazero.obsession.api.component.ReactiveComponent;
             import ua.danyazero.obsession.api.component.StaticComponent;
@@ -51,6 +52,42 @@ class ComponentLoweringTest {
         assertTrue(blueprint.isReactive());
         assertEquals("T", blueprint.simpleName());
         assertEquals("T", blueprint.qualifiedName());
+    }
+
+    @Test
+    void page_recordsItsTitleAndLanguage() throws Exception {
+        var blueprint = lower("""
+                @Page(title = "Tasks", lang = "uk")
+                class T implements ReactiveComponent {
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        assertEquals(new PageConfig("Tasks", "uk"), blueprint.page());
+        assertTrue(blueprint.isPage());
+    }
+
+    @Test
+    void page_withoutAttributes_getsTheDefaults() throws Exception {
+        var blueprint = lower("""
+                @Page
+                class T implements ReactiveComponent {
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        assertEquals(new PageConfig("", "en"), blueprint.page());
+    }
+
+    @Test
+    void componentThatIsNotAPage_hasNoPageConfig() throws Exception {
+        var blueprint = lower("""
+                class T implements ReactiveComponent {
+                    public ReactiveView render() { return null; }
+                }
+                """);
+        assertNull(blueprint.page());
+        assertFalse(blueprint.isPage());
     }
 
     @Test

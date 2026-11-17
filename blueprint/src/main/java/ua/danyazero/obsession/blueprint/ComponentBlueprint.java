@@ -9,10 +9,15 @@ public record ComponentBlueprint(
     String simpleName,
     String sourceFile,
     boolean isReactive,
+    PageConfig page,
     List<StateField> state,
     List<PropField> props,
     List<ConstructorBinding> constructors,
     List<CssRule> rules,
     Expression view
 ) {
+
+    public boolean isPage() {
+        return page != null;
+    }
 }

@@ -135,13 +135,13 @@ class BlueprintCodecTest {
     @Test
     void encode_producesTheDocumentedFormat() {
         var position = Samples.AT;
-        var unit = new ComponentUnit(new ComponentBlueprint("app.Hello", "Hello", "Hello.java", false,
+        var unit = new ComponentUnit(new ComponentBlueprint("app.Hello", "Hello", "Hello.java", false, null,
                 List.of(), List.of(), List.of(), List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1)),
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":12,"version":"%s","unit":{"t":"component","blueprint":{\
-                "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,\
+                {"format":13,"version":"%s","unit":{"t":"component","blueprint":{\
+                "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "state":[],"props":[],"constructors":[],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
                 "view":{"t":"text","value":{"t":"lit","value":"hi","kind":"STRING","position":{"line":3,"column":7}},\
@@ -206,7 +206,7 @@ class BlueprintCodecTest {
 
     @Test
     void decode_rejectsOtherFormat_andNamesTheBuilder() {
-        var json = good().replace("\"format\":12", "\"format\":99");
+        var json = good().replace("\"format\":13", "\"format\":99");
 
         var thrown = assertThrows(BlueprintFormatException.class,
                 () -> BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)));

@@ -18,9 +18,11 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.Owner;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles;
+import ua.danyazero.obsession.api.Page;
 import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
+import ua.danyazero.obsession.blueprint.PageConfig;
 import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.blueprint.StateField;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -67,12 +69,20 @@ public class ComponentLowering {
             type.getSimpleName().toString(),
             javac.fileOf(type),
             unit.isReactive(),
+            pageOf(type),
             stateOf(type),
             propsOf(type),
             constructors.of(type),
             styles.rulesOf(unit.getQualifiedName()),
             view
         );
+    }
+
+    private static PageConfig pageOf(TypeElement type) {
+        var page = type.getAnnotation(Page.class);
+        if (page == null) return null;
+
+        return new PageConfig(page.title(), page.lang());
     }
 
     private void reportPrivateFields(TypeElement type) {

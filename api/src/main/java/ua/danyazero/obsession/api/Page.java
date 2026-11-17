@@ -13,8 +13,6 @@ public @interface Page {
 
     String lang() default "en";
 
-    String charset() default "UTF-8";
-
     String title() default "";
 
     Class<? extends StaticComponent> head() default StaticComponent.class;

@@ -39,7 +39,7 @@ public class ForeignConstructorTest {
             List.of(ParameterBinding.of(new Target.Prop("label")), ParameterBinding.of(new Target.Prop("size"))));
 
     private static final ComponentBlueprint BADGE = new ComponentBlueprint(
-            "lib.Badge", "Badge", "Badge.java", false, List.of(),
+            "lib.Badge", "Badge", "Badge.java", false, null, List.of(),
             List.of(new PropField("label", "java.lang.String", false), new PropField("size", "int", false)),
             List.of(LABEL, LABEL_AND_SIZE), List.of(), Expression.ERROR);
 
@@ -74,7 +74,7 @@ public class ForeignConstructorTest {
     @Test
     void constructorTheBlueprintDoesNotKnow_hasNoBinding() throws Exception {
         var fx = fixtureWithLibrary();
-        var onlyOne = new ComponentBlueprint("lib.Badge", "Badge", "Badge.java", false, List.of(), List.of(),
+        var onlyOne = new ComponentBlueprint("lib.Badge", "Badge", "Badge.java", false, null, List.of(), List.of(),
                 List.of(LABEL), List.of(), Expression.ERROR);
         var constructors = new Constructors(fx.javac, found(onlyOne));
 
