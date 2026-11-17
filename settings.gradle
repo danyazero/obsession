@@ -9,3 +9,4 @@ include 'linker'
 
 include 'plan'
 include 'escape'
+include 'generator'

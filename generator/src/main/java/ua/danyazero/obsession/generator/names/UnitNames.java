@@ -1,0 +1,60 @@
+package ua.danyazero.obsession.generator.names;
+
+import ua.danyazero.obsession.plan.*;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class UnitNames {
+
+    private UnitNames() { }
+
+    public static List<NamedUnit> of(String hash, UnitPlan component) {
+        if (component.kind() != UnitKind.COMPONENT) {
+            throw new IllegalArgumentException("Names start at the unit of a component, but the unit of " + component.owner() + " is " + component.kind());
+        }
+
+        var units = new ArrayList<NamedUnit>();
+        unit(UnitName.of(hash), component, units);
+
+        return List.copyOf(units);
+    }
+
+    private static void unit(UnitName name, UnitPlan plan, List<NamedUnit> units) {
+        units.add(new NamedUnit(name, plan));
+        nodes(name, plan.roots(), units);
+
+    }
+
+    private static void nodes(UnitName name, List<PlanNode> nodes, List<NamedUnit> units) {
+        for (var node : nodes) {
+            switch (node) {
+                case ElementPlan element -> nodes(name, element.children(), units);
+                case ComponentPlan child -> contents(name, child.contents(), units);
+                case RowComponent row -> contents(name, row.contents(), units);
+                case ListPlan list -> lists(list, name, units);
+                case ShowPlan show -> show(show, name, units);
+                default -> { }
+            }
+        }
+    }
+
+    private static void contents(UnitName name, List<ContentPlan> contents, List<NamedUnit> units) {
+        for (var content : contents) {
+            if (content instanceof FragmentContent fragment) {
+                unit(name.slot(fragment.id()), fragment.unit(), units);
+            }
+        }
+    }
+
+    private static void lists(ListPlan list, UnitName name, List<NamedUnit> units) {
+        unit(name.row(list.id()), list.row(), units);
+        if (list.hasEmpty()) unit(name.empty(list.id()), list.empty(), units);
+    }
+
+    private static void show(ShowPlan show, UnitName name, List<NamedUnit> units) {
+        unit(name.whenTrue(show.id()), show.whenTrue(), units);
+        unit(name.whenFalse(show.id()), show.whenFalse(), units);
+    }
+
+}
