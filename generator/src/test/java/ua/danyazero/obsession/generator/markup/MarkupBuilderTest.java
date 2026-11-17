@@ -5,6 +5,7 @@ import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.expression.Attribute;
 import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
