@@ -20,5 +20,9 @@ public record PlainElement(
         styles = List.copyOf(styles);
         Constant.requireAttributes(tag, attributes);
         Constant.requireStyles(tag, styles);
+
+        if (kind == TagKind.VOID && !children.isEmpty()) {
+            throw new IllegalArgumentException("<" + tag + "> is a void element, so it cannot have children.");
+        }
     }
 }

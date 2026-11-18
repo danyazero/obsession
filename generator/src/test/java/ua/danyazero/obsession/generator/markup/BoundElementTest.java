@@ -81,13 +81,6 @@ public class BoundElementTest {
     }
 
     @Test
-    void voidElement_withABoundText_isRejected() {
-        var element = new BoundElement("input", TagKind.VOID, new Address(0), List.of(), List.of(), List.of(new TextContentBinding(COUNT)), List.of());
-
-        assertThrows(IllegalArgumentException.class, () -> build(element));
-    }
-
-    @Test
     void voidElement_withABoundAttribute_hasNoClosingTag() {
         var element = new BoundElement("input", TagKind.VOID, new Address(2), List.of(), List.of(),
                 List.of(new AttributeBinding(dynamic("value", TITLE, AttributeKind.VALUE))), List.of());

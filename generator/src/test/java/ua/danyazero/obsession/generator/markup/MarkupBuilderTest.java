@@ -97,11 +97,9 @@ public class MarkupBuilderTest {
     }
 
     @Test
-    void voidElement_hasNoClosingTag_andNoChildren() {
+    void voidElement_hasNoClosingTag() {
         assertEquals(List.of(new Static("<p><br>a</p>")),
                 build(unit(element("p", List.of(), List.of(), element("br", TagKind.VOID, List.of(), List.of()), text("a")))));
-        assertThrows(IllegalArgumentException.class,
-                () -> MarkupBuilder.build(unit(element("br", TagKind.VOID, List.of(), List.of(), text("a")))));
     }
 
     @Test

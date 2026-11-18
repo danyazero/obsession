@@ -31,5 +31,9 @@ public record BoundElement(
         if (!children.isEmpty() && bindings.stream().anyMatch(TextContentBinding.class::isInstance)) {
             throw new IllegalArgumentException("<" + tag + "> sets its text by a binding, so it cannot have children");
         }
+
+        if (kind == TagKind.VOID && (!children.isEmpty() || bindings.stream().anyMatch(TextContentBinding.class::isInstance))) {
+            throw new IllegalArgumentException("<" + tag + "> is a void element, so it cannot have children");
+        }
     }
 }
