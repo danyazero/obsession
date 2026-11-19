@@ -1,0 +1,118 @@
+package ua.danyazero.obsession.runtime;
+
+import ua.danyazero.obsession.escape.Escape;
+import ua.danyazero.obsession.escape.Keys;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Consumer;
+
+public final class RenderContext {
+    
+    private final Utf8 out;
+    private final List<StateRecord> states = new ArrayList<>();
+    private int depth;
+    
+    public RenderContext(OutputStream out) {
+        this.out = new Utf8(out);
+    }
+    
+    public void write(byte[] constant) throws IOException {
+        out.write(constant);
+    }
+    
+    public void text(Object value) throws IOException {
+        var text = textOf(value);
+        if (text != null) Escape.text(text, out);
+    }
+
+    public void attribute(String name, Object value) throws IOException {
+        var text = textOf(value);
+        if (text != null) quoted(name, text);
+    }
+
+    public void classAttribute(String name, Object value) throws IOException {
+        var text = textOf(value);
+        if (text != null &&!text.isEmpty()) quoted(name, text);
+    }
+
+    public void booleanAttribute(String name, boolean value) throws IOException {
+        if (value) out.append(' ').append(name);
+    }
+
+    public void style(String name, Object value) throws IOException {
+        var text = textOf(value);
+        if (text == null) return;
+
+        out.append(name).append(':');
+        Escape.style(text, out);
+        out.append(';');
+    }
+
+    public void open(Boundary at) throws IOException {
+        out.append("<!--$");
+        place(at);
+        out.append("-->");
+        depth++;
+    }
+
+    public void open(Boundary at, String hash, Consumer<State> writer) throws IOException {
+        var state = new State();
+        writer.accept(state);
+
+        out.append("<!--$").append(hash);
+        place(at);
+        if (!state.isEmpty()) {
+            var ref = states.size();
+            states.add(state.record(ref));
+            out.append(" ref=").append(Integer.toString(ref));
+        }
+        out.append("-->");
+        depth++;
+    }
+
+    public void openContent(String hash, int id) throws IOException {
+        out.append("<!--&").append(hash).append(" id=").append(Integer.toString(id)).append("-->");
+        depth++;
+    }
+
+    public void close() throws IOException {
+        if (depth == 0) {
+            throw new IllegalStateException("There is no open boundary to close");
+        }
+        out.append("<!--/-->");
+        depth--;
+    }
+
+    public List<StateRecord> states() {
+        return Collections.unmodifiableList(states);
+    }
+
+    public Keys keys() {
+        return new Keys();
+    }
+
+    public int depth() {
+        return depth;
+    }
+
+    private void place(Boundary at) throws IOException {
+        switch (at) {
+            case Boundary.Id(var id) -> out.append(" id=").append(Integer.toString(id));
+            case Boundary.Key(var key) -> out.append(" k=").append(key);
+        }
+    }
+
+    private void quoted(String name, String value) throws IOException {
+        out.append(' ').append(name).append("=\"");
+        Escape.attribute(value, out);
+        out.append('"');
+    }
+
+    private static String textOf(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+}
