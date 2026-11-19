@@ -139,8 +139,8 @@ public class SlotsTest {
         assertInstanceOf(StaticText.class, panel.children().getFirst());
         var content = assertInstanceOf(BoundElement.class, panel.children().get(1));
         assertEquals(new Address(0), content.address());
-        assertTrue(content.bindings().stream().anyMatch(it -> it instanceof EventBinding event && event.delegated()));
-        assertTrue(content.bindings().stream().anyMatch(TextContentBinding.class::isInstance));
+        assertTrue(content.events().stream().anyMatch(EventAttribute::delegated));
+        assertTrue(content.hasText());
     }
 
     @Test

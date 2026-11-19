@@ -18,8 +18,9 @@ public record PlainElement(
         attributes = List.copyOf(attributes);
         children = List.copyOf(children);
         styles = List.copyOf(styles);
-        Constant.requireAttributes(tag, attributes);
-        Constant.requireStyles(tag, styles);
+
+        Constant.requireConstants(tag, attributes, styles);
+        Constant.requireBoolean(tag, attributes);
 
         if (kind == TagKind.VOID && !children.isEmpty()) {
             throw new IllegalArgumentException("<" + tag + "> is a void element, so it cannot have children.");

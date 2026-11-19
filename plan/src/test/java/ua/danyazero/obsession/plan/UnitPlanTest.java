@@ -36,13 +36,13 @@ public class UnitPlanTest {
     @Test
     void boundElement_needsSomethingToBind() {
         assertThrows(IllegalArgumentException.class,
-                () -> new BoundElement("div", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of()));
+                () -> new BoundElement("div", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(), null));
     }
 
     @Test
     void elementThatSetsItsTextByBinding_cannotHaveChildren() {
-        assertThrows(IllegalArgumentException.class, () -> new BoundElement("div", TagKind.NORMAL, new Address(0),
-                List.of(), List.of(), List.of(new TextContentBinding(state("count"))), List.of(plain())));
+        assertThrows(IllegalArgumentException.class, () -> new BoundElement("div", TagKind.NORMAL, new Address(0), List.of(attribute("id", lit("a"))), List.of(), List.of(), List.of(), null));
+        assertThrows(IllegalArgumentException.class, () -> new BoundElement("div", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(plain()), state("count")));
     }
 
     @Test

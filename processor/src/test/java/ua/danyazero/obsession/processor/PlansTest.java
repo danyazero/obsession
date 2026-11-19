@@ -145,10 +145,8 @@ public class PlansTest {
         var list = assertInstanceOf(ListPlan.class,
                 assertInstanceOf(ElementPlan.class, plan.roots().getFirst()).children().getFirst());
         var row = assertInstanceOf(BoundElement.class, list.row().roots().getFirst());
-        var text = assertInstanceOf(TextContentBinding.class, row.bindings().getFirst());
-
-        assertTrue(text.reactive());
-        assertEquals(Set.of("item:task#value"), text.value().reactiveRefs());
+        assertTrue(row.text().isReactive());
+        assertEquals(Set.of("item:task#value"), row.text().reactiveRefs());
     }
 
     @Test
@@ -226,10 +224,9 @@ public class PlansTest {
         var list = assertInstanceOf(ListPlan.class,
                 assertInstanceOf(ElementPlan.class, links.planOf("Home").roots().getFirst()).children().getFirst());
         var row = assertInstanceOf(BoundElement.class, links.planOf("Task").roots().getFirst());
-        var text = assertInstanceOf(TextContentBinding.class, row.bindings().getFirst());
 
         assertEquals(Set.of(), list.itemReads());
-        assertEquals(Set.of("prop:task#position", "state:clicks"), text.value().reactiveRefs());
+        assertEquals(Set.of("prop:task#position", "state:clicks"), row.text().reactiveRefs());
     }
 
     @Test
@@ -257,8 +254,7 @@ public class PlansTest {
         var list = assertInstanceOf(ListPlan.class,
                 assertInstanceOf(ElementPlan.class, plan.roots().getFirst()).children().getFirst());
         var row = assertInstanceOf(BoundElement.class, list.row().roots().getFirst());
-        var click = assertInstanceOf(EventBinding.class, row.bindings().getFirst());
-        var handler = assertInstanceOf(HandlerExpression.class, click.event().handler());
+        var handler = assertInstanceOf(HandlerExpression.class, row.events().getFirst().handler());
         var action = assertInstanceOf(RefAction.class, handler.body());
 
         assertEquals(RefActionKind.REMOVE, action.kind());

@@ -3,10 +3,7 @@ package ua.danyazero.obsession.plan;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.RefFacet;
-import ua.danyazero.obsession.blueprint.expression.EachNode;
-import ua.danyazero.obsession.blueprint.expression.ElementNode;
-import ua.danyazero.obsession.blueprint.expression.Expression;
-import ua.danyazero.obsession.blueprint.expression.SlotExpression;
+import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
 import java.util.Set;
@@ -104,8 +101,8 @@ public class ListsTest {
 
         var li = bound(list(root(plan(div(each(row)))), 0).row().roots().getFirst());
 
-        assertEquals(1, li.bindings().size());
-        assertInstanceOf(AttributeBinding.class, li.bindings().getFirst());
+        assertEquals(List.of("title"), li.attributes().stream().map(Attribute::htmlName).toList());
+        assertTrue(li.events().isEmpty());
     }
 
     @Test

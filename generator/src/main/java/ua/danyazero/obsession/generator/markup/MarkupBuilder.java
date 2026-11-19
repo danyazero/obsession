@@ -28,71 +28,62 @@ public class MarkupBuilder {
     private void nodes(List<PlanNode> nodes) {
         for (var node : nodes) {
             switch (node) {
-                case ElementPlan element -> element(element);
+                case PlainElement element -> element(element, null, null);
+                case BoundElement element -> element(element, element.address(), element.text());
                 case StaticText text -> staticText(text);
                 default -> throw new IllegalArgumentException("The markup program does not support " + node.getClass().getSimpleName() + " yet");
             }
         }
     }
     
-    private void element(ElementPlan element) {
-        var bindings = element instanceof BoundElement bound
-                ? bound.bindings()
-                : List.<Binding>of();
-
+    private void element(ElementPlan element, Address address, Expression text) {
         constant.append('<').append(element.tag());
         for (var attribute : element.attributes()) {
-            attribute(attribute.htmlName(), attribute.value(), attribute.kind());
+            if (Constant.is(attribute.value())) {
+                attribute(attribute.htmlName(), attribute.value(), attribute.kind());
+            }
         }
-        if (element instanceof BoundElement bound) {
-            constant.append(" o:id=\"").append(bound.address().value()).append('"');
+        if (address != null) {
+            constant.append(" o:id=\"").append(address.value()).append('"');
         }
-        for (var binding : bindings) {
-            if (binding instanceof AttributeBinding(var attribute)) {
+        for (var attribute : element.attributes()) {
+            if (!Constant.is(attribute.value())) {
                 add(new Attribute(attribute.htmlName(), attribute.value(), attribute.kind()));
             }
         }
-        styles(element, bindings);
+        styles(element.styles());
         constant.append('>');
 
-        if (element.kind() == TagKind.VOID) {
-            if (!element.children().isEmpty() || bindings.stream().anyMatch(TextContentBinding.class::isInstance)) {
-                throw new IllegalArgumentException("<" + element.tag() + "> is a void element, so it cannot have children");
-            }
+        if (element.kind() == TagKind.VOID) return;
 
-            return;
-        }
-
-        for (var binding : bindings) {
-            if (binding instanceof TextContentBinding(var value)) {
-                add(new Text(value));
-            }
-        }
-
+        if (text != null) add(new Text(text));
         nodes(element.children());
         constant.append("</").append(element.tag()).append('>');
     }
 
-    private void styles(ElementPlan element, List<Binding> bindings) {
-        var dynamic = bindings.stream()
-                .filter(StyleBinding.class::isInstance)
-                .map(StyleBinding.class::cast)
-                .toList();
-        if (element.styles().isEmpty() && dynamic.isEmpty()) return;
+    private void styles(List<StyleVariable> styles) {
+        if (styles.isEmpty()) return;
 
         constant.append(" style=\"");
-        for (var style : element.styles()) {
-            var value = text(style.value());
-            if (value == null) continue;
-
-            constant.append(style.name()).append(':');
-            escaped(Escape::style, value);
-            constant.append(';');
+        for (var style : styles) {
+            if (Constant.is(style.value())) {
+                constantStyle(style.name(), Constant.text(style.value()));
+            }
         }
-        for (var binding : dynamic) {
-            add(new Style(binding.style().name(), binding.value()));
+        for (var style : styles) {
+            if (!Constant.is(style.value())) {
+                add(new Style(style.name(), style.value()));
+            }
         }
         constant.append('"');
+    }
+
+    private void constantStyle(String name, String value) {
+        if (value == null) return;
+
+        constant.append(name).append(':');
+        escaped(Escape::style, value);
+        constant.append(';');
     }
 
     private void attribute(String name, Expression value, AttributeKind kind) {
@@ -125,10 +116,9 @@ public class MarkupBuilder {
     }
 
     private void attributeBoolean(String name, Expression value) {
-        if (!(value instanceof LiteralExpression literal && literal.value() instanceof Boolean on)) {
-            throw new IllegalArgumentException("The boolean attribute '" + name + "' has the value " + value);
+        if (Constant.isTrue(value)) {
+            constant.append(' ').append(name);
         }
-        if (on) constant.append(' ').append(name);
     }
 
     private void value(String name, String value) {

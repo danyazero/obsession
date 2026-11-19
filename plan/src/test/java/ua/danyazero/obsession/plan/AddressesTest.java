@@ -27,9 +27,9 @@ public class AddressesTest {
                 element("span", List.of(), List.of(), List.of(), dynamic())));
 
         assertInstanceOf(PlainElement.class, root(unit));
-        assertEquals(new Address(0), bound(child(root(unit), 0)).address());
-        assertEquals(new Address(1), bound(child(root(unit), 1)).address());
-        assertEquals(new Address(2), bound(child(root(unit), 2)).address());
+        assertEquals(0, bound(child(root(unit), 0)).address().value());
+        assertEquals(1, bound(child(root(unit), 1)).address().value());
+        assertEquals(2, bound(child(root(unit), 2)).address().value());
     }
 
     @Test

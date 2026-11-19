@@ -11,7 +11,6 @@ import ua.danyazero.obsession.plan.*;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class BoundElementTest {
 
@@ -20,24 +19,24 @@ public class BoundElementTest {
 
     @Test
     void address_isConstant_andComesAfterTheConstantAttributes() {
-        var element = bound("button", 3, List.of(constant("type", "button")), List.of(), List.of(click()), text("+"));
+        var element = bound("button", 3, List.of(constant("type", "button")), List.of(), List.of(click()), null, text("+"));
 
         assertEquals(List.of(new Static("<button type=\"button\" o:id=\"3\">+</button>")), build(element));
     }
 
     @Test
     void textContent_isTheOnlyChild_withoutABoundary() {
-        var element = bound("span", 0, List.of(), List.of(), List.of(new TextContentBinding(COUNT)));
+        var element = bound("span", 0, List.of(), List.of(), List.of(), COUNT);
 
         assertEquals(List.of(new Static("<span o:id=\"0\">"), new Text(COUNT), new Static("</span>")), build(element));
     }
 
     @Test
-    void dynamicAttributes_comeAfterTheAddress_inTheOrderOfTheBindings() {
-        var element = bound("a", 1, List.of(constant("class", "link")), List.of(), List.of(
-                new AttributeBinding(dynamic("href", TITLE, AttributeKind.VALUE)),
-                click(),
-                new AttributeBinding(dynamic("disabled", COUNT, AttributeKind.BOOLEAN))));
+    void dynamicAttributes_comeAfterTheAddress_inTheOrderOfThePlan() {
+        var element = bound("a", 1, List.of(
+                dynamic("href", TITLE, AttributeKind.VALUE),
+                constant("class", "link"),
+                dynamic("disabled", COUNT, AttributeKind.BOOLEAN)), List.of(), List.of(click()), null);
 
         assertEquals(List.of(
                 new Static("<a class=\"link\" o:id=\"1\""),
@@ -48,9 +47,8 @@ public class BoundElementTest {
 
     @Test
     void styleAttribute_isLast_withTheConstantDeclarationsFirst() {
-        var element = bound("div", 0, List.of(), List.of(new StyleVariable("--w", string("1px"))), List.of(
-                new StyleBinding(new StyleVariable("--h", COUNT)),
-                new AttributeBinding(dynamic("title", TITLE, AttributeKind.VALUE))));
+        var element = bound("div", 0, List.of(dynamic("title", TITLE, AttributeKind.VALUE)),
+                List.of(new StyleVariable("--h", COUNT), new StyleVariable("--w", string("1px"))), List.of(), null);
 
         assertEquals(List.of(
                 new Static("<div o:id=\"0\""),
@@ -62,39 +60,34 @@ public class BoundElementTest {
 
     @Test
     void onlyDynamicStyles_stillWriteTheStyleAttribute() {
-        var element = bound("div", 0, List.of(), List.of(), List.of(new StyleBinding(new StyleVariable("--h", COUNT))));
+        var element = bound("div", 0, List.of(), List.of(new StyleVariable("--h", COUNT)), List.of(), null);
 
         assertEquals(List.of(new Static("<div o:id=\"0\" style=\""), new Style("--h", COUNT), new Static("\"></div>")), build(element));
     }
 
     @Test
     void events_haveNoOperation() {
-        assertEquals(List.of(new Static("<button o:id=\"0\"></button>")), build(bound("button", 0, List.of(), List.of(), List.of(click()))));
+        assertEquals(List.of(new Static("<button o:id=\"0\"></button>")), build(bound("button", 0, List.of(), List.of(), List.of(click()), null)));
     }
 
     @Test
     void boundElement_isAChildLikeAPlainElement_andTheConstantsAroundItMerge() {
         var unit = new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(
-                text("n="), bound("b", 0, List.of(), List.of(), List.of(new TextContentBinding(COUNT))), text("!")))));
+                text("n="), bound("b", 0, List.of(), List.of(), List.of(), COUNT), text("!")))));
 
         assertEquals(List.of(new Static("<p>n=<b o:id=\"0\">"), new Text(COUNT), new Static("</b>!</p>")), MarkupBuilder.build(unit).ops());
     }
 
     @Test
     void voidElement_withABoundAttribute_hasNoClosingTag() {
-        var element = new BoundElement("input", TagKind.VOID, new Address(2), List.of(), List.of(),
-                List.of(new AttributeBinding(dynamic("value", TITLE, AttributeKind.VALUE))), List.of());
+        var element = new BoundElement("input", TagKind.VOID, new Address(2),
+                List.of(dynamic("value", TITLE, AttributeKind.VALUE)), List.of(), List.of(), List.of(), null);
 
         assertEquals(List.of(new Static("<input o:id=\"2\""), new Attribute("value", TITLE, AttributeKind.VALUE), new Static(">")), build(element));
     }
 
     private static List<Op> build(PlanNode root) {
         return MarkupBuilder.build(new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(root))).ops();
-    }
-
-    private static BoundElement bound(String tag, int address, List<ua.danyazero.obsession.blueprint.expression.Attribute> attributes,
-                                      List<StyleVariable> styles, List<Binding> bindings, PlanNode... children) {
-        return new BoundElement(tag, TagKind.NORMAL, new Address(address), attributes, styles, bindings, List.of(children));
     }
 
     private static ua.danyazero.obsession.blueprint.expression.Attribute constant(String name, String value) {
@@ -105,8 +98,13 @@ public class BoundElementTest {
         return new ua.danyazero.obsession.blueprint.expression.Attribute(name, name, value, kind, Position.NONE);
     }
 
-    private static EventBinding click() {
-        return new EventBinding(new EventAttribute("onclick", "click", true, string("handler"), Position.NONE));
+    private static BoundElement bound(String tag, int address, List<ua.danyazero.obsession.blueprint.expression.Attribute> attributes,
+                                      List<StyleVariable> styles, List<EventAttribute> events, Expression text, PlanNode... children) {
+        return new BoundElement(tag, TagKind.NORMAL, new Address(address), attributes, events, styles, List.of(children), text);
+    }
+
+    private static EventAttribute click() {
+        return new EventAttribute("onclick", "click", true, string("handler"), Position.NONE);
     }
 
     private static StaticText text(String value) {

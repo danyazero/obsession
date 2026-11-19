@@ -5,6 +5,7 @@ import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class UnitWriter {
 
@@ -64,23 +65,27 @@ public class UnitWriter {
     }
 
     private ElementPlan element(ElementNode element) {
-        var parts = ElementParts.of(element);
+        var text = boundText(element);
 
-        if (parts.isPlain()) {
+        if (
+                text.isEmpty()
+                && element.events().isEmpty()
+                && Constant.all(element.attributes(), element.styles())
+        ) {
             return new PlainElement(
-                    element.tag(), element.kind(), parts.attributes(),
-                    parts.styles(), nodes(element.children())
+                    element.tag(), element.kind(), element.attributes(),
+                    element.styles(), nodes(element.children())
             );
         }
 
         var address = new Address(addresses++);
-        var children = parts.textBound()
+        var children = text.isPresent()
                 ? List.<PlanNode>of()
                 : nodes(element.children());
 
         return new BoundElement(
-                element.tag(), element.kind(), address, parts.attributes(),
-                parts.styles(), parts.bindings(), children
+                element.tag(), element.kind(), address, element.attributes(),
+                element.events(), element.styles(), children, text.orElseGet(() -> null)
         );
     }
 
@@ -144,6 +149,20 @@ public class UnitWriter {
             case ComponentReference reference -> new RowComponent(reference.qualifiedName(), contents(reference));
             default -> throw new UnsupportedNodeException(owner, "a row that is " + body.getClass().getSimpleName());
         };
+    }
+
+    private static Optional<Expression> boundText(ElementNode element) {
+        var children = element.children();
+
+        if (
+                children.size() == 1
+                && children.getFirst() instanceof TextNode text
+                && !text.isStatic()
+        ) {
+            return Optional.of(text);
+        }
+
+        return Optional.empty();
     }
 
     private BoundaryId nextBoundary() {
