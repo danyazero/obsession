@@ -1,9 +1,15 @@
 package ua.danyazero.obsession.generator.js;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.FieldSource;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 public class JsWriterTest {
 
@@ -86,5 +92,21 @@ public class JsWriterTest {
     @Test
     void finish_withAnOpenBlock_isRejected() {
         assertThrows(IllegalStateException.class, () -> new JsWriter().open("{").finish());
+    }
+
+    static List<Arguments> stringArguments = List.of(
+            argumentSet("plain", "Tasks", "\"Tasks\""),
+            argumentSet("quote and backslash", "a\"b\\c", "\"a\\\"b\\\\c\""),
+            argumentSet("line breaks and a tab", "a\nb\r\tc", "\"a\\nb\\r\\tc\""),
+            argumentSet("other control character", "a\u0001b", "\"a\\u0001b\""),
+            argumentSet("separators of lines", "a\u2028b\u2029c", "\"a\\u2028b\\u2029c\""),
+            argumentSet("text that is not ASCII stays", "Привіт 👋", "\"Привіт 👋\""),
+            argumentSet("lone surrogates", "a\ud83d b\udc4b", "\"a\\ud83d b\\udc4b\"")
+    );
+
+    @ParameterizedTest
+    @FieldSource("stringArguments")
+    void string_hasTheEscapesOfJson(String value, String expected) {
+        assertEquals(expected, JsWriter.string(value));
     }
 }
