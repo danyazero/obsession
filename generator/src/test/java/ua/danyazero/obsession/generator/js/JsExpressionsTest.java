@@ -17,7 +17,7 @@ public class JsExpressionsTest {
 
     private static final Position AT = Position.NONE;
 
-    private final JsExpressions expressions = new JsExpressions();
+    private final JsExpressions expressions = new JsExpressions(new Imports(RuntimeFixture.MANIFEST));
 
     static List<Arguments> valueArguments = List.of(
             argumentSet("state", variable("count", VariableKind.STATE), "$count()"),

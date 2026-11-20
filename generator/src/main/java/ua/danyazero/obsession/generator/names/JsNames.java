@@ -18,10 +18,6 @@ public final class JsNames {
         return "e" + address.value();
     }
 
-    public static String runtime(String  alias) {
-        return "_" + alias;
-    }
-
     private static String requireJava(String name) {
         if (
                 name.isEmpty()

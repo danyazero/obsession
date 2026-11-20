@@ -13,7 +13,6 @@ public class JsNamesTest {
         assertEquals("$count", JsNames.state("count"));
         assertEquals("task$", JsNames.local("task"));
         assertEquals("e3", JsNames.element(new Address(3)));
-        assertEquals("_t", JsNames.runtime("t"));
     }
 
     @Test

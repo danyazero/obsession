@@ -13,6 +13,12 @@ import java.util.stream.Collectors;
 
 public class JsExpressions {
 
+    private final Imports imports;
+
+    public JsExpressions(Imports imports) {
+        this.imports = imports;
+    }
+
     public String value(Expression expression) {
         return switch (expression) {
             case VariableExpression variable -> variable(variable);
@@ -100,7 +106,7 @@ public class JsExpressions {
         if (is(operand, VariableKind.STATE)) {
             var delta = isIncrement(unary.operator()) ? "1" : "-1";
 
-            return runtime(prefix ? "pre" : "post") + "(" + signal(operand) + ", " + delta + ")";
+            return runtime(prefix ? RuntimeNames.PRE_STEP : RuntimeNames.POST_STEP) + "(" + signal(operand) + ", " + delta + ")";
         }
 
         if (is(operand, VariableKind.LOCAL)) {
@@ -116,7 +122,7 @@ public class JsExpressions {
         var over = assignment.over();
         var value = value(assignment.expression());
         if (is(over, VariableKind.STATE)) {
-            return runtime("set") + "(" + signal(over) + ", " + value + ")";
+            return runtime(RuntimeNames.SET_VALUE) + "(" + signal(over) + ", " + value + ")";
         }
 
         return write(over, value);
@@ -159,7 +165,7 @@ public class JsExpressions {
     }
 
     private String javaDouble(JavaDouble number) {
-        return runtime("fd") + "(" + value(number.value()) + ")";
+        return runtime(RuntimeNames.FORMAT_DOUBLE) + "(" + value(number.value()) + ")";
     }
 
     private String member(MemberExpression member) {
@@ -189,7 +195,7 @@ public class JsExpressions {
     private String listQuery(ListQuery query) {
         return query.stages().stream()
                 .map(this::stage)
-                .collect(Collectors.joining(", ", runtime("q") + "(" + value(query.root()) + ", [", "])"));
+                .collect(Collectors.joining(", ", runtime(RuntimeNames.QUERY) + "(" + value(query.root()) + ", [", "])"));
     }
 
     private String listSize(ListSize size) {
@@ -225,13 +231,13 @@ public class JsExpressions {
         }
 
         js.open(head);
-        js.line(runtime("sb") + "();");
+        js.line(runtime(RuntimeNames.START_BATCH) + "();");
         js.open("try {");
         for (var statement : statements) {
             js.line(statement(statement));
         }
         js.next("} finally {");
-        js.line(runtime("eb") + "();");
+        js.line(runtime(RuntimeNames.END_BATCH) + "();");
         js.close("}");
         js.close("}" + after);
     }
@@ -248,9 +254,9 @@ public class JsExpressions {
 
     private String stage(ListStage listStage) {
         return switch (listStage) {
-            case ListStage.Where where -> runtime("where") + "((" + JsNames.local(where.item().name()) + ") => " + value(where.predicate()) + ")";
-            case ListStage.SortedBy sorted -> runtime("sortedBy") + "(" + JsWriter.string(sorted.field()) + ")";
-            case ListStage.Reversed ignored -> runtime("reversed");
+            case ListStage.Where where -> runtime(RuntimeNames.WHERE) + "((" + JsNames.local(where.item().name()) + ") => " + value(where.predicate()) + ")";
+            case ListStage.SortedBy sorted -> runtime(RuntimeNames.SORTED_BY) + "(" + JsWriter.string(sorted.field()) + ")";
+            case ListStage.Reversed ignored -> runtime(RuntimeNames.REVERSED);
         };
     }
 
@@ -273,8 +279,8 @@ public class JsExpressions {
         return Double.toString(value);
     }
 
-    private String runtime(String alias) {
-        return JsNames.runtime(alias);
+    private String runtime(String name) {
+        return imports.runtime(name);
     }
 
     private String signal(Expression state) {
@@ -303,10 +309,6 @@ public class JsExpressions {
 
     private static IllegalArgumentException lines(Expression expression) {
         return new IllegalArgumentException(expression.getClass().getSimpleName() + " has more than one line, and the printer writes it with handler(...): " + expression);
-    }
-
-    private static IllegalArgumentException handler(Expression expression) {
-        return new IllegalArgumentException(expression.getClass().getSimpleName() + " is not a value, and the handler pointer prints it: " + expression);
     }
 
     private static IllegalArgumentException markup(Expression expression) {
