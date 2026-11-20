@@ -5,13 +5,13 @@ import ua.danyazero.obsession.escape.Keys;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 import java.util.function.Consumer;
 
 public final class RenderContext {
-    
+    private static final byte[] STATE_OPEN = Html.bytes("<script type=\"application/json\" id=\"o:state\">");
+    private static final byte[] STATE_CLOSE = Html.bytes("</script>");
+
     private final Utf8 out;
     private final List<StateRecord> states = new ArrayList<>();
     private int depth;
@@ -22,6 +22,22 @@ public final class RenderContext {
     
     public void write(byte[] constant) throws IOException {
         out.write(constant);
+    }
+
+    public void stateBlock(StateCodec codec) throws IOException {
+        if (depth != 0) {
+            throw new IllegalStateException("The state block comes after the last boundary, but " + depth + " boundaries are open");
+        }
+        if (states.isEmpty()) return;
+
+        var block = new LinkedHashMap<String, Object>();
+        for (var record : states) {
+            block.put(Integer.toString(record.ref()), parts(record));
+        }
+
+        out.write(STATE_OPEN);
+        Escape.json(codec.encode(block), out);
+        out.write(STATE_CLOSE);
     }
     
     public void text(Object value) throws IOException {
@@ -97,6 +113,14 @@ public final class RenderContext {
 
     public int depth() {
         return depth;
+    }
+
+    private static Map<String, Object> parts(StateRecord record) {
+        var parts = new LinkedHashMap<String, Object>();
+        if (!record.state().isEmpty()) parts.put("s", record.state());
+        if (!record.props().isEmpty()) parts.put("p", record.props());
+
+        return parts;
     }
 
     private void place(Boundary at) throws IOException {
