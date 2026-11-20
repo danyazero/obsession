@@ -1,0 +1,101 @@
+package ua.danyazero.obsession.generator.java;
+
+import ua.danyazero.obsession.blueprint.ComponentBlueprint;
+import ua.danyazero.obsession.blueprint.PropField;
+import ua.danyazero.obsession.generator.markup.*;
+import ua.danyazero.obsession.generator.names.ClassName;
+import ua.danyazero.obsession.plan.UnitKind;
+import ua.danyazero.obsession.plan.UnitPlan;
+
+import java.util.List;
+
+public class JavaRenderer {
+
+    private static final String RUNTIME = "ua.danyazero.obsession.runtime.";
+
+    private final JavaWriter java;
+    private final JavaExpressions expressions;
+
+    private JavaRenderer(ClassName name) {
+        this.java = new JavaWriter(name);
+        this.expressions = new JavaExpressions(java);
+    }
+
+    public static String print(ComponentBlueprint component, String hash, UnitPlan plan) {
+        if (plan.kind() != UnitKind.COMPONENT) {
+            throw new IllegalArgumentException("A renderer prints the unit of a component, but the unit of " + plan.owner() + " is " + plan.kind());
+        }
+        if (!plan.owner().equals(component.qualifiedName())) {
+            throw new IllegalArgumentException("The plan of " + plan.owner() + " is not the plan of " + component.qualifiedName());
+        }
+
+        var renderer = new JavaRenderer(ClassName.renderer(component.qualifiedName()));
+        renderer.render(component, hash, MarkupBuilder.build(plan));
+
+        return renderer.java.finish();
+    }
+
+    private void render(ComponentBlueprint component, String hash, Markup markup) {
+        java.open("public static void render("
+                  + java.type(component.qualifiedName()) + " self, "
+                  + java.type(RUNTIME + "RenderContext") + " ctx, "
+                  + java.type(RUNTIME + "Boundary") + " at) throws "
+                  + java.type("java.io.IOException") + " {"
+        );
+
+        open(component, hash);
+        for (var op : markup.ops()) {
+            op(op);
+        }
+        java.line("ctx.close();");
+        java.close("}");
+    }
+
+    private void open(ComponentBlueprint component, String hash) {
+        var head = "ctx.open(at, " + JavaWriter.string(hash) + ", s -> ";
+        var props = props(component);
+
+        if (component.state().isEmpty() && props.isEmpty()) {
+            java.line(head + "{ });");
+            return;
+        }
+
+        java.open(head + "{");
+        for (var field : component.state()) {
+            java.line("s.state(" + JavaWriter.string(field.name()) + ", self." + field.name() + ");");
+        }
+        for (var prop : props) {
+            java.line("s.prop(" + JavaWriter.string(prop.name()) + ", self." + prop.name() + ");");
+        }
+        java.close("});");
+    }
+
+    private void op(Op op) {
+        switch (op) {
+            case Static constant -> java.line("ctx.write(" + constant(constant.text()) + ");");
+            case Text text -> java.line("ctx.text(" + expressions.print(text.value()) + ");");
+            case Attribute attribute -> java.line("ctx." + method(attribute) + "(" + JavaWriter.string(attribute.name()) + ", " + expressions.print(attribute.value()) + ");");
+            case Style style -> java.line("ctx.style(" + JavaWriter.string(style.name()) + ", " + expressions.print(style.value()) + ");");
+        }
+    }
+
+    private String method(Attribute attribute) {
+        return switch (attribute.kind()) {
+            case VALUE -> "attribute";
+            case CLASS -> "classAttribute";
+            case BOOLEAN -> "booleanAttribute";
+        };
+    }
+
+    private String constant(String text) {
+        return java.constant("byte[]", java.type(RUNTIME + "Html") + ".bytes(" + JavaWriter.string(text) + ")");
+    }
+
+    private static List<PropField> props(ComponentBlueprint component) {
+        if (!component.isPage()) return List.of();
+
+        return component.props().stream()
+                .filter(it -> !it.isCallback())
+                .toList();
+    }
+}
