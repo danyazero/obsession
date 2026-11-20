@@ -1,0 +1,117 @@
+package ua.danyazero.obsession.generator.java;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.FieldSource;
+import ua.danyazero.obsession.blueprint.*;
+import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.generator.names.ClassName;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
+
+public class JavaExpressionsTest {
+
+    private static final Position AT = Position.NONE;
+
+    private final JavaWriter java = new JavaWriter(ClassName.renderer("app.Home"));
+    private final JavaExpressions expressions = new JavaExpressions(java);
+
+    static List<Arguments> printArguments = List.of(
+            argumentSet("state", variable("count", VariableKind.STATE), "self.count"),
+            argumentSet("prop", variable("title", VariableKind.PROP), "self.title"),
+            argumentSet("reactive prop", variable("title", VariableKind.REACTIVE_PROP), "self.title"),
+            argumentSet("field", variable("limit", VariableKind.FIELD), "self.limit"),
+            argumentSet("local", variable("total", VariableKind.LOCAL), "total"),
+            argumentSet("loop item", variable("task", VariableKind.LOOP_ITEM), "task"),
+
+            argumentSet("null", literal(null, LiteralKind.NULL), "null"),
+            argumentSet("boolean", literal(true, LiteralKind.BOOLEAN), "true"),
+            argumentSet("int", literal(42, LiteralKind.INT), "42"),
+            argumentSet("long", literal(7L, LiteralKind.LONG), "7L"),
+            argumentSet("double", literal(0.5, LiteralKind.DOUBLE), "0.5"),
+            argumentSet("NaN", literal(Double.NaN, LiteralKind.DOUBLE), "Double.NaN"),
+            argumentSet("negative infinity", literal(Double.NEGATIVE_INFINITY, LiteralKind.DOUBLE), "Double.NEGATIVE_INFINITY"),
+            argumentSet("string", literal("Привіт \"x\"", LiteralKind.STRING), "\"\\u041f\\u0440\\u0438\\u0432\\u0456\\u0442 \\\"x\\\"\""),
+
+            argumentSet("concatenation", binary(literal("n=", LiteralKind.STRING), BinaryOperator.ADD, variable("count", VariableKind.STATE)), "\"n=\" + self.count"),
+            argumentSet("equality stays ==", binary(variable("a", VariableKind.STATE), BinaryOperator.EQUAL, literal(1, LiteralKind.INT)), "self.a == 1"),
+            argumentSet("not", new UnaryExpression(UnaryOperator.NOT, variable("open", VariableKind.STATE), AT), "!self.open"),
+            argumentSet("negation of a negative literal", new UnaryExpression(UnaryOperator.NEGATE, literal(-1, LiteralKind.INT), AT), "- -1"),
+            argumentSet("condition", new ConditionExpression(variable("open", VariableKind.STATE), literal("a", LiteralKind.STRING), literal("b", LiteralKind.STRING), AT), "self.open ? \"a\" : \"b\""),
+            argumentSet("parenthesis and truncating divide",
+                    new TruncatingDivide(new ParenthesisExpression(binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, literal(1, LiteralKind.INT))), literal(2, LiteralKind.INT), AT),
+                    "(self.a + 1) / 2"),
+            argumentSet("java double", new JavaDouble(variable("ratio", VariableKind.STATE)), "self.ratio"),
+
+            argumentSet("member", new MemberExpression("title", variable("task", VariableKind.LOOP_ITEM), AT), "task.title()"),
+            argumentSet("member of a condition",
+                    new MemberExpression("title", new ConditionExpression(variable("open", VariableKind.STATE), variable("a", VariableKind.STATE), variable("b", VariableKind.STATE), AT), AT),
+                    "(self.open ? self.a : self.b).title()"),
+            argumentSet("size", new ListSize(variable("tasks", VariableKind.STATE), AT), "self.tasks.size()"),
+            argumentSet("query",
+                    new ListQuery(variable("tasks", VariableKind.STATE), List.of(
+                            new ListStage.Where(variable("t", VariableKind.LOCAL), new MemberExpression("done", variable("t", VariableKind.LOCAL), AT)),
+                            new ListStage.SortedBy("title"),
+                            ListStage.REVERSED), AT),
+                    "self.tasks.where(t -> t.done()).sortedBy(it$ -> it$.title()).reversed()"),
+
+            argumentSet("value of a loop item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task"),
+            argumentSet("value of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.VALUE), "self.task.get()"),
+            argumentSet("index of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.INDEX), "self.task.index()"),
+            argumentSet("pending on the server", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.PENDING), "false"),
+            argumentSet("error on the server", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.ERROR), "null"),
+
+            argumentSet("callback", new HandlerExpression(List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)), new BlockExpression(List.of(), AT), AT), "(p0$, p1$) -> { }"),
+            argumentSet("callback without parameters", new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), "() -> { }")
+    );
+
+    @ParameterizedTest
+    @FieldSource("printArguments")
+    void print(Expression expression, String expected) {
+        assertEquals(expected, expressions.print(expression));
+    }
+
+    static List<Arguments> rejectArguments = List.of(
+            argumentSet("assignment", new AssignmentExpression(variable("count", VariableKind.STATE), literal(1, LiteralKind.INT), AT)),
+            argumentSet("increment", new UnaryExpression(UnaryOperator.POSTFIX_INCREMENT, variable("count", VariableKind.STATE), AT)),
+            argumentSet("add to a list", new ListAdd(variable("tasks", VariableKind.STATE), literal("a", LiteralKind.STRING), AT)),
+            argumentSet("event", variable("event", VariableKind.EVENT)),
+            argumentSet("text node", new TextNode(literal("a", LiteralKind.STRING), AT)),
+            argumentSet("error", Expression.ERROR),
+            argumentSet("position of a loop item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.FIRST))
+    );
+
+    @ParameterizedTest
+    @FieldSource("rejectArguments")
+    void reject(Expression expression) {
+        assertThrows(IllegalArgumentException.class, () -> expressions.print(expression));
+    }
+
+    @Test
+    void enumConstant_importsItsType() {
+        var printed = expressions.print(new EnumConstantExpression("app.model.Status", "DONE", AT));
+
+        assertEquals("Status.DONE", printed);
+        assertTrue(java.finish().contains("import app.model.Status;\n"));
+    }
+
+    private static VariableExpression variable(String name, VariableKind kind) {
+        return new VariableExpression(name, kind, AT);
+    }
+
+    private static LiteralExpression literal(Object value, LiteralKind kind) {
+        return new LiteralExpression(value, kind, AT);
+    }
+
+    private static BinaryExpression binary(Expression left, BinaryOperator operator, Expression right) {
+        return new BinaryExpression(left, operator, right, AT);
+    }
+
+    private static RefRead read(Expression ref, RefFacet facet) {
+        return new RefRead(ref, facet, AT);
+    }
+}
