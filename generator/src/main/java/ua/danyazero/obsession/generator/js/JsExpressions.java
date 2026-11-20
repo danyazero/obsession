@@ -1,11 +1,13 @@
 package ua.danyazero.obsession.generator.js;
 
-import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.ListStage;
+import ua.danyazero.obsession.blueprint.UnaryOperator;
+import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.generator.names.JsNames;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -29,12 +31,12 @@ public class JsExpressions {
             case ListQuery query -> listQuery(query);
             case ListSize size -> listSize(size);
 
-            case AssignmentExpression it -> throw handler(it);
-            case RefAction it -> throw handler(it);
-            case ListAdd it -> throw handler(it);
-            case ListReload it -> throw handler(it);
-            case HandlerExpression it -> throw handler(it);
-            case BlockExpression it -> throw handler(it);
+            case AssignmentExpression assignment -> assignment(assignment);
+            case RefAction action -> refAction(action);
+            case ListAdd listAdd -> listAdd(listAdd);
+            case ListReload listReload -> listReload(listReload);
+            case HandlerExpression it -> throw lines(it);
+            case BlockExpression it -> throw lines(it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -86,8 +88,62 @@ public class JsExpressions {
                 yield operand.startsWith("-") ? "- " + operand : "-" + operand;
             }
             case PREFIX_INCREMENT, PREFIX_DECREMENT,
-                 POSTFIX_INCREMENT, POSTFIX_DECREMENT -> throw handler(unary);
+                 POSTFIX_INCREMENT, POSTFIX_DECREMENT -> step(unary);
         };
+    }
+
+    private String step(UnaryExpression unary) {
+        var operand = unary.operand();
+        var prefix = unary.operator() == UnaryOperator.PREFIX_INCREMENT
+                     || unary.operator() == UnaryOperator.PREFIX_DECREMENT;
+
+        if (is(operand, VariableKind.STATE)) {
+            var delta = isIncrement(unary.operator()) ? "1" : "-1";
+
+            return runtime(prefix ? "pre" : "post") + "(" + signal(operand) + ", " + delta + ")";
+        }
+
+        if (is(operand, VariableKind.LOCAL)) {
+            var symbol = unary.operator().symbol();
+
+            return prefix ? symbol + value(operand) : value(operand) + symbol;
+        }
+
+        throw notWritable(operand);
+    }
+
+    private String assignment(AssignmentExpression assignment) {
+        var over = assignment.over();
+        var value = value(assignment.expression());
+        if (is(over, VariableKind.STATE)) {
+            return runtime("set") + "(" + signal(over) + ", " + value + ")";
+        }
+
+        return write(over, value);
+    }
+
+    private String refAction(RefAction action) {
+        var ref = value(action.ref());
+
+        return switch (action.kind()) {
+            case PATCH -> ref + ".patch(" +fields("{ ", action.changes()) + ")";
+            case REPLACE -> ref + ".replace(" + value(action.value()) + ")";
+            case REMOVE -> ref + ".remove()";
+        };
+    }
+
+    private String listAdd(ListAdd add) {
+        return stateList(add.list()) + ".add(" + value(add.value()) + ")";
+    }
+
+    private String listReload(ListReload reload) {
+        return stateList(reload.list()) + ".reload()";
+    }
+
+    private String stateList(Expression list) {
+        if (is(list, VariableKind.STATE)) return signal(list);
+
+        throw new IllegalArgumentException("Only a @State list can change, but the list is " + list);
     }
 
     private String condition(ConditionExpression condition) {
@@ -140,6 +196,56 @@ public class JsExpressions {
         return value(size.list()) + ".length";
     }
 
+    private String write(Expression over, String value) {
+        if (is(over, VariableKind.STATE)) return signal(over) + "(" + value + ")";
+        if (is(over, VariableKind.LOCAL)) return value(over) + " = " + value;
+
+        throw notWritable(over);
+    }
+
+    public String statement(Expression expression) {
+        return switch (expression) {
+            case AssignmentExpression assignment -> write(assignment.over(), value(assignment.expression())) + ";";
+            case UnaryExpression unary when isStep(unary.operator()) -> write(unary.operand(), value(unary.operand()) + (isIncrement(unary.operator()) ? " + 1" : " - 1")) + ";";
+            default -> value(expression) + ";";
+        };
+    }
+    
+    public void handler(JsWriter js, String before, HandlerExpression handler, String after) {
+        var head = before + handler.parameters().stream()
+                .map(it -> JsNames.local(it.name()))
+                .collect(Collectors.joining(", ", "(", ") => {"));
+        
+        var statements = new ArrayList<Expression>();
+        statements(handler.body(), statements);
+
+        if (statements.isEmpty()) {
+            js.line(head + "}" + after);
+            return;
+        }
+
+        js.open(head);
+        js.line(runtime("sb") + "();");
+        js.open("try {");
+        for (var statement : statements) {
+            js.line(statement(statement));
+        }
+        js.next("} finally {");
+        js.line(runtime("eb") + "();");
+        js.close("}");
+        js.close("}" + after);
+    }
+
+    private void statements(Expression body, List<Expression> out) {
+        if (body instanceof BlockExpression block) {
+            for (var statement : block.statements()) {
+                statements(statement, out);
+            }
+        } else {
+            out.add(body);
+        }
+    }
+
     private String stage(ListStage listStage) {
         return switch (listStage) {
             case ListStage.Where where -> runtime("where") + "((" + JsNames.local(where.item().name()) + ") => " + value(where.predicate()) + ")";
@@ -169,6 +275,34 @@ public class JsExpressions {
 
     private String runtime(String alias) {
         return JsNames.runtime(alias);
+    }
+
+    private String signal(Expression state) {
+        if (state instanceof VariableExpression variable) {
+            return JsNames.state(variable.name());
+        }
+
+        throw new IllegalArgumentException();
+    }
+
+    private boolean is(Expression over, VariableKind kind) {
+        return over instanceof VariableExpression variable && variable.kind() == kind;
+    }
+
+    private static boolean isStep(UnaryOperator operator) {
+        return operator != UnaryOperator.NOT && operator != UnaryOperator.NEGATE;
+    }
+
+    private static boolean isIncrement(UnaryOperator operator) {
+        return operator == UnaryOperator.PREFIX_INCREMENT || operator == UnaryOperator.POSTFIX_INCREMENT;
+    }
+
+    private static IllegalArgumentException notWritable(Expression over) {
+        return new IllegalArgumentException("A handler can write only state or a local variable, but it writes " + over);
+    }
+
+    private static IllegalArgumentException lines(Expression expression) {
+        return new IllegalArgumentException(expression.getClass().getSimpleName() + " has more than one line, and the printer writes it with handler(...): " + expression);
     }
 
     private static IllegalArgumentException handler(Expression expression) {

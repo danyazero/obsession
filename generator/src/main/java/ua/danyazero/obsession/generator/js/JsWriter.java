@@ -28,6 +28,13 @@ public final class JsWriter {
         return this;
     }
 
+    public JsWriter next(String text) {
+        close(text);
+        depth++;
+
+        return this;
+    }
+
     public static String string(String value) {
         var literal = new StringBuilder(value.length() + 2).append('"');
         for (int i = 0; i < value.length(); i++) {

@@ -85,6 +85,25 @@ public class JsWriterTest {
     }
 
     @Test
+    void next_closesABlock_andOpensTheNextOnTheSameLine() {
+        var js = new JsWriter()
+                .open("try {")
+                .line("a();")
+                .next("} finally {")
+                .line("b();")
+                .close("}")
+                .finish();
+
+        assertEquals("""
+                try {
+                  a();
+                } finally {
+                  b();
+                }
+                """, js);
+    }
+
+    @Test
     void closeWithoutOpen_isRejected() {
         assertThrows(IllegalStateException.class, () -> new JsWriter().close("}"));
     }

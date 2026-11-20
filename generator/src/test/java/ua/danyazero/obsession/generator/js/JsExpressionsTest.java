@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.generator.js;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
@@ -71,7 +72,19 @@ public class JsExpressionsTest {
                             new ListStage.Where(variable("t", VariableKind.LOCAL), new MemberExpression("done", variable("t", VariableKind.LOCAL), AT)),
                             new ListStage.SortedBy("title"),
                             ListStage.REVERSED), AT),
-                    "_q($tasks(), [_where((t$) => t$.done), _sortedBy(\"title\"), _reversed])")
+                    "_q($tasks(), [_where((t$) => t$.done), _sortedBy(\"title\"), _reversed])"),
+            argumentSet("assignment of state", assign(variable("count", VariableKind.STATE), literal(1, LiteralKind.INT)), "_set($count, 1)"),
+            argumentSet("assignment of a local", assign(variable("total", VariableKind.LOCAL), literal(1, LiteralKind.INT)), "total$ = 1"),
+            argumentSet("prefix increment of state", step(UnaryOperator.PREFIX_INCREMENT, variable("count", VariableKind.STATE)), "_pre($count, 1)"),
+            argumentSet("postfix decrement of state", step(UnaryOperator.POSTFIX_DECREMENT, variable("count", VariableKind.STATE)), "_post($count, -1)"),
+            argumentSet("prefix decrement of a local", step(UnaryOperator.PREFIX_DECREMENT, variable("i", VariableKind.LOCAL)), "--i$"),
+            argumentSet("postfix increment of a local", step(UnaryOperator.POSTFIX_INCREMENT, variable("i", VariableKind.LOCAL)), "i$++"),
+            argumentSet("negation of a prefix decrement", new UnaryExpression(UnaryOperator.NEGATE, step(UnaryOperator.PREFIX_DECREMENT, variable("i", VariableKind.LOCAL)), AT), "- --i$"),
+            argumentSet("patch of an item", RefAction.patch(variable("task", VariableKind.LOOP_ITEM), List.of(new FieldValue("done", literal(true, LiteralKind.BOOLEAN))), AT), "task$.patch({ done: true })"),
+            argumentSet("replace of an item", RefAction.replace(variable("task", VariableKind.LOOP_ITEM), variable("draft", VariableKind.STATE), AT), "task$.replace($draft())"),
+            argumentSet("remove of an item", RefAction.remove(variable("task", VariableKind.LOOP_ITEM), AT), "task$.remove()"),
+            argumentSet("add to a list", new ListAdd(variable("tasks", VariableKind.STATE), literal("a", LiteralKind.STRING), AT), "$tasks.add(\"a\")"),
+            argumentSet("reload of a list", new ListReload(variable("tasks", VariableKind.STATE), AT), "$tasks.reload()")
     );
 
     @ParameterizedTest
@@ -82,9 +95,10 @@ public class JsExpressionsTest {
 
     static List<Arguments> rejectArguments = List.of(
             argumentSet("field", variable("limit", VariableKind.FIELD)),
-            argumentSet("assignment", new AssignmentExpression(variable("count", VariableKind.STATE), literal(1, LiteralKind.INT), AT)),
-            argumentSet("increment", new UnaryExpression(UnaryOperator.POSTFIX_INCREMENT, variable("count", VariableKind.STATE), AT)),
-            argumentSet("add to a list", new ListAdd(variable("tasks", VariableKind.STATE), literal("a", LiteralKind.STRING), AT)),
+            argumentSet("assignment of a prop", assign(variable("title", VariableKind.PROP), literal("a", LiteralKind.STRING))),
+            argumentSet("increment of a loop item", step(UnaryOperator.POSTFIX_INCREMENT, variable("task", VariableKind.LOOP_ITEM))),
+            argumentSet("add to a list of a prop", new ListAdd(variable("tasks", VariableKind.PROP), literal("a", LiteralKind.STRING), AT)),
+            argumentSet("block", new BlockExpression(List.of(), AT)),
             argumentSet("handler", new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT)),
             argumentSet("text node", new TextNode(literal("a", LiteralKind.STRING), AT)),
             argumentSet("error", Expression.ERROR)
@@ -94,6 +108,92 @@ public class JsExpressionsTest {
     @FieldSource("rejectArguments")
     void reject(Expression expression) {
         assertThrows(IllegalArgumentException.class, () -> expressions.value(expression));
+    }
+
+    static List<Arguments> statementArguments = List.of(
+            argumentSet("assignment of state", assign(variable("count", VariableKind.STATE), literal(0, LiteralKind.INT)), "$count(0);"),
+            argumentSet("assignment of a local", assign(variable("total", VariableKind.LOCAL), variable("count", VariableKind.STATE)), "total$ = $count();"),
+            argumentSet("increment of state", step(UnaryOperator.POSTFIX_INCREMENT, variable("count", VariableKind.STATE)), "$count($count() + 1);"),
+            argumentSet("prefix decrement of state", step(UnaryOperator.PREFIX_DECREMENT, variable("count", VariableKind.STATE)), "$count($count() - 1);"),
+            argumentSet("increment of a local", step(UnaryOperator.PREFIX_INCREMENT, variable("i", VariableKind.LOCAL)), "i$ = i$ + 1;"),
+            argumentSet("toggle", assign(variable("open", VariableKind.STATE), new UnaryExpression(UnaryOperator.NOT, variable("open", VariableKind.STATE), AT)), "$open(!$open());"),
+            argumentSet("action", RefAction.remove(variable("task", VariableKind.LOOP_ITEM), AT), "task$.remove();"),
+            argumentSet("value", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task$.value();")
+    );
+
+    @ParameterizedTest
+    @FieldSource("statementArguments")
+    void statement(Expression expression, String expected) {
+        assertEquals(expected, expressions.statement(expression));
+    }
+
+    @Test
+    void handler_runsItsStatementsInABatch() {
+        var js = new JsWriter();
+        var handler = new HandlerExpression(List.of(variable("event", VariableKind.EVENT)), new BlockExpression(List.of(
+                step(UnaryOperator.POSTFIX_INCREMENT, variable("count", VariableKind.STATE)),
+                assign(variable("text", VariableKind.STATE), literal("", LiteralKind.STRING))), AT), AT);
+
+        expressions.handler(js, "_l(e0, \"click\", ", handler, ", true);");
+
+        assertEquals("""
+                _l(e0, "click", (event$) => {
+                  _sb();
+                  try {
+                    $count($count() + 1);
+                    $text("");
+                  } finally {
+                    _eb();
+                  }
+                }, true);
+                """, js.finish());
+    }
+
+    @Test
+    void handlerWithAnExpressionBody_hasOneStatement_andNestedBlocksAreFlat() {
+        var js = new JsWriter();
+        var expressionBody = new HandlerExpression(List.of(), step(UnaryOperator.POSTFIX_DECREMENT, variable("count", VariableKind.STATE)), AT);
+        var nested = new HandlerExpression(List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)),
+                new BlockExpression(List.of(new BlockExpression(List.of(assign(variable("count", VariableKind.STATE), variable("a", VariableKind.LOCAL))), AT)), AT), AT);
+
+        expressions.handler(js, "decrement: ", expressionBody, ",");
+        expressions.handler(js, "set: ", nested, ",");
+
+        assertEquals("""
+                decrement: () => {
+                  _sb();
+                  try {
+                    $count($count() - 1);
+                  } finally {
+                    _eb();
+                  }
+                },
+                set: (a$, b$) => {
+                  _sb();
+                  try {
+                    $count(a$);
+                  } finally {
+                    _eb();
+                  }
+                },
+                """, js.finish());
+    }
+
+    @Test
+    void handlerWithoutStatements_isOneLine_withoutABatch() {
+        var js = new JsWriter();
+
+        expressions.handler(js, "onSave: ", new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), ",");
+
+        assertEquals("onSave: () => {},\n", js.finish());
+    }
+
+    private static AssignmentExpression assign(Expression over, Expression value) {
+        return new AssignmentExpression(over, value, AT);
+    }
+
+    private static UnaryExpression step(UnaryOperator operator, Expression operand) {
+        return new UnaryExpression(operator, operand, AT);
     }
 
     private static VariableExpression variable(String name, VariableKind kind) {
