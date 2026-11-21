@@ -42,3 +42,6 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+runtime-js/node_modules
+runtime-js/.gradle/

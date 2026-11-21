@@ -1,0 +1,9 @@
+[
+  { "name": "empty", "input": "", "expected": "" },
+  { "name": "plain text", "input": "plain text", "expected": "plain text" },
+  { "name": "replaces ampersand", "input": "a & b", "expected": "a &amp; b" },
+  { "name": "replaces angle bracket", "input": "<b>bold</b>", "expected": "&lt;b>bold&lt;/b>" },
+  { "name": "escapes an entity again", "input": "&amp;", "expected": "&amp;amp;" },
+  { "name": "keeps quotes and greater-than", "input": "\"quotes\" and 'apostrophes' > stay", "expected": "\"quotes\" and 'apostrophes' > stay" },
+  { "name": "keeps non-ASCII", "input": "їжак 😀", "expected": "їжак 😀" }
+]

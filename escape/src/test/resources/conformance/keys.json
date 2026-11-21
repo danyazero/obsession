@@ -1,0 +1,9 @@
+[
+  { "name": "different keys", "input": ["Milk", "Bread"], "expected": ["Milk", "Bread"] },
+  { "name": "one key three times", "input": ["Milk", "Milk", "Milk"], "expected": ["Milk", "Milk-1", "Milk-2"] },
+  { "name": "each key has its own count", "input": ["a", "b", "a", "b"], "expected": ["a", "b", "a-1", "b-1"] },
+  { "name": "repeat does not collide with a dash", "input": ["a", "a-1", "a"], "expected": ["a", "a~002d1", "a-1"] },
+  { "name": "number keys", "input": [1, 2, 1], "expected": ["1", "2", "1-1"] },
+  { "name": "number and its text are one key", "input": [1, "1"], "expected": ["1", "1-1"] },
+  { "name": "escaped key repeats", "input": ["a b", "a b"], "expected": ["a~0020b", "a~0020b-1"] }
+]

@@ -35,19 +35,19 @@ public class JsComponentTest {
         printer.function(js, component, name, unit);
 
         assertEquals("""
-                const D_k3f9a = _d(1, "");
+                const D_k3f9a = descriptor(1, "");
                 const U_k3f9a = (u, p, s) => {
-                  const $count = _s(s.count);
+                  const $count = signal(s.count);
                   const e0 = u.el[0];
-                  _l(e0, "click", () => {
-                    _sb();
+                  listen(e0, "click", () => {
+                    startBatch();
                     try {
                       $count($count() + 1);
                     } finally {
-                      _eb();
+                      endBatch();
                     }
                   }, true);
-                  _e(() => _tx(e0, "n=" + $count()));
+                  effect(() => text(e0, "n=" + $count()));
                 };
                 """, js.finish());
 
@@ -55,13 +55,13 @@ public class JsComponentTest {
         imports.print(header);
         assertEquals("""
                 import {
-                  signal as _s,
-                  effect as _e,
-                  startBatch as _sb,
-                  endBatch as _eb,
-                  descriptor as _d,
-                  listen as _l,
-                  text as _tx
+                  descriptor,
+                  effect,
+                  endBatch,
+                  listen,
+                  signal,
+                  startBatch,
+                  text
                 } from "./runtime.4f2a9c1e.js";
                 """, header.finish());
     }
@@ -69,27 +69,27 @@ public class JsComponentTest {
     static List<Arguments> bindingArguments = List.of(
             argumentSet("text of a plain prop is one direct call",
                     bound(List.of(), List.of(), variable("title", VariableKind.PROP)),
-                    "_tx(e0, p.title);"),
+                    "text(e0, p.title);"),
             argumentSet("text of a reactive prop is an effect",
                     bound(List.of(), List.of(), variable("title", VariableKind.REACTIVE_PROP)),
-                    "_e(() => _tx(e0, p.title()));"),
+                    "effect(() => text(e0, p.title()));"),
             argumentSet("attribute is a property with its JavaScript name",
                     bound(List.of(attribute("class", "className", variable("kind", VariableKind.STATE), AttributeKind.CLASS)), List.of(), null),
-                    "_e(() => _pr(e0, \"className\", $kind()));"),
+                    "effect(() => property(e0, \"className\", $kind()));"),
             argumentSet("boolean attribute is a property",
                     bound(List.of(attribute("disabled", "disabled", variable("busy", VariableKind.STATE), AttributeKind.BOOLEAN)), List.of(), null),
-                    "_e(() => _pr(e0, \"disabled\", $busy()));"),
+                    "effect(() => property(e0, \"disabled\", $busy()));"),
             argumentSet("style is a style value",
                     bound(List.of(), List.of(new StyleVariable("--size", variable("size", VariableKind.PROP))), null),
-                    "_sv(e0, \"--size\", p.size);"),
+                    "styleValue(e0, \"--size\", p.size);"),
             argumentSet("constant attribute and style are only in the HTML",
                     bound(List.of(attribute("class", "className", string("big"), AttributeKind.CLASS)),
                             List.of(new StyleVariable("color", string("red"))), variable("title", VariableKind.PROP)),
-                    "_tx(e0, p.title);"),
+                    "text(e0, p.title);"),
             argumentSet("attributes, then styles, then the text",
                     bound(List.of(attribute("title", "title", variable("hint", VariableKind.PROP), AttributeKind.VALUE)),
                             List.of(new StyleVariable("--size", variable("size", VariableKind.PROP))), variable("title", VariableKind.PROP)),
-                    "_pr(e0, \"title\", p.hint);\n_sv(e0, \"--size\", p.size);\n_tx(e0, p.title);")
+                    "property(e0, \"title\", p.hint);\nstyleValue(e0, \"--size\", p.size);\ntext(e0, p.title);")
     );
 
     @ParameterizedTest
@@ -122,10 +122,10 @@ public class JsComponentTest {
                 const U_k3f9a = (u, p, s) => {
                   const e0 = u.el[0];
                   const e1 = u.el[1];
-                  _l(e0, "input", () => {}, true);
-                  _l(e1, "submit", () => {}, false);
-                  _e(() => _pr(e0, "value", $draft()));
-                  _pr(e1, "title", p.hint);
+                  listen(e0, "input", () => {}, true);
+                  listen(e1, "submit", () => {}, false);
+                  effect(() => property(e0, "value", $draft()));
+                  property(e1, "title", p.hint);
                 };
                 """, js.finish());
     }
@@ -143,7 +143,7 @@ public class JsComponentTest {
         assertEquals("""
                 const U_k3f9a = (u, p, s) => {
                   const $tasks = u.listState(s.tasks);
-                  const $draft = _s(s.draft);
+                  const $draft = signal(s.draft);
                 };
                 """, js.finish());
     }
@@ -159,7 +159,7 @@ public class JsComponentTest {
         printer.function(js, component("app.Logo", List.of()), name, unit);
 
         assertEquals("""
-                const D_a1b2c = _d(0, "");
+                const D_a1b2c = descriptor(0, "");
                 const U_a1b2c = (u, p, s) => {};
                 """, js.finish());
     }

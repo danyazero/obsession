@@ -47,7 +47,7 @@ public class JsExpressionsTest {
             argumentSet("truncating divide",
                     new TruncatingDivide(new ParenthesisExpression(binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, literal(1, LiteralKind.INT))), literal(2, LiteralKind.INT), AT),
                     "Math.trunc(($a() + 1) / 2)"),
-            argumentSet("java double", new JavaDouble(variable("ratio", VariableKind.STATE)), "_fd($ratio())"),
+            argumentSet("java double", new JavaDouble(variable("ratio", VariableKind.STATE)), "formatDouble($ratio())"),
 
             argumentSet("member", new MemberExpression("title", variable("task", VariableKind.LOOP_ITEM), AT), "task$.title"),
             argumentSet("member of a condition",
@@ -72,11 +72,11 @@ public class JsExpressionsTest {
                             new ListStage.Where(variable("t", VariableKind.LOCAL), new MemberExpression("done", variable("t", VariableKind.LOCAL), AT)),
                             new ListStage.SortedBy("title"),
                             ListStage.REVERSED), AT),
-                    "_q($tasks(), [_where((t$) => t$.done), _sortedBy(\"title\"), _reversed])"),
-            argumentSet("assignment of state", assign(variable("count", VariableKind.STATE), literal(1, LiteralKind.INT)), "_set($count, 1)"),
+                    "query($tasks(), [where((t$) => t$.done), sortedBy(\"title\"), reversed])"),
+            argumentSet("assignment of state", assign(variable("count", VariableKind.STATE), literal(1, LiteralKind.INT)), "setValue($count, 1)"),
             argumentSet("assignment of a local", assign(variable("total", VariableKind.LOCAL), literal(1, LiteralKind.INT)), "total$ = 1"),
-            argumentSet("prefix increment of state", step(UnaryOperator.PREFIX_INCREMENT, variable("count", VariableKind.STATE)), "_pre($count, 1)"),
-            argumentSet("postfix decrement of state", step(UnaryOperator.POSTFIX_DECREMENT, variable("count", VariableKind.STATE)), "_post($count, -1)"),
+            argumentSet("prefix increment of state", step(UnaryOperator.PREFIX_INCREMENT, variable("count", VariableKind.STATE)), "preStep($count, 1)"),
+            argumentSet("postfix decrement of state", step(UnaryOperator.POSTFIX_DECREMENT, variable("count", VariableKind.STATE)), "postStep($count, -1)"),
             argumentSet("prefix decrement of a local", step(UnaryOperator.PREFIX_DECREMENT, variable("i", VariableKind.LOCAL)), "--i$"),
             argumentSet("postfix increment of a local", step(UnaryOperator.POSTFIX_INCREMENT, variable("i", VariableKind.LOCAL)), "i$++"),
             argumentSet("negation of a prefix decrement", new UnaryExpression(UnaryOperator.NEGATE, step(UnaryOperator.PREFIX_DECREMENT, variable("i", VariableKind.LOCAL)), AT), "- --i$"),
@@ -134,16 +134,16 @@ public class JsExpressionsTest {
                 step(UnaryOperator.POSTFIX_INCREMENT, variable("count", VariableKind.STATE)),
                 assign(variable("text", VariableKind.STATE), literal("", LiteralKind.STRING))), AT), AT);
 
-        expressions.handler(js, "_l(e0, \"click\", ", handler, ", true);");
+        expressions.handler(js, "listen(e0, \"click\", ", handler, ", true);");
 
         assertEquals("""
-                _l(e0, "click", (event$) => {
-                  _sb();
+                listen(e0, "click", (event$) => {
+                  startBatch();
                   try {
                     $count($count() + 1);
                     $text("");
                   } finally {
-                    _eb();
+                    endBatch();
                   }
                 }, true);
                 """, js.finish());
@@ -161,19 +161,19 @@ public class JsExpressionsTest {
 
         assertEquals("""
                 decrement: () => {
-                  _sb();
+                  startBatch();
                   try {
                     $count($count() - 1);
                   } finally {
-                    _eb();
+                    endBatch();
                   }
                 },
                 set: (a$, b$) => {
-                  _sb();
+                  startBatch();
                   try {
                     $count(a$);
                   } finally {
-                    _eb();
+                    endBatch();
                   }
                 },
                 """, js.finish());

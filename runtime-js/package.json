@@ -1,0 +1,18 @@
+{
+  "name": "@obsession/runtime",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "test": "tsc --noEmit && vitest run"
+  },
+  "dependencies": {
+    "alien-signals": "3.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.1"
+  }
+}

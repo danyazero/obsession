@@ -1,36 +1,33 @@
 package ua.danyazero.obsession.generator.js;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
 
 public class Imports {
 
     private final RuntimeManifest manifest;
-    private final Set<String> used = new HashSet<>();
+    private final Set<String> used = new TreeSet<>();
 
     public Imports(RuntimeManifest manifest) {
         this.manifest = manifest;
     }
 
-    public String runtime(String name) {
-        var export = manifest.export(name).orElseThrow(() -> new IllegalArgumentException("The generator prints '" + name + "', but the runtime manifest " + manifest.file() + " does not export it"));
-        used.add(name);
+    public String runtime(RuntimeName name) {
+        if (!manifest.exports(name.export())) {
+            throw new IllegalArgumentException("The generator prints '" + name + "', but the runtime manifest " + manifest.file() + " does not export it");
+        }
+        used.add(name.export());
 
-        return export.alias();
+        return name.export();
     }
 
     public void print(JsWriter js) {
         if (used.isEmpty()) return;
 
-        var exports = manifest.exports().stream()
-                .filter(it -> used.contains(it.name()))
-                .toList();
-
+        var names = List.copyOf(used);
         js.open("import {");
-        for (int i = 0; i < exports.size(); i++) {
-            var export = exports.get(i);
-            var delimiter = i < exports.size() - 1 ? "," : "";
-            js.line(export.name() + " as " + export.alias() + delimiter);
+        for (int i = 0; i < names.size(); i++) {
+            var delimiter = i < names.size() - 1 ? "," : "";
+            js.line(names.get(i) + delimiter);
         }
         js.close("} from " + JsWriter.string("./" + manifest.file()) + ";");
     }

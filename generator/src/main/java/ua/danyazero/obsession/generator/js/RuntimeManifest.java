@@ -7,14 +7,11 @@ import java.util.regex.Pattern;
 
 public record RuntimeManifest(
         String file,
-        List<Export> exports
+        List<String> exports
 ) {
 
     private static final Pattern FILE_PATTERN = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]*\\.js");
     private static final Pattern NAME_PATTERN = Pattern.compile("[A-Za-z][A-Za-z0-9]*");
-    private static final Pattern ALIAS_PATTERN = Pattern.compile("_[A-Za-z0-9]+");
-
-    public record Export(String name, String alias) { }
 
     public RuntimeManifest {
         exports = List.copyOf(exports);
@@ -26,25 +23,16 @@ public record RuntimeManifest(
         var names = new HashSet<String>();
         var aliases = new HashSet<String>();
         for (var export : exports) {
-            if (!NAME_PATTERN.matcher(export.name()).matches()) {
-                throw new IllegalArgumentException("The runtime exports a name that is not a plain identifier: '" + export.name() + "'");
+            if (!NAME_PATTERN.matcher(export).matches()) {
+                throw new IllegalArgumentException("The runtime exports a name that is not a plain identifier: '" + export + "'");
             }
-            if (!ALIAS_PATTERN.matcher(export.alias()).matches()) {
-                throw new IllegalArgumentException("The alias of '" + export.name() + "' must start with '_', but it is '" +export.alias() + "'");
-            }
-
-            if (!names.add(export.name())) {
-                throw new IllegalArgumentException("The runtime exports '" + export.name() + "' more than one time");
-            }
-            if (!aliases.add(export.alias())) {
-                throw new IllegalArgumentException("More than one export has the same alias '" + export.alias() + "'");
+            if (!names.add(export)) {
+                throw new IllegalArgumentException("The runtime exports '" + export + "' more than one time");
             }
         }
     }
 
-    public Optional<Export> export(String name) {
-        return exports.stream()
-                .filter(it -> it.name.equals(name))
-                .findFirst();
+    public boolean exports(String name) {
+        return exports.contains(name);
     }
 }

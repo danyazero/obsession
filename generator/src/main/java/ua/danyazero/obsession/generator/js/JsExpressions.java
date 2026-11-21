@@ -106,7 +106,7 @@ public class JsExpressions {
         if (is(operand, VariableKind.STATE)) {
             var delta = isIncrement(unary.operator()) ? "1" : "-1";
 
-            return runtime(prefix ? RuntimeNames.PRE_STEP : RuntimeNames.POST_STEP) + "(" + signal(operand) + ", " + delta + ")";
+            return runtime(prefix ? RuntimeName.PRE_STEP : RuntimeName.POST_STEP) + "(" + signal(operand) + ", " + delta + ")";
         }
 
         if (is(operand, VariableKind.LOCAL)) {
@@ -122,7 +122,7 @@ public class JsExpressions {
         var over = assignment.over();
         var value = value(assignment.expression());
         if (is(over, VariableKind.STATE)) {
-            return runtime(RuntimeNames.SET_VALUE) + "(" + signal(over) + ", " + value + ")";
+            return runtime(RuntimeName.SET_VALUE) + "(" + signal(over) + ", " + value + ")";
         }
 
         return write(over, value);
@@ -165,7 +165,7 @@ public class JsExpressions {
     }
 
     private String javaDouble(JavaDouble number) {
-        return runtime(RuntimeNames.FORMAT_DOUBLE) + "(" + value(number.value()) + ")";
+        return runtime(RuntimeName.FORMAT_DOUBLE) + "(" + value(number.value()) + ")";
     }
 
     private String member(MemberExpression member) {
@@ -195,7 +195,7 @@ public class JsExpressions {
     private String listQuery(ListQuery query) {
         return query.stages().stream()
                 .map(this::stage)
-                .collect(Collectors.joining(", ", runtime(RuntimeNames.QUERY) + "(" + value(query.root()) + ", [", "])"));
+                .collect(Collectors.joining(", ", runtime(RuntimeName.QUERY) + "(" + value(query.root()) + ", [", "])"));
     }
 
     private String listSize(ListSize size) {
@@ -231,13 +231,13 @@ public class JsExpressions {
         }
 
         js.open(head);
-        js.line(runtime(RuntimeNames.START_BATCH) + "();");
+        js.line(runtime(RuntimeName.START_BATCH) + "();");
         js.open("try {");
         for (var statement : statements) {
             js.line(statement(statement));
         }
         js.next("} finally {");
-        js.line(runtime(RuntimeNames.END_BATCH) + "();");
+        js.line(runtime(RuntimeName.END_BATCH) + "();");
         js.close("}");
         js.close("}" + after);
     }
@@ -254,9 +254,9 @@ public class JsExpressions {
 
     private String stage(ListStage listStage) {
         return switch (listStage) {
-            case ListStage.Where where -> runtime(RuntimeNames.WHERE) + "((" + JsNames.local(where.item().name()) + ") => " + value(where.predicate()) + ")";
-            case ListStage.SortedBy sorted -> runtime(RuntimeNames.SORTED_BY) + "(" + JsWriter.string(sorted.field()) + ")";
-            case ListStage.Reversed ignored -> runtime(RuntimeNames.REVERSED);
+            case ListStage.Where where -> runtime(RuntimeName.WHERE) + "((" + JsNames.local(where.item().name()) + ") => " + value(where.predicate()) + ")";
+            case ListStage.SortedBy sorted -> runtime(RuntimeName.SORTED_BY) + "(" + JsWriter.string(sorted.field()) + ")";
+            case ListStage.Reversed ignored -> runtime(RuntimeName.REVERSED);
         };
     }
 
@@ -279,7 +279,7 @@ public class JsExpressions {
         return Double.toString(value);
     }
 
-    private String runtime(String name) {
+    private String runtime(RuntimeName name) {
         return imports.runtime(name);
     }
 

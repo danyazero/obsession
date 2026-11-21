@@ -1,6 +1,5 @@
 package ua.danyazero.obsession.generator.js;
 
-import com.sun.source.tree.Tree;
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.StateField;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -32,7 +31,7 @@ public class JsComponent {
     public void descriptor(JsWriter js, UnitName name, UnitPlan unit) {
         var parts = UnitParts.of(unit);
 
-        js.line("const " + name.descriptor() + " = " + imports.runtime(RuntimeNames.DESCRIPTOR)
+        js.line("const " + name.descriptor() + " = " + imports.runtime(RuntimeName.DESCRIPTOR)
                 + "(" + parts.elements().size() + ", " + JsWriter.string(parts.children()) + ");");
     }
 
@@ -80,7 +79,7 @@ public class JsComponent {
         var first = "s." + field.name();
         var signal = isList(field)
                 ? "u.listState(" + first + ")"
-                : imports.runtime(RuntimeNames.SIGNAL) + "(" + first + ")";
+                : imports.runtime(RuntimeName.SIGNAL) + "(" + first + ")";
 
         js.line("const " + JsNames.state(field.name()) + " = " + signal + ";");
     }
@@ -94,7 +93,7 @@ public class JsComponent {
                 delegated.add(event.jsName());
             }
 
-            var before = imports.runtime(RuntimeNames.LISTEN) + "(" + element(element) + ", " + JsWriter.string(event.jsName()) + ", ";
+            var before = imports.runtime(RuntimeName.LISTEN) + "(" + element(element) + ", " + JsWriter.string(event.jsName()) + ", ";
             expressions.handler(js, before, handler, ", " + event.delegated() + ");");
         }
     }
@@ -104,27 +103,27 @@ public class JsComponent {
         var e = element(element);
         for (var attribute : element.attributes()) {
             if (!Constant.is(attribute.value())) {
-                binding(js, RuntimeNames.PROPERTY, e + ", " + JsWriter.string(attribute.jsName()) + ", ", attribute.value());
+                binding(js, RuntimeName.PROPERTY, e + ", " + JsWriter.string(attribute.jsName()) + ", ", attribute.value());
             }
         }
 
         for (var style : element.styles()) {
             if (!Constant.is(style.value())) {
-                binding(js, RuntimeNames.STYLE_VALUE, e + ", " + JsWriter.string(style.name()) + ", ", style.value());
+                binding(js, RuntimeName.STYLE_VALUE, e + ", " + JsWriter.string(style.name()) + ", ", style.value());
             }
         }
 
         if (element.hasText()) {
-            binding(js, RuntimeNames.TEXT, e + ", ", element.text());
+            binding(js, RuntimeName.TEXT, e + ", ", element.text());
         }
     }
 
-    private void binding(JsWriter js, String helper, String arguments, Expression value) {
+    private void binding(JsWriter js, RuntimeName helper, String arguments, Expression value) {
         var invocation = imports.runtime(helper) + "(" + arguments + expressions.value(value) + ")";
 
         js.line(
                 value.isReactive()
-                        ? imports.runtime(RuntimeNames.EFFECT) + "(() => " + invocation + ");"
+                        ? imports.runtime(RuntimeName.EFFECT) + "(() => " + invocation + ");"
                         : invocation + ";"
         );
 

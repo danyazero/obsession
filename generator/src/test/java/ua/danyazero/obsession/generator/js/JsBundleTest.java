@@ -40,36 +40,36 @@ public class JsBundleTest {
     void page_hasTheImports_theDescriptors_theFunctions_theEvents_andTheStart() {
         assertEquals("""
                 import {
-                  signal as _s,
-                  effect as _e,
-                  descriptor as _d,
-                  listen as _l,
-                  text as _tx,
-                  property as _pr,
-                  delegateEvents as _de,
-                  start as _go
+                  delegateEvents,
+                  descriptor,
+                  effect,
+                  listen,
+                  property,
+                  signal,
+                  start,
+                  text
                 } from "./runtime.4f2a9c1e.js";
 
-                const D_k3f9a = _d(1, "");
-                const D_h77c1 = _d(1, "");
+                const D_k3f9a = descriptor(1, "");
+                const D_h77c1 = descriptor(1, "");
 
                 const U_k3f9a = (u, p, s) => {
-                  const $count = _s(s.count);
+                  const $count = signal(s.count);
                   const e0 = u.el[0];
-                  _l(e0, "click", () => {}, true);
-                  _e(() => _tx(e0, "n=" + $count()));
+                  listen(e0, "click", () => {}, true);
+                  effect(() => text(e0, "n=" + $count()));
                 };
 
                 const U_h77c1 = (u, p, s) => {
                   const e0 = u.el[0];
-                  _l(e0, "input", () => {}, true);
-                  _l(e0, "click", () => {}, true);
-                  _l(e0, "focus", () => {}, false);
-                  _e(() => _pr(e0, "value", p.label()));
+                  listen(e0, "input", () => {}, true);
+                  listen(e0, "click", () => {}, true);
+                  listen(e0, "focus", () => {}, false);
+                  effect(() => property(e0, "value", p.label()));
                 };
 
-                _de(["click", "input"]);
-                _go(D_k3f9a, U_k3f9a);
+                delegateEvents(["click", "input"]);
+                start(D_k3f9a, U_k3f9a);
                 """, JsBundle.print(RuntimeFixture.MANIFEST, "app.Home", List.of(HOME, FIELD)));
     }
 
@@ -78,22 +78,22 @@ public class JsBundleTest {
         var bundle = JsBundle.print(RuntimeFixture.MANIFEST, "app.Home", List.of(FIELD, HOME));
 
         assertTrue(bundle.indexOf("const U_h77c1") < bundle.indexOf("const U_k3f9a"));
-        assertTrue(bundle.endsWith("_go(D_k3f9a, U_k3f9a);\n"));
+        assertTrue(bundle.endsWith("start(D_k3f9a, U_k3f9a);\n"));
     }
 
     @Test
     void pageWithoutDelegatedEvents_doesNotDelegateEvents() {
         assertEquals("""
                 import {
-                  descriptor as _d,
-                  start as _go
+                  descriptor,
+                  start
                 } from "./runtime.4f2a9c1e.js";
 
-                const D_a1b2c = _d(0, "");
+                const D_a1b2c = descriptor(0, "");
 
                 const U_a1b2c = (u, p, s) => {};
 
-                _go(D_a1b2c, U_a1b2c);
+                start(D_a1b2c, U_a1b2c);
                 """, JsBundle.print(RuntimeFixture.MANIFEST, "app.Logo", List.of(LOGO)));
     }
 

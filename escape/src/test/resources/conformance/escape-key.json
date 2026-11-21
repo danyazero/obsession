@@ -1,0 +1,11 @@
+[
+  { "name": "empty", "input": "", "expected": "" },
+  { "name": "safe characters", "input": "Task_42.v2:a", "expected": "Task_42.v2:a" },
+  { "name": "space", "input": "a b", "expected": "a~0020b" },
+  { "name": "equals sign", "input": "k=v", "expected": "k~003dv" },
+  { "name": "dash", "input": "a-1", "expected": "a~002d1" },
+  { "name": "tilde", "input": "~0041", "expected": "~007e0041" },
+  { "name": "close of a comment", "input": "-->", "expected": "~002d~002d~003e" },
+  { "name": "non-ASCII letter", "input": "ї", "expected": "~0457" },
+  { "name": "surrogate pair", "input": "😀", "expected": "~d83d~de00" }
+]

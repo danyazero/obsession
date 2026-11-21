@@ -41,14 +41,14 @@ public class JsBundle {
         body.newLine();
         var events = printer.delegatedEvents();
         if (!events.isEmpty()) {
-            body.line(imports.runtime(RuntimeNames.DELEGATE_EVENTS) + "(" +
+            body.line(imports.runtime(RuntimeName.DELEGATE_EVENTS) + "(" +
                       events.stream()
                               .map(JsWriter::string)
                               .collect(Collectors.joining(", ", "[", "]"))
                       + ");");
         }
         var start = UnitName.of(page.hash());
-        body.line(imports.runtime(RuntimeNames.START) + "(" + start.descriptor() + ", " + start.function() + ");");
+        body.line(imports.runtime(RuntimeName.START) + "(" + start.descriptor() + ", " + start.function() + ");");
 
         var header = new JsWriter();
         imports.print(header);

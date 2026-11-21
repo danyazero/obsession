@@ -1,0 +1,59 @@
+import com.github.gradle.node.npm.task.NpmTask
+
+plugins {
+    id 'java-library'
+    id 'com.github.node-gradle.node' version '7.1.0'
+}
+
+node {
+    download = true
+    version = '26.13.1'
+}
+
+def runtimeDir = layout.buildDirectory.dir('runtime')
+
+def buildRuntime = tasks.register('buildRuntime', NpmTask) {
+    dependsOn tasks.named('npmInstall')
+    args = ['run', 'build', '--', runtimeDir.get().asFile.absolutePath]
+    inputs.dir('src')
+    inputs.dir('scripts')
+    inputs.files('package.json', 'package-lock.json')
+    outputs.dir(runtimeDir)
+}
+
+def testRuntime = tasks.register('testRuntime', NpmTask) {
+    dependsOn tasks.named('npmInstall')
+    args = ['test']
+    inputs.dir('src')
+    inputs.dir('scripts')
+    inputs.dir('test')
+    inputs.dir(rootProject.file('escape/src/test/resources/conformance'))
+    inputs.files('package.json', 'package-lock.json')
+}
+
+sourceSets {
+    main {
+        resources {
+            srcDir(buildRuntime)
+        }
+    }
+}
+
+tasks.named('test') {
+    dependsOn testRuntime
+}
+
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:6.0.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
