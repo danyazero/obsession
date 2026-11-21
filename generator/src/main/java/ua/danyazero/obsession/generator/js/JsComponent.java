@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.generator.js;
 
+import com.sun.source.tree.Tree;
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.StateField;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -11,12 +12,17 @@ import ua.danyazero.obsession.plan.Constant;
 import ua.danyazero.obsession.plan.UnitKind;
 import ua.danyazero.obsession.plan.UnitPlan;
 
+import java.util.List;
+import java.util.SortedSet;
+import java.util.TreeSet;
+
 public class JsComponent {
 
     private static final String REACTIVE_LIST = "ua.danyazero.obsession.api.list.ReactiveList";
 
     private final Imports imports;
     private final JsExpressions expressions;
+    private final SortedSet<String> delegated = new TreeSet<>();
 
     public JsComponent(Imports imports) {
         this.imports = imports;
@@ -65,6 +71,10 @@ public class JsComponent {
         js.close("};");
     }
 
+    public List<String> delegatedEvents() {
+        return List.copyOf(delegated);
+    }
+
     private void state(JsWriter js, StateField field) {
 
         var first = "s." + field.name();
@@ -79,6 +89,9 @@ public class JsComponent {
         for (var event : element.events()) {
             if (!(event.handler() instanceof HandlerExpression handler)) {
                 throw new IllegalArgumentException("The event '" + event.htmlName() + "' has no handler expression, but " + event.handler());
+            }
+            if (event.delegated()) {
+                delegated.add(event.jsName());
             }
 
             var before = imports.runtime(RuntimeNames.LISTEN) + "(" + element(element) + ", " + JsWriter.string(event.jsName()) + ", ";

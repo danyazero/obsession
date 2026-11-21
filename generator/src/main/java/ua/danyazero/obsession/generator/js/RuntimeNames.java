@@ -21,11 +21,14 @@ public class RuntimeNames {
     public static final String TEXT = "text";
     public static final String PROPERTY = "property";
     public static final String STYLE_VALUE = "styleValue";
+    public static final String DELEGATE_EVENTS = "delegateEvents";
+    public static final String START = "start";
 
     public static final List<String> ALL = List.of(
             START_BATCH, END_BATCH, FORMAT_DOUBLE, SET_VALUE,
             PRE_STEP, POST_STEP, QUERY, WHERE, SORTED_BY, REVERSED,
-            SIGNAL, EFFECT, DESCRIPTOR, LISTEN, TEXT, PROPERTY, STYLE_VALUE
+            SIGNAL, EFFECT, DESCRIPTOR, LISTEN, TEXT, PROPERTY, STYLE_VALUE,
+            DELEGATE_EVENTS, START
     );
 
     private RuntimeNames() { }
