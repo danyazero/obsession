@@ -20,6 +20,8 @@ public class RuntimeFixture {
             new RuntimeManifest.Export("descriptor", "_d"),
             new RuntimeManifest.Export("listen", "_l"),
             new RuntimeManifest.Export("text", "_tx"),
+            new RuntimeManifest.Export("property", "_pr"),
+            new RuntimeManifest.Export("styleValue", "_sv"),
             new RuntimeManifest.Export("delegateEvents", "_de"),
             new RuntimeManifest.Export("start", "_go")
     ));

@@ -14,10 +14,18 @@ public class RuntimeNames {
     public static final String WHERE = "where";
     public static final String SORTED_BY = "sortedBy";
     public static final String REVERSED = "reversed";
+    public static final String SIGNAL = "signal";
+    public static final String EFFECT = "effect";
+    public static final String DESCRIPTOR = "descriptor";
+    public static final String LISTEN = "listen";
+    public static final String TEXT = "text";
+    public static final String PROPERTY = "property";
+    public static final String STYLE_VALUE = "styleValue";
 
     public static final List<String> ALL = List.of(
             START_BATCH, END_BATCH, FORMAT_DOUBLE, SET_VALUE,
-            PRE_STEP, POST_STEP, QUERY, WHERE, SORTED_BY, REVERSED
+            PRE_STEP, POST_STEP, QUERY, WHERE, SORTED_BY, REVERSED,
+            SIGNAL, EFFECT, DESCRIPTOR, LISTEN, TEXT, PROPERTY, STYLE_VALUE
     );
 
     private RuntimeNames() { }

@@ -1,0 +1,225 @@
+package ua.danyazero.obsession.generator.js;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.FieldSource;
+import ua.danyazero.obsession.blueprint.*;
+import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.generator.names.UnitName;
+import ua.danyazero.obsession.plan.*;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
+
+public class JsComponentTest {
+
+    private static final Position AT = Position.NONE;
+
+    @Test
+    void counter_printsItsDescriptor_itsSignal_itsEvent_andAnEffectForItsText() {
+        var component = component("app.Counter", List.of(new StateField("count", "int", null)));
+        var count = variable("count", VariableKind.STATE);
+        var unit = unit("app.Counter", new BoundElement("button", TagKind.NORMAL, new Address(0),
+                List.of(), List.of(click(new AssignmentExpression(count, binary(count, BinaryOperator.ADD, integer(1)), AT))), List.of(), List.of(),
+                binary(string("n="), BinaryOperator.ADD, count)));
+        var imports = new Imports(RuntimeFixture.MANIFEST);
+        var printer = new JsComponent(imports);
+        var name = UnitName.of("k3f9a");
+        var js = new JsWriter();
+
+        printer.descriptor(js, name, unit);
+        printer.function(js, component, name, unit);
+
+        assertEquals("""
+                const D_k3f9a = _d(1, "");
+                const U_k3f9a = (u, p, s) => {
+                  const $count = _s(s.count);
+                  const e0 = u.el[0];
+                  _l(e0, "click", () => {
+                    _sb();
+                    try {
+                      $count($count() + 1);
+                    } finally {
+                      _eb();
+                    }
+                  }, true);
+                  _e(() => _tx(e0, "n=" + $count()));
+                };
+                """, js.finish());
+
+        var header = new JsWriter();
+        imports.print(header);
+        assertEquals("""
+                import {
+                  signal as _s,
+                  effect as _e,
+                  startBatch as _sb,
+                  endBatch as _eb,
+                  descriptor as _d,
+                  listen as _l,
+                  text as _tx
+                } from "./runtime.4f2a9c1e.js";
+                """, header.finish());
+    }
+
+    static List<Arguments> bindingArguments = List.of(
+            argumentSet("text of a plain prop is one direct call",
+                    bound(List.of(), List.of(), variable("title", VariableKind.PROP)),
+                    "_tx(e0, p.title);"),
+            argumentSet("text of a reactive prop is an effect",
+                    bound(List.of(), List.of(), variable("title", VariableKind.REACTIVE_PROP)),
+                    "_e(() => _tx(e0, p.title()));"),
+            argumentSet("attribute is a property with its JavaScript name",
+                    bound(List.of(attribute("class", "className", variable("kind", VariableKind.STATE), AttributeKind.CLASS)), List.of(), null),
+                    "_e(() => _pr(e0, \"className\", $kind()));"),
+            argumentSet("boolean attribute is a property",
+                    bound(List.of(attribute("disabled", "disabled", variable("busy", VariableKind.STATE), AttributeKind.BOOLEAN)), List.of(), null),
+                    "_e(() => _pr(e0, \"disabled\", $busy()));"),
+            argumentSet("style is a style value",
+                    bound(List.of(), List.of(new StyleVariable("--size", variable("size", VariableKind.PROP))), null),
+                    "_sv(e0, \"--size\", p.size);"),
+            argumentSet("constant attribute and style are only in the HTML",
+                    bound(List.of(attribute("class", "className", string("big"), AttributeKind.CLASS)),
+                            List.of(new StyleVariable("color", string("red"))), variable("title", VariableKind.PROP)),
+                    "_tx(e0, p.title);"),
+            argumentSet("attributes, then styles, then the text",
+                    bound(List.of(attribute("title", "title", variable("hint", VariableKind.PROP), AttributeKind.VALUE)),
+                            List.of(new StyleVariable("--size", variable("size", VariableKind.PROP))), variable("title", VariableKind.PROP)),
+                    "_pr(e0, \"title\", p.hint);\n_sv(e0, \"--size\", p.size);\n_tx(e0, p.title);")
+    );
+
+    @ParameterizedTest
+    @FieldSource("bindingArguments")
+    void binding_isAnEffect_onlyWhenItIsReactive(BoundElement element, String bindings) {
+        var js = new JsWriter();
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST)).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit("app.Home", element));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const e0 = u.el[0];
+                """ + bindings.indent(2) + "};\n", js.finish());
+    }
+
+    @Test
+    void elements_eventsAndBindings_areInTheOrderOfTheAddresses() {
+        var inner = new BoundElement("input", TagKind.VOID, new Address(0),
+                List.of(attribute("value", "value", variable("draft", VariableKind.STATE), AttributeKind.VALUE)),
+                List.of(new EventAttribute("oninput", "input", true, new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), AT)),
+                List.of(), List.of(), null);
+        var outer = new BoundElement("form", TagKind.NORMAL, new Address(1),
+                List.of(attribute("title", "title", variable("hint", VariableKind.PROP), AttributeKind.VALUE)),
+                List.of(new EventAttribute("onsubmit", "submit", false, new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), AT)),
+                List.of(), List.of(inner), null);
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST)).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit("app.Home", outer));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const e0 = u.el[0];
+                  const e1 = u.el[1];
+                  _l(e0, "input", () => {}, true);
+                  _l(e1, "submit", () => {}, false);
+                  _e(() => _pr(e0, "value", $draft()));
+                  _pr(e1, "title", p.hint);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void stateOfTheTypeReactiveList_isAListState() {
+        var component = component("app.Home", List.of(
+                new StateField("tasks", "ua.danyazero.obsession.api.list.ReactiveList<app.Task>", null),
+                new StateField("draft", "java.lang.String", null)));
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST)).function(js, component, UnitName.of("k3f9a"),
+                unit("app.Home", new PlainElement("main", TagKind.NORMAL, List.of(), List.of(), List.of())));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const $tasks = u.listState(s.tasks);
+                  const $draft = _s(s.draft);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void componentWithoutStateAndElements_hasAnEmptyFunction() {
+        var unit = unit("app.Logo", new PlainElement("img", TagKind.VOID, List.of(), List.of(), List.of()));
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST));
+        var name = UnitName.of("a1b2c");
+        var js = new JsWriter();
+
+        printer.descriptor(js, name, unit);
+        printer.function(js, component("app.Logo", List.of()), name, unit);
+
+        assertEquals("""
+                const D_a1b2c = _d(0, "");
+                const U_a1b2c = (u, p, s) => {};
+                """, js.finish());
+    }
+
+    static List<Arguments> rejectArguments = List.of(
+            argumentSet("unit of a row", component("app.Home", List.of()),
+                    new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of())))),
+            argumentSet("plan of another component", component("app.Home", List.of()),
+                    unit("app.Panel", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of()))),
+            argumentSet("child boundary", component("app.Home", List.of()),
+                    unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                            new BoundaryText(new BoundaryId(0), variable("title", VariableKind.PROP)))))),
+            argumentSet("event without a handler expression", component("app.Home", List.of()),
+                    unit("app.Home", new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(),
+                            List.of(new EventAttribute("onclick", "click", true, variable("save", VariableKind.PROP), AT)),
+                            List.of(), List.of(), null)))
+    );
+
+    @ParameterizedTest
+    @FieldSource("rejectArguments")
+    void unitThatTheFunctionCannotPrint_isRejected(ComponentBlueprint component, UnitPlan unit) {
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST));
+
+        assertThrows(IllegalArgumentException.class, () -> printer.function(new JsWriter(), component, UnitName.of("k3f9a"), unit));
+    }
+
+    private static ComponentBlueprint component(String name, List<StateField> state) {
+        var simpleName = name.substring(name.lastIndexOf('.') + 1);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, state, List.of(), List.of(), List.of(), null);
+    }
+
+    private static UnitPlan unit(String owner, PlanNode root) {
+        return new UnitPlan(owner, UnitKind.COMPONENT, List.of(root));
+    }
+
+    private static BoundElement bound(List<Attribute> attributes, List<StyleVariable> styles, Expression text) {
+        return new BoundElement("span", TagKind.NORMAL, new Address(0), attributes, List.of(), styles, List.of(), text);
+    }
+
+    private static EventAttribute click(Expression statement) {
+        return new EventAttribute("onclick", "click", true, new HandlerExpression(List.of(), statement, AT), AT);
+    }
+
+    private static Attribute attribute(String htmlName, String jsName, Expression value, AttributeKind kind) {
+        return new Attribute(htmlName, jsName, value, kind, AT);
+    }
+
+    private static VariableExpression variable(String name, VariableKind kind) {
+        return new VariableExpression(name, kind, AT);
+    }
+
+    private static LiteralExpression string(String value) {
+        return new LiteralExpression(value, LiteralKind.STRING, AT);
+    }
+
+    private static LiteralExpression integer(int value) {
+        return new LiteralExpression(value, LiteralKind.INT, AT);
+    }
+
+    private static BinaryExpression binary(Expression left, BinaryOperator operator, Expression right) {
+        return new BinaryExpression(left, operator, right, AT);
+    }
+}
