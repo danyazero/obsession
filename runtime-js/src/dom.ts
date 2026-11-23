@@ -1,0 +1,36 @@
+import { addEventListener } from "dom-expressions/src/client.js";
+
+export { delegateEvents } from "dom-expressions/src/client.js";
+
+export function listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean) {
+    addEventListener(element, name, handler, delegated);
+}
+
+export function text(element: Element, value: unknown) {
+    const next = value == null ? "" : String(value);
+    const first = element.firstChild;
+    if (first !== null && first === element.lastChild && first.nodeType === Node.TEXT_NODE) {
+        if ((first as Text).data !== next) (first as Text).data = next;
+    } else if (element.textContent !== next) {
+        element.textContent = next;
+    }
+}
+
+export function property(element: Element, name: string, value: unknown) {
+    const node = element as unknown as Record<string, unknown>;
+    const current = node[name];
+    const next = value == null && typeof current === "string" ? "" : value;
+    if (current !== next) node[name] = next;
+}
+
+export function styleValue(element: Element, name: string, value: unknown) {
+    const style = (element as HTMLElement).style;
+    const current = style.getPropertyValue(name);
+    if (value == null) {
+        if (current !== "") style.removeProperty(name);
+        return;
+    }
+
+    const next = String(value);
+    if (current !== next) style.setProperty(name, next);
+}

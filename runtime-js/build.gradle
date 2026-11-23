@@ -28,7 +28,7 @@ def testRuntime = tasks.register('testRuntime', NpmTask) {
     inputs.dir('scripts')
     inputs.dir('test')
     inputs.dir(rootProject.file('escape/src/test/resources/conformance'))
-    inputs.files('package.json', 'package-lock.json')
+    inputs.files('package.json', 'package-lock.json', 'vitest.config.ts')
 }
 
 sourceSets {

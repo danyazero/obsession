@@ -1,0 +1,150 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { delegateEvents, listen, property, styleValue, text } from "../src/dom.ts";
+
+function element<T extends Element>(html: string): T {
+    document.body.innerHTML = html;
+
+    return document.body.firstElementChild as T;
+}
+
+function writes(node: Node, change: () => void): number {
+    const observer = new MutationObserver(() => {});
+    observer.observe(node, { subtree: true, childList: true, characterData: true, attributes: true });
+    change();
+    const count = observer.takeRecords().length;
+    observer.disconnect();
+
+    return count;
+}
+
+describe("events", () => {
+    beforeEach(() => {
+        delegateEvents(["click"]);
+    });
+
+    test("gives a delegated event to the handler of an ancestor of the target", () => {
+        const button = element<HTMLButtonElement>(`<button><span>n=0</span></button>`);
+        const handler = vi.fn();
+
+        listen(button, "click", handler, true);
+        button.querySelector("span")!.click();
+
+        expect(handler).toHaveBeenCalledOnce();
+        expect(handler.mock.calls[0][0]).toBeInstanceOf(Event);
+    });
+
+    test("stops the walk when a nested handler stops the propagation", () => {
+        const div = element<HTMLDivElement>(`<div><button></button></div>`);
+        const outer = vi.fn();
+
+        listen(div, "click", outer, true);
+        listen(div.firstElementChild!, "click", (event) => event.stopPropagation(), true);
+        (div.firstElementChild as HTMLButtonElement).click();
+
+        expect(outer).not.toHaveBeenCalled();
+    });
+
+    test("attaches an event that is not delegated to the element", () => {
+        const input = element<HTMLInputElement>(`<input>`);
+        const handler = vi.fn();
+
+        listen(input, "focus", handler, false);
+        input.dispatchEvent(new Event("focus"));
+
+        expect(handler).toHaveBeenCalledOnce();
+    });
+});
+
+describe("text", () => {
+    test.each([
+        ["a string", "n=1", "n=1"],
+        ["a number", 3, "3"],
+        ["a boolean", true, "true"],
+        ["null", null, ""],
+        ["an empty string", "", ""],
+    ])("writes %s as the text of the element", (_, value, expected) => {
+        const p = element<HTMLParagraphElement>(`<p>old</p>`);
+
+        text(p, value);
+
+        expect(p.textContent).toBe(expected);
+    });
+
+    test("changes the data of the text node and keeps the node", () => {
+        const p = element<HTMLParagraphElement>(`<p>n=0</p>`);
+        const node = p.firstChild;
+
+        text(p, "n=1");
+
+        expect(p.firstChild).toBe(node);
+        expect(p.textContent).toBe("n=1");
+    });
+
+    test.each([
+        ["the same text", `<p>n=0</p>`, "n=0"],
+        ["an empty text", `<p></p>`, ""],
+    ])("does not write %s that the element already holds", (_, html, value) => {
+        const p = element<HTMLParagraphElement>(html);
+
+        expect(writes(p, () => text(p, value))).toBe(0);
+    });
+});
+
+describe("property", () => {
+    test.each([
+        ["value", `<input value="a">`, "b", "b"],
+        ["value", `<input value="a">`, null, ""],
+        ["className", `<p class="a"></p>`, "b c", "b c"],
+        ["disabled", `<button></button>`, true, true],
+        ["checked", `<input type="checkbox" checked>`, false, false],
+    ])("writes the property %s", (name, html, value, expected) => {
+        const node = element(html) as unknown as Record<string, unknown>;
+
+        property(node as unknown as Element, name, value);
+
+        expect(node[name]).toBe(expected);
+    });
+
+    test("does not write a value that the element already holds", () => {
+        const input = element<HTMLInputElement>(`<input>`);
+        const set = vi.fn();
+        Object.defineProperty(input, "value", { get: () => "a", set, configurable: true });
+
+        property(input, "value", "a");
+
+        expect(set).not.toHaveBeenCalled();
+    });
+});
+
+describe("style value", () => {
+    test("writes a custom property", () => {
+        const div = element<HTMLDivElement>(`<div></div>`);
+
+        styleValue(div, "--size", "2px");
+
+        expect(div.style.getPropertyValue("--size")).toBe("2px");
+    });
+
+    test("removes the property for null", () => {
+        const div = element<HTMLDivElement>(`<div style="--size: 2px"></div>`);
+
+        styleValue(div, "--size", null);
+
+        expect(div.style.getPropertyValue("--size")).toBe("");
+    });
+
+    test.each([
+        ["the same value", `<div style="--size: 2px"></div>`, "2px"],
+        ["null for a property that is not there", `<div></div>`, null],
+    ])("does not write %s", (_, html, value) => {
+        const div = element<HTMLDivElement>(html);
+        const set = vi.spyOn(div.style, "setProperty");
+        const remove = vi.spyOn(div.style, "removeProperty");
+
+        styleValue(div, "--size", value);
+
+        expect(set).not.toHaveBeenCalled();
+        expect(remove).not.toHaveBeenCalled();
+    });
+});

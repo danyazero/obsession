@@ -164,6 +164,45 @@ describe("error policy", () => {
         expect(errors.map((error) => error.message)).toEqual(["The page is not started again"]);
     });
 
+    test("keeps a unit static when its init fails, and the page can start again after the dispose", () => {
+        let calls = 0;
+        const U_k3f9a: UnitFunction = () => {
+            calls++;
+        };
+        const broken = descriptor(0, "", undefined, () => {
+            throw new Error("broken");
+        });
+
+        run(`<!--$k3f9a id=0--><!--/-->`, broken, U_k3f9a);
+        run(`<!--$k3f9a id=0--><!--/-->`, descriptor(0, ""), U_k3f9a);
+
+        expect(calls).toBe(1);
+        expect(errors).toEqual([{
+            message: "The unit U_k3f9a at <!--$k3f9a id=0--> stays static, because its init failed",
+            problems: ["Error: broken"],
+        }]);
+    });
+
+    test("lets the page start again when its binding fails in an unexpected way", () => {
+        const U_k3f9a = vi.fn<UnitFunction>();
+        const broken = {
+            elements: 0,
+            get children(): string {
+                throw new Error("broken");
+            },
+        };
+
+        const first = run(`<!--$k3f9a id=0--><!--/-->`, broken, U_k3f9a);
+        stop = start(descriptor(0, ""), U_k3f9a, { onError: (error) => errors.push(error) });
+
+        expect(first).toBeTypeOf("function");
+        expect(U_k3f9a).toHaveBeenCalledOnce();
+        expect(errors).toEqual([{
+            message: "The page stays static, because its binding failed",
+            problems: ["Error: broken"],
+        }]);
+    });
+
     test("stops the effects of a unit whose function fails", () => {
         const count = signal(0);
         let runs = 0;

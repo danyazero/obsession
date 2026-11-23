@@ -7,12 +7,13 @@
     "test": "tsc --noEmit && vitest run"
   },
   "dependencies": {
-    "alien-signals": "3.2.1"
+    "alien-signals": "3.2.1",
+    "dom-expressions": "0.40.13"
   },
   "devDependencies": {
-    "happy-dom": "21.0.4",
     "@types/node": "26.6.6",
     "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
     "typescript": "7.0.2",
     "vitest": "5.1.1"
   }

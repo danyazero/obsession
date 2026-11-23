@@ -48,7 +48,15 @@ export function start(descriptor: Descriptor, fn: UnitFunction, options: StartOp
     }
 
     running.add(root);
-    const stop = own(() => bind(page, record, descriptor, fn, null, undefined));
+    let stop: Dispose;
+    try {
+        stop = own(() => bind(page, record, descriptor, fn, null, undefined));
+    } catch (e) {
+        running.delete(root);
+        page.report("The page stays static, because its binding failed", [String(e)]);
+        return () => {};
+    }
+
     return () => {
         running.delete(root);
         stop();
@@ -63,7 +71,14 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
         return;
     }
 
-    let state = descriptor.init?.(seeds ?? {}) ?? {};
+    let state: State;
+    try {
+        state = descriptor.init?.(seeds ?? {}) ?? {};
+    } catch (e) {
+        page.report(`${unit} stays static, because its init failed`, [String(e)]);
+        return;
+    }
+
     let props = given ?? {};
     if (record.ref !== null) {
         const saved = page.state.record(record.ref);

@@ -1,6 +1,5 @@
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
-import * as trace_events from "node:trace_events";
 import {join} from "node:path";
 import {rm, mkdir, writeFile} from "node:fs/promises";
 
@@ -17,6 +16,7 @@ const result = await build({
     target: "es2022",
     minify: true,
     metafile: true,
+    alias: { rxcore: "./src/rxcore.ts" },
     write: false
 });
 

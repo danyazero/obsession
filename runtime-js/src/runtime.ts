@@ -2,3 +2,5 @@ export { signal, startBatch, endBatch } from 'alien-signals';
 export { effect } from './owner.ts';
 export { descriptor } from './descriptor.ts';
 export { start } from './bind.ts';
+export { delegateEvents, listen, property, styleValue, text } from './dom.ts';
+export { postStep, preStep, setValue } from './signals.ts';
