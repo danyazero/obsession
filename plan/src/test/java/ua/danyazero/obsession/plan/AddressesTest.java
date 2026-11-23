@@ -80,4 +80,14 @@ public class AddressesTest {
         assertEquals(new Address(0), bound(root(body)).address());
     }
 
+    @Test
+    void textThatIsTheOnlyChild_isTheValueOfTheBoundElement() {
+        var value = state("count");
+
+        var unit = plan(element("span", List.of(), List.of(), List.of(), text(value)));
+
+        assertEquals(value, bound(root(unit)).text());
+        assertEquals(List.of(), bound(root(unit)).children());
+    }
+
 }

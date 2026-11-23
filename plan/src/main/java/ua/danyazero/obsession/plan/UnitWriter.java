@@ -159,7 +159,7 @@ public class UnitWriter {
                 && children.getFirst() instanceof TextNode text
                 && !text.isStatic()
         ) {
-            return Optional.of(text);
+            return Optional.of(text.value());
         }
 
         return Optional.empty();
