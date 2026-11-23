@@ -28,4 +28,4 @@ const dir = join(out, "META-INF", "obsession");
 await rm(out, { recursive: true, force: true });
 await mkdir(dir, {recursive: true});
 await writeFile(join(dir, file), code);
-await writeFile(join(dir, "runtime.json"), JSON.stringify({ file, exports }, null, 2) + "\n");
+await writeFile(join(dir, "runtime.json"), `file=${file}\nexports=${exports.join(",")}\n`);

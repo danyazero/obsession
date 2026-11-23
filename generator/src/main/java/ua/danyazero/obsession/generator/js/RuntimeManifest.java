@@ -3,6 +3,7 @@ package ua.danyazero.obsession.generator.js;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.regex.Pattern;
 
 public record RuntimeManifest(
@@ -21,7 +22,6 @@ public record RuntimeManifest(
         }
 
         var names = new HashSet<String>();
-        var aliases = new HashSet<String>();
         for (var export : exports) {
             if (!NAME_PATTERN.matcher(export).matches()) {
                 throw new IllegalArgumentException("The runtime exports a name that is not a plain identifier: '" + export + "'");
@@ -30,6 +30,16 @@ public record RuntimeManifest(
                 throw new IllegalArgumentException("The runtime exports '" + export + "' more than one time");
             }
         }
+    }
+
+    public static RuntimeManifest from(Properties properties) {
+        var file = properties.getProperty("file");
+        var exports = properties.getProperty("exports");
+        if (exports == null) {
+            throw new IllegalArgumentException("The runtime manifest has no 'exports'");
+        }
+
+        return new RuntimeManifest(file, exports.isBlank() ? List.of() : List.of(exports.split(",", -1)));
     }
 
     public boolean exports(String name) {
