@@ -133,6 +133,7 @@ describe("problems of the markup", () => {
         ["o:id that is not a number", `<!--$k3f9a id=0--><a o:id="x"></a><!--/-->`, (top: BoundaryRecord) => child(top, 0), "not a number"],
         ["two boundaries with one id", `<!--$k3f9a id=0--><!--$ id=0--><!--/--><!--$ id=0--><!--/--><!--/-->`, (top: BoundaryRecord) => child(top, 0), "the same boundary id"],
         ["id that is not a number", `<!--$k3f9a id=x--><!--/-->`, null, "not a number"],
+        ["id that is not a safe integer", `<!--$k3f9a id=9007199254740992--><!--/-->`, null, "not a number"],
         ["boundary without an id and a key", `<!--$k3f9a ref=1--><!--/-->`, null, "no id and no key"],
     ])("%s", (_, html, holder, message) => {
         const { top, problems } = page(html);

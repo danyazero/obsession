@@ -1,0 +1,228 @@
+// @vitest-environment happy-dom
+import { signal } from "alien-signals";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { type HydrationError, start, type UnitFunction } from "../src/bind.ts";
+import { type Descriptor, descriptor } from "../src/descriptor.ts";
+import { effect } from "../src/owner.ts";
+
+let errors: HydrationError[];
+let stop: (() => void) | undefined;
+
+beforeEach(() => {
+    errors = [];
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+afterEach(() => {
+    stop?.();
+    stop = undefined;
+    vi.restoreAllMocks();
+});
+
+function run(html: string, d: Descriptor, fn: UnitFunction) {
+    stop?.();
+    document.body.innerHTML = html;
+    stop = start(d, fn, { onError: (error) => errors.push(error) });
+
+    return stop;
+}
+
+function block(json: string) {
+    return `<script type="application/json" id="o:state">${json}</script>`;
+}
+
+describe("binding of the page", () => {
+    test("gives the root unit its elements, its state and its props", () => {
+        let seen: unknown[] = [];
+        const U_k3f9a: UnitFunction = (u, p, s) => {
+            seen = [u.el[0].textContent, s.count, p.title()];
+        };
+
+        run(`<!--$k3f9a id=0 ref=1--><button o:id="0">n=3</button><!--/-->${block(`{"1":{"s":{"count":3},"p":{"title":"Hi"}}}`)}`,
+            descriptor(1, ""), U_k3f9a);
+
+        expect(errors).toEqual([]);
+        expect(seen).toEqual(["n=3", 3, "Hi"]);
+    });
+
+    test("keeps the effects of the units until the page is disposed", () => {
+        const count = signal(0);
+        let runs = 0;
+        const U_k3f9a: UnitFunction = () => {
+            effect(() => {
+                count();
+                runs++;
+            });
+        };
+
+        const dispose = run(`<!--$k3f9a id=0--><!--/-->`, descriptor(0, ""), U_k3f9a);
+        count(1);
+        dispose();
+        count(2);
+
+        expect(runs).toBe(2);
+    });
+
+    test("binds a child unit after its parent, with the props from the parent", () => {
+        const order: string[] = [];
+        const U_h77c1: UnitFunction = (u, p) => {
+            order.push(`child ${p.label()} ${u.el[0].localName}`);
+        };
+        const U_k3f9a: UnitFunction = (u) => {
+            order.push("parent");
+            u.component(0, descriptor(1, ""), U_h77c1, { label: () => "x" });
+        };
+
+        run(`<!--$k3f9a id=0--><div><!--$h77c1 id=0--><b o:id="0"></b><!--/--></div><!--/-->`, descriptor(0, "c"), U_k3f9a);
+
+        expect(errors).toEqual([]);
+        expect(order).toEqual(["parent", "child x b"]);
+    });
+
+    test("uses the default values when the state block has no record of the unit", () => {
+        let seen: unknown;
+        const U_k3f9a: UnitFunction = (_, __, s) => {
+            seen = s;
+        };
+
+        run(`<!--$k3f9a id=0 ref=4--><!--/-->${block(`{}`)}`, descriptor(0, "", undefined, (z) => ({ count: 5, ...z })), U_k3f9a);
+
+        expect(errors).toEqual([]);
+        expect(seen).toEqual({ count: 5 });
+        expect(console.warn).toHaveBeenCalledOnce();
+    });
+});
+
+describe("address check", () => {
+    test("keeps a unit static when its markup does not agree with its descriptor", () => {
+        let bound = false;
+        const U_k3f9a: UnitFunction = () => {
+            bound = true;
+        };
+
+        run(`<!--$k3f9a id=0--><a o:id="0"></a><!--/-->`, descriptor(2, ""), U_k3f9a);
+
+        expect(bound).toBe(false);
+        expect(errors).toEqual([{
+            message: "The unit U_k3f9a at <!--$k3f9a id=0--> stays static",
+            problems: ["There is no element with the o:id 1"],
+        }]);
+    });
+
+    test("keeps the parent static when a child boundary has no close", () => {
+        const U_k3f9a = vi.fn<UnitFunction>();
+
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><!--/-->`, descriptor(0, "c"), U_k3f9a);
+
+        expect(U_k3f9a).not.toHaveBeenCalled();
+        expect(errors.map((error) => error.message)).toContainEqual(expect.stringMatching(/at <!--\$k3f9a id=0--> stays static$/));
+    });
+});
+
+describe("error policy", () => {
+    test("keeps the parent bound when a child unit fails", () => {
+        const U_h77c1 = vi.fn<UnitFunction>();
+        let bound = false;
+        const U_k3f9a: UnitFunction = (u) => {
+            u.component(0, descriptor(1, ""), U_h77c1);
+            bound = true;
+        };
+
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><!--/--><!--/-->`, descriptor(0, "c"), U_k3f9a);
+
+        expect(bound).toBe(true);
+        expect(U_h77c1).not.toHaveBeenCalled();
+        expect(errors.map((error) => error.message)).toEqual([expect.stringMatching(/at <!--\$h77c1 id=0--> stays static$/)]);
+    });
+
+    test("keeps the parent bound when its function asks for a component that its descriptor does not have", () => {
+        const U_h77c1 = vi.fn<UnitFunction>();
+        let bound = false;
+        const U_k3f9a: UnitFunction = (u) => {
+            u.component(1, descriptor(0, ""), U_h77c1);
+            bound = true;
+        };
+
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><!--/--><!--/-->`, descriptor(0, "c"), U_k3f9a);
+
+        expect(bound).toBe(true);
+        expect(U_h77c1).not.toHaveBeenCalled();
+        expect(errors.map((error) => error.message)).toEqual(["The unit U_k3f9a at <!--$k3f9a id=0--> has no component with the id 1"]);
+    });
+
+    test("does not start the page again on the same root until the first start is disposed", () => {
+        const U_k3f9a = vi.fn<UnitFunction>();
+        document.body.innerHTML = `<!--$k3f9a id=0--><!--/-->`;
+
+        const first = start(descriptor(0, ""), U_k3f9a, { onError: (error) => errors.push(error) });
+        start(descriptor(0, ""), U_k3f9a, { onError: (error) => errors.push(error) });
+        first();
+        stop = start(descriptor(0, ""), U_k3f9a, { onError: (error) => errors.push(error) });
+
+        expect(U_k3f9a).toHaveBeenCalledTimes(2);
+        expect(errors.map((error) => error.message)).toEqual(["The page is not started again"]);
+    });
+
+    test("stops the effects of a unit whose function fails", () => {
+        const count = signal(0);
+        let runs = 0;
+        const U_k3f9a: UnitFunction = () => {
+            effect(() => {
+                count();
+                runs++;
+            });
+            throw new Error("broken");
+        };
+
+        run(`<!--$k3f9a id=0--><!--/-->`, descriptor(0, ""), U_k3f9a);
+        count(1);
+
+        expect(runs).toBe(1);
+        expect(errors[0].message).toBe("The unit U_k3f9a at <!--$k3f9a id=0--> stays static, because its function failed");
+        expect(errors[0].problems).toEqual(["Error: broken"]);
+    });
+
+    test("keeps all units with state static and reports one error when the state block is not valid", () => {
+        const U_h77c1 = vi.fn<UnitFunction>();
+        const U_k3f9a: UnitFunction = (u) => {
+            u.component(0, descriptor(0, ""), U_h77c1);
+            u.component(1, descriptor(0, ""), U_h77c1);
+            u.component(2, descriptor(0, ""), U_h77c1);
+        };
+
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0 ref=1--><!--/--><!--$h77c1 id=1 ref=2--><!--/--><!--$h77c1 id=2--><!--/--><!--/-->${block(`{"1":`)}`,
+            descriptor(0, "ccc"), U_k3f9a);
+
+        expect(U_h77c1).toHaveBeenCalledOnce();
+        expect(errors.map((error) => error.message)).toEqual(["The units with state stay static, because the state block is not valid"]);
+    });
+
+    test("reports the problems of the markup that no unit holds", () => {
+        const U_k3f9a = vi.fn<UnitFunction>();
+
+        run(`<!--$k3f9a id=0--><!--/--><!--&h77c1 id=1--><!--/-->`, descriptor(0, ""), U_k3f9a);
+
+        expect(U_k3f9a).toHaveBeenCalledOnce();
+        expect(errors.map((error) => error.message)).toEqual(["The markup of the page has problems"]);
+    });
+
+    test.each([
+        ["no root boundary", `<p></p>`, "There is no root boundary with the id 0"],
+        ["root boundary that is not a component", `<!--$ id=0--><!--/-->`, "is not a component"],
+    ])("keeps the page static when it has a %s", (_, html, problem) => {
+        const U_k3f9a = vi.fn<UnitFunction>();
+
+        run(html, descriptor(0, ""), U_k3f9a);
+
+        expect(U_k3f9a).not.toHaveBeenCalled();
+        expect(errors[0].message).toBe("The page stays static");
+        expect(errors[0].problems.join("\n")).toContain(problem);
+    });
+
+    test("writes each error to the console", () => {
+        run(`<p></p>`, descriptor(0, ""), () => {});
+
+        expect(console.error).toHaveBeenCalledWith("The page stays static\n  There is no root boundary with the id 0");
+    });
+});

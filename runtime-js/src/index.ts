@@ -172,7 +172,8 @@ function numberField(name: string, value: string, errors: string[]) {
 }
 
 function number(value: string) {
-    return /^(0|[1-9][0-9]*)$/.test(value) ? Number(value) : null;
+    const result = Number(value);
+    return /^(0|[1-9][0-9]*)$/.test(value) && Number.isSafeInteger(result) ? result : null;
 }
 
 function describe(boundary: BoundaryRecord) {
