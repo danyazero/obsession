@@ -6,7 +6,6 @@ import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
-import ua.danyazero.obsession.generator.js.JsBundle;
 import ua.danyazero.obsession.generator.js.RuntimeManifest;
 import ua.danyazero.obsession.generator.js.RuntimeName;
 import ua.danyazero.obsession.generator.names.ClassName;
@@ -30,10 +29,10 @@ public class GeneratorTest {
             Arrays.stream(RuntimeName.values()).map(RuntimeName::export).toList()
     );
 
-    private static final JsBundle.Component HOME = new JsBundle.Component(
+    private static final Component HOME = new Component(
+            "k3f9a",
             new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("Home", "en"),
                     List.of(new StateField("count", "int", null)), List.of(), List.of(), List.of(), null),
-            "k3f9a",
             new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(
                     new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
                             new BinaryExpression(new LiteralExpression("n=", LiteralKind.STRING, AT), BinaryOperator.ADD,
@@ -50,7 +49,7 @@ public class GeneratorTest {
 
     @Test
     void page_namesTheBundleWithThePageHashAndTheContentHash() {
-        var output = Generator.page(new PageInput("app.Home", RUNTIME, List.of(HOME)));
+        var output = Generator.page(new PageInput(HOME, RUNTIME, List.of(HOME)));
 
         var content = Hash.hex(output.bundle().getBytes(StandardCharsets.UTF_8)).substring(0, 8);
         assertEquals("k3f9a." + content + ".js", output.bundleFile());
@@ -59,7 +58,7 @@ public class GeneratorTest {
 
     @Test
     void page_givesTheShellWithTheNamesOfTheBundleAndTheRuntime() {
-        var output = Generator.page(new PageInput("app.Home", RUNTIME, List.of(HOME)));
+        var output = Generator.page(new PageInput(HOME, RUNTIME, List.of(HOME)));
 
         assertEquals(new ClassName("app", "Home$$Page"), output.shell());
         assertTrue(output.source().contains("assets + \"" + output.bundleFile() + "\""), output.source());
@@ -68,15 +67,8 @@ public class GeneratorTest {
 
     @Test
     void page_givesTheSameBytesForTheSameInput() {
-        var input = new PageInput("app.Home", RUNTIME, List.of(HOME));
+        var input = new PageInput(HOME, RUNTIME, List.of(HOME));
 
         assertEquals(Generator.page(input), Generator.page(input));
-    }
-
-    @Test
-    void pageThatIsNotInItsClosure_isRejected() {
-        var input = new PageInput("app.Other", RUNTIME, List.of(HOME));
-
-        assertThrows(IllegalArgumentException.class, () -> Generator.page(input));
     }
 }

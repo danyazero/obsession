@@ -21,7 +21,7 @@ public class JavaRenderer {
         this.expressions = new JavaExpressions(java);
     }
 
-    public static String print(ComponentBlueprint component, String hash, UnitPlan plan) {
+    public static String print(String hash, ComponentBlueprint component, UnitPlan plan) {
         if (plan.kind() != UnitKind.COMPONENT) {
             throw new IllegalArgumentException("A renderer prints the unit of a component, but the unit of " + plan.owner() + " is " + plan.kind());
         }

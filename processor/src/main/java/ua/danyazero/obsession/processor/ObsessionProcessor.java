@@ -28,6 +28,7 @@ public final class ObsessionProcessor extends AbstractProcessor {
     static final String DUMP = "obsession.dump";
 
     private Analyzer analyzer;
+    private CodeWriter codeWriter;
     private BlueprintWriter writer;
     private ClasspathUnits classpath;
     private boolean emit;
@@ -45,6 +46,12 @@ public final class ObsessionProcessor extends AbstractProcessor {
         this.writer = new BlueprintWriter(env.getFiler(), env.getElementUtils());
         this.emit = Boolean.parseBoolean(env.getOptions().get(EMIT));
         this.dump = Boolean.parseBoolean(env.getOptions().get(DUMP));
+
+        try {
+            this.codeWriter = new CodeWriter(env.getFiler(), env.getMessager(), CodeWriter.readRuntimeManifest());
+        } catch (IOException e) {
+            env.getMessager().printMessage(Diagnostic.Kind.ERROR, "Cannot read the manifest manifest " + CodeWriter.MANIFEST + ", so no page gets its code: " + e.getMessage());
+        }
     }
 
     @Override
@@ -108,6 +115,10 @@ public final class ObsessionProcessor extends AbstractProcessor {
         result.problems().stream()
                 .filter(problem -> !isAboutPoisoned(problem))
                 .forEach(problem -> report(problem, page));
+
+        if (codeWriter != null && !result.hasErrors()) {
+            codeWriter.write(page, result, units.keySet());
+        }
 
     }
 

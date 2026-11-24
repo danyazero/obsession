@@ -7,4 +7,8 @@ public record ComponentInput(
         ComponentBlueprint blueprint,
         String hash,
         UnitPlan plan
-) { }
+) {
+    public static ComponentInput of(Component component) {
+        return new ComponentInput(component.blueprint(), component.hash(), component.plan());
+    }
+}

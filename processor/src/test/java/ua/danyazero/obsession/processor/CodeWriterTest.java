@@ -1,0 +1,92 @@
+package ua.danyazero.obsession.processor;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+public class CodeWriterTest {
+
+    private static final String HEADER = """
+            import static ua.danyazero.obsession.api.elements.ReactiveElements.div;
+            import ua.danyazero.obsession.api.State;
+            import ua.danyazero.obsession.api.Text;
+            import ua.danyazero.obsession.api.component.*;
+            import ua.danyazero.obsession.api.list.*;
+            import ua.danyazero.obsession.api.view.*;
+            """;
+
+    private static final String COUNTER = """
+            @ua.danyazero.obsession.api.Page(title = "Counter")
+            class Home implements ReactiveComponent {
+                @State int count;
+                public ReactiveView render() {
+                    return div(it -> it.onClick(() -> count++), Text.of("n=" + count));
+                }
+            }
+            """;
+
+    private final ObsessionProcessor processor = new ObsessionProcessor();
+
+    @Test
+    void page_getsItsRenderer_itsShell_andItsBundle() throws IOException {
+        var result = Compilation.run(processor, HEADER + COUNTER);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        assertTrue(result.generatedSource("Home$$Renderer").orElseThrow().contains("final class Home$$Renderer"));
+        assertTrue(result.generatedSource("Home$$Page").orElseThrow().contains("final class Home$$Page"));
+
+        var hash = processor.getLinks().get("Home").idOf("Home");
+        var bundles = bundles(result);
+        assertEquals(1, bundles.size(), result.files().toString());
+        assertTrue(bundles.getFirst().matches("META-INF/obsession/" + hash + "\\.[0-9a-f]{8}\\.js"), bundles.toString());
+
+        var bundle = result.resource(bundles.getFirst()).orElseThrow();
+        assertTrue(bundle.contains("} from \"./" + CodeWriter.readRuntimeManifest().file() + "\";"), bundle);
+        assertTrue(bundle.endsWith("start(D_" + hash + ", U_" + hash + ");\n"), bundle);
+    }
+
+    @Test
+    void pageThatTheGeneratorCannotPrintYet_isAWarning_andGetsNoCode() {
+        var result = Compilation.run(processor, HEADER + """
+                record Item(int id) { }
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Item> items;
+                    public ReactiveView render() {
+                        return div(items.each(Item::id, item -> div(Text.of("x"))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(1, result.warnings().size(), result.warnings().toString());
+        assertTrue(result.warnings().getFirst().startsWith("The page Home has no renderer"), result.warnings().toString());
+        assertTrue(bundles(result).isEmpty(), result.files().toString());
+        assertTrue(result.generatedSource("Home$$Page").isEmpty());
+    }
+
+    @Test
+    void pageWithLinkErrors_getsNoCode() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    public ReactiveView render() { return div(new Missing()); }
+                }
+                """);
+
+        assertFalse(result.errors().isEmpty());
+        assertTrue(bundles(result).isEmpty(), result.files().toString());
+        assertTrue(result.generatedSource("Home$$Page").isEmpty());
+    }
+
+    private static List<String> bundles(Compilation result) {
+        return result.files().stream()
+                .filter(it -> it.startsWith("META-INF/obsession/") && it.endsWith(".js"))
+                .sorted()
+                .toList();
+    }
+}

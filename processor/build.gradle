@@ -8,15 +8,18 @@ repositories {
 }
 
 dependencies {
+    implementation project(':api')
     implementation project(':analyzer')
     implementation project(':blueprint')
-    implementation project(':linker')
     implementation project(':blueprint-codec')
-    implementation project(':api')
+    implementation project(':generator')
+    implementation project(':runtime-js')
+    implementation project(':linker')
 
     implementation("com.google.auto.service:auto-service-annotations:1.1.1")
     annotationProcessor("com.google.auto.service:auto-service:1.1.1")
 
+    testImplementation project(':runtime-java')
     testImplementation platform('org.junit:junit-bom:6.0.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

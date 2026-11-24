@@ -50,7 +50,7 @@ public class JavaRendererTest {
                         ctx.close();
                     }
                 }
-                """, JavaRenderer.print(component, "k3f9a", plan));
+                """, JavaRenderer.print("k3f9a", component, plan));
     }
 
     @Test
@@ -64,7 +64,7 @@ public class JavaRendererTest {
                         ctx.write(C0);
                         ctx.close();
                     }
-                """, method(JavaRenderer.print(component, "a1b2c", plan)));
+                """, method(JavaRenderer.print("a1b2c", component, plan)));
     }
 
     @Test
@@ -83,7 +83,7 @@ public class JavaRendererTest {
                         ctx.write(C0);
                         ctx.close();
                     }
-                """, method(JavaRenderer.print(component, "k3f9a", plan)));
+                """, method(JavaRenderer.print("k3f9a", component, plan)));
     }
 
     static List<Arguments> bindingArguments = List.of(
@@ -101,7 +101,7 @@ public class JavaRendererTest {
                         ctx.write(C0);
                         %s
                         ctx.write(C1);
-                """.formatted(call), calls(JavaRenderer.print(home(), "k3f9a", plan)));
+                """.formatted(call), calls(JavaRenderer.print("k3f9a", home(), plan)));
     }
 
     @Test
@@ -109,7 +109,7 @@ public class JavaRendererTest {
         var plan = unit("app.Home", new BoundElement("div", TagKind.NORMAL, new Address(0), List.of(), List.of(),
                 List.of(new StyleVariable("--width", variable("width", VariableKind.STATE)), new StyleVariable("--color", string("red"))),
                 List.of(), null));
-        var printed = JavaRenderer.print(home(), "k3f9a", plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan);
 
         assertTrue(printed.contains("C0 = Html.bytes(\"<div o:id=\\\"0\\\" style=\\\"--color:red;\");"), printed);
         assertTrue(printed.contains("C1 = Html.bytes(\"\\\"></div>\");"), printed);
@@ -125,7 +125,7 @@ public class JavaRendererTest {
         var plan = unit("app.Home", new BoundElement("p", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
                 new EnumConstantExpression("app.model.Status", "DONE", AT)));
 
-        var printed = JavaRenderer.print(home(), "k3f9a", plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan);
 
         assertTrue(printed.contains("import app.model.Status;\n"), printed);
         assertTrue(printed.contains("ctx.text(Status.DONE);"), printed);
@@ -135,14 +135,14 @@ public class JavaRendererTest {
     void unitThatIsNotAComponent_isRejected() {
         var plan = new UnitPlan("app.Home", UnitKind.SLOT, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of())));
 
-        assertThrows(IllegalArgumentException.class, () -> JavaRenderer.print(home(), "k3f9a", plan));
+        assertThrows(IllegalArgumentException.class, () -> JavaRenderer.print("k3f9a", home(), plan));
     }
 
     @Test
     void planOfAnotherComponent_isRejected() {
         var plan = unit("app.Other", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
 
-        assertThrows(IllegalArgumentException.class, () -> JavaRenderer.print(home(), "k3f9a", plan));
+        assertThrows(IllegalArgumentException.class, () -> JavaRenderer.print("k3f9a", home(), plan));
     }
 
     private static String method(String printed) {

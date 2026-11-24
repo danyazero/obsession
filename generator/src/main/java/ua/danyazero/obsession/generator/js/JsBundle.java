@@ -1,9 +1,8 @@
 package ua.danyazero.obsession.generator.js;
 
-import ua.danyazero.obsession.blueprint.ComponentBlueprint;
+import ua.danyazero.obsession.generator.Component;
 import ua.danyazero.obsession.generator.names.UnitName;
 import ua.danyazero.obsession.generator.names.UnitNames;
-import ua.danyazero.obsession.plan.UnitPlan;
 
 import java.util.HashSet;
 import java.util.List;
@@ -13,19 +12,14 @@ public class JsBundle {
 
     private JsBundle() { }
 
-    public static String print(RuntimeManifest manifest, String root, List<Component> components) {
-        var page = components.stream()
-                .filter(it -> it.blueprint.qualifiedName().equals(root))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("The bundle starts the page " + root + ", but the closure has no plan for it"));
-
+    public static String print(Component root, List<Component> components, RuntimeManifest manifest) {
         var imports = new Imports(manifest);
         var printer = new JsComponent(imports);
         var body = new JsWriter();
 
         var hashes = new HashSet<String>();
         for (var component : components) {
-            if (!hashes.add(component.hash)) {
+            if (!hashes.add(component.hash())) {
                 throw new IllegalArgumentException("The closure has the hash " + component.hash() + " more than one time");
             }
             for (var unit : UnitNames.of(component.hash(), component.plan())) {
@@ -47,7 +41,7 @@ public class JsBundle {
                               .collect(Collectors.joining(", ", "[", "]"))
                       + ");");
         }
-        var start = UnitName.of(page.hash());
+        var start = UnitName.of(root.hash());
         body.line(imports.runtime(RuntimeName.START) + "(" + start.descriptor() + ", " + start.function() + ");");
 
         var header = new JsWriter();
@@ -56,7 +50,5 @@ public class JsBundle {
 
         return header.finish() + body.finish();
     }
-
-    public record Component(ComponentBlueprint blueprint, String hash, UnitPlan plan) { }
 
 }

@@ -63,6 +63,10 @@ final class Compilation {
         return messages(Diagnostic.Kind.WARNING);
     }
 
+    Set<String> files() {
+        return Set.copyOf(outputs.keySet());
+    }
+
     private List<String> messages(Diagnostic.Kind kind) {
         return diagnostics.getDiagnostics().stream()
                 .filter(it -> it.getKind() == kind)

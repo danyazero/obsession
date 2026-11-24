@@ -1,39 +1,36 @@
 package ua.danyazero.obsession.generator.js;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.FieldSource;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.generator.Component;
 import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 public class JsBundleTest {
 
     private static final Position AT = Position.NONE;
 
-    private static final JsBundle.Component HOME = new JsBundle.Component(
-            component("app.Home", List.of(new StateField("count", "int", null))),
+    private static final Component HOME = new Component(
             "k3f9a",
+            component("app.Home", List.of(new StateField("count", "int", null))),
             unit("app.Home", new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(),
                     List.of(event("click", true)), List.of(), List.of(),
                     new BinaryExpression(string("n="), BinaryOperator.ADD, variable("count", VariableKind.STATE), AT))));
 
-    private static final JsBundle.Component FIELD = new JsBundle.Component(
-            component("app.Field", List.of()),
+    private static final Component FIELD = new Component(
             "h77c1",
+            component("app.Field", List.of()),
             unit("app.Field", new BoundElement("input", TagKind.VOID, new Address(0),
                     List.of(new Attribute("value", "value", variable("label", VariableKind.REACTIVE_PROP), AttributeKind.VALUE, AT)),
                     List.of(event("input", true), event("click", true), event("focus", false)), List.of(), List.of(), null)));
 
-    private static final JsBundle.Component LOGO = new JsBundle.Component(
-            component("app.Logo", List.of()),
+    private static final Component LOGO = new Component(
             "a1b2c",
+            component("app.Logo", List.of()),
             unit("app.Logo", new PlainElement("img", TagKind.VOID, List.of(), List.of(), List.of())));
 
     @Test
@@ -70,12 +67,12 @@ public class JsBundleTest {
 
                 delegateEvents(["click", "input"]);
                 start(D_k3f9a, U_k3f9a);
-                """, JsBundle.print(RuntimeFixture.MANIFEST, "app.Home", List.of(HOME, FIELD)));
+                """, JsBundle.print(HOME, List.of(HOME, FIELD), RuntimeFixture.MANIFEST));
     }
 
     @Test
     void componentsAreInTheOrderOfThePlans_andTheStartIsThePage() {
-        var bundle = JsBundle.print(RuntimeFixture.MANIFEST, "app.Home", List.of(FIELD, HOME));
+        var bundle = JsBundle.print(HOME, List.of(FIELD, HOME), RuntimeFixture.MANIFEST);
 
         assertTrue(bundle.indexOf("const U_h77c1") < bundle.indexOf("const U_k3f9a"));
         assertTrue(bundle.endsWith("start(D_k3f9a, U_k3f9a);\n"));
@@ -94,18 +91,12 @@ public class JsBundleTest {
                 const U_a1b2c = (u, p, s) => {};
 
                 start(D_a1b2c, U_a1b2c);
-                """, JsBundle.print(RuntimeFixture.MANIFEST, "app.Logo", List.of(LOGO)));
+                """, JsBundle.print(LOGO, List.of(LOGO), RuntimeFixture.MANIFEST));
     }
 
-    static List<Arguments> rejectArguments = List.of(
-            argumentSet("page without a plan", "app.Home", List.of(LOGO)),
-            argumentSet("hash two times", "app.Home", List.of(HOME, new JsBundle.Component(LOGO.blueprint(), "k3f9a", LOGO.plan())))
-    );
-
-    @ParameterizedTest
-    @FieldSource("rejectArguments")
-    void closureThatTheBundleCannotStart_isRejected(String root, List<JsBundle.Component> components) {
-        assertThrows(IllegalArgumentException.class, () -> JsBundle.print(RuntimeFixture.MANIFEST, root, components));
+    @Test
+    void closureThatTheBundleCannotStart_isRejected() {
+        assertThrows(IllegalArgumentException.class, () -> JsBundle.print(HOME,  List.of(HOME, new Component("k3f9a", LOGO.blueprint(), LOGO.plan())), RuntimeFixture.MANIFEST));
     }
 
     private static ComponentBlueprint component(String name, List<StateField> state) {
