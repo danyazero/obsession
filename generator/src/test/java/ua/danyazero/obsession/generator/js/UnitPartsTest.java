@@ -26,7 +26,7 @@ public class UnitPartsTest {
         var unit = component(new PlainElement("main", TagKind.NORMAL, List.of(), List.of(), List.of(
                 bound(1),
                 new ComponentPlan("app.Panel", new BoundaryId(0), List.of(
-                        new FragmentContent("body", new BoundaryId(1), new UnitPlan("app.Home", UnitKind.SLOT, List.of(bound(0)))))),
+                        view(new FragmentContent("body", new BoundaryId(1), new UnitPlan("app.Home", UnitKind.SLOT, List.of(bound(0))))))),
                 list(2),
                 bound(0))));
 
@@ -43,9 +43,9 @@ public class UnitPartsTest {
             argumentSet("condition", component(div(show(0))), "s"),
             argumentSet("dynamic text", component(div(new BoundaryText(new BoundaryId(0), state("title")))), "t"),
             argumentSet("text content of a slot", component(div(new ComponentPlan("app.Panel", new BoundaryId(0), List.of(
-                    new TextContent("label", new BoundaryId(1), state("title")))))), "co"),
+                    view(new TextContent("label", new BoundaryId(1), state("title"))))))), "co"),
             argumentSet("content of a row component", new UnitPlan("app.Home", UnitKind.ITEM, List.of(new RowComponent("app.Row", List.of(
-                    new TextContent("label", new BoundaryId(0), state("title")))))), "o"),
+                    view(new TextContent("label", new BoundaryId(0), state("title"))))))), "o"),
             argumentSet("slot of a wrapper", component(div(new SlotPlan("body"))), ""),
             argumentSet("all in the order of id", component(div(show(2), new BoundaryText(new BoundaryId(0), state("title")), list(1))), "tls")
     );
@@ -104,4 +104,9 @@ public class UnitPartsTest {
     private static VariableExpression state(String name) {
         return new VariableExpression(name, VariableKind.STATE, AT);
     }
+
+    private static ViewArgument view(ContentPlan content) {
+        return new ViewArgument("app.View", List.of(content));
+    }
+
 }

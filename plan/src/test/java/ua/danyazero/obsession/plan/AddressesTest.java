@@ -76,7 +76,7 @@ public class AddressesTest {
         var unit = plan(home);
 
         assertEquals(new Address(0), bound(root(unit)).address());
-        var body = unitOf(component(root(unit), 0).contents().getFirst());
+        var body = unitOf(contents(component(root(unit), 0).arguments()).getFirst());
         assertEquals(new Address(0), bound(root(body)).address());
     }
 

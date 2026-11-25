@@ -115,8 +115,8 @@ public class ListsTest {
         var component = assertInstanceOf(RowComponent.class, list(root(unit), 0).row().roots().getFirst());
 
         assertEquals("app.Task", component.qualifiedName());
-        assertEquals(new BoundaryId(0), component.contents().get(0).id());
-        assertEquals(new BoundaryId(1), component.contents().get(1).id());
+        assertEquals(new BoundaryId(0), contents(component.arguments()).get(0).id());
+        assertEquals(new BoundaryId(1), contents(component.arguments()).get(1).id());
     }
 
     @Test

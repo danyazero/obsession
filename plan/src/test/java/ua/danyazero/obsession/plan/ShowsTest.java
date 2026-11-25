@@ -109,7 +109,7 @@ public class ShowsTest {
     void conditionPassedAsTheContentOfAComponent_isAUnitWithTheConditionAsItsRoot() {
         var unit = plan(div(reference("app.Panel", content("body", when(div(), nothing())))));
 
-        var body = component(root(unit), 0).contents().getFirst();
+        var body = contents(component(root(unit), 0).arguments()).getFirst();
         var inside = unitOf(body);
 
         assertEquals(UnitKind.SLOT, inside.kind());
@@ -121,7 +121,7 @@ public class ShowsTest {
         var value = new ConditionExpression(state("open"), lit("a"), lit("b"), AT);
         var unit = plan(div(reference("app.Panel", content("title", value))));
 
-        assertTrue(component(root(unit), 0).contents().isEmpty());
+        assertTrue(contents(component(root(unit), 0).arguments()).isEmpty());
     }
 
     @Test

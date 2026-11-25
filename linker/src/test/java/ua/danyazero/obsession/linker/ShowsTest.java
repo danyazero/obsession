@@ -53,7 +53,7 @@ public class ShowsTest {
         assertEquals(List.of(), result.problems());
 
         var panel = (ComponentPlan) ((ElementPlan) result.planOf("app.Home").roots().getFirst()).children().getFirst();
-        var body = (FragmentContent) panel.contents().getFirst();
+        var body = (FragmentContent) ((ViewArgument) panel.arguments().getFirst()).contents().getFirst();
         assertInstanceOf(ShowPlan.class, body.unit().roots().getFirst());
     }
 

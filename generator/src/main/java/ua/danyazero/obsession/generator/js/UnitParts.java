@@ -2,7 +2,6 @@ package ua.danyazero.obsession.generator.js;
 
 import ua.danyazero.obsession.plan.*;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
@@ -52,9 +51,9 @@ public record UnitParts(
                 }
                 case ComponentPlan child -> {
                     put(children, child.id().value(), 'c');
-                    contents(child.contents(), children);
+                    arguments(child.arguments(), children);
                 }
-                case RowComponent row -> contents(row.contents(), children);
+                case RowComponent row -> arguments(row.arguments(), children);
                 case ListPlan list -> put(children, list.id().value(), 'l');
                 case ShowPlan show -> put(children, show.id().value(), 's');
                 case SlotPlan ignored -> { }
@@ -63,9 +62,13 @@ public record UnitParts(
         }
     }
 
-    private static void contents(List<ContentPlan> contents, SortedMap<Integer, Character> children) {
-        for (var content : contents) {
-            put(children, content.id().value(), 'o');
+    private static void arguments(List<ArgumentPlan> arguments, SortedMap<Integer, Character> children) {
+        for (var argument : arguments) {
+            if (!(argument instanceof ViewArgument view)) continue;
+
+            for (var content : view.contents()) {
+                put(children, content.id().value(), 'o');
+            }
         }
     }
 

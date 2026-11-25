@@ -28,9 +28,9 @@ public class BoundariesTest {
 
         var panel = component(root(unit), 0);
         assertEquals(new BoundaryId(0), panel.id());
-        assertEquals("header", panel.contents().get(0).slot());
-        assertEquals(new BoundaryId(1), panel.contents().get(0).id());
-        assertEquals(new BoundaryId(2), panel.contents().get(1).id());
+        assertEquals("header", contents(panel.arguments()).get(0).slot());
+        assertEquals(new BoundaryId(1), contents(panel.arguments()).get(0).id());
+        assertEquals(new BoundaryId(2), contents(panel.arguments()).get(1).id());
         assertEquals(new BoundaryId(3), component(root(unit), 1).id());
     }
 
@@ -39,7 +39,7 @@ public class BoundariesTest {
         var unit = plan(div(reference("app.Panel",
                 content("body", div(reference("app.Inner"), dynamic())))));
 
-        var body = component(root(unit), 0).contents().getFirst();
+        var body = contents(component(root(unit), 0).arguments()).getFirst();
         assertEquals(new BoundaryId(1), body.id());
 
         var inside = root(unitOf(body));
@@ -68,7 +68,7 @@ public class BoundariesTest {
     void slotWhoseWholeContentIsAText_usesItsOwnBoundaryForTheText() {
         var unit = plan(div(reference("app.Panel", content("body", dynamic()))));
 
-        var body = assertInstanceOf(TextContent.class, component(root(unit), 0).contents().getFirst());
+        var body = assertInstanceOf(TextContent.class, contents(component(root(unit), 0).arguments()).getFirst());
         assertEquals(new BoundaryId(1), body.id());
         assertTrue(body.reactive());
     }
@@ -77,7 +77,7 @@ public class BoundariesTest {
     void slotWhoseContentIsAStaticText_isMarkup() {
         var unit = plan(div(reference("app.Panel", content("body", text(lit("hi"))))));
 
-        var body = unitOf(component(root(unit), 0).contents().getFirst());
+        var body = unitOf(contents(component(root(unit), 0).arguments()).getFirst());
 
         assertInstanceOf(StaticText.class, body.roots().getFirst());
     }

@@ -155,7 +155,8 @@ public class SlotsTest {
         var page = assertInstanceOf(ElementPlan.class, link.planOf("Home").roots().getFirst());
         var panel = assertInstanceOf(ComponentPlan.class, page.children().getFirst());
         assertEquals(new BoundaryId(0), panel.id());
-        var body = assertInstanceOf(FragmentContent.class, panel.contents().getFirst());
+        var view = assertInstanceOf(ViewArgument.class, panel.arguments().getFirst());
+        var body = assertInstanceOf(FragmentContent.class, view.contents().getFirst());
         assertEquals("body", body.slot());
         assertEquals(UnitKind.SLOT, body.unit().kind());
         assertEquals(new Address(0), assertInstanceOf(BoundElement.class, body.unit().roots().getFirst()).address());

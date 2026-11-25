@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.plan;
 
+import ua.danyazero.obsession.blueprint.Argument;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -86,7 +87,7 @@ public class UnitWriter {
 
         return new BoundElement(
                 element.tag(), element.kind(), address, element.attributes(),
-                element.events(), element.styles(), children, text.orElseGet(() -> null)
+                element.events(), element.styles(), children, text.orElse(null)
         );
     }
 
@@ -101,7 +102,7 @@ public class UnitWriter {
     private ComponentPlan component(ComponentReference reference) {
         var id = nextBoundary();
 
-        return new ComponentPlan(reference.qualifiedName(), id, contents(reference));
+        return new ComponentPlan(reference.qualifiedName(), id, arguments(reference));
     }
 
     private ListPlan list(EachNode each) {
@@ -132,26 +133,24 @@ public class UnitWriter {
         return new FragmentContent(slot, id, unit);
     }
 
-    private List<ContentPlan> contents(ComponentReference reference) {
-        var contents = new ArrayList<ContentPlan>();
+    private List<ArgumentPlan> arguments(ComponentReference reference) {
+        var arguments = new ArrayList<ArgumentPlan>();
 
         for (var argument : reference.arguments()) {
-            if (!isView(argument.value())) continue;
-
-            for (var target : argument.targets()) {
-                if (target instanceof Target.Prop(String field)) {
-                    contents.add(content(field, argument.value()));
-                }
+            if (isView(argument.value())) {
+                arguments.add(view(argument));
+            } else {
+                arguments.add(ValueArgument.of(argument));
             }
         }
 
-        return contents;
+        return arguments;
     }
 
     private PlanNode row(Expression body) {
         return switch (body) {
             case ElementNode element -> element(element);
-            case ComponentReference reference -> new RowComponent(reference.qualifiedName(), contents(reference));
+            case ComponentReference reference -> new RowComponent(reference.qualifiedName(), arguments(reference));
             default -> throw new UnsupportedNodeException(owner, "a row that is " + body.getClass().getSimpleName());
         };
     }
@@ -168,6 +167,18 @@ public class UnitWriter {
         }
 
         return Optional.empty();
+    }
+
+    private ArgumentPlan view(Argument argument) {
+        var contents = new ArrayList<ContentPlan>();
+
+        for (var target : argument.targets()) {
+            if (target instanceof Target.Prop(String field)) {
+                contents.add(content(field, argument.value()));
+            }
+        }
+
+        return new ViewArgument(argument.type(), contents);
     }
 
     private BoundaryId nextBoundary() {

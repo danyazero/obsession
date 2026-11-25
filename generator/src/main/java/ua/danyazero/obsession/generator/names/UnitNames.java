@@ -30,8 +30,8 @@ public final class UnitNames {
         for (var node : nodes) {
             switch (node) {
                 case ElementPlan element -> nodes(name, element.children(), units);
-                case ComponentPlan child -> contents(name, child.contents(), units);
-                case RowComponent row -> contents(name, row.contents(), units);
+                case ComponentPlan child -> arguments(name, child.arguments(), units);
+                case RowComponent row -> arguments(name, row.arguments(), units);
                 case ListPlan list -> lists(list, name, units);
                 case ShowPlan show -> show(show, name, units);
                 default -> { }
@@ -39,10 +39,14 @@ public final class UnitNames {
         }
     }
 
-    private static void contents(UnitName name, List<ContentPlan> contents, List<NamedUnit> units) {
-        for (var content : contents) {
-            if (content instanceof FragmentContent fragment) {
-                unit(name.slot(fragment.id()), fragment.unit(), units);
+    private static void arguments(UnitName name, List<ArgumentPlan> arguments, List<NamedUnit> units) {
+        for (var argument : arguments) {
+            if (!(argument instanceof ViewArgument view)) continue;
+
+            for (var content : view.contents()) {
+                if (content instanceof FragmentContent fragment) {
+                    unit(name.slot(fragment.id()), fragment.unit(), units);
+                }
             }
         }
     }

@@ -4,10 +4,10 @@ import java.util.List;
 
 public record RowComponent(
         String qualifiedName,
-        List<ContentPlan> contents
+        List<ArgumentPlan> arguments
 ) implements PlanNode {
 
     public RowComponent {
-        contents = List.copyOf(contents);
+        arguments = List.copyOf(arguments);
     }
 }

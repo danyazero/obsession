@@ -4,6 +4,7 @@ import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
@@ -60,6 +61,12 @@ public class Views {
 
     static ComponentReference reference(String name, Argument... arguments) {
         return new ComponentReference(name, List.of(arguments), AT);
+    }
+
+    static List<ContentPlan> contents(List<ArgumentPlan> arguments) {
+        return arguments.stream()
+                .flatMap(it -> it instanceof ViewArgument view ? view.contents().stream() : Stream.empty())
+                .toList();
     }
 
     static Argument content(String prop, Expression value) {

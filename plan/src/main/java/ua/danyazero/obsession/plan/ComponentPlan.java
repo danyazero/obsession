@@ -5,10 +5,10 @@ import java.util.List;
 public record ComponentPlan(
         String qualifiedName,
         BoundaryId id,
-        List<ContentPlan> contents
+        List<ArgumentPlan> arguments
 ) implements PlanNode {
 
     public ComponentPlan {
-        contents = List.copyOf(contents);
+        arguments = List.copyOf(arguments);
     }
 }

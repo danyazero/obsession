@@ -1,9 +1,6 @@
 package ua.danyazero.obsession.plan;
 
 import org.junit.jupiter.api.Test;
-import ua.danyazero.obsession.blueprint.FieldValue;
-import ua.danyazero.obsession.blueprint.LiteralKind;
-import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
@@ -49,7 +46,7 @@ public class PlanBuilderTest {
         var panel = component(root(unit), 0);
         assertEquals("app.Panel", panel.qualifiedName());
 
-        var body = panel.contents().getFirst();
+        var body = contents(panel.arguments()).getFirst();
         assertEquals("body", body.slot());
         var slot = unitOf(body);
         assertEquals(UnitKind.SLOT, slot.kind());
@@ -61,7 +58,7 @@ public class PlanBuilderTest {
     void dataProps_areNotContent() {
         var unit = plan(div(reference("app.Badge", content("count", lit("1")))));
 
-        assertTrue(component(root(unit), 0).contents().isEmpty());
+        assertTrue(contents(component(root(unit), 0).arguments()).isEmpty());
     }
 
     @Test
@@ -70,9 +67,9 @@ public class PlanBuilderTest {
         var unit = plan(div(reference("app.Panel", content("body", inner))));
 
         var panel = component(root(unit), 0);
-        var card = component(root(unitOf(panel.contents().getFirst())), 0);
+        var card = component(root(unitOf(contents(panel.arguments()).getFirst())), 0);
 
-        assertEquals("app.Home", unitOf(card.contents().getFirst()).owner());
+        assertEquals("app.Home", unitOf(contents(card.arguments()).getFirst()).owner());
     }
 
     @Test

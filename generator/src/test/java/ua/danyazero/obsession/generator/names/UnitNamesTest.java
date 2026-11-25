@@ -39,8 +39,8 @@ public class UnitNamesTest {
     @Test
     void fragmentGivenToASlot_isAUnitOfTheCaller_andTextIsNot() {
         var child = new ComponentPlan("app.Card", new BoundaryId(0), List.of(
-                new FragmentContent("header", new BoundaryId(1), unit(UnitKind.SLOT, div())),
-                new TextContent("footer", new BoundaryId(2), VALUE)));
+                view(new FragmentContent("header", new BoundaryId(1), unit(UnitKind.SLOT, div()))),
+                view(new TextContent("footer", new BoundaryId(2), VALUE))));
 
         assertEquals(List.of("abc234", "abc234_s1"), names(UnitNames.of("abc234", unit(UnitKind.COMPONENT, div(child)))));
     }
@@ -48,7 +48,7 @@ public class UnitNamesTest {
     @Test
     void fragmentGivenToTheComponentOfARow_isAUnitOfTheRow() {
         var row = unit(UnitKind.ITEM, new RowComponent("app.Card", List.of(
-                new FragmentContent("body", new BoundaryId(0), unit(UnitKind.SLOT, div())))));
+                view(new FragmentContent("body", new BoundaryId(0), unit(UnitKind.SLOT, div()))))));
 
         assertEquals(List.of("abc234", "abc234_i0", "abc234_i0_s0"),
                 names(UnitNames.of("abc234", unit(UnitKind.COMPONENT, div(list(0, row, null))))));
@@ -78,4 +78,9 @@ public class UnitNamesTest {
     private static ListPlan list(int id, UnitPlan row, UnitPlan empty) {
         return new ListPlan(new BoundaryId(id), VALUE, "item", "id", Set.of(), row, empty);
     }
+
+    private static ViewArgument view(ContentPlan content) {
+        return new ViewArgument("app.View", List.of(content));
+    }
+
 }

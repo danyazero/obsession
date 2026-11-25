@@ -11,7 +11,6 @@ import ua.danyazero.obsession.linker.closure.Closure;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static ua.danyazero.obsession.linker.Units.*;
 
