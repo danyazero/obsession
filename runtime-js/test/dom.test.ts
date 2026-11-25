@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { delegateEvents, listen, property, styleValue, text } from "../src/dom.ts";
+import {data, delegateEvents, listen, property, styleValue, text, textBetween} from "../src/dom.ts";
 
 function element<T extends Element>(html: string): T {
     document.body.innerHTML = html;
@@ -88,6 +88,51 @@ describe("text", () => {
         const p = element<HTMLParagraphElement>(html);
 
         expect(writes(p, () => text(p, value))).toBe(0);
+    });
+});
+
+describe("text between comments", () => {
+    function pair(html: string): [Comment, Comment] {
+        document.body.innerHTML = html;
+        const comments = [...document.body.childNodes].filter((node) => node.nodeType === Node.COMMENT_NODE) as Comment[];
+
+        return [comments[0], comments[1]];
+    }
+
+    test("is the text node that the server wrote", () => {
+        const [open, close] = pair(`<!--$ id=0-->n=3<!--/-->`);
+
+        expect(textBetween(open, close)).toBe(open.nextSibling);
+    });
+
+    test("is a new empty text node when the server wrote no text, and the markup does not change", () => {
+        const [open, close] = pair(`<!--$ id=0--><!--/-->`);
+
+        const node = textBetween(open, close);
+
+        expect(open.nextSibling).toBe(node);
+        expect(node.nextSibling).toBe(close);
+        expect(document.body.innerHTML).toBe(`<!--$ id=0--><!--/-->`);
+    });
+
+    test.each([
+        ["a string", "n=4", "n=4"],
+        ["a number", 4, "4"],
+        ["null", null, ""],
+        ["undefined", undefined, ""],
+    ])("gets %s as its data", (_, value, expected) => {
+        const [open, close] = pair(`<!--$ id=0-->n=3<!--/-->`);
+
+        data(textBetween(open, close), value);
+
+        expect(document.body.innerHTML).toBe(`<!--$ id=0-->${expected}<!--/-->`);
+    });
+
+    test("does not write the data that the node already holds", () => {
+        const [open, close] = pair(`<!--$ id=0-->n=3<!--/-->`);
+        const node = textBetween(open, close);
+
+        expect(writes(document.body, () => data(node, "n=3"))).toBe(0);
     });
 });
 

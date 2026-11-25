@@ -69,6 +69,15 @@ public class UnitPartsTest {
         assertThrows(IllegalArgumentException.class, () -> UnitParts.of(unit));
     }
 
+    @Test
+    void texts_areInTheOrderOfTheirIds() {
+        var first = new BoundaryText(new BoundaryId(0), state("title"));
+        var second = new BoundaryText(new BoundaryId(2), state("count"));
+        var unit = component(div(second, list(1), first));
+
+        assertEquals(List.of(first, second), UnitParts.of(unit).texts());
+    }
+
     private static UnitPlan component(PlanNode root) {
         return new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(root));
     }

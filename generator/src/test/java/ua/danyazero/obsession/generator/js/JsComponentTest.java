@@ -105,6 +105,32 @@ public class JsComponentTest {
     }
 
     @Test
+    void dynamicTexts_areUnitTextCalls_inTheOrderOfTheirIds_afterTheBindingsOfTheElements() {
+        var component = component("app.Home", List.of(new StateField("count", "int", null)));
+        var unit = unit("app.Home", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(
+                new BoundaryText(new BoundaryId(1), variable("title", VariableKind.PROP)),
+                bound(List.of(), List.of(), variable("title", VariableKind.PROP)),
+                new BoundaryText(new BoundaryId(0), binary(string("n="), BinaryOperator.ADD, variable("count", VariableKind.STATE))))));
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST));
+        var name = UnitName.of("k3f9a");
+        var js = new JsWriter();
+
+        printer.descriptor(js, name, unit);
+        printer.function(js, component, name, unit);
+
+        assertEquals("""
+                const D_k3f9a = descriptor(1, "tt");
+                const U_k3f9a = (u, p, s) => {
+                  const $count = signal(s.count);
+                  const e0 = u.el[0];
+                  text(e0, p.title);
+                  u.text(0, () => "n=" + $count());
+                  u.text(1, () => p.title);
+                };
+                """, js.finish());
+    }
+
+    @Test
     void elements_eventsAndBindings_areInTheOrderOfTheAddresses() {
         var inner = new BoundElement("input", TagKind.VOID, new Address(0),
                 List.of(attribute("value", "value", variable("draft", VariableKind.STATE), AttributeKind.VALUE)),
@@ -171,7 +197,9 @@ public class JsComponentTest {
                     unit("app.Panel", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of()))),
             argumentSet("child boundary", component("app.Home", List.of()),
                     unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
-                            new BoundaryText(new BoundaryId(0), variable("title", VariableKind.PROP)))))),
+                            new ShowPlan(new BoundaryId(0), variable("visible", VariableKind.PROP),
+                                    new UnitPlan("app.Home", UnitKind.BRANCH, List.of()),
+                                    new UnitPlan("app.Home", UnitKind.BRANCH, List.of())))))),
             argumentSet("event without a handler expression", component("app.Home", List.of()),
                     unit("app.Home", new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(),
                             List.of(new EventAttribute("onclick", "click", true, variable("save", VariableKind.PROP), AT)),

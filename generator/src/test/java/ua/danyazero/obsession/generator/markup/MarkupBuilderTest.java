@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.blueprint.expression.Attribute;
 import ua.danyazero.obsession.plan.*;
@@ -109,9 +110,18 @@ public class MarkupBuilderTest {
 
     @Test
     void nodeThatTheProgramDoesNotSupportYet_isRejected() {
-        var unit = unit(element("p", List.of(), List.of(), new BoundaryText(new BoundaryId(0), string("x"))));
+        var unit = unit(element("p", List.of(), List.of(), new ShowPlan(new BoundaryId(0), string("x"),
+                new UnitPlan("app.Home", UnitKind.BRANCH, List.of()), new UnitPlan("app.Home", UnitKind.BRANCH, List.of()))));
 
         assertThrows(IllegalArgumentException.class, () -> MarkupBuilder.build(unit));
+    }
+
+    @Test
+    void dynamicText_isATextOperation_betweenTheCommentsOfItsBoundary() {
+        var count = new VariableExpression("count", VariableKind.STATE, Position.NONE);
+        var unit = unit(element("p", List.of(), List.of(), text("a"), new BoundaryText(new BoundaryId(3), count), text("b")));
+
+        assertEquals(List.of(new Static("<p>a<!--$ id=3-->"), new Text(count), new Static("<!--/-->b</p>")), build(unit));
     }
 
     private static List<Op> build(UnitPlan unit) {

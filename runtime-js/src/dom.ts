@@ -16,6 +16,21 @@ export function text(element: Element, value: unknown) {
     }
 }
 
+export function textBetween(open: Comment, close: Comment): Text {
+    const first = open.nextSibling;
+    if (first != close && first?.nodeType == Node.TEXT_NODE) return first as Text;
+
+    const node = open.ownerDocument.createTextNode("");
+    close.parentNode!.insertBefore(node, close);
+
+    return node;
+}
+
+export function data(node: Text, value: unknown) {
+    const next = value == null ? "" : String(value);
+    if (node.data !== next) node.data = next
+}
+
 export function property(element: Element, name: string, value: unknown) {
     const node = element as unknown as Record<string, unknown>;
     const current = node[name];

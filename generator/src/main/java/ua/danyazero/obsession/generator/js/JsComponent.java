@@ -44,12 +44,16 @@ public class JsComponent {
         }
 
         var parts = UnitParts.of(unit);
-        if (!parts.children().isEmpty()) {
-            throw new IllegalArgumentException("The component function does not support child boundaries yet, but " + unit.owner() + " has '" + parts.children() + "'");
+        if (!parts.children().matches("t*")) {
+            throw new IllegalArgumentException("The component function supports only dynamic texts as child boundaries, but " + unit.owner() + " has '" + parts.children() + "'");
         }
 
         var head = "const " + name.function() + " = (u, p, s) => {";
-        if (component.state().isEmpty() && parts.elements().isEmpty()) {
+        if (
+                component.state().isEmpty()
+                && parts.elements().isEmpty()
+                && parts.texts().isEmpty()
+        ) {
             js.line(head + "};");
             return;
         }
@@ -66,6 +70,9 @@ public class JsComponent {
         }
         for (var element : parts.elements()) {
             bindings(js, element);
+        }
+        for (var text : parts.texts()) {
+            js.line("u.text(" + text.id().value() + ", () => " + expressions.value(text.value()) + ");");
         }
         js.close("};");
     }

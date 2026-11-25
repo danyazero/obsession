@@ -1,17 +1,19 @@
 // @vitest-environment happy-dom
-import { signal } from "alien-signals";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { type HydrationError, start, type UnitFunction } from "../src/bind.ts";
-import { type Descriptor, descriptor } from "../src/descriptor.ts";
-import { effect } from "../src/owner.ts";
+import {signal} from "alien-signals";
+import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
+import {type HydrationError, start, type UnitFunction} from "../src/bind.ts";
+import {type Descriptor, descriptor} from "../src/descriptor.ts";
+import {effect} from "../src/owner.ts";
 
 let errors: HydrationError[];
 let stop: (() => void) | undefined;
 
 beforeEach(() => {
     errors = [];
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {
+    });
+    vi.spyOn(console, "warn").mockImplementation(() => {
+    });
 });
 
 afterEach(() => {
@@ -23,7 +25,7 @@ afterEach(() => {
 function run(html: string, d: Descriptor, fn: UnitFunction) {
     stop?.();
     document.body.innerHTML = html;
-    stop = start(d, fn, { onError: (error) => errors.push(error) });
+    stop = start(d, fn, {onError: (error) => errors.push(error)});
 
     return stop;
 }
@@ -71,7 +73,7 @@ describe("binding of the page", () => {
         };
         const U_k3f9a: UnitFunction = (u) => {
             order.push("parent");
-            u.component(0, descriptor(1, ""), U_h77c1, { label: () => "x" });
+            u.component(0, descriptor(1, ""), U_h77c1, {label: () => "x"});
         };
 
         run(`<!--$k3f9a id=0--><div><!--$h77c1 id=0--><b o:id="0"></b><!--/--></div><!--/-->`, descriptor(0, "c"), U_k3f9a);
@@ -86,11 +88,28 @@ describe("binding of the page", () => {
             seen = s;
         };
 
-        run(`<!--$k3f9a id=0 ref=4--><!--/-->${block(`{}`)}`, descriptor(0, "", undefined, (z) => ({ count: 5, ...z })), U_k3f9a);
+        run(`<!--$k3f9a id=0 ref=4--><!--/-->${block(`{}`)}`, descriptor(0, "", undefined, (z) => ({count: 5, ...z})), U_k3f9a);
 
         expect(errors).toEqual([]);
-        expect(seen).toEqual({ count: 5 });
+        expect(seen).toEqual({count: 5});
         expect(console.warn).toHaveBeenCalledOnce();
+    });
+
+    test("keeps a dynamic text up to date until the page is disposed", () => {
+        const count = signal(3);
+        const U_k3f9a: UnitFunction = (u) => {
+            u.text(0, () => "n=" + count());
+        };
+
+        const dispose = run(`<!--$k3f9a id=0--><p>a<!--$ id=0-->n=3<!--/-->b</p><!--/-->`, descriptor(0, "t"), U_k3f9a);
+        const node = document.querySelector("p")!.childNodes[2];
+        count(5);
+        dispose();
+        count(6);
+
+        expect(errors).toEqual([]);
+        expect(document.querySelector("p")!.childNodes[2]).toBe(node);
+        expect(document.body.innerHTML).toBe(`<!--$k3f9a id=0--><p>a<!--$ id=0-->n=5<!--/-->b</p><!--/-->`);
     });
 });
 
@@ -121,6 +140,20 @@ describe("address check", () => {
 });
 
 describe("error policy", () => {
+
+    test("keeps the parent bound when its function asks for a dynamic text that its descriptor does not have", () => {
+        let bound = false;
+        const U_k3f9a: UnitFunction = (u) => {
+            u.text(1, () => "x");
+            bound = true;
+        };
+
+        run(`<!--$k3f9a id=0--><!--$ id=0--><!--/--><!--/-->`, descriptor(0, "t"), U_k3f9a);
+
+        expect(bound).toBe(true);
+        expect(errors.map((error) => error.message)).toEqual(["The unit U_k3f9a at <!--$k3f9a id=0--> has no dynamic text with the id 1"]);
+    });
+
     test("keeps the parent bound when a child unit fails", () => {
         const U_h77c1 = vi.fn<UnitFunction>();
         let bound = false;
@@ -155,10 +188,10 @@ describe("error policy", () => {
         const U_k3f9a = vi.fn<UnitFunction>();
         document.body.innerHTML = `<!--$k3f9a id=0--><!--/-->`;
 
-        const first = start(descriptor(0, ""), U_k3f9a, { onError: (error) => errors.push(error) });
-        start(descriptor(0, ""), U_k3f9a, { onError: (error) => errors.push(error) });
+        const first = start(descriptor(0, ""), U_k3f9a, {onError: (error) => errors.push(error)});
+        start(descriptor(0, ""), U_k3f9a, {onError: (error) => errors.push(error)});
         first();
-        stop = start(descriptor(0, ""), U_k3f9a, { onError: (error) => errors.push(error) });
+        stop = start(descriptor(0, ""), U_k3f9a, {onError: (error) => errors.push(error)});
 
         expect(U_k3f9a).toHaveBeenCalledTimes(2);
         expect(errors.map((error) => error.message)).toEqual(["The page is not started again"]);
@@ -193,7 +226,7 @@ describe("error policy", () => {
         };
 
         const first = run(`<!--$k3f9a id=0--><!--/-->`, broken, U_k3f9a);
-        stop = start(descriptor(0, ""), U_k3f9a, { onError: (error) => errors.push(error) });
+        stop = start(descriptor(0, ""), U_k3f9a, {onError: (error) => errors.push(error)});
 
         expect(first).toBeTypeOf("function");
         expect(U_k3f9a).toHaveBeenCalledOnce();
@@ -260,7 +293,8 @@ describe("error policy", () => {
     });
 
     test("writes each error to the console", () => {
-        run(`<p></p>`, descriptor(0, ""), () => {});
+        run(`<p></p>`, descriptor(0, ""), () => {
+        });
 
         expect(console.error).toHaveBeenCalledWith("The page stays static\n  There is no root boundary with the id 0");
     });

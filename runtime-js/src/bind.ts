@@ -1,12 +1,14 @@
 import { check, type Descriptor, kind, type State, where } from "./descriptor.ts";
 import { type BoundaryRecord, index } from "./index.ts";
-import { type Dispose, own } from "./owner.ts";
+import {type Dispose, effect, own} from "./owner.ts";
 import { getters, type Props, StateBlock } from "./state.ts";
+import {data, textBetween} from "./dom.ts";
 
 export type UnitFunction = (u: Unit, p: Props, s: State) => void;
 
 export interface Unit {
     readonly el: readonly Element[];
+    text(id: number, value: () => unknown): void;
     component(id: number, descriptor: Descriptor, fn: UnitFunction, props?: Props, seeds?: State): void;
 }
 
@@ -102,6 +104,16 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
 
             bind(page, record.children.get(id)!, child, fn, props, seeds);
         },
+        text(id, value) {
+            if (descriptor.children[id] !== "t") {
+                page.report(`${unit} has no dynamic text with the id ${id}`, [`The descriptor has the children '${descriptor.children}'`]);
+                return;
+            }
+
+            const boundary = record.children.get(id)!;
+            const node = textBetween(boundary.open!, boundary.close!);
+            effect(() => data(node, value()))
+        }
     };
 
     try {

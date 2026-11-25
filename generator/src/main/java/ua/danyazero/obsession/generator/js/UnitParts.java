@@ -2,6 +2,7 @@ package ua.danyazero.obsession.generator.js;
 
 import ua.danyazero.obsession.plan.*;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
@@ -9,6 +10,7 @@ import java.util.stream.Collectors;
 
 public record UnitParts(
         List<BoundElement> elements,
+        List<BoundaryText> texts,
         String children
 ) {
 
@@ -19,10 +21,12 @@ public record UnitParts(
     public static UnitParts of(UnitPlan unit) {
         var elements = new TreeMap<Integer, BoundElement>();
         var children = new TreeMap<Integer, Character>();
-        nodes(unit.roots(), elements, children);
+        var texts = new TreeMap<Integer, BoundaryText>();
+        nodes(unit.roots(), elements, children, texts);
 
         return new UnitParts(
                 numbered(elements, "bound elements"),
+                List.copyOf(texts.values()),
                 numbered(children, "child boundaries").stream()
                         .map(String::valueOf)
                         .collect(Collectors.joining())
@@ -32,15 +36,20 @@ public record UnitParts(
     private static void nodes(
             List<PlanNode> nodes,
             SortedMap<Integer, BoundElement> elements,
-            SortedMap<Integer, Character> children
+            SortedMap<Integer, Character> children,
+            SortedMap<Integer, BoundaryText> texts
     ) {
         for (var node : nodes) {
             switch (node) {
                 case BoundElement element -> {
                     put(elements, element.address().value(), element);
-                    nodes(element.children(), elements, children);
+                    nodes(element.children(), elements, children, texts);
                 }
-                case PlainElement element -> nodes(element.children(), elements, children);
+                case PlainElement element -> nodes(element.children(), elements, children, texts);
+                case BoundaryText text -> {
+                    put(children, text.id().value(), 't');
+                    texts.put(text.id().value(), text);
+                }
                 case ComponentPlan child -> {
                     put(children, child.id().value(), 'c');
                     contents(child.contents(), children);
@@ -48,7 +57,6 @@ public record UnitParts(
                 case RowComponent row -> contents(row.contents(), children);
                 case ListPlan list -> put(children, list.id().value(), 'l');
                 case ShowPlan show -> put(children, show.id().value(), 's');
-                case BoundaryText text -> put(children, text.id().value(), 't');
                 case SlotPlan ignored -> { }
                 case StaticText ignored -> { }
             }

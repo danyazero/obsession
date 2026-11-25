@@ -31,11 +31,18 @@ public class MarkupBuilder {
                 case PlainElement element -> element(element, null, null);
                 case BoundElement element -> element(element, element.address(), element.text());
                 case StaticText text -> staticText(text);
+                case BoundaryText text -> boundaryText(text);
                 default -> throw new IllegalArgumentException("The markup program does not support " + node.getClass().getSimpleName() + " yet");
             }
         }
     }
-    
+
+    private void boundaryText(BoundaryText text) {
+        constant.append("<!--$ id=").append(text.id().value()).append("-->");
+        add(new Text(text.value()));
+        constant.append("<!--/-->");
+    }
+
     private void element(ElementPlan element, Address address, Expression text) {
         constant.append('<').append(element.tag());
         for (var attribute : element.attributes()) {
