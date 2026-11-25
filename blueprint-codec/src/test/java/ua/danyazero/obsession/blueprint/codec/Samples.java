@@ -1,6 +1,5 @@
 package ua.danyazero.obsession.blueprint.codec;
 
-import java.sql.Ref;
 import java.util.List;
 
 import ua.danyazero.obsession.blueprint.*;
@@ -28,7 +27,7 @@ final class Samples {
             ),
             new ConstructorBinding(
                     List.of("java.lang.String", "int"),
-                    List.of(ParameterBinding.of(new Target.Prop("label")), ParameterBinding.SERVER_ONLY)
+                    List.of(ParameterBinding.of(new Target.Prop("label")), ParameterBinding.UNBOUND)
             )
     );
 
@@ -89,8 +88,11 @@ final class Samples {
                 new BlockExpression(List.of(ONE), AT),
                 new ComponentReference(
                         "app.Row",
-                        List.of(new FieldValue("label", ONE)),
-                        List.of(new FieldValue("seed", COUNT)),
+                        List.of(
+                                new Argument("java.lang.String", ONE, List.of(new Target.Prop("label"))),
+                                new Argument("int", COUNT, List.of(new Target.StateSeed("seed"), new Target.Prop("start"))),
+                                new Argument("int", ONE, List.of())
+                        ),
                         AT
                 ),
                 new SlotExpression("content", AT),

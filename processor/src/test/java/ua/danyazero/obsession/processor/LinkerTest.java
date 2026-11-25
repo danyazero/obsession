@@ -84,7 +84,7 @@ public class LinkerTest {
         var leaf = assertInstanceOf(ComponentReference.class, wrapperView.children().getFirst());
 
         assertEquals("Leaf", leaf.qualifiedName());
-        assertInstanceOf(HandlerExpression.class, leaf.props().getFirst().value());
+        assertInstanceOf(HandlerExpression.class, leaf.arguments().getFirst().value());
     }
 
     @Test

@@ -4,7 +4,7 @@ import java.util.List;
 
 public record ParameterBinding(List<Target> targets) {
 
-    public static final ParameterBinding SERVER_ONLY = new ParameterBinding(List.of());
+    public static final ParameterBinding UNBOUND = new ParameterBinding(List.of());
 
     public ParameterBinding {
         targets = List.copyOf(targets);

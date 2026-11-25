@@ -61,7 +61,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(ParameterBinding.of(new Target.Prop("label")), ParameterBinding.SERVER_ONLY),
+                List.of(ParameterBinding.of(new Target.Prop("label")), ParameterBinding.UNBOUND),
                 constructors.getFirst().parameters());
     }
 
@@ -84,7 +84,7 @@ class ConstructorsTest {
                 T(String label) { this.label = label.trim(); }
                 """);
 
-        assertEquals(List.of(ParameterBinding.SERVER_ONLY), constructors.getFirst().parameters());
+        assertEquals(List.of(ParameterBinding.UNBOUND), constructors.getFirst().parameters());
     }
 
     @Test
@@ -94,7 +94,7 @@ class ConstructorsTest {
                 T(String text) { label = text; }
                 """);
 
-        assertEquals(List.of(ParameterBinding.SERVER_ONLY), constructors.getFirst().parameters());
+        assertEquals(List.of(ParameterBinding.UNBOUND), constructors.getFirst().parameters());
     }
 
     @Test
@@ -104,7 +104,7 @@ class ConstructorsTest {
                 T(String text) { this.label = text; }
                 """);
 
-        assertEquals(List.of(ParameterBinding.SERVER_ONLY), constructors.getFirst().parameters());
+        assertEquals(List.of(ParameterBinding.UNBOUND), constructors.getFirst().parameters());
     }
 
     @Test
@@ -147,7 +147,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(ParameterBinding.SERVER_ONLY,
+                List.of(ParameterBinding.UNBOUND,
                         ParameterBinding.of(new Target.Prop("second")),
                         ParameterBinding.of(new Target.Prop("first"))),
                 constructors.get(0).parameters());
@@ -187,7 +187,7 @@ class ConstructorsTest {
                 T(String... labels) { this.labels = labels; }
                 """);
 
-        assertEquals(List.of(ParameterBinding.SERVER_ONLY), constructors.get(0).parameters());
+        assertEquals(List.of(ParameterBinding.UNBOUND), constructors.get(0).parameters());
     }
 
     @Test
@@ -200,7 +200,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(ParameterBinding.of(new Target.Prop("label"), new Target.Prop("title")), ParameterBinding.SERVER_ONLY),
+                List.of(ParameterBinding.of(new Target.Prop("label"), new Target.Prop("title")), ParameterBinding.UNBOUND),
                 constructors.get(0).parameters());
     }
 
@@ -213,7 +213,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(ParameterBinding.SERVER_ONLY, ParameterBinding.SERVER_ONLY),
+                List.of(ParameterBinding.UNBOUND, ParameterBinding.UNBOUND),
                 constructors.get(0).parameters());
     }
 
@@ -251,7 +251,7 @@ class ConstructorsTest {
                 """);
 
         assertEquals(
-                List.of(ParameterBinding.SERVER_ONLY, ParameterBinding.of(new Target.Prop("label"))),
+                List.of(ParameterBinding.UNBOUND, ParameterBinding.of(new Target.Prop("label"))),
                 constructors.getFirst().parameters());
     }
 
@@ -262,7 +262,7 @@ class ConstructorsTest {
                 T(String value) { this.label = value; this.label = "fixed"; }
                 """);
 
-        assertEquals(List.of(ParameterBinding.SERVER_ONLY), compiled.bindings().getFirst().parameters());
+        assertEquals(List.of(ParameterBinding.UNBOUND), compiled.bindings().getFirst().parameters());
         assertTrue(compiled.props().isEmpty());
     }
 

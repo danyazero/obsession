@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.plan;
 
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.ArrayList;
@@ -134,9 +135,13 @@ public class UnitWriter {
     private List<ContentPlan> contents(ComponentReference reference) {
         var contents = new ArrayList<ContentPlan>();
 
-        for (var prop : reference.props()) {
-            if (isView(prop.value())) {
-                contents.add(content(prop.field(), prop.value()));
+        for (var argument : reference.arguments()) {
+            if (!isView(argument.value())) continue;
+
+            for (var target : argument.targets()) {
+                if (target instanceof Target.Prop(String field)) {
+                    contents.add(content(field, argument.value()));
+                }
             }
         }
 

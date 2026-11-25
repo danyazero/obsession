@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.linker.inline;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.Argument;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -145,7 +146,7 @@ public class InlineStageTest {
         var reference = assertInstanceOf(ComponentReference.class,
                 ((ElementNode) inlined.viewOf("app.Home")).children().getFirst());
         assertEquals("app.Counter", reference.qualifiedName());
-        assertEquals(List.of(arg("start", lit("1"))), reference.props());
+        assertEquals(List.of(arg("start", lit("1"))), reference.arguments());
 
         assertEquals(div(div(text(lit("b")))), inlined.viewOf("app.Counter"));
         assertEquals(List.of(), diagnostics.problems());
@@ -160,7 +161,7 @@ public class InlineStageTest {
 
         var reference = (ComponentReference) ((ElementNode) ((ElementNode) inlined.viewOf("app.Home")).children().getFirst())
                 .children().getFirst();
-        assertEquals(List.of(arg("start", lit("t"))), reference.props());
+        assertEquals(List.of(arg("start", lit("t"))), reference.arguments());
         assertEquals(List.of(), diagnostics.problems());
     }
 
@@ -340,8 +341,23 @@ public class InlineStageTest {
 
         var reference = assertInstanceOf(ComponentReference.class,
                 ((ElementNode) inlined.viewOf("app.Home")).children().getFirst());
-        assertEquals(List.of(arg("content", text(lit("hi")))), reference.props());
+        assertEquals(List.of(arg("content", text(lit("hi")))), reference.arguments());
         assertEquals(div(slot("content")), inlined.viewOf("app.Panel"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void unboundArgumentOfABoundary_getsTheValueThatTheParentPassed() {
+        var counter = new ComponentReference("app.Counter", List.of(
+                new Argument("java.lang.String", prop("title"), List.of())), at(2));
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Card", 1, arg("title", lit("t")))),
+                component("app.Card", counter),
+                stateful("app.Counter"));
+
+        var reference = (ComponentReference) ((ElementNode) ((ElementNode) inlined.viewOf("app.Home")).children().getFirst())
+                .children().getFirst();
+        assertEquals(List.of(new Argument("java.lang.String", lit("t"), List.of())), reference.arguments());
         assertEquals(List.of(), diagnostics.problems());
     }
 

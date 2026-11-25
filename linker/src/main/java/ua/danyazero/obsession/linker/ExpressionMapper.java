@@ -2,6 +2,7 @@ package ua.danyazero.obsession.linker;
 
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
+import ua.danyazero.obsession.blueprint.Argument;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -155,9 +156,12 @@ public class ExpressionMapper {
         return new TextNode(f.apply(it.value()), it.position());
     }
 
-    private static ComponentReference reference(Function<Expression, Expression> f, ComponentReference it) {
-        return new ComponentReference(it.qualifiedName(),
-                values(it.props(), f), values(it.seeds(), f), it.position());
+    private static ComponentReference reference(Function<Expression, Expression> f, ComponentReference reference) {
+        var arguments = reference.arguments().stream()
+                .map(it -> new Argument(it.type(), f.apply(it.value()), it.targets()))
+                .toList();
+
+        return new ComponentReference(reference.qualifiedName(), arguments, reference.position());
     }
 
     private static BlockExpression block(Function<Expression, Expression> f, BlockExpression it) {

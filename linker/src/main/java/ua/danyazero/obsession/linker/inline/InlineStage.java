@@ -1,8 +1,6 @@
 package ua.danyazero.obsession.linker.inline;
 
-import ua.danyazero.obsession.blueprint.FieldValue;
-import ua.danyazero.obsession.blueprint.Unit;
-import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -76,14 +74,16 @@ public class InlineStage {
     }
 
     private Expression place(ComponentReference reference, Map<String, Expression> args) {
-        var props = values(reference.props(), args);
-        var seeds = values(reference.seeds(), args);
-        var kept = new ComponentReference(reference.qualifiedName(), props, seeds, reference.position());
+        var arguments = reference.arguments().stream()
+                .map(it -> new Argument(it.type(), expand(it.value(), args), it.targets()))
+                .toList();
+        var kept = new ComponentReference(reference.qualifiedName(), arguments, reference.position());
 
         var target = closure.units().get(reference.qualifiedName());
         if (target == null) return kept;
 
-        checkContent(reference, target);
+        var props = propsOf(kept);
+        checkContent(reference, props.keySet(), target);
 
         if (!isInlinable(target)) return kept;
 
@@ -94,16 +94,13 @@ public class InlineStage {
 
         trail.enter(reference.qualifiedName(), reference.position());
         try {
-            return expand(viewOf(target), byField(props));
+            return expand(viewOf(target), props);
         } finally {
             trail.leave();
         }
     }
 
-    private void checkContent(ComponentReference reference, Unit target) {
-        var given = reference.props().stream()
-                .map(FieldValue::field)
-                .collect(Collectors.toSet());
+    private void checkContent(ComponentReference reference, Set<String> given, Unit target) {
         var reported = new HashSet<String>();
 
         for (var slot : Slots.in(viewOf(target))) {
@@ -117,8 +114,15 @@ public class InlineStage {
         }
     }
 
-    private static Map<String, Expression> byField(List<FieldValue> fields) {
-        return fields.stream().collect(Collectors.toMap(FieldValue::field, FieldValue::value));
+    private static Map<String, Expression> propsOf(ComponentReference reference) {
+        var props = new HashMap<String, Expression>();
+        for (var argument : reference.arguments()) {
+            for (var target : argument.targets()) {
+                if (target instanceof Target.Prop(String field)) props.put(field, argument.value());
+            }
+        }
+
+        return props;
     }
 
     private void reportCycle(ComponentReference reference) {
@@ -131,12 +135,6 @@ public class InlineStage {
                 List.of(reference.qualifiedName(), String.join(" -> ", path)),
                 trail.framesAt(reference.position())
         );
-    }
-
-    private List<FieldValue> values(List<FieldValue> fields, Map<String, Expression> args) {
-        return fields.stream()
-                .map(it -> new FieldValue(it.field(), expand(it.value(), args)))
-                .toList();
     }
 
     private boolean isProp(VariableExpression variable) {

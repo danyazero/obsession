@@ -13,8 +13,8 @@ public final class Blueprints {
         return new Position(line, 1);
     }
 
-    public static ComponentReference ref(String name, int line, FieldValue... props) {
-        return new ComponentReference(name, List.of(props), List.of(), at(line));
+    public static ComponentReference ref(String name, int line, Argument... arguments) {
+        return new ComponentReference(name, List.of(arguments), at(line));
     }
 
     public static ElementNode div(Expression... children) {
@@ -25,8 +25,8 @@ public final class Blueprints {
         return withView(name, div(children));
     }
 
-    public static FieldValue arg(String field, Expression value) {
-        return new FieldValue(field, value);
+    public static Argument arg(String prop, Expression value) {
+        return new Argument("java.lang.Object", value, List.of(new Target.Prop(prop)));
     }
 
     public static LiteralExpression lit(String text) {

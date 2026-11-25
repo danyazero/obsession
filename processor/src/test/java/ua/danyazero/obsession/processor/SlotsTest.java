@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.processor;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.plan.*;
@@ -82,8 +83,8 @@ public class SlotsTest {
         var home = assertInstanceOf(ElementNode.class, link.viewOf("Home"));
         var reference = assertInstanceOf(ComponentReference.class, home.children().getFirst());
         assertEquals("Panel", reference.qualifiedName());
-        assertEquals("body", reference.props().getFirst().field());
-        assertInstanceOf(ElementNode.class, reference.props().getFirst().value());
+        assertEquals(List.of(new Target.Prop("body")), reference.arguments().getFirst().targets());
+        assertInstanceOf(ElementNode.class, reference.arguments().getFirst().value());
 
         var panel = assertInstanceOf(ElementNode.class, link.viewOf("Panel"));
         assertEquals("body", assertInstanceOf(SlotExpression.class, panel.children().getFirst()).name());

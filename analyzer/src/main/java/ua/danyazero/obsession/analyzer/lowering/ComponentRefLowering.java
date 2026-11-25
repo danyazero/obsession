@@ -5,9 +5,7 @@ import java.util.List;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.type.TypeMirror;
 
-import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.NewClassTree;
 
@@ -15,7 +13,7 @@ import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.blueprint.FieldValue;
+import ua.danyazero.obsession.blueprint.Argument;
 import ua.danyazero.obsession.blueprint.LookupResult;
 import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -66,20 +64,15 @@ public class ComponentRefLowering {
 		var binding = constructors.bindingOf(constructor);
 		if (binding.isEmpty()) return unavailable(type, scope);
 
-		var props = new ArrayList<FieldValue>();
-		var seeds = new ArrayList<FieldValue>();
-		for (var target : binding.get().parameters().getFirst().targets()) {
-			if (target instanceof Target.Prop) {
-				props.add(new FieldValue(target.field(), item));
-			} else {
-				seeds.add(new FieldValue(target.field(), item));
-			}
-		}
+		var argument = new Argument(
+				binding.get().parameterTypes().getFirst(),
+				item,
+				binding.get().parameters().getFirst().targets()
+		);
 
         return new ComponentReference(
 				type.getQualifiedName().toString(),
-				props,
-				seeds,
+				List.of(argument),
 				javac.positionOf(scope.path())
 		);
     }
@@ -98,13 +91,12 @@ public class ComponentRefLowering {
 		var binding = constructors.bindingOf(constructor);
 		if (binding.isEmpty()) return unavailable(type, at);
 		var bindings = binding.get().parameters();
-		var props = new ArrayList<FieldValue>();
-		var seeds = new ArrayList<FieldValue>();
+		var types = binding.get().parameterTypes();
+		var arguments = new ArrayList<Argument>();
 
 		for (int i = 0; i < tree.getArguments().size(); i++) {
 		    var targets = bindings.get(i).targets();
-			if (targets.isEmpty()) continue;
-			
+
 			var argument = tree.getArguments().get(i);
 
 			var parameterType = constructor.getParameters().get(i).asType();
@@ -124,15 +116,12 @@ public class ComponentRefLowering {
 			}
 			if (value.isError()) return Expression.ERROR;
 
-			for (var target : targets) {
-			    (target instanceof Target.Prop ? props : seeds).add(new FieldValue(target.field(), value));
-			}
+			arguments.add(new Argument(types.get(i), value, targets));
 		}
 
 		return new ComponentReference(
 		    type.getQualifiedName().toString(),
-			props,
-			seeds,
+			arguments,
 			javac.positionOf(at.path())
 		);
 	}

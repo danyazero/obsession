@@ -27,11 +27,12 @@ public class ChildrenTest {
     }
 
     @Test
-    void reference_listsPropsThenSeeds() {
-        var reference = new ComponentReference("app.Row", List.of(new FieldValue("label", ONE)),
-                List.of(new FieldValue("seed", TWO)), at(1));
+    void reference_listsItsArguments_inTheOrderOfTheConstructor() {
+        var reference = new ComponentReference("app.Row", List.of(
+                new Argument("int", TWO, List.of(new Target.StateSeed("seed"))),
+                new Argument("java.lang.String", ONE, List.of())), at(1));
 
-        assertEquals(List.of(ONE, TWO), Children.of(reference));
+        assertEquals(List.of(TWO, ONE), Children.of(reference));
     }
 
     @Test

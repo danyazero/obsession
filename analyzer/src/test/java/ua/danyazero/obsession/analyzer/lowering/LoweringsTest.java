@@ -14,10 +14,13 @@ import com.sun.source.util.TreePath;
 import ua.danyazero.obsession.analyzer.Lowerings;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.AttributeKind;
+import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
+
+import java.util.List;
 
 class LoweringsTest {
 
@@ -68,7 +71,7 @@ class LoweringsTest {
 
         var row = assertInstanceOf(ComponentReference.class, div.children().get(0));
         assertEquals("Row", row.qualifiedName());
-        assertEquals("label", row.props().getFirst().field());
+        assertEquals(List.of(new Target.Prop("label")), row.arguments().getFirst().targets());
         assertInstanceOf(TextNode.class, div.children().get(1));
         Mockito.verifyNoInteractions(diagnostics);
     }

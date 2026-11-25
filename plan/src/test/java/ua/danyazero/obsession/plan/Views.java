@@ -58,12 +58,12 @@ public class Views {
         return element(tag, List.of(), List.of(click()), List.of(), children);
     }
 
-    static ComponentReference reference(String name, FieldValue... props) {
-        return new ComponentReference(name, List.of(props), List.of(), AT);
+    static ComponentReference reference(String name, Argument... arguments) {
+        return new ComponentReference(name, List.of(arguments), AT);
     }
 
-    static FieldValue content(String field, Expression value) {
-        return new FieldValue(field, value);
+    static Argument content(String prop, Expression value) {
+        return new Argument("java.lang.Object", value, List.of(new Target.Prop(prop)));
     }
 
     static LiteralExpression nothing() {

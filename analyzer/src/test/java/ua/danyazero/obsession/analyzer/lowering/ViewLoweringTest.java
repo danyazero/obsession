@@ -6,8 +6,12 @@ import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.blueprint.Argument;
+import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -42,7 +46,7 @@ class ViewLoweringTest {
             }
             class Card implements StaticComponent {
                 String title;
-                Card(String title, int serverOnly) { this.title = title; }
+                Card(String title, int unbound) { this.title = title; }
                 public StaticView render() { return null; }
             }
             class Counter implements ReactiveComponent {
@@ -162,8 +166,7 @@ class ViewLoweringTest {
                 """));
     
         assertEquals("Header", node.qualifiedName());
-        assertTrue(node.props().isEmpty());
-        assertTrue(node.seeds().isEmpty());
+        assertTrue(node.arguments().isEmpty());
         verifyNoInteractions(diagnostics);
     }
 
@@ -176,9 +179,8 @@ class ViewLoweringTest {
                 }
                 """));
     
-        assertEquals(1, node.props().size());
-        assertEquals("title", node.props().getFirst().field());
-        assertEquals("hi", Concat.textOf((LiteralExpression) node.props().getFirst().value()));
+        assertEquals(List.of(new Target.Prop("title")), node.arguments().getFirst().targets());
+        assertEquals("hi", Concat.textOf((LiteralExpression) node.arguments().getFirst().value()));
         verifyNoInteractions(diagnostics);
     }
 
@@ -191,8 +193,7 @@ class ViewLoweringTest {
                 }
                 """));
     
-        assertTrue(node.props().isEmpty());
-        assertEquals("count", node.seeds().getFirst().field());
+        assertEquals(List.of(new Target.StateSeed("count")), node.arguments().getFirst().targets());
     }
 
     @Test
@@ -274,9 +275,9 @@ class ViewLoweringTest {
                     static Object f(Object... children) { return null; }
                 }
                 """));
-    
-        assertEquals("onPress", node.props().getFirst().field());
-        var handler = assertInstanceOf(HandlerExpression.class, node.props().getFirst().value());
+
+        assertEquals(List.of(new Target.Prop("onPress")), node.arguments().getFirst().targets());
+        var handler = assertInstanceOf(HandlerExpression.class, node.arguments().getFirst().value());
         assertTrue(handler.parameters().isEmpty());
         verifyNoInteractions(diagnostics);
     }
@@ -292,7 +293,7 @@ class ViewLoweringTest {
                 }
                 """));
     
-        assertInstanceOf(HandlerExpression.class, node.props().getFirst().value());
+        assertInstanceOf(HandlerExpression.class, node.arguments().getFirst().value());
         verifyNoInteractions(diagnostics);
     }
 
@@ -306,7 +307,7 @@ class ViewLoweringTest {
                 }
                 """));
     
-        assertInstanceOf(VariableExpression.class, node.props().getFirst().value());
+        assertInstanceOf(VariableExpression.class, node.arguments().getFirst().value());
     }
 
     @Test
@@ -351,9 +352,9 @@ class ViewLoweringTest {
                 }
                 """));
 
-        assertFalse(reference.props().isEmpty());
-        var content = reference.props().getFirst();
-        assertEquals("content", content.field());
+        assertFalse(reference.arguments().isEmpty());
+        var content = reference.arguments().getFirst();
+        assertEquals(List.of(new Target.Prop("content")), content.targets());
         assertEquals("div", assertInstanceOf(ElementNode.class, content.value()).tag());
         verifyNoInteractions(diagnostics);
     }
@@ -456,8 +457,37 @@ class ViewLoweringTest {
                 }
                 """));
 
-        assertEquals("content", reference.props().getFirst().field());
+        assertEquals(List.of(new Target.Prop("content")), reference.arguments().getFirst().targets());
         verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void unboundArgument_isKeptInItsPlace_withTheTypeOfItsParameter() throws Exception {
+        var node = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + """
+                class T {
+                    Object x = f(new Card("hi", 1));
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+
+        assertEquals(List.of("java.lang.String", "int"), node.arguments().stream().map(Argument::type).toList());
+        assertEquals(List.of(), node.arguments().get(1).targets());
+        assertEquals(1, ((LiteralExpression) node.arguments().get(1).value()).value());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void unboundArgumentThatIsNotAValue_isAnError() throws Exception {
+        stubErrors();
+
+        assertTrue(lowerChild(HEADER + """
+                class T {
+                    Object x = f(new Card("hi", Integer.parseInt("1")));
+                    static Object f(Object... children) { return null; }
+                }
+                """).isError());
+
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class));
     }
 
     private void stubErrors() {

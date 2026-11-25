@@ -2,9 +2,7 @@ package ua.danyazero.obsession.processor;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import ua.danyazero.obsession.blueprint.ComponentBlueprint;
-import ua.danyazero.obsession.blueprint.ComponentUnit;
-import ua.danyazero.obsession.blueprint.FieldValue;
+import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.codec.BlueprintCodec;
 import ua.danyazero.obsession.blueprint.expression.*;
 
@@ -117,10 +115,10 @@ public class LibraryTest {
         var home = assertInstanceOf(ElementNode.class, link.viewOf("Home"));
         var counter = assertInstanceOf(ComponentReference.class, home.children().getFirst());
         assertEquals("lib.ui.Counter", counter.qualifiedName());
-        assertEquals(List.of("n"), counter.seeds().stream().map(FieldValue::field).toList());
-        assertInstanceOf(LiteralExpression.class, counter.seeds().getFirst().value());
-        assertEquals(List.of("onPress"), counter.props().stream().map(FieldValue::field).toList());
-        assertInstanceOf(HandlerExpression.class, counter.props().getFirst().value());
+        assertEquals(List.of(List.of(new Target.StateSeed("n")), List.of(new Target.Prop("onPress"))),
+                counter.arguments().stream().map(Argument::targets).toList());
+        assertInstanceOf(LiteralExpression.class, counter.arguments().get(0).value());
+        assertInstanceOf(HandlerExpression.class, counter.arguments().get(1).value());
         assertNotNull(link.viewOf("lib.ui.Counter"));
     }
 
