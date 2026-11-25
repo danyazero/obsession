@@ -4,13 +4,13 @@ import ua.danyazero.obsession.generator.js.RuntimeManifest;
 
 import java.util.List;
 
-public record PageInput(
+public record Page(
         Component page,
         RuntimeManifest manifest,
         List<Component> closure
 ) {
 
-    public PageInput {
+    public Page {
         closure = List.copyOf(closure);
     }
 }

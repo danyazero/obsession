@@ -141,10 +141,6 @@ public final class ObsessionProcessor extends AbstractProcessor {
         };
     }
 
-    private boolean isAboutPoisoned(Problem problem) {
-        return problem.code() == ErrorCode.LINK_UNIT_MISSING && poisoned.contains(problem.args().getFirst());
-    }
-
     private LookupResult lookup(String name) {
         var unit = units.get(name);
         if (unit != null) return new LookupResult.Found(unit);
@@ -170,6 +166,10 @@ public final class ObsessionProcessor extends AbstractProcessor {
                 Diagnostic.Kind.NOTE,
                 message
         );
+    }
+
+    private boolean isAboutPoisoned(Problem problem) {
+        return problem.code() == ErrorCode.LINK_UNIT_MISSING && poisoned.contains(problem.args().getFirst());
     }
 
     private static boolean isPage(TypeElement type) {

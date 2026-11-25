@@ -13,18 +13,25 @@ public final class Generator {
 
     private Generator() { }
 
-    public static ComponentOutput component(ComponentInput input) {
+    public static ComponentOutput component(Component input) {
         var source = JavaRenderer.print(input.hash(), input.blueprint(), input.plan());
 
         return new ComponentOutput(ClassName.renderer(input.blueprint().qualifiedName()), source);
     }
 
-    public static PageOutput page(PageInput input) {
+    public static PageOutput page(Page input) {
         var bundle = JsBundle.print(input.page(), input.closure(), input.manifest());
-        var file = input.page().hash() + "." + Hash.hex(bundle.getBytes(StandardCharsets.UTF_8)).substring(0, 8) + ".js";
-        var shell = JavaPageShell.print(input.page().blueprint(), new PageFiles(file, input.manifest().file(), null));
+        var file = filename(input.page().hash(), bundle);
 
-        return new PageOutput(ClassName.page(input.page().blueprint().qualifiedName()), shell, file, bundle);
+        var className = ClassName.page(input.page().blueprint().qualifiedName());
+        var pageFiles = new PageFiles(file, input.manifest().file(), null);
+        var shell = JavaPageShell.print(input.page().blueprint(), pageFiles);
+
+        return new PageOutput(className, shell, file, bundle);
+    }
+
+    private static String filename(String name, String content) {
+        return name + "." + Hash.hex(content.getBytes(StandardCharsets.UTF_8)).substring(0, 8) + ".js";
     }
 
 }

@@ -42,7 +42,7 @@ public class CodeWriter {
             for (var component : closureList) {
                 var name = component.blueprint().qualifiedName();
                 if (compiled.contains(name) && !rendered.contains(name)) {
-                    renderers.put(name, Generator.component(ComponentInput.of(component)));
+                    renderers.put(name, Generator.component(component));
                 }
             }
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -58,7 +58,7 @@ public class CodeWriter {
 
         PageOutput output;
         try {
-            output = Generator.page(new PageInput(closure.get(result.root()), manifest, closureList));
+            output = Generator.page(new Page(closure.get(result.root()), manifest, closureList));
         } catch (IllegalArgumentException | IllegalStateException e) {
             messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no bundle: " + e.getMessage(), page);
             return;
@@ -67,7 +67,7 @@ public class CodeWriter {
         try {
             for (var entry : renderers.entrySet()) {
                 var renderer = entry.getValue();
-                source(renderer.renderer().qualifiedName(), renderer.source(), page);
+                source(renderer.name().qualifiedName(), renderer.source(), page);
                 rendered.add(entry.getKey());
             }
             source(output.shell().qualifiedName(), output.source(), page);

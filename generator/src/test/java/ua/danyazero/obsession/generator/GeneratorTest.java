@@ -40,16 +40,16 @@ public class GeneratorTest {
 
     @Test
     void component_givesTheRendererInThePackageOfTheComponent() {
-        var output = Generator.component(new ComponentInput(HOME.blueprint(), HOME.hash(), HOME.plan()));
+        var output = Generator.component(new Component(HOME.hash(), HOME.blueprint(), HOME.plan()));
 
-        assertEquals(new ClassName("app", "Home$$Renderer"), output.renderer());
+        assertEquals(new ClassName("app", "Home$$Renderer"), output.name());
         assertTrue(output.source().startsWith("package app;\n"), output.source());
         assertTrue(output.source().contains("public final class Home$$Renderer {"), output.source());
     }
 
     @Test
     void page_namesTheBundleWithThePageHashAndTheContentHash() {
-        var output = Generator.page(new PageInput(HOME, RUNTIME, List.of(HOME)));
+        var output = Generator.page(new Page(HOME, RUNTIME, List.of(HOME)));
 
         var content = Hash.hex(output.bundle().getBytes(StandardCharsets.UTF_8)).substring(0, 8);
         assertEquals("k3f9a." + content + ".js", output.bundleFile());
@@ -58,7 +58,7 @@ public class GeneratorTest {
 
     @Test
     void page_givesTheShellWithTheNamesOfTheBundleAndTheRuntime() {
-        var output = Generator.page(new PageInput(HOME, RUNTIME, List.of(HOME)));
+        var output = Generator.page(new Page(HOME, RUNTIME, List.of(HOME)));
 
         assertEquals(new ClassName("app", "Home$$Page"), output.shell());
         assertTrue(output.source().contains("assets + \"" + output.bundleFile() + "\""), output.source());
@@ -67,7 +67,7 @@ public class GeneratorTest {
 
     @Test
     void page_givesTheSameBytesForTheSameInput() {
-        var input = new PageInput(HOME, RUNTIME, List.of(HOME));
+        var input = new Page(HOME, RUNTIME, List.of(HOME));
 
         assertEquals(Generator.page(input), Generator.page(input));
     }
