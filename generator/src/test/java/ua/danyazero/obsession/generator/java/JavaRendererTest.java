@@ -145,9 +145,53 @@ public class JavaRendererTest {
         assertThrows(IllegalArgumentException.class, () -> JavaRenderer.print("k3f9a", home(), plan));
     }
 
+    @Test
+    void childComponent_isRenderedByItsRenderer_withANewInstance_atItsBoundary() {
+        var child = new ComponentPlan("app.ui.Counter", new BoundaryId(0), List.of(
+                new ValueArgument("int", variable("count", VariableKind.STATE), List.of(new Target.StateSeed("start"))),
+                new ValueArgument("java.lang.String", string("Add"), List.of(new Target.Prop("label")))));
+        var plan = unit("app.Home", new PlainElement("main", TagKind.NORMAL, List.of(), List.of(), List.of(child)));
+
+        var printed = JavaRenderer.print("k3f9a", home(), plan);
+
+        assertTrue(printed.contains("import app.ui.Counter;\n"), printed);
+        assertTrue(printed.contains("import app.ui.Counter$$Renderer;\n"), printed);
+        assertEquals("""
+                        ctx.write(C0);
+                        Counter$$Renderer.render(new Counter(self.count, "Add"), ctx, Boundary.id(0));
+                        ctx.write(C1);
+                """, body(printed));
+    }
+
+    static List<Arguments> argumentArguments = List.of(
+            argumentSet("data", new ValueArgument("java.lang.String", variable("title", VariableKind.REACTIVE_PROP), List.of(new Target.Prop("title"))), "self.title"),
+            argumentSet("seed", new ValueArgument("int", new LiteralExpression(1, LiteralKind.INT, AT), List.of(new Target.StateSeed("count"))), "1"),
+            argumentSet("argument without a target", new ValueArgument("int", new LiteralExpression(2, LiteralKind.INT, AT), List.of()), "2"),
+            argumentSet("callback", new ValueArgument("java.util.function.IntConsumer",
+                    new HandlerExpression(List.of(variable("by", VariableKind.LOCAL)), new BlockExpression(List.of(), AT), AT),
+                    List.of(new Target.Prop("onChange"))), "(p0$) -> { }"),
+            argumentSet("callback of the parent", new ValueArgument("java.lang.Runnable", variable("onPress", VariableKind.PROP), List.of(new Target.Prop("onPress"))), "self.onPress"),
+            argumentSet("view", new ViewArgument("app.ui.View", List.of()), "(View) null")
+    );
+
+    @ParameterizedTest
+    @FieldSource("argumentArguments")
+    void argumentOfAChild_isPrintedForTheServer(ArgumentPlan argument, String printed) {
+        var plan = unit("app.Home", new ComponentPlan("app.Card", new BoundaryId(0), List.of(argument)));
+
+        assertTrue(JavaRenderer.print("k3f9a", home(), plan).contains("new Card(" + printed + ")"), printed);
+    }
+
     private static String method(String printed) {
         var start = printed.indexOf("    public static void render(");
         return printed.substring(start, printed.lastIndexOf("}\n"));
+    }
+
+    private static String body(String printed) {
+        var lines = printed.lines()
+                .filter(line -> line.startsWith("        ") && !line.contains("ctx.open(") && !line.contains("ctx.close()"))
+                .toList();
+        return String.join("\n", lines) + "\n";
     }
 
     private static String calls(String printed) {

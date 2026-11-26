@@ -124,6 +124,23 @@ public class MarkupBuilderTest {
         assertEquals(List.of(new Static("<p>a<!--$ id=3-->"), new Text(count), new Static("<!--/-->b</p>")), build(unit));
     }
 
+    @Test
+    void childComponent_isAnOperation_betweenTheStaticsOfItsParent() {
+        var child = new ComponentPlan("app.Counter", new BoundaryId(0), List.of(
+                new ViewArgument("app.View", List.of())));
+        var unit = unit(element("div", List.of(), List.of(), text("a"), child, text("b")));
+
+        assertEquals(List.of(new Static("<div>a"), new Child(child), new Static("b</div>")), build(unit));
+    }
+
+    @Test
+    void childComponentWithTheContentOfASlot_isRejected() {
+        var content = new TextContent("body", new BoundaryId(1), string("x"));
+        var child = new ComponentPlan("app.Panel", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(content))));
+
+        assertThrows(IllegalArgumentException.class, () -> MarkupBuilder.build(unit(element("div", List.of(), List.of(), child))));
+    }
+
     private static List<Op> build(UnitPlan unit) {
         return MarkupBuilder.build(unit).ops();
     }

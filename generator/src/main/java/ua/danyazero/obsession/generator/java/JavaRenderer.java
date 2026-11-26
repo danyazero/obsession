@@ -4,10 +4,10 @@ import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.generator.markup.*;
 import ua.danyazero.obsession.generator.names.ClassName;
-import ua.danyazero.obsession.plan.UnitKind;
-import ua.danyazero.obsession.plan.UnitPlan;
+import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class JavaRenderer {
 
@@ -72,11 +72,28 @@ public class JavaRenderer {
 
     private void op(Op op) {
         switch (op) {
+            case Child child -> child(child.component());
             case Static constant -> java.line("ctx.write(" + constant(constant.text()) + ");");
             case Text text -> java.line("ctx.text(" + expressions.print(text.value()) + ");");
             case Attribute attribute -> java.line("ctx." + method(attribute) + "(" + JavaWriter.string(attribute.name()) + ", " + expressions.print(attribute.value()) + ");");
             case Style style -> java.line("ctx.style(" + JavaWriter.string(style.name()) + ", " + expressions.print(style.value()) + ");");
         }
+    }
+
+    private void child(ComponentPlan child) {
+        var renderer = java.type(ClassName.renderer(child.qualifiedName()).qualifiedName());
+        var arguments = child.arguments().stream()
+                .map(this::argument)
+                .collect(Collectors.joining(", "));
+
+        java.line(renderer + ".render(new " + java.type(child.qualifiedName()) + "(" + arguments + "), ctx, " + java.type(RUNTIME + "Boundary") + ".id(" + child.id().value() + "));");
+    }
+
+    private String argument(ArgumentPlan argument) {
+        return switch (argument) {
+            case ValueArgument value -> expressions.print(value.value());
+            case ViewArgument view -> "(" + java.type(view.type()) + ") null";
+        };
     }
 
     private String method(Attribute attribute) {
