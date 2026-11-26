@@ -7,10 +7,12 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.linker.ExpressionMapper;
+import ua.danyazero.obsession.linker.Units;
 import ua.danyazero.obsession.linker.closure.Closure;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static ua.danyazero.obsession.linker.Units.*;
 
@@ -18,20 +20,26 @@ public class InlineStage {
 
     private final Trail trail;
     private final Closure closure;
+    private final Set<String> inlinable;
     private final Diagnostics diagnostics;
 
-    private InlineStage(Closure closure, Diagnostics diagnostics) {
+    private InlineStage(Closure closure, Set<String> inlinable, Diagnostics diagnostics) {
         this.closure = closure;
+        this.inlinable = inlinable;
         this.trail = new Trail((unit, positon) -> frameOf(closure.units().get(unit), positon));
         this.diagnostics = diagnostics;
     }
 
     public static Inlined of(String root, Closure closure, Diagnostics diagnostics) {
-        var stage = new InlineStage(closure, diagnostics);
+        var inlinable = closure.units().values().stream()
+                .filter(Units::isInlinable)
+                .map(Unit::qualifiedName)
+                .collect(Collectors.toUnmodifiableSet());
+        var stage = new InlineStage(closure, inlinable, diagnostics);
         var views = new LinkedHashMap<String, Expression>();
 
         for (var unit : closure.units().values()) {
-            if (unit.qualifiedName().equals(root) || !isInlinable(unit)) {
+            if (unit.qualifiedName().equals(root) || !inlinable.contains(unit.qualifiedName())) {
                 views.put(unit.qualifiedName(), stage.boundary(unit));
             }
         }
@@ -84,7 +92,7 @@ public class InlineStage {
         var props = propsOf(kept);
         checkContent(reference, props.keySet(), target);
 
-        if (!isInlinable(target)) return kept;
+        if (!inlinable.contains(target.qualifiedName())) return kept;
 
         if (trail.contains(reference.qualifiedName())) {
             reportCycle(reference);

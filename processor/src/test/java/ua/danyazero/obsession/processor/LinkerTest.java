@@ -63,6 +63,17 @@ public class LinkerTest {
             }
             """;
 
+    private static final String LABEL = """
+            @ua.danyazero.obsession.api.Page
+            class Home implements ReactiveComponent {
+                public ReactiveView render() { return div(new Label()); }
+            }
+            class Label implements ReactiveComponent {
+                String text = "hi";
+                public ReactiveView render() { return div(Text.of(text)); }
+            }
+            """;
+
     private final ObsessionProcessor processor = new ObsessionProcessor();
 
     @Test
@@ -111,5 +122,15 @@ public class LinkerTest {
 
         assertEquals(1, result.errors().size(), result.errors().toString());
         assertTrue(processor.getLinks().get("Home").hasErrors());
+    }
+
+    @Test
+    void componentThatReadsAPlainField_keepsAViewOfItsOwn() {
+        var result = Compilation.run(processor, HEADER + LABEL);
+
+        assertTrue(result.errors().isEmpty(), result.errors().toString());
+        var link = processor.getLinks().get("Home");
+        assertFalse(link.hasErrors(), link.problems().toString());
+        assertEquals(List.of("Home", "Label"), List.copyOf(link.views().keySet()));
     }
 }

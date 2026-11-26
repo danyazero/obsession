@@ -1,6 +1,9 @@
 package ua.danyazero.obsession.linker.inline;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.FieldSource;
 import ua.danyazero.obsession.blueprint.Argument;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.Unit;
@@ -15,6 +18,7 @@ import ua.danyazero.obsession.blueprint.expression.*;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static ua.danyazero.obsession.linker.Blueprints.*;
 
 public class InlineStageTest {
@@ -363,6 +367,44 @@ public class InlineStageTest {
 
     private Inlined inline(String root, Unit... units) {
         return InlineStage.of(root, ClosureStage.of(root, source(units), new Diagnostics()), diagnostics);
+    }
+
+    static List<Arguments> fieldReadArguments = List.of(
+            argumentSet("in a text", text(field("label"))),
+            argumentSet("in a nested element", div(text(field("label")))),
+            argumentSet("in an argument of a child", ref("app.Logo", 3, arg("title", field("label"))))
+    );
+
+    @ParameterizedTest
+    @FieldSource("fieldReadArguments")
+    void componentThatReadsAField_staysAReference_andGetsAViewOfItsOwn(Expression read) {
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Badge", 5)),
+                component("app.Badge", read),
+                component("app.Logo"));
+
+        assertEquals(List.of("app.Home", "app.Badge"), List.copyOf(inlined.views().keySet()));
+        assertEquals(div(ref("app.Badge", 5)), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    static List<Arguments> nameOfTheViewArguments = List.of(
+            argumentSet("local", VariableKind.LOCAL),
+            argumentSet("item of a list", VariableKind.LOOP_ITEM),
+            argumentSet("event", VariableKind.EVENT)
+    );
+
+    @ParameterizedTest
+    @FieldSource("nameOfTheViewArguments")
+    void componentThatReadsANameOfItsView_isPlaced(VariableKind kind) {
+        var read = text(new VariableExpression("x", kind, at(4)));
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Badge", 5)),
+                component("app.Badge", read));
+
+        assertEquals(List.of("app.Home"), List.copyOf(inlined.views().keySet()));
+        assertEquals(div(div(read)), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
     }
 
     private List<ErrorCode> codes() {

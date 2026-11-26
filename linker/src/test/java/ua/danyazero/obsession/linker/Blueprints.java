@@ -41,6 +41,10 @@ public final class Blueprints {
         return new VariableExpression(name, VariableKind.REACTIVE_PROP, at(4));
     }
 
+    public static VariableExpression field(String name) {
+        return new VariableExpression(name, VariableKind.FIELD, at(4));
+    }
+
     public static TextNode text(Expression value) {
         return new TextNode(value, at(2));
     }
