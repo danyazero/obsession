@@ -44,7 +44,8 @@ final class Mixins {
             @Type(value = ListSize.class, name = "size"),
             @Type(value = RecordValue.class, name = "record"),
             @Type(value = ListAdd.class, name = "add"),
-            @Type(value = ListReload.class, name = "reload")
+            @Type(value = ListReload.class, name = "reload"),
+            @Type(value = CallbackCall.class, name = "callback")
     })
     interface ExpressionMixin {
     }

@@ -36,6 +36,7 @@ public class JsExpressions {
             case RefRead read -> refRead(read);
             case ListQuery query -> listQuery(query);
             case ListSize size -> listSize(size);
+            case CallbackCall call -> callbackCall(call);
 
             case AssignmentExpression assignment -> assignment(assignment);
             case RefAction action -> refAction(action);
@@ -54,6 +55,14 @@ public class JsExpressions {
             case SlotExpression it -> throw markup(it);
             case ErrorExpression ignored -> throw new IllegalArgumentException("The input has an error expression, but the linker must not give one to the generator");
         };
+    }
+
+    private String callbackCall(CallbackCall call) {
+        if (is(call.callback(), VariableKind.PROP)) {
+            return value(call.callback()) + arguments(call);
+        }
+
+        throw new IllegalArgumentException("Only a callback prop or a handler can be called, but the call is " + call);
     }
 
     private String variable(VariableExpression variable) {
@@ -234,7 +243,11 @@ public class JsExpressions {
         js.line(runtime(RuntimeName.START_BATCH) + "();");
         js.open("try {");
         for (var statement : statements) {
-            js.line(statement(statement));
+            if (statement instanceof CallbackCall call && call.callback() instanceof HandlerExpression calee) {
+                handler(js, "(", calee, ")" + arguments(call) + ";");
+            } else {
+                js.line(statement(statement));
+            }
         }
         js.next("} finally {");
         js.line(runtime(RuntimeName.END_BATCH) + "();");
@@ -289,6 +302,12 @@ public class JsExpressions {
         }
 
         throw new IllegalArgumentException();
+    }
+
+    private String arguments(CallbackCall call) {
+        return call.arguments().stream()
+                .map(this::value)
+                .collect(Collectors.joining(", ", "(", ")"));
     }
 
     private boolean is(Expression over, VariableKind kind) {

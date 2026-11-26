@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.processor;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.expression.CallbackCall;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
@@ -74,6 +75,19 @@ public class LinkerTest {
             }
             """;
 
+    private static final String BUTTON = """
+            @ua.danyazero.obsession.api.Page
+            class Home implements ReactiveComponent {
+                @State int done;
+                public ReactiveView render() { return div(new Button(() -> done++), Text.of(done)); }
+            }
+            class Button implements ReactiveComponent {
+                Runnable onPress;
+                Button(Runnable onPress) { this.onPress = onPress; }
+                public ReactiveView render() { return div(a -> a.onClick(() -> onPress.run())); }
+            }
+            """;
+
     private final ObsessionProcessor processor = new ObsessionProcessor();
 
     @Test
@@ -134,5 +148,18 @@ public class LinkerTest {
         assertTrue(error.contains("Add @State to the field"), error);
         assertTrue(error.contains("at Label ("), error);
         assertEquals(List.of("Home", "Label"), List.copyOf(processor.getLinks().get("Home").views().keySet()));
+    }
+
+    @Test
+    void callOfACallback_inAPlacedComponent_callsTheHandlerOfTheParent() {
+        var result = Compilation.run(processor, HEADER + BUTTON);
+
+        assertTrue(result.errors().isEmpty(), result.errors().toString());
+        var home = assertInstanceOf(ElementNode.class, processor.getLinks().get("Home").viewOf("Home"));
+        var button = assertInstanceOf(ElementNode.class, home.children().getFirst());
+        var onClick = assertInstanceOf(HandlerExpression.class, button.events().getFirst().handler());
+        var call = assertInstanceOf(CallbackCall.class, onClick.body());
+
+        assertInstanceOf(HandlerExpression.class, call.callback());
     }
 }

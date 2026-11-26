@@ -31,6 +31,7 @@ public class JavaExpressions {
             case ListQuery query -> listQuery(query);
             case RefRead read -> refRead(read);
             case HandlerExpression handler -> handler(handler);
+            case CallbackCall call -> throw handlerOnly(call);
 
             case AssignmentExpression it -> throw handlerOnly(it);
             case RefAction it -> throw handlerOnly(it);

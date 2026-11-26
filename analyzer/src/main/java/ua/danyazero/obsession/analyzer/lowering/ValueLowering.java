@@ -15,10 +15,8 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
-import javax.lang.model.element.ElementKind;
-import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.TypeElement;
-import javax.lang.model.element.VariableElement;
+import javax.lang.model.element.*;
+import javax.lang.model.type.TypeKind;
 import java.util.ArrayList;
 import java.util.Optional;
 
@@ -110,9 +108,32 @@ public class ValueLowering {
 
             if (javac.isRefMethod(method)) return refs.invocation(invocation, select, method, scope);
             if (javac.isRecordAccessor(method)) return memberAccess(select, scope);
+            if (isCallbackMethod(method)) return callbackCall(invocation, select, scope);
         }
 
         return diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, invocation);
+    }
+
+    private Expression callbackCall(MethodInvocationTree invocation, MemberSelectTree select, Scope scope) {
+        var callback = lower(select.getExpression(), scope.at(select));
+        if (callback.isError()) return Expression.ERROR;
+        if (!(callback instanceof VariableExpression variable && variable.kind() == VariableKind.PROP)) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, invocation);
+        }
+
+        if (!scope.inHandler()) {
+            return  diagnostics.error(scope.path(), ErrorCode.VALUE_CALLBACK_CALL_OUTSIDE_HANDLER, invocation);
+        }
+
+        var arguments = new ArrayList<Expression>();
+        for (var argument : invocation.getArguments()) {
+            var value = lower(argument, scope);
+            if (value.isError()) return Expression.ERROR;
+
+            arguments.add(value);
+        }
+
+        return new CallbackCall(callback, arguments, javac.positionOf(scope.path()));
     }
 
     private Expression lowerParenthesized(ParenthesizedTree parenthesized, Scope scope) {
@@ -279,7 +300,12 @@ public class ValueLowering {
             default -> null;
         });
     }
-    
+
+    private boolean isCallbackMethod(ExecutableElement method) {
+        return method.getModifiers().contains(Modifier.ABSTRACT)
+                && method.getReturnType().getKind() == TypeKind.VOID;
+    }
+
     private boolean isTextConcat(BinaryOperator kind, Scope scope) {
         return kind == BinaryOperator.ADD && javac.isString(javac.typeOf(scope));
     }

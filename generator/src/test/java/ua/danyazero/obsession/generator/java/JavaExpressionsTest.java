@@ -82,7 +82,8 @@ public class JavaExpressionsTest {
             argumentSet("event", variable("event", VariableKind.EVENT)),
             argumentSet("text node", new TextNode(literal("a", LiteralKind.STRING), AT)),
             argumentSet("error", Expression.ERROR),
-            argumentSet("position of a loop item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.FIRST))
+            argumentSet("position of a loop item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.FIRST)),
+            argumentSet("call of a callback", new CallbackCall(variable("onPress", VariableKind.PROP), List.of(), AT))
     );
 
     @ParameterizedTest

@@ -11,7 +11,7 @@ import ua.danyazero.obsession.blueprint.Unit;
 
 public final class BlueprintCodec {
 
-	public static final int FORMAT = 14;
+	public static final int FORMAT = 15;
 	private static final JsonMapper MAPPER = BlueprintMapper.create();
 	private static final JsonMapper FINGERPRINT_MAPPER = BlueprintMapper.withoutPositions();
 

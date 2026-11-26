@@ -117,4 +117,10 @@ public class ExpressionMapperTest {
     void listReload_mapsItsList() {
         assertEquals(new ListReload(TWO, at(5)), ExpressionMapper.map(new ListReload(ONE, at(5)), it -> it == ONE ? TWO : it));
     }
+
+    @Test
+    void callbackCall_mapsItsCallbackAndItsArguments() {
+        assertEquals(new CallbackCall(TWO, List.of(TWO, TWO), at(5)),
+                ExpressionMapper.map(new CallbackCall(ONE, List.of(ONE, TWO), at(5)), it -> it == ONE ? TWO : it));
+    }
 }

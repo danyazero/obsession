@@ -84,7 +84,12 @@ public class JsExpressionsTest {
             argumentSet("replace of an item", RefAction.replace(variable("task", VariableKind.LOOP_ITEM), variable("draft", VariableKind.STATE), AT), "task$.replace($draft())"),
             argumentSet("remove of an item", RefAction.remove(variable("task", VariableKind.LOOP_ITEM), AT), "task$.remove()"),
             argumentSet("add to a list", new ListAdd(variable("tasks", VariableKind.STATE), literal("a", LiteralKind.STRING), AT), "$tasks.add(\"a\")"),
-            argumentSet("reload of a list", new ListReload(variable("tasks", VariableKind.STATE), AT), "$tasks.reload()")
+            argumentSet("reload of a list", new ListReload(variable("tasks", VariableKind.STATE), AT), "$tasks.reload()"),
+
+            argumentSet("call of a callback", new CallbackCall(variable("onPress", VariableKind.PROP), List.of(), AT), "p.onPress()"),
+            argumentSet("call of a callback with arguments",
+                    new CallbackCall(variable("onChange", VariableKind.PROP), List.of(variable("count", VariableKind.STATE), literal(1, LiteralKind.INT)), AT),
+                    "p.onChange($count(), 1)")
     );
 
     @ParameterizedTest
@@ -101,7 +106,9 @@ public class JsExpressionsTest {
             argumentSet("block", new BlockExpression(List.of(), AT)),
             argumentSet("handler", new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT)),
             argumentSet("text node", new TextNode(literal("a", LiteralKind.STRING), AT)),
-            argumentSet("error", Expression.ERROR)
+            argumentSet("error", Expression.ERROR),
+            argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
+            argumentSet("call of a handler as a value", new CallbackCall(new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), List.of(), AT))
     );
 
     @ParameterizedTest
@@ -172,6 +179,34 @@ public class JsExpressionsTest {
                   startBatch();
                   try {
                     $count(a$);
+                  } finally {
+                    endBatch();
+                  }
+                },
+                """, js.finish());
+    }
+
+    @Test
+    void callOfAHandlerThatTheParentPassed_runsTheHandlerInPlace() {
+        var js = new JsWriter();
+        var increment = new HandlerExpression(List.of(variable("by", VariableKind.LOCAL)),
+                assign(variable("count", VariableKind.STATE), variable("by", VariableKind.LOCAL)), AT);
+        var handler = new HandlerExpression(List.of(), new CallbackCall(increment, List.of(literal(1, LiteralKind.INT)), AT), AT);
+
+        expressions.handler(js, "onClick: ", handler, ",");
+
+        assertEquals("""
+                onClick: () => {
+                  startBatch();
+                  try {
+                    ((by$) => {
+                      startBatch();
+                      try {
+                        $count(by$);
+                      } finally {
+                        endBatch();
+                      }
+                    })(1);
                   } finally {
                     endBatch();
                   }

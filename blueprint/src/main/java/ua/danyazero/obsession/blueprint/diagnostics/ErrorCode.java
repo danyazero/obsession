@@ -42,6 +42,11 @@ public enum ErrorCode {
             + "the page and runs again whenever a value changes, so an action there would repeat. Call it from "
             + "onClick(...) or another handler."),
 
+    VALUE_CALLBACK_CALL_OUTSIDE_HANDLER(
+            "'%s' calls a callback of the parent, so it can only be called from an event handler. render() is "
+            + "compiled into the page and runs again whenever a value changes, so a call there would repeat. "
+            + "Call it from onClick(...) or another handler."),
+
     VALUE_REF_ACTION_STATIC(
             "'%s' cannot be called in '%s'. A static component is rendered once on the server, so its Ref can "
             + "only be read. Make the component a ReactiveComponent to change the item."),
