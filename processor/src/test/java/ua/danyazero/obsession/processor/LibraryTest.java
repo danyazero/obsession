@@ -162,6 +162,18 @@ public class LibraryTest {
         assertTrue(result.errors().getFirst().contains("does not describe the constructor"), result.errors().toString());
     }
 
+    @Test
+    void componentOfAnotherModuleWithoutARenderer_isAWarning_andThePageGetsNoCode() throws IOException {
+        buildLibrary(true, "Counter", COUNTER);
+
+        var result = Compilation.run(processor, classpath(), HOME_WITH_COUNTER);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(1, result.warnings().size(), result.warnings().toString());
+        assertTrue(result.warnings().getFirst().contains("lib.ui.Counter$$Renderer"), result.warnings().toString());
+        assertTrue(result.generatedSource("Home$$Renderer").isEmpty());
+    }
+
     private Path blueprint(String qualifiedName) {
         return library.resolve(BlueprintCodec.path(qualifiedName));
     }

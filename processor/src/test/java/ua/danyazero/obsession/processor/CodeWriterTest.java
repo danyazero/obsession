@@ -28,6 +28,20 @@ public class CodeWriterTest {
             }
             """;
 
+    private static final String CHILD = """
+            @ua.danyazero.obsession.api.Page
+            class Home implements ReactiveComponent {
+                @State int count;
+                public ReactiveView render() { return div(new Counter(count, () -> count++), Text.of(count)); }
+            }
+            class Counter implements ReactiveComponent {
+                @State int n;
+                Runnable onPress;
+                Counter(int start, Runnable onPress) { this.n = start; this.onPress = onPress; }
+                public ReactiveView render() { return div(it -> it.onClick(() -> { n++; onPress.run(); }), Text.of(n)); }
+            }
+            """;
+
     private final ObsessionProcessor processor = new ObsessionProcessor();
 
     @Test
@@ -81,6 +95,25 @@ public class CodeWriterTest {
         assertFalse(result.errors().isEmpty());
         assertTrue(bundles(result).isEmpty(), result.files().toString());
         assertTrue(result.generatedSource("Home$$Page").isEmpty());
+    }
+
+    @Test
+    void childComponentWithState_getsARendererOfItsOwn_andIsBoundByItsParent() throws IOException {
+        var result = Compilation.run(processor, HEADER + CHILD);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var link = processor.getLinks().get("Home");
+        var counter = link.idOf("Counter");
+
+        assertTrue(result.generatedSource("Home$$Renderer").orElseThrow()
+                .contains("Counter$$Renderer.render(new Counter(self.count, () -> { }), ctx, Boundary.id(0));"));
+        assertTrue(result.generatedSource("Counter$$Renderer").orElseThrow().contains("final class Counter$$Renderer"));
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("u.component(0, D_" + counter + ", U_" + counter + ", {\n    onPress: () => {"), bundle);
+        assertTrue(bundle.contains("}, { n: $count() });"), bundle);
+        assertTrue(bundle.contains("p.onPress();"), bundle);
     }
 
     private static List<String> bundles(Compilation result) {

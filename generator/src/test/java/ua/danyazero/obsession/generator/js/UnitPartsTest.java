@@ -70,12 +70,13 @@ public class UnitPartsTest {
     }
 
     @Test
-    void texts_areInTheOrderOfTheirIds() {
+    void boundaries_areInTheOrderOfTheirIds() {
         var first = new BoundaryText(new BoundaryId(0), state("title"));
-        var second = new BoundaryText(new BoundaryId(2), state("count"));
-        var unit = component(div(second, list(1), first));
+        var second = list(1);
+        var third = new ComponentPlan("app.Logo", new BoundaryId(2), List.of());
+        var unit = component(div(third, second, first));
 
-        assertEquals(List.of(first, second), UnitParts.of(unit).texts());
+        assertEquals(List.of(first, second, third), UnitParts.of(unit).boundaries());
     }
 
     private static UnitPlan component(PlanNode root) {

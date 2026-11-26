@@ -4,8 +4,10 @@ import ua.danyazero.obsession.generator.Component;
 import ua.danyazero.obsession.generator.names.UnitName;
 import ua.danyazero.obsession.generator.names.UnitNames;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public class JsBundle {
@@ -14,7 +16,7 @@ public class JsBundle {
 
     public static String print(Component root, List<Component> components, RuntimeManifest manifest) {
         var imports = new Imports(manifest);
-        var printer = new JsComponent(imports);
+        var printer = new JsComponent(imports, hashesOf(components));
         var body = new JsWriter();
 
         var hashes = new HashSet<String>();
@@ -49,6 +51,19 @@ public class JsBundle {
         header.newLine();
 
         return header.finish() + body.finish();
+    }
+
+    private static Map<String, String> hashesOf(List<Component> components) {
+        var hashes = new HashMap<String, String>();
+        var seen = new HashSet<String>();
+        for (var component : components) {
+            if (!seen.add(component.hash())) {
+                throw new IllegalArgumentException("The closure has the hash " + component.hash() + " more than one time");
+            }
+            hashes.put(component.blueprint().qualifiedName(), component.hash());
+        }
+
+        return hashes;
     }
 
 }

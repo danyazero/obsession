@@ -9,23 +9,24 @@ import java.util.stream.Collectors;
 
 public record UnitParts(
         List<BoundElement> elements,
-        List<BoundaryText> texts,
+        List<PlanNode> boundaries,
         String children
 ) {
 
     public UnitParts {
         elements = List.copyOf(elements);
+        boundaries = List.copyOf(boundaries);
     }
 
     public static UnitParts of(UnitPlan unit) {
         var elements = new TreeMap<Integer, BoundElement>();
         var children = new TreeMap<Integer, Character>();
-        var texts = new TreeMap<Integer, BoundaryText>();
-        nodes(unit.roots(), elements, children, texts);
+        var boundaries = new TreeMap<Integer, PlanNode>();
+        nodes(unit.roots(), elements, children, boundaries);
 
         return new UnitParts(
                 numbered(elements, "bound elements"),
-                List.copyOf(texts.values()),
+                List.copyOf(boundaries.values()),
                 numbered(children, "child boundaries").stream()
                         .map(String::valueOf)
                         .collect(Collectors.joining())
@@ -36,26 +37,33 @@ public record UnitParts(
             List<PlanNode> nodes,
             SortedMap<Integer, BoundElement> elements,
             SortedMap<Integer, Character> children,
-            SortedMap<Integer, BoundaryText> texts
+            SortedMap<Integer, PlanNode> boundaries
     ) {
         for (var node : nodes) {
             switch (node) {
-                case BoundElement element -> {
-                    put(elements, element.address().value(), element);
-                    nodes(element.children(), elements, children, texts);
-                }
-                case PlainElement element -> nodes(element.children(), elements, children, texts);
                 case BoundaryText text -> {
                     put(children, text.id().value(), 't');
-                    texts.put(text.id().value(), text);
+                    boundaries.put(text.id().value(), text);
                 }
                 case ComponentPlan child -> {
                     put(children, child.id().value(), 'c');
+                    boundaries.put(child.id().value(), child);
                     arguments(child.arguments(), children);
                 }
+                case BoundElement element -> {
+                    put(elements, element.address().value(), element);
+                    nodes(element.children(), elements, children, boundaries);
+                }
+                case PlainElement element -> nodes(element.children(), elements, children, boundaries);
                 case RowComponent row -> arguments(row.arguments(), children);
-                case ListPlan list -> put(children, list.id().value(), 'l');
-                case ShowPlan show -> put(children, show.id().value(), 's');
+                case ListPlan list -> {
+                    put(children, list.id().value(), 'l');
+                    boundaries.put(list.id().value(), list);
+                }
+                case ShowPlan show -> {
+                    put(children, show.id().value(), 's');
+                    boundaries.put(show.id().value(), show);
+                }
                 case SlotPlan ignored -> { }
                 case StaticText ignored -> { }
             }

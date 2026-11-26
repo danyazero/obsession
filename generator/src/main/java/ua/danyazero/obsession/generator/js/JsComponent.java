@@ -2,18 +2,16 @@ package ua.danyazero.obsession.generator.js;
 
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.StateField;
+import ua.danyazero.obsession.blueprint.Target;
+import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.generator.names.JsNames;
 import ua.danyazero.obsession.generator.names.UnitName;
-import ua.danyazero.obsession.plan.BoundElement;
-import ua.danyazero.obsession.plan.Constant;
-import ua.danyazero.obsession.plan.UnitKind;
-import ua.danyazero.obsession.plan.UnitPlan;
+import ua.danyazero.obsession.plan.*;
 
-import java.util.List;
-import java.util.SortedSet;
-import java.util.TreeSet;
+import java.util.*;
 
 public class JsComponent {
 
@@ -21,9 +19,11 @@ public class JsComponent {
 
     private final Imports imports;
     private final JsExpressions expressions;
+    private final Map<String, String> hashes;
     private final SortedSet<String> delegated = new TreeSet<>();
 
-    public JsComponent(Imports imports) {
+    public JsComponent(Imports imports, Map<String, String> hashes) {
+        this.hashes = hashes;
         this.imports = imports;
         this.expressions = new JsExpressions(imports);
     }
@@ -44,15 +44,15 @@ public class JsComponent {
         }
 
         var parts = UnitParts.of(unit);
-        if (!parts.children().matches("t*")) {
-            throw new IllegalArgumentException("The component function supports only dynamic texts as child boundaries, but " + unit.owner() + " has '" + parts.children() + "'");
+        if (!parts.children().matches("[ct]*")) {
+            throw new IllegalArgumentException("The component function supports only dynamic texts and components as child boundaries, but " + unit.owner() + " has '" + parts.children() + "'");
         }
 
         var head = "const " + name.function() + " = (u, p, s) => {";
         if (
                 component.state().isEmpty()
                 && parts.elements().isEmpty()
-                && parts.texts().isEmpty()
+                && parts.boundaries().isEmpty()
         ) {
             js.line(head + "};");
             return;
@@ -71,14 +71,63 @@ public class JsComponent {
         for (var element : parts.elements()) {
             bindings(js, element);
         }
-        for (var text : parts.texts()) {
-            js.line("u.text(" + text.id().value() + ", () => " + expressions.value(text.value()) + ");");
+        for (var boundary : parts.boundaries()) {
+            switch (boundary) {
+                case BoundaryText text -> js.line("u.text(" + text.id().value() + ", () => " + expressions.value(text.value()) + ");");
+                case ComponentPlan child -> component(js, child);
+                default -> throw new IllegalArgumentException("The component function cannot print the boundary " + boundary);
+            }
+
         }
         js.close("};");
     }
 
     public List<String> delegatedEvents() {
         return List.copyOf(delegated);
+    }
+
+    private void component(JsWriter js, ComponentPlan child) {
+        var name = UnitName.of(hashOf(child.qualifiedName()));
+        var head = "u.component(" + child.id().value() + ", " + name.descriptor() + ", " + name.function();
+
+        var values = new ArrayList<ValueArgument>();
+        var seeds = new ArrayList<String>();
+        var hasProps = false;
+
+        for (var argument : child.arguments()) {
+            if (argument instanceof ValueArgument value) {
+                values.add(value);
+
+                for (var target : value.targets()) {
+                    switch (target) {
+                        case Target.StateSeed(var field) -> seeds.add(field + ": " + expressions.value(value.value()));
+                        case Target.Prop ignored -> hasProps = true;
+                    }
+                }
+            }
+        }
+        var tail = seeds.isEmpty() ? ");" : ", { " + String.join(", ", seeds) + " });";
+        if (!hasProps) {
+            js.line(head + (seeds.isEmpty() ? "" : ", {}") + tail);
+            return;
+        }
+
+        js.open(head + ", {");
+        for (var value : values) {
+            for (var target : value.targets()) {
+                if (target instanceof Target.Prop(var field)) prop(js, field, value.value());
+            }
+        }
+        js.close("}" + tail);
+    }
+
+    private void prop(JsWriter js, String name, Expression value) {
+        switch (value) {
+            case HandlerExpression handler -> expressions.handler(js, name + ": ", handler, ",");
+            case VariableExpression variable
+                    when variable.kind() == VariableKind.PROP -> js.line(name + ": " + expressions.value(variable) + ",");
+            default -> js.line(name + ": () => " + expressions.value(value) + ",");
+        }
     }
 
     private void state(JsWriter js, StateField field) {
@@ -136,6 +185,14 @@ public class JsComponent {
 
     }
 
+    private String hashOf(String component) {
+        var hash = hashes.get(component);
+        if (hash == null) {
+            throw new IllegalArgumentException("The closure has no component " + component + ", and a unit uses it");
+        }
+
+        return hash;
+    }
 
     private String element(BoundElement element) {
         return JsNames.element(element.address());

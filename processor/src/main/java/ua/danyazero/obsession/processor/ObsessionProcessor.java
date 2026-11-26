@@ -48,7 +48,7 @@ public final class ObsessionProcessor extends AbstractProcessor {
         this.dump = Boolean.parseBoolean(env.getOptions().get(DUMP));
 
         try {
-            this.codeWriter = new CodeWriter(env.getFiler(), env.getMessager(), CodeWriter.readRuntimeManifest());
+            this.codeWriter = new CodeWriter(env.getFiler(), env.getElementUtils(), env.getMessager(), CodeWriter.readRuntimeManifest());
         } catch (IOException e) {
             env.getMessager().printMessage(Diagnostic.Kind.ERROR, "Cannot read the manifest manifest " + CodeWriter.MANIFEST + ", so no page gets its code: " + e.getMessage());
         }

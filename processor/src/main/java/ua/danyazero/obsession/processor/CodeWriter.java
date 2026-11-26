@@ -3,12 +3,14 @@ package ua.danyazero.obsession.processor;
 import ua.danyazero.obsession.blueprint.ComponentUnit;
 import ua.danyazero.obsession.generator.*;
 import ua.danyazero.obsession.generator.js.RuntimeManifest;
+import ua.danyazero.obsession.generator.names.ClassName;
 import ua.danyazero.obsession.linker.LinkResult;
 
 import javax.annotation.processing.Filer;
 import javax.annotation.processing.Messager;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.util.Elements;
 import javax.tools.Diagnostic;
 import javax.tools.StandardLocation;
 import java.io.FileNotFoundException;
@@ -24,11 +26,13 @@ public class CodeWriter {
 
     private final Filer filer;
     private final Messager messager;
+    private final Elements elements;
     private final RuntimeManifest manifest;
     private final Set<String> rendered = new HashSet<>();
 
-    CodeWriter(Filer filer, Messager messager, RuntimeManifest manifest) {
+    CodeWriter(Filer filer, Elements elements, Messager messager, RuntimeManifest manifest) {
         this.filer = filer;
+        this.elements = elements;
         this.messager = messager;
         this.manifest = manifest;
     }
@@ -48,6 +52,15 @@ public class CodeWriter {
         } catch (IllegalArgumentException | IllegalStateException e) {
             messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no renderer: " + e.getMessage(), page);
             return;
+        }
+
+        for (var component : closureList) {
+            var name = component.blueprint().qualifiedName();
+            var renderer = ClassName.renderer(name).qualifiedName();
+            if (!compiled.contains(name) && elements.getTypeElement(renderer) == null) {
+                messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no code: The component " + name + " of another module has no renderer " + renderer, page);
+                return;
+            }
         }
 
         var root = closure.get(result.root());
