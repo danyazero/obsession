@@ -9,6 +9,8 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Units {
 
@@ -26,25 +28,31 @@ public class Units {
         };
     }
 
-    public static boolean isInlinable(Unit unit) {
+    public static boolean hasState(Unit unit) {
         return switch (unit) {
-            case ComponentUnit component -> component.blueprint().state().isEmpty()
-                                            && !readsField(component.blueprint().view());
+            case ComponentUnit component -> !component.blueprint().state().isEmpty();
         };
     }
 
-    private static boolean readsField(Expression expression) {
+    public static List<VariableExpression> fieldReadsOf(Expression expression) {
+        var reads = new ArrayList<VariableExpression>();
         var pending = new ArrayDeque<Expression>();
         pending.push(expression);
 
         while (!pending.isEmpty()) {
             var node = pending.pop();
-            if (node instanceof VariableExpression variable && variable.kind() == VariableKind.FIELD) return true;
+            if (
+                    node instanceof VariableExpression variable
+                    && variable.kind() == VariableKind.FIELD
+            ) {
+                reads.add(variable);
+            }
 
-            Children.of(node).forEach(pending::push);
+            Children.of(node).reversed()
+                    .forEach(pending::push);
         }
 
-        return false;
+        return reads;
     }
 
     public static Frame frameOf(Unit unit, Position position) {

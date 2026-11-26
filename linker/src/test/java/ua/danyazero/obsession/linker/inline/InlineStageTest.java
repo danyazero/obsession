@@ -11,6 +11,7 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.diagnostics.Frame;
 import ua.danyazero.obsession.blueprint.diagnostics.Problem;
+import ua.danyazero.obsession.blueprint.diagnostics.Severity;
 import ua.danyazero.obsession.linker.closure.ClosureStage;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -22,6 +23,9 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static ua.danyazero.obsession.linker.Blueprints.*;
 
 public class InlineStageTest {
+
+    private static final VariableExpression TASKS = new VariableExpression("tasks", VariableKind.STATE, at(1));
+    private static final VariableExpression TASK = new VariableExpression("task", VariableKind.LOOP_ITEM, at(1));
 
     private final Diagnostics diagnostics = new Diagnostics();
 
@@ -369,15 +373,20 @@ public class InlineStageTest {
         return InlineStage.of(root, ClosureStage.of(root, source(units), new Diagnostics()), diagnostics);
     }
 
+
     static List<Arguments> fieldReadArguments = List.of(
             argumentSet("in a text", text(field("label"))),
             argumentSet("in a nested element", div(text(field("label")))),
-            argumentSet("in an argument of a child", ref("app.Logo", 3, arg("title", field("label"))))
+            argumentSet("in an argument of a child", ref("app.Logo", 3, arg("title", field("label")))),
+            argumentSet("in an argument of a boundary", ref("app.Counter", 3, arg("start", field("label")))),
+            argumentSet("in a handler", ref("app.Counter", 3, arg("onPress", new HandlerExpression(List.of(), field("label"), at(3))))),
+            argumentSet("in a condition", new ConditionExpression(field("label"), text(lit("a")), text(lit("b")), at(3))),
+            argumentSet("in a row of a list", new EachNode(TASKS, TASK, text(field("label")), "id", null, at(3)))
     );
 
     @ParameterizedTest
     @FieldSource("fieldReadArguments")
-    void componentThatReadsAField_staysAReference_andGetsAViewOfItsOwn(Expression read) {
+    void componentThatReadsAField_isAnError_andStaysAReference(Expression read) {
         var inlined = inline("app.Home",
                 component("app.Home", ref("app.Badge", 5)),
                 component("app.Badge", read),
@@ -385,7 +394,30 @@ public class InlineStageTest {
 
         assertEquals(List.of("app.Home", "app.Badge"), List.copyOf(inlined.views().keySet()));
         assertEquals(div(ref("app.Badge", 5)), inlined.viewOf("app.Home"));
-        assertEquals(List.of(), diagnostics.problems());
+        assertEquals(List.of(new Problem(
+                ErrorCode.LINK_FIELD_WITHOUT_STATE,
+                List.of("app.Badge", "label"),
+                Severity.ERROR,
+                List.of(new Frame("app.Badge", "Badge.java", at(4)))
+        )), diagnostics.problems());
+    }
+
+    @Test
+    void fieldPassedToAPlacedChild_isReportedInTheComponentThatReadsIt() {
+        inline("app.Home",
+                component("app.Home", ref("app.Badge", 5, arg("label", field("title")))),
+                component("app.Badge", text(prop("label"))));
+
+        assertEquals(List.of(List.of("app.Home", "title")), args());
+    }
+
+    @Test
+    void fieldReadsOfAComponentWithState_areReported_inTheOrderOfTheView() {
+        inline("app.Home",
+                component("app.Home", ref("app.Counter", 5)),
+                stateful("app.Counter", text(field("a")), div(text(field("b"))), text(field("a"))));
+
+        assertEquals(List.of(List.of("app.Counter", "a"), List.of("app.Counter", "b"), List.of("app.Counter", "a")), args());
     }
 
     static List<Arguments> nameOfTheViewArguments = List.of(
@@ -405,6 +437,10 @@ public class InlineStageTest {
         assertEquals(List.of("app.Home"), List.copyOf(inlined.views().keySet()));
         assertEquals(div(div(read)), inlined.viewOf("app.Home"));
         assertEquals(List.of(), diagnostics.problems());
+    }
+
+    private List<List<String>> args() {
+        return diagnostics.problems().stream().map(Problem::args).toList();
     }
 
     private List<ErrorCode> codes() {

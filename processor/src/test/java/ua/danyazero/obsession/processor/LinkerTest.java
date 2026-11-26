@@ -125,12 +125,14 @@ public class LinkerTest {
     }
 
     @Test
-    void componentThatReadsAPlainField_keepsAViewOfItsOwn() {
+    void componentThatReadsAPlainField_isAnError() {
         var result = Compilation.run(processor, HEADER + LABEL);
 
-        assertTrue(result.errors().isEmpty(), result.errors().toString());
-        var link = processor.getLinks().get("Home");
-        assertFalse(link.hasErrors(), link.problems().toString());
-        assertEquals(List.of("Home", "Label"), List.copyOf(link.views().keySet()));
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        var error = result.errors().getFirst();
+        assertTrue(error.contains("OBS-LINK-FIELD-WITHOUT-STATE"), error);
+        assertTrue(error.contains("Add @State to the field"), error);
+        assertTrue(error.contains("at Label ("), error);
+        assertEquals(List.of("Home", "Label"), List.copyOf(processor.getLinks().get("Home").views().keySet()));
     }
 }

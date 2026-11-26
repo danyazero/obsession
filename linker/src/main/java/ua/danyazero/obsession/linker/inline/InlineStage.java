@@ -31,15 +31,23 @@ public class InlineStage {
     }
 
     public static Inlined of(String root, Closure closure, Diagnostics diagnostics) {
-        var inlinable = closure.units().values().stream()
-                .filter(Units::isInlinable)
-                .map(Unit::qualifiedName)
-                .collect(Collectors.toUnmodifiableSet());
+        var inlinable = new HashSet<String>();
+
+        for (var unit : closure.units().values()) {
+            var reads = Units.fieldReadsOf(viewOf(unit));
+            reportFields(unit, reads, diagnostics);
+
+            if (!hasState(unit) && reads.isEmpty()) {
+                inlinable.add(unit.qualifiedName());
+            }
+        }
+
         var stage = new InlineStage(closure, inlinable, diagnostics);
         var views = new LinkedHashMap<String, Expression>();
 
         for (var unit : closure.units().values()) {
-            if (unit.qualifiedName().equals(root) || !inlinable.contains(unit.qualifiedName())) {
+            var isInlinable = inlinable.contains(unit.qualifiedName());
+            if (unit.qualifiedName().equals(root) || !isInlinable) {
                 views.put(unit.qualifiedName(), stage.boundary(unit));
             }
         }
@@ -130,6 +138,16 @@ public class InlineStage {
         }
 
         return props;
+    }
+
+    private static void reportFields(Unit unit, List<VariableExpression> reads, Diagnostics diagnostics) {
+        for (var read : reads) {
+            diagnostics.error(
+                    ErrorCode.LINK_FIELD_WITHOUT_STATE,
+                    List.of(unit.qualifiedName(), read.name()),
+                    List.of(frameOf(unit, read.position()))
+            );
+        }
     }
 
     private void reportCycle(ComponentReference reference) {

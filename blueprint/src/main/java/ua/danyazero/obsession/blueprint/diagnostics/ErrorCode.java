@@ -22,8 +22,7 @@ public enum ErrorCode {
 
     VALUE_STATIC_FIELD_NOT_CONSTANT(
             "Static field '%s' is not a compile-time constant, so it cannot be read here. A component's code is "
-            + "compiled, not executed, so it can only read @State fields, props, its own instance fields "
-            + "(on the server only), and constants such as a 'static final int' or 'static final String'."),
+            + "compiled, not executed, so it can only read @State fields, props, and constants such as a 'static final int' or 'static final String'."),
 
     VALUE_PROP_ASSIGNED(
             "Prop '%s' cannot be assigned: it belongs to the parent, and the component only reads the value its "
@@ -267,7 +266,11 @@ public enum ErrorCode {
 
     LINK_PLAN_UNSUPPORTED(
             "Component '%s' uses %s in its view, and the render plan does not support it yet. "
-            + "Remove it from the view until it is supported."),;
+            + "Remove it from the view until it is supported."),
+
+    LINK_FIELD_WITHOUT_STATE(
+            "Component '%s' reads the field '%s' in its view, and the field has no @State. A view may read "
+            + "only @State fields, props, and constants. Add @State to the field."),;
 
 
     ErrorCode(String template) {
