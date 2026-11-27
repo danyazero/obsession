@@ -83,6 +83,13 @@ public final class JavaWriter {
         return line(tail);
     }
 
+    public JavaWriter reopen(String text) {
+        close(text);
+        depth++;
+
+        return this;
+    }
+
     public String finish() {
         if (depth != 1) {
             throw new IllegalStateException((depth - 1) + " blocks are not closed");

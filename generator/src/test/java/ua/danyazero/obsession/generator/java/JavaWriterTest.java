@@ -37,6 +37,28 @@ public class JavaWriterTest {
     }
 
     @Test
+    void reopen_closesABlock_andOpensTheNextOneAtTheSameDepth() {
+        var java = new JavaWriter(ClassName.renderer("Home"));
+        java.open("void render() {")
+                .open("if (a) {")
+                .line("x();")
+                .reopen("} else {")
+                .line("y();")
+                .close("}")
+                .close("}");
+
+        assertTrue(java.finish().contains("""
+                    void render() {
+                        if (a) {
+                            x();
+                        } else {
+                            y();
+                        }
+                    }
+                """));
+    }
+
+    @Test
     void classWithoutImportsAndConstants_inTheUnnamedPackage() {
         assertEquals("""
                 public final class Counter$$Renderer {

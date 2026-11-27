@@ -73,11 +73,26 @@ public class JavaRenderer {
     private void op(Op op) {
         switch (op) {
             case Child child -> child(child.component());
+            case Show(var show) -> show(show);
             case Static constant -> java.line("ctx.write(" + constant(constant.text()) + ");");
             case Text text -> java.line("ctx.text(" + expressions.print(text.value()) + ");");
             case Attribute attribute -> java.line("ctx." + method(attribute) + "(" + JavaWriter.string(attribute.name()) + ", " + expressions.print(attribute.value()) + ");");
             case Style style -> java.line("ctx.style(" + JavaWriter.string(style.name()) + ", " + expressions.print(style.value()) + ");");
         }
+    }
+
+    private void show(ShowPlan show) {
+        java.open("if (" + expressions.print(show.condition()) + ") {");
+        for (var op : MarkupBuilder.build(show.whenTrue()).ops()) {
+            op(op);
+        }
+        if (!show.whenFalse().roots().isEmpty()) {
+            java.reopen("} else {");
+            for (var op : MarkupBuilder.build(show.whenFalse()).ops()) {
+                op(op);
+            }
+        }
+        java.close("}");
     }
 
     private void child(ComponentPlan child) {

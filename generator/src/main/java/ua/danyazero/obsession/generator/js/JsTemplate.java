@@ -28,6 +28,7 @@ public class JsTemplate {
                 case Child(var component) -> html.append("<!--$").append(hashOf(component, hashes))
                         .append(" id=").append(component.id().value()).append("--><!--/-->");
                 case Text ignored -> { }
+                case Show ignored -> { }
                 case Attribute ignored -> { }
                 case Style ignored -> { }
             }

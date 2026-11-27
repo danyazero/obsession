@@ -40,6 +40,17 @@ public class JsTemplateTest {
     }
 
     @Test
+    void condition_isAnEmptyPair() {
+        var p = new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of());
+        var unit = unit(new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                new ShowPlan(new BoundaryId(0), variable("open"),
+                        new UnitPlan("app.Row", UnitKind.BRANCH, List.of(p)),
+                        new UnitPlan("app.Row", UnitKind.BRANCH, List.of())))));
+
+        assertEquals("<div><!--$ id=0--><!--/--></div>", JsTemplate.html(unit, Map.of()));
+    }
+
+    @Test
     void childComponentOutsideTheClosure_isRejected() {
         var unit = unit(new ComponentPlan("app.Badge", new BoundaryId(0), List.of()));
 

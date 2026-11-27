@@ -68,6 +68,50 @@ public class JavaRendererTest {
     }
 
     @Test
+    void condition_isAnIfBetweenThePair_andABranchCountsItsBoundariesFromZero() {
+        var component = component("app.Home", null, List.of(state("open")), List.of());
+        var plan = unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                new ShowPlan(new BoundaryId(1), variable("open", VariableKind.STATE),
+                        branch(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(new StaticText(string("yes"))))),
+                        branch(new ComponentPlan("app.Badge", new BoundaryId(0), List.of()))))));
+
+        assertEquals("""
+                    public static void render(Home self, RenderContext ctx, Boundary at) throws IOException {
+                        ctx.open(at, "k3f9a", s -> {
+                            s.state("open", self.open);
+                        });
+                        ctx.write(C0);
+                        if (self.open) {
+                            ctx.write(C1);
+                        } else {
+                            Badge$$Renderer.render(new Badge(), ctx, Boundary.id(0));
+                        }
+                        ctx.write(C2);
+                        ctx.close();
+                    }
+                """, method(JavaRenderer.print("k3f9a", component, plan)));
+    }
+
+    @Test
+    void conditionWithAnEmptyFalseBranch_hasNoElse() {
+        var plan = unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                new ShowPlan(new BoundaryId(0), variable("open", VariableKind.STATE),
+                        branch(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of())),
+                        new UnitPlan("app.Home", UnitKind.BRANCH, List.of())))));
+
+        var printed = JavaRenderer.print("k3f9a", home(), plan);
+
+        assertTrue(printed.contains("""
+                        if (self.open) {
+                            ctx.write(C1);
+                        }
+                        ctx.write(C2);
+                """), printed);
+        assertTrue(printed.contains("C0 = Html.bytes(\"<div><!--$ id=0-->\");"), printed);
+        assertTrue(printed.contains("C2 = Html.bytes(\"<!--/--></div>\");"), printed);
+    }
+
+    @Test
     void page_writesItsProps_butNotItsCallbacks() {
         var component = component("app.Home", new PageConfig("Home", "en", null), List.of(state("count")), List.of(
                 new PropField("user", "java.lang.String", false),
@@ -217,6 +261,10 @@ public class JavaRendererTest {
 
     private static UnitPlan unit(String owner, PlanNode root) {
         return new UnitPlan(owner, UnitKind.COMPONENT, List.of(root));
+    }
+
+    private static UnitPlan branch(PlanNode root) {
+        return new UnitPlan("app.Home", UnitKind.BRANCH, List.of(root));
     }
 
     private static Attribute attribute(String name, Expression value, AttributeKind kind) {

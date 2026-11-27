@@ -32,11 +32,18 @@ public class MarkupBuilder {
                 case PlainElement element -> element(element, null, null);
                 case BoundElement element -> element(element, element.address(), element.text());
                 case ComponentPlan child -> child(child);
+                case ShowPlan show -> show(show);
                 case StaticText text -> staticText(text);
                 case BoundaryText text -> boundaryText(text);
                 default -> throw new IllegalArgumentException("The markup program does not support " + node.getClass().getSimpleName() + " yet");
             }
         }
+    }
+
+    private void show(ShowPlan show) {
+        constant.append("<!--$ id=").append(show.id().value()).append("-->");
+        add(new Show(show));
+        constant.append("<!--/-->");
     }
 
     private void child(ComponentPlan child) {

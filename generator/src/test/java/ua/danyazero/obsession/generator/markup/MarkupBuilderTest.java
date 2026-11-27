@@ -118,8 +118,7 @@ public class MarkupBuilderTest {
 
     @Test
     void nodeThatTheProgramDoesNotSupportYet_isRejected() {
-        var unit = unit(element("p", List.of(), List.of(), new ShowPlan(new BoundaryId(0), string("x"),
-                new UnitPlan("app.Home", UnitKind.BRANCH, List.of()), new UnitPlan("app.Home", UnitKind.BRANCH, List.of()))));
+        var unit = unit(element("p", List.of(), List.of(), new SlotPlan("body")));
 
         assertThrows(IllegalArgumentException.class, () -> MarkupBuilder.build(unit));
     }
@@ -147,6 +146,16 @@ public class MarkupBuilderTest {
         var child = new ComponentPlan("app.Panel", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(content))));
 
         assertThrows(IllegalArgumentException.class, () -> MarkupBuilder.build(unit(element("div", List.of(), List.of(), child))));
+    }
+
+    @Test
+    void condition_isAShowBetweenThePairOfItsBoundary() {
+        var show = new ShowPlan(new BoundaryId(0), new VariableExpression("open", VariableKind.STATE, Position.NONE),
+                new UnitPlan("app.Home", UnitKind.BRANCH, List.of(element("p", List.of(), List.of(), text("yes")))),
+                new UnitPlan("app.Home", UnitKind.BRANCH, List.of()));
+
+        assertEquals(List.of(new Static("<div><!--$ id=0-->"), new Show(show), new Static("<!--/--></div>")),
+                build(unit(element("div", List.of(), List.of(), show))));
     }
 
     private static List<Op> build(UnitPlan unit) {
