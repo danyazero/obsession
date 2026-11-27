@@ -1,0 +1,74 @@
+package ua.danyazero.obsession.generator.js;
+
+import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.AttributeKind;
+import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.plan.*;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+public class JsTemplateTest {
+
+    private static final Position AT = Position.NONE;
+
+    @Test
+    void template_keepsTheConstantParts_andDropsEveryDynamicValue() {
+        var unit = unit(new BoundElement("li", TagKind.NORMAL, new Address(0),
+                List.of(attribute("class", string("big"), AttributeKind.CLASS), attribute("title", variable("hint"), AttributeKind.VALUE)),
+                List.of(),
+                List.of(new StyleVariable("--size", variable("size"))),
+                List.of(),
+                variable("title")));
+
+        assertEquals("<li class=\"big\" o:id=\"0\" style=\"\"></li>", JsTemplate.html(unit, Map.of()));
+    }
+
+    @Test
+    void dynamicText_andChildComponent_areEmptyPairs_andOnlyTheComponentHasAHash() {
+        var unit = unit(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(
+                new BoundaryText(new BoundaryId(0), variable("count")),
+                new ComponentPlan("app.Badge", new BoundaryId(1), List.of()))));
+
+        assertEquals("<p><!--$ id=0--><!--/--><!--$h77c1 id=1--><!--/--></p>", JsTemplate.html(unit, Map.of("app.Badge", "h77c1")));
+    }
+
+    @Test
+    void childComponentOutsideTheClosure_isRejected() {
+        var unit = unit(new ComponentPlan("app.Badge", new BoundaryId(0), List.of()));
+
+        assertThrows(IllegalArgumentException.class, () -> JsTemplate.html(unit, Map.of()));
+    }
+
+    @Test
+    void oneRootElement_isAnElement_andEveryOtherShapeIsNodes() {
+        var p = new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of());
+
+        assertEquals(TemplateShape.ELEMENT, JsTemplate.shape(unit(p)));
+        assertEquals(TemplateShape.NODES, JsTemplate.shape(new UnitPlan("app.Row", UnitKind.SLOT, List.of(p, p))));
+        assertEquals(TemplateShape.NODES, JsTemplate.shape(unit(new ComponentPlan("app.Badge", new BoundaryId(0), List.of()))));
+        assertEquals(TemplateShape.NODES, JsTemplate.shape(unit(new BoundaryText(new BoundaryId(0), variable("count")))));
+    }
+
+    private static UnitPlan unit(PlanNode... roots) {
+        return new UnitPlan("app.Row", UnitKind.COMPONENT, List.of(roots));
+    }
+
+    private static Attribute attribute(String name, Expression value, AttributeKind kind) {
+        return new Attribute(name, name, value, kind, AT);
+    }
+
+    private static Expression string(String value) {
+        return new LiteralExpression(value, LiteralKind.STRING, AT);
+    }
+
+    private static Expression variable(String name) {
+        return new VariableExpression(name, VariableKind.STATE, AT);
+    }
+}
