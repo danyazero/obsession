@@ -69,7 +69,7 @@ public class JavaRendererTest {
 
     @Test
     void page_writesItsProps_butNotItsCallbacks() {
-        var component = component("app.Home", new PageConfig("Home", "en"), List.of(state("count")), List.of(
+        var component = component("app.Home", new PageConfig("Home", "en", null), List.of(state("count")), List.of(
                 new PropField("user", "java.lang.String", false),
                 new PropField("onSave", "java.lang.Runnable", true)));
         var plan = unit("app.Home", new PlainElement("main", TagKind.NORMAL, List.of(), List.of(), List.of()));

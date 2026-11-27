@@ -6,6 +6,8 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.MirroredTypeException;
 import javax.lang.model.util.ElementFilter;
 
 import com.sun.source.tree.BlockTree;
@@ -82,7 +84,24 @@ public class ComponentLowering {
         var page = type.getAnnotation(Page.class);
         if (page == null) return null;
 
-        return new PageConfig(page.title(), page.lang());
+        return new PageConfig(page.title(), page.lang(), headOf(type, page));
+    }
+
+    private static String headOf(TypeElement type, Page page) {
+        try {
+            var name = page.head().getCanonicalName();
+            return name.equals(STATIC_COMPONENT) ? null : name;
+        } catch (MirroredTypeException e) {
+            if (
+                    e.getTypeMirror() instanceof DeclaredType declared
+                    && declared.asElement() instanceof TypeElement element
+            ) {
+                var name = element.getQualifiedName().toString();
+                return name.equals(STATIC_COMPONENT) ? null : name;
+            }
+
+            throw new IllegalArgumentException("Cannot read the head of @Page on " + type.getQualifiedName() + ". Expected a class, but got: " + e.getTypeMirror());
+        }
     }
 
     private void reportPrivateFields(TypeElement type) {
@@ -92,15 +111,6 @@ public class ComponentLowering {
                 diagnostics.error(javac.pathOf(field), ErrorCode.COMPONENT_FIELD_PRIVATE, name);
             }
         }
-    }
-
-    private boolean isReadByRenderer(TypeElement type, VariableElement field) {
-        if (field.getAnnotation(State.class) != null) return true;
-        if (javac.isElement(field.asType())) return false;
-
-        return constructors.propOf(type, field.getSimpleName().toString())
-                .filter(it -> !it.isCallback())
-                .isPresent();
     }
 
     private List<StateField> stateOf(TypeElement type) {
@@ -171,6 +181,15 @@ public class ComponentLowering {
         return new StateField(
             field.getSimpleName().toString(),
             javac.printedName(field.asType()), null);
+    }
+
+    private boolean isReadByRenderer(TypeElement type, VariableElement field) {
+        if (field.getAnnotation(State.class) != null) return true;
+        if (javac.isElement(field.asType())) return false;
+
+        return constructors.propOf(type, field.getSimpleName().toString())
+                .filter(it -> !it.isCallback())
+                .isPresent();
     }
 
     private boolean isReactive(TypeElement type) {

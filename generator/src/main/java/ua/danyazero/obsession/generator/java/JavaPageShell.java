@@ -2,12 +2,16 @@ package ua.danyazero.obsession.generator.java;
 
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.escape.Escape;
+import ua.danyazero.obsession.generator.markup.MarkupBuilder;
+import ua.danyazero.obsession.generator.markup.Static;
 import ua.danyazero.obsession.generator.markup.Writer;
 import ua.danyazero.obsession.generator.names.ClassName;
 import ua.danyazero.obsession.generator.names.PageFiles;
+import ua.danyazero.obsession.plan.UnitPlan;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Objects;
 
 public class JavaPageShell {
 
@@ -19,18 +23,18 @@ public class JavaPageShell {
         this.java = new JavaWriter(name);
     }
 
-    public static String print(ComponentBlueprint page, PageFiles files) {
+    public static String print(UnitPlan head, ComponentBlueprint page, PageFiles files) {
         if (!page.isPage()) {
             throw new IllegalArgumentException("A page shell is printed for a @Page, but " + page.qualifiedName() + " is not a page");
         }
 
         var shell = new JavaPageShell(ClassName.page(page.qualifiedName()));
-        shell.render(page, files);
+        shell.render(page, head, files);
 
         return shell.java.finish();
     }
 
-    private void render(ComponentBlueprint page, PageFiles files) {
+    private void render(ComponentBlueprint page, UnitPlan head, PageFiles files) {
         var context = java.type(RUNTIME + "RenderContext");
         java.open("public static void render("
                 + java.type(page.qualifiedName()) + " self, "
@@ -40,7 +44,7 @@ public class JavaPageShell {
                 + java.type("java.io.IOException") + " {"
         );
         java.line("var ctx = new " + context + "(out);");
-        write(head(page) + "<link rel=\"modulepreload\"");
+        write(documentStart(page) + customHead(page, head) + "<link rel=\"modulepreload\"");
         url("href", files.bundle());
         write("><link rel=\"modulepreload\"");
         url("href", files.runtime());
@@ -61,11 +65,7 @@ public class JavaPageShell {
         java.close("}");
     }
 
-    private void url(String attribute, String file) {
-        java.line("ctx.attribute(" + JavaWriter.string(attribute) + ", assets + " + JavaWriter.string(file) + ");");
-    }
-
-    private static String head(ComponentBlueprint page) {
+    private static String documentStart(ComponentBlueprint page) {
         var head = new StringBuilder("<!DOCTYPE html><html lang=\"");
         escaped(Escape::attribute, page.page().lang(), head);
         head.append("\"><head><meta charset=\"utf-8\"><title>");
@@ -74,10 +74,35 @@ public class JavaPageShell {
         return head.append("</title>").toString();
     }
 
+    private static String customHead(ComponentBlueprint page, UnitPlan head) {
+
+        var name = page.page().head();
+        var owner = head == null ? null : head.owner();
+        if (!Objects.equals(name, owner)) {
+            throw new IllegalArgumentException("The head component of " + page.qualifiedName() + " is " + name + ", but the plan is of " + owner);
+        }
+        if (head == null) return "";
+
+        var markup = new StringBuilder();
+        for (var op : MarkupBuilder.build(head).ops()) {
+            if (!(op instanceof Static(String text))) {
+                throw new IllegalArgumentException("The head component " + name + " of " + page.qualifiedName() + " can only give constant markup, but its markup has a " + op.getClass().getSimpleName() + " operation");
+            }
+
+            markup.append(text);
+        }
+
+        return markup.toString();
+    }
+
     private void write(String markup) {
         var constant = java.constant("byte[]", java.type(RUNTIME + "Html")
                 + ".bytes(" + JavaWriter.string(markup) + ")");
         java.line("ctx.write(" + constant + ");");
+    }
+
+    private void url(String attribute, String file) {
+        java.line("ctx.attribute(" + JavaWriter.string(attribute) + ", assets + " + JavaWriter.string(file) + ");");
     }
 
     private static void escaped(Writer writer, String value, StringBuilder out) {

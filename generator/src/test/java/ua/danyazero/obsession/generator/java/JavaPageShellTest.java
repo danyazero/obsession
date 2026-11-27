@@ -1,9 +1,12 @@
 package ua.danyazero.obsession.generator.java;
 
 import org.junit.jupiter.api.Test;
-import ua.danyazero.obsession.blueprint.ComponentBlueprint;
-import ua.danyazero.obsession.blueprint.PageConfig;
+import ua.danyazero.obsession.blueprint.*;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
+import ua.danyazero.obsession.blueprint.expression.TagKind;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.generator.names.PageFiles;
+import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
 
@@ -50,14 +53,14 @@ public class JavaPageShellTest {
                         ctx.write(C4);
                     }
                 }
-                """, JavaPageShell.print(page("app.Home", new PageConfig("Home", "en")), FILES));
+                """, JavaPageShell.print(null, page("app.Home", new PageConfig("Home", "en", null)), FILES));
     }
 
     @Test
     void stylesheet_isLinkedAfterThePreloads() {
         var files = new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", "k3f9a.9e8d7c6b.css");
 
-        var printed = JavaPageShell.print(page("app.Home", new PageConfig("Home", "en")), files);
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("Home", "en", null)), files);
 
         assertTrue(printed.contains("""
                         ctx.attribute("href", assets + "runtime.4f2a9c1e.js");
@@ -71,14 +74,14 @@ public class JavaPageShellTest {
 
     @Test
     void titleAndLang_areEscaped_whenTheShellIsPrinted() {
-        var printed = JavaPageShell.print(page("app.Home", new PageConfig("Tom & <Jerry>", "en\"x")), FILES);
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("Tom & <Jerry>", "en\"x", null)), FILES);
 
         assertTrue(printed.contains("<html lang=\\\"en&quot;x\\\"><head><meta charset=\\\"utf-8\\\"><title>Tom &amp; &lt;Jerry></title>"), printed);
     }
 
     @Test
     void pageInTheUnnamedPackage_callsItsRendererThere() {
-        var printed = JavaPageShell.print(page("Home", new PageConfig("Home", "en")), FILES);
+        var printed = JavaPageShell.print(null, page("Home", new PageConfig("Home", "en", null)), FILES);
 
         assertTrue(printed.startsWith("import java.io.IOException;\n"), printed);
         assertTrue(printed.contains("        Home$$Renderer.render(self, ctx, Boundary.id(0));\n"), printed);
@@ -86,7 +89,38 @@ public class JavaPageShellTest {
 
     @Test
     void componentThatIsNotAPage_isRejected() {
-        assertThrows(IllegalArgumentException.class, () -> JavaPageShell.print(page("app.Counter", null), FILES));
+        assertThrows(IllegalArgumentException.class, () -> JavaPageShell.print(null, page("app.Counter", null), FILES));
+    }
+
+    @Test
+    void headComponent_isWrittenAfterTheTitle_andBeforeThePreloads() {
+        var head = headPlan("app.Head", new StaticText(new LiteralExpression("Tom & Jerry", LiteralKind.STRING, Position.NONE)));
+
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("Home", "en", "app.Head")), FILES);
+
+        assertTrue(printed.contains("<title>Home</title><p>Tom &amp; Jerry</p><link rel=\\\"modulepreload\\\"\");"), printed);
+        assertFalse(printed.contains("Head$$Renderer"), printed);
+    }
+
+    @Test
+    void headComponentWithMarkupThatIsNotConstant_isRejected() {
+        var head = headPlan("app.Head", new BoundaryText(new BoundaryId(0), new VariableExpression("title", VariableKind.PROP, Position.NONE)));
+
+        var e = assertThrows(IllegalArgumentException.class, () -> JavaPageShell.print(head, page("app.Home", new PageConfig("Home", "en", "app.Head")), FILES));
+        assertEquals("The head component app.Head of app.Home can only give constant markup, but its markup has a Text operation", e.getMessage());
+    }
+
+    @Test
+    void headPlanOfAnotherComponent_isRejected() {
+        var head = headPlan("app.Other");
+
+        assertThrows(IllegalArgumentException.class, () -> JavaPageShell.print(head, page("app.Home", new PageConfig("Home", "en", "app.Head")), FILES));
+        assertThrows(IllegalArgumentException.class, () -> JavaPageShell.print(null, page("app.Home", new PageConfig("Home", "en", "app.Head")), FILES));
+        assertThrows(IllegalArgumentException.class, () -> JavaPageShell.print(head, page("app.Home", new PageConfig("Home", "en", null)), FILES));
+    }
+
+    private static UnitPlan headPlan(String name, PlanNode... children) {
+        return new UnitPlan(name, UnitKind.COMPONENT, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(children))));
     }
 
     private static ComponentBlueprint page(String name, PageConfig config) {

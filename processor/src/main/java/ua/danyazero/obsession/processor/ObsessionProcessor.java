@@ -3,6 +3,7 @@ package ua.danyazero.obsession.processor;
 import com.google.auto.service.AutoService;
 import ua.danyazero.obsession.analyzer.Analyzer;
 import ua.danyazero.obsession.api.Page;
+import ua.danyazero.obsession.blueprint.ComponentUnit;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.codec.BlueprintCodec;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -81,8 +82,9 @@ public final class ObsessionProcessor extends AbstractProcessor {
 
         for (var page : pages) {
             var result = link(page);
-            if (codeWriter != null && !result.hasErrors()) {
-                codeWriter.page(page, result);
+            var head = linkHead(page);
+            if (codeWriter != null && !result.hasErrors() && (head == null || !head.hasErrors())) {
+                codeWriter.page(page, head, result);
             }
         }
 
@@ -123,7 +125,10 @@ public final class ObsessionProcessor extends AbstractProcessor {
     }
 
     private LinkResult link(TypeElement component) {
-        var name = component.getQualifiedName().toString();
+        return link(component.getQualifiedName().toString(), component);
+    }
+
+    private LinkResult link(String name, TypeElement component) {
         var result = Linker.link(name, this::lookup);
 
         links.put(name, result);
@@ -133,6 +138,16 @@ public final class ObsessionProcessor extends AbstractProcessor {
                 .forEach(problem -> report(problem, component));
 
         return result;
+    }
+
+    private LinkResult linkHead(TypeElement page) {
+        if (
+                units.get(page.getQualifiedName().toString()) instanceof ComponentUnit(var blueprint)
+                && blueprint.page().hasHead()
+        ) {
+            return link(blueprint.page().head(), page);
+        }
+        return null;
     }
 
     private void report(Problem problem, TypeElement page) {

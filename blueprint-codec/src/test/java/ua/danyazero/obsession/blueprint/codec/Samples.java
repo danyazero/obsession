@@ -155,7 +155,7 @@ final class Samples {
     }
 
     static ComponentUnit unitWith(Expression view) {
-        return new ComponentUnit(new ComponentBlueprint("app.Counter", "Counter", "Counter.java", true, new PageConfig("Counter", "uk"),
+        return new ComponentUnit(new ComponentBlueprint("app.Counter", "Counter", "Counter.java", true, new PageConfig("Counter", "uk", null),
                 List.of(new StateField("count", "int", ONE), new StateField("later", "int", null)),
                 List.of(new PropField("label", "String", false), new PropField("onDone", "Runnable", true)),
                 CONSTRUCTORS,

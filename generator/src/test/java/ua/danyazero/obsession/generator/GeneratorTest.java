@@ -31,7 +31,7 @@ public class GeneratorTest {
 
     private static final Component HOME = new Component(
             "k3f9a",
-            new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("Home", "en"),
+            new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("Home", "en", null),
                     List.of(new StateField("count", "int", null)), List.of(), List.of(), List.of(), null),
             new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(
                     new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
@@ -49,7 +49,7 @@ public class GeneratorTest {
 
     @Test
     void page_namesTheBundleWithThePageHashAndTheContentHash() {
-        var output = Generator.page(new Page(HOME, RUNTIME, List.of(HOME)));
+        var output = Generator.page(new Page(null, HOME, RUNTIME, List.of(HOME)));
 
         var content = Hash.hex(output.bundle().getBytes(StandardCharsets.UTF_8)).substring(0, 8);
         assertEquals("k3f9a." + content + ".js", output.bundleFile());
@@ -58,7 +58,7 @@ public class GeneratorTest {
 
     @Test
     void page_givesTheShellWithTheNamesOfTheBundleAndTheRuntime() {
-        var output = Generator.page(new Page(HOME, RUNTIME, List.of(HOME)));
+        var output = Generator.page(new Page(null, HOME, RUNTIME, List.of(HOME)));
 
         assertEquals(new ClassName("app", "Home$$Page"), output.shell());
         assertTrue(output.source().contains("assets + \"" + output.bundleFile() + "\""), output.source());
@@ -67,7 +67,7 @@ public class GeneratorTest {
 
     @Test
     void page_givesTheSameBytesForTheSameInput() {
-        var input = new Page(HOME, RUNTIME, List.of(HOME));
+        var input = new Page(null, HOME, RUNTIME, List.of(HOME));
 
         assertEquals(Generator.page(input), Generator.page(input));
     }

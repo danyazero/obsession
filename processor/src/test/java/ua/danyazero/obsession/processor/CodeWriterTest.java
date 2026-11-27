@@ -151,4 +151,46 @@ public class CodeWriterTest {
         assertTrue(result.generatedSource("Home$$Renderer").isPresent());
         assertTrue(result.generatedSource("Badge$$Renderer").isEmpty());
     }
+
+    @Test
+    void pageWithAHeadComponent_writesItsMarkupInTheHeadOfTheShell() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(title = "Home", head = Head.class)
+                class Home implements ReactiveComponent {
+                    public ReactiveView render() { return div(Text.of("home")); }
+                }
+                class Head implements StaticComponent {
+                    public StaticView render() { return ua.danyazero.obsession.api.elements.StaticElements.p(new Note("hi")); }
+                }
+                class Note implements StaticComponent {
+                    String text;
+                    Note(String text) { this.text = text; }
+                    public StaticView render() { return ua.danyazero.obsession.api.elements.StaticElements.p(Text.of(text)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var shell = result.generatedSource("Home$$Page").orElseThrow();
+        assertTrue(shell.contains("<title>Home</title><p><p>hi</p></p><link rel=\\\"modulepreload\\\""), shell);
+        assertTrue(result.generatedSource("Head$$Renderer").isEmpty());
+    }
+
+    @Test
+    void headComponentWithState_isAWarning_andThePageGetsNoCode() {
+        var result = Compilation.run(processor, HEADER + COUNTER.replace("title = \"Counter\"", "head = Head.class") + """
+                class Head implements StaticComponent {
+                    public StaticView render() { return ua.danyazero.obsession.api.elements.StaticElements.p(new Clock()); }
+                }
+                class Clock implements ReactiveComponent {
+                    @State int now;
+                    public ReactiveView render() { return div(Text.of(now)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(1, result.warnings().size(), result.warnings().toString());
+        assertTrue(result.warnings().getFirst().contains("The head component Head of Home can only give constant markup"), result.warnings().toString());
+        assertTrue(result.generatedSource("Home$$Page").isEmpty());
+    }
 }
