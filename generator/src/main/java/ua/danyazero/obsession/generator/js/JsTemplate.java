@@ -11,6 +11,15 @@ public class JsTemplate {
 
     private JsTemplate() { }
 
+    public static String print(UnitPlan unit, Map<String, String> hashes, Imports imports) {
+        var function = switch (shape(unit)) {
+            case ELEMENT -> RuntimeName.TEMPLATE;
+            case NODES -> RuntimeName.FRAGMENT;
+        };
+
+        return imports.runtime(function) + "(" + JsWriter.string(html(unit, hashes)) + ")";
+    }
+
     public static String html(UnitPlan unit, Map<String, String> hashes) {
         var html = new StringBuilder();
         for (var op : MarkupBuilder.build(unit).ops()) {

@@ -7,11 +7,11 @@ export type Kind = "c" | "l" | "s" | "t" | "o";
 export interface Descriptor {
     readonly elements: number;
     readonly children: string;
-    readonly template?: () => Node;
+    readonly template?: () => Node | Node[];
     readonly init?: (seeds: State) => State;
 }
 
-export function descriptor(elements: number, children: string, template?: () => Node, init?: (seeds: State) => State): Descriptor {
+export function descriptor(elements: number, children: string, template?: () => Node | Node[], init?: (seeds: State) => State): Descriptor {
     return Object.freeze({ elements, children, template, init });
 }
 

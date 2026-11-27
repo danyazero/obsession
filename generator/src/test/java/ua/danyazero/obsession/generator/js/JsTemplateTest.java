@@ -56,7 +56,25 @@ public class JsTemplateTest {
         assertEquals(TemplateShape.NODES, JsTemplate.shape(unit(new BoundaryText(new BoundaryId(0), variable("count")))));
     }
 
-    private static UnitPlan unit(PlanNode... roots) {
+    @Test
+    void oneRootElement_isPrintedWithTemplate_andOtherShapesWithFragment() {
+        var p = new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of());
+        var imports = new Imports(RuntimeFixture.MANIFEST);
+
+        assertEquals("template(\"<p></p>\")", JsTemplate.print(unit(p), Map.of(), imports));
+        assertEquals("fragment(\"<p></p><p></p>\")", JsTemplate.print(new UnitPlan("app.Row", UnitKind.SLOT, List.of(p, p)), Map.of(), imports));
+
+        var header = new JsWriter();
+        imports.print(header);
+        assertEquals("""
+                import {
+                  fragment,
+                  template
+                } from "./runtime.4f2a9c1e.js";
+                """, header.finish());
+    }
+
+        private static UnitPlan unit(PlanNode... roots) {
         return new UnitPlan("app.Row", UnitKind.COMPONENT, List.of(roots));
     }
 

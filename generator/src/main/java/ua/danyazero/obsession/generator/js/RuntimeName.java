@@ -14,6 +14,8 @@ public enum RuntimeName {
     SIGNAL("signal"),
     EFFECT("effect"),
     DESCRIPTOR("descriptor"),
+    TEMPLATE("template"),
+    FRAGMENT("fragment"),
     LISTEN("listen"),
     TEXT("text"),
     PROPERTY("property"),

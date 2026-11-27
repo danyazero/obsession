@@ -1,6 +1,16 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import {data, delegateEvents, listen, property, styleValue, text, textBetween, urlProperty} from "../src/dom.ts";
+import {
+    data,
+    delegateEvents, fragment,
+    listen,
+    property,
+    styleValue,
+    template,
+    text,
+    textBetween,
+    urlProperty
+} from "../src/dom.ts";
 
 function element<T extends Element>(html: string): T {
     document.body.innerHTML = html;
@@ -205,5 +215,42 @@ describe("URL property", () => {
         urlProperty(a, "href", value);
 
         expect(a.getAttribute("href")).toBe(expected);
+    });
+});
+
+describe("template", () => {
+    test("gives a new copy of its one root element at each call", () => {
+        const create = template(`<li o:id="0"><!--$ id=0--><!--/--></li>`);
+
+        const first = create() as Element;
+        const second = create() as Element;
+
+        expect(first.outerHTML).toBe(`<li o:id="0"><!--$ id=0--><!--/--></li>`);
+        expect(second).not.toBe(first);
+    });
+});
+
+describe("fragment", () => {
+    test("gives a new array of copies of all its nodes at each call", () => {
+        const create = fragment(`<p>a</p>text<!--$ id=0--><!--/-->`);
+
+        const first = create();
+        const second = create();
+
+        expect(first.map((node) => node.nodeType)).toEqual([Node.ELEMENT_NODE, Node.TEXT_NODE, Node.COMMENT_NODE, Node.COMMENT_NODE]);
+        expect((first[0] as Element).outerHTML).toBe("<p>a</p>");
+        expect(second).not.toBe(first);
+        expect(second[0]).not.toBe(first[0]);
+    });
+
+    test("parses the HTML one time", () => {
+        const create = fragment(`<p>a</p>`);
+        create();
+        const parse = vi.spyOn(document, "createElement");
+
+        create();
+
+        expect(parse).not.toHaveBeenCalled();
+        parse.mockRestore();
     });
 });

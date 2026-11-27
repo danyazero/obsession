@@ -1,10 +1,24 @@
 import { addEventListener } from "dom-expressions/src/client.js";
 import {safeUrl} from "./escape.ts";
 
-export { delegateEvents } from "dom-expressions/src/client.js";
+export { delegateEvents, template } from "dom-expressions/src/client.js";
 
 export function listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean) {
     addEventListener(element, name, handler, delegated);
+}
+
+export function fragment(html: string): () => Node[] {
+    let content: DocumentFragment | undefined;
+
+    return () => {
+        if (content === undefined) {
+            const template = document.createElement("template")
+            template.innerHTML = html;
+            content = template.content;
+        }
+
+        return Array.from(content.childNodes, node => node.cloneNode(true));
+    }
 }
 
 export function text(element: Element, value: unknown) {
