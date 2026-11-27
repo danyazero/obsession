@@ -10,6 +10,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.Problem;
 import ua.danyazero.obsession.linker.LinkResult;
 import ua.danyazero.obsession.linker.Linker;
 import ua.danyazero.obsession.blueprint.LookupResult;
+import ua.danyazero.obsession.linker.Units;
 
 import java.io.IOException;
 import java.util.*;
@@ -36,6 +37,7 @@ public final class ObsessionProcessor extends AbstractProcessor {
 
     private final Map<String, Unit> units = new TreeMap<>();
     private final Set<String> poisoned = new TreeSet<>();
+    private final Set<Problem> reported = new HashSet<>();
     private final Map<String, LinkResult> links = new TreeMap<>();
 
     @Override
@@ -59,17 +61,30 @@ public final class ObsessionProcessor extends AbstractProcessor {
         if (roundEnv.processingOver()) return false;
 
         var pages = new ArrayList<TypeElement>();
+        var boundaries = new ArrayList<TypeElement>();
         for (var element : roundEnv.getRootElements()) {
-            if (
-                    element instanceof TypeElement type
-                    && analyzer.isComponent(type)
-                    && lower(type)
-                    && isPage(type)
-            ) {
+            if (!(element instanceof TypeElement type && analyzer.isComponent(type) && lower(type))) continue;
+
+            if (isPage(type)) {
                 pages.add(type);
+            } else if (Units.hasState(units.get(type.getQualifiedName().toString()))) {
+                boundaries.add(type);
             }
         }
-        pages.forEach(this::link);
+
+        for (var boundary : boundaries) {
+            var result = link(boundary);
+            if (codeWriter != null && !result.hasErrors()) {
+                codeWriter.renderer(boundary, result);
+            }
+        }
+
+        for (var page : pages) {
+            var result = link(page);
+            if (codeWriter != null && !result.hasErrors()) {
+                codeWriter.page(page, result);
+            }
+        }
 
         return false;
     }
@@ -107,19 +122,17 @@ public final class ObsessionProcessor extends AbstractProcessor {
         return true;
     }
 
-    private void link(TypeElement page) {
-        var name = page.getQualifiedName().toString();
+    private LinkResult link(TypeElement component) {
+        var name = component.getQualifiedName().toString();
         var result = Linker.link(name, this::lookup);
 
         links.put(name, result);
         result.problems().stream()
                 .filter(problem -> !isAboutPoisoned(problem))
-                .forEach(problem -> report(problem, page));
+                .filter(reported::add)
+                .forEach(problem -> report(problem, component));
 
-        if (codeWriter != null && !result.hasErrors()) {
-            codeWriter.write(page, result, units.keySet());
-        }
-
+        return result;
     }
 
     private void report(Problem problem, TypeElement page) {

@@ -113,10 +113,32 @@ public class LinkerTest {
     }
 
     @Test
-    void componentWithoutPage_isNotLinked() {
+    void componentWithoutPage_isLinkedOnlyIfItHasState() {
         Compilation.run(processor, HEADER + WRAPPER + HOME.replace("@ua.danyazero.obsession.api.Page", ""));
 
-        assertTrue(processor.getLinks().isEmpty());
+        assertEquals(List.of("Home", "Leaf"), List.copyOf(processor.getLinks().keySet()));
+    }
+
+    @Test
+    void linkProblemOfAComponentWithState_isReportedOneTime() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    public ReactiveView render() { return div(new Panel()); }
+                }
+                class Panel implements ReactiveComponent {
+                    @State int n;
+                    public ReactiveView render() { return div(new Loop()); }
+                }
+                class Loop implements ReactiveComponent {
+                    public ReactiveView render() { return div(new Loop()); }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("OBS-LINK-COMPONENT-CYCLE"), result.errors().toString());
+        assertTrue(processor.getLinks().get("Home").hasErrors());
+        assertTrue(processor.getLinks().get("Panel").hasErrors());
     }
 
     @Test

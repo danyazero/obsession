@@ -37,58 +37,68 @@ public class CodeWriter {
         this.manifest = manifest;
     }
 
-    void write(TypeElement page, LinkResult result, Set<String> compiled) {
+    void page(TypeElement page, LinkResult result) {
         var closure = closureOf(result);
-        var closureList = new ArrayList<>(closure.values());
-
-        var renderers = new LinkedHashMap<String, ComponentOutput>();
-        try {
-            for (var component : closureList) {
-                var name = component.blueprint().qualifiedName();
-                if (compiled.contains(name) && !rendered.contains(name)) {
-                    renderers.put(name, Generator.component(component));
-                }
-            }
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no renderer: " + e.getMessage(), page);
-            return;
-        }
-
-        for (var component : closureList) {
-            var name = component.blueprint().qualifiedName();
-            var renderer = ClassName.renderer(name).qualifiedName();
-            if (!compiled.contains(name) && elements.getTypeElement(renderer) == null) {
-                messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no code: The component " + name + " of another module has no renderer " + renderer, page);
-                return;
-            }
-        }
-
         var root = closure.get(result.root());
         if (root == null) {
             messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no bundle: The closure of the page " + result.root() + " has no plan for it", page);
             return;
         }
 
+        for (var name : closure.keySet()) {
+            if (!name.equals(result.root()) && !hasRenderer(name)) {
+                messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no code: The component " + name + " has no renderer " + ClassName.renderer(name).qualifiedName(), page);
+                return;
+            }
+        }
+
+        ComponentOutput renderer;
+        try {
+            renderer = Generator.component(root);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no renderer: " + e.getMessage(), page);
+            return;
+        }
+
         PageOutput output;
         try {
-            output = Generator.page(new Page(closure.get(result.root()), manifest, closureList));
+            output = Generator.page(new Page(root, manifest, List.copyOf(closure.values())));
         } catch (IllegalArgumentException | IllegalStateException e) {
             messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no bundle: " + e.getMessage(), page);
             return;
         }
 
         try {
-            for (var entry : renderers.entrySet()) {
-                var renderer = entry.getValue();
-                source(renderer.name().qualifiedName(), renderer.source(), page);
-                rendered.add(entry.getKey());
-            }
+            source(renderer.name().qualifiedName(), renderer.source(), page);
+            rendered.add(result.root());
             source(output.shell().qualifiedName(), output.source(), page);
             resource(DIRECTORY + output.bundleFile(), output.bundle(), page);
         } catch (IOException e) {
             messager.printMessage(Diagnostic.Kind.ERROR, "Cannot write the code of the page " + result.root() + ": " + e.getMessage(), page);
         }
+    }
 
+    void renderer(TypeElement component, LinkResult result) {
+        var root = closureOf(result).get(result.root());
+        if (root == null) {
+            messager.printMessage(Diagnostic.Kind.WARNING, "The component " + component + " has no renderer: The closure of " + result.root() + " has no plan for it", component);
+            return;
+        }
+
+        ComponentOutput renderer;
+        try {
+            renderer = Generator.component(root);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            messager.printMessage(Diagnostic.Kind.WARNING, "The component " + component + " has no renderer: " + e.getMessage(), component);
+            return;
+        }
+
+        try {
+            source(renderer.name().qualifiedName(), renderer.source(), component);
+            rendered.add(result.root());
+        } catch (IOException e) {
+            messager.printMessage(Diagnostic.Kind.ERROR, "Cannot write the renderer of " + result.root() + ": " + e.getMessage(), component);
+        }
     }
 
     static RuntimeManifest readRuntimeManifest() throws IOException {
@@ -105,7 +115,7 @@ public class CodeWriter {
     }
 
     private static Map<String, Component> closureOf(LinkResult linkResult) {
-        var closure = new HashMap<String, Component>();
+        var closure = new LinkedHashMap<String, Component>();
         for (var entry : linkResult.plans().entrySet()) {
             var name = entry.getKey();
             if (linkResult.unitOf(name) instanceof ComponentUnit unit) {
@@ -132,6 +142,11 @@ public class CodeWriter {
 
     private static Element[] origins(Element origin) {
         return origin == null ? new Element[0] : new Element[]{origin};
+    }
+
+    private boolean hasRenderer(String component) {
+        return rendered.contains(component)
+               || elements.getTypeElement(ClassName.renderer(component).qualifiedName()) != null;
     }
 
 }

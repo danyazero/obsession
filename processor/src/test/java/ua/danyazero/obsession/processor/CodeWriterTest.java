@@ -122,4 +122,33 @@ public class CodeWriterTest {
                 .sorted()
                 .toList();
     }
+
+    @Test
+    void componentWithStateThatIsNotAPage_getsItsRenderer_butNoBundle() {
+        var result = Compilation.run(processor, HEADER + CHILD.replace("@ua.danyazero.obsession.api.Page", ""));
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        assertTrue(result.generatedSource("Counter$$Renderer").isPresent());
+        assertTrue(result.generatedSource("Home$$Renderer").isPresent());
+        assertTrue(result.generatedSource("Home$$Page").isEmpty());
+        assertTrue(bundles(result).isEmpty(), result.files().toString());
+    }
+
+    @Test
+    void componentWithoutState_getsNoRendererOfItsOwn() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    public ReactiveView render() { return div(new Badge()); }
+                }
+                class Badge implements ReactiveComponent {
+                    public ReactiveView render() { return div(Text.of("new")); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertTrue(result.generatedSource("Home$$Renderer").isPresent());
+        assertTrue(result.generatedSource("Badge$$Renderer").isEmpty());
+    }
 }

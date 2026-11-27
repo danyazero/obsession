@@ -166,12 +166,30 @@ public class LibraryTest {
     void componentOfAnotherModuleWithoutARenderer_isAWarning_andThePageGetsNoCode() throws IOException {
         buildLibrary(true, "Counter", COUNTER);
 
+        Files.delete(library.resolve("lib/ui/Counter$$Renderer.class"));
+        Files.delete(library.resolve("lib/ui/Counter$$Renderer.java"));
+
         var result = Compilation.run(processor, classpath(), HOME_WITH_COUNTER);
 
         assertEquals(List.of(), result.errors());
         assertEquals(1, result.warnings().size(), result.warnings().toString());
         assertTrue(result.warnings().getFirst().contains("lib.ui.Counter$$Renderer"), result.warnings().toString());
         assertTrue(result.generatedSource("Home$$Renderer").isEmpty());
+    }
+
+    @Test
+    void componentWithStateOfAnotherModule_bringsItsRenderer_andThePageCallsIt() throws IOException {
+        buildLibrary(true, "Counter", COUNTER);
+        assertTrue(Files.exists(library.resolve("lib/ui/Counter$$Renderer.class")));
+
+        var result = Compilation.run(processor, classpath(), HOME_WITH_COUNTER);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var home = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(home.contains("import lib.ui.Counter$$Renderer;"), home);
+        assertTrue(home.contains("Counter$$Renderer.render(new Counter(5, () -> { }), ctx, Boundary.id(0));"), home);
+        assertTrue(result.generatedSource("Counter$$Renderer").isEmpty());
     }
 
     private Path blueprint(String qualifiedName) {
