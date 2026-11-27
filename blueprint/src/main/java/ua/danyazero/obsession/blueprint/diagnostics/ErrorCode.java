@@ -191,6 +191,11 @@ public enum ErrorCode {
             "Field '%s' is private, and the renderer of the component must read it. The renderer is a generated "
             + "class in the package of the component, and it reads a @State field or a prop directly, without "
             + "reflection. Remove 'private' from the field."),
+
+    COMPONENT_STATE_INIT_READS_FIELD(
+            "The initializer of @State field '%s' reads the field '%s'. When the browser creates the component, "
+            + "it computes the first state from the initializers alone, before any field has a value. Use a "
+            + "literal or a constant, or set the value in the constructor."),
     
     STYLE_NOT_A_CHAIN(
             "A style must be a chain of declarations, like s -> s.color(...).display(...). "

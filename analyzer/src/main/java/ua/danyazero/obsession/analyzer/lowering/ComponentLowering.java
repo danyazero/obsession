@@ -13,12 +13,9 @@ import javax.lang.model.util.ElementFilter;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.ReturnTree;
 import com.sun.source.tree.StatementTree;
+import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
-
-import ua.danyazero.obsession.analyzer.Constructors;
-import ua.danyazero.obsession.analyzer.Javac;
-import ua.danyazero.obsession.analyzer.Scope;
-import ua.danyazero.obsession.analyzer.Owner;
+import ua.danyazero.obsession.analyzer.*;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles;
 import ua.danyazero.obsession.api.Page;
 import ua.danyazero.obsession.api.State;
@@ -37,6 +34,7 @@ public class ComponentLowering {
 
     private final Javac javac;
     private final ViewLowering views;
+    private final ValueLowering values;
     private final Styles styles;
     private final Constructors constructors;
     private final Diagnostics diagnostics;
@@ -44,12 +42,14 @@ public class ComponentLowering {
     public ComponentLowering(
         Javac javac,
         ViewLowering views,
+        ValueLowering values,
         Styles styles,
         Constructors constructors,
         Diagnostics diagnostics
     ) {
         this.javac = javac;
         this.views = views;
+        this.values = values;
         this.styles = styles;
         this.constructors = constructors;
         this.diagnostics = diagnostics;
@@ -72,7 +72,7 @@ public class ComponentLowering {
             javac.fileOf(type),
             unit.isReactive(),
             pageOf(type),
-            stateOf(type),
+            stateOf(type, unit),
             propsOf(type),
             constructors.of(type),
             styles.rulesOf(unit.getQualifiedName()),
@@ -113,11 +113,35 @@ public class ComponentLowering {
         }
     }
 
-    private List<StateField> stateOf(TypeElement type) {
+    private List<StateField> stateOf(TypeElement type, Owner unit) {
         return ElementFilter.fieldsIn(type.getEnclosedElements()).stream()
             .filter(it -> it.getAnnotation(State.class) != null)
-            .map(this::state)
+            .map(it -> state(type, it, unit))
             .toList();
+    }
+
+    private Expression initOf(TypeElement type, VariableElement field, Owner unit) {
+        var path = javac.pathOf(field);
+        if (
+                !(path.getLeaf() instanceof VariableTree declaration)
+                || declaration.getInitializer() == null
+        ) {
+            return null;
+        }
+        var reads = FieldReads.of(javac, type, new TreePath(path, declaration.getInitializer()));
+        for (var read : reads) {
+            diagnostics.error(
+                    read,
+                    ErrorCode.COMPONENT_STATE_INIT_READS_FIELD,
+                    field.getSimpleName().toString(),
+                    javac.elementOf(read).getSimpleName().toString()
+            );
+        }
+        if (!reads.isEmpty()) {
+            return Expression.ERROR;
+        }
+
+        return values.lower(declaration.getInitializer(), new Scope(unit, path));
     }
 
     private List<PropField> propsOf(TypeElement type) {
@@ -135,6 +159,14 @@ public class ComponentLowering {
 
 
         return view;
+    }
+
+    private StateField state(TypeElement type, VariableElement field, Owner unit) {
+        return new StateField(
+                field.getSimpleName().toString(),
+                javac.printedName(field.asType()),
+                initOf(type, field, unit)
+        );
     }
 
     private void reportUnusedContent(TypeElement type, Owner unit, Scope scope) {

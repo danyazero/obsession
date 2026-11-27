@@ -12,6 +12,7 @@ import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
 
 import javax.lang.model.element.TypeElement;
@@ -375,15 +376,70 @@ class ComponentLoweringTest {
         assertTrue(blueprint.page().hasHead());
     }
 
+    @Test
+    void stateField_keepsItsInitializer_withAConstantInlined() throws Exception {
+        var blueprint = lower("""
+                class T implements ReactiveComponent {
+                    static final int START = 5;
+                    @State int count = 1;
+                    @State int start = START;
+                    @State boolean open;
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        var count = assertInstanceOf(LiteralExpression.class, blueprint.state().get(0).init());
+        var start = assertInstanceOf(LiteralExpression.class, blueprint.state().get(1).init());
+        assertEquals(List.of(1, LiteralKind.INT), List.of(count.value(), count.kind()));
+        assertEquals(List.of(5, LiteralKind.INT), List.of(start.value(), start.kind()));
+        assertNull(blueprint.state().get(2).init());
+    }
+
+    @Test
+    void initializerThatReadsAField_isReported_onceForEachRead() throws Exception {
+        stubErrors();
+
+        var blueprint = lower("""
+                class T implements ReactiveComponent {
+                    @State int a = 1;
+                    @State int b = a + this.a;
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        assertTrue(blueprint.state().get(1).init().isError());
+        verify(diagnostics, times(2)).error(any(), eq(ErrorCode.COMPONENT_STATE_INIT_READS_FIELD), eq("b"), eq("a"));
+    }
+
+    @Test
+    void initializerThatReadsAProp_isReported() throws Exception {
+        stubErrors();
+
+        var blueprint = lower("""
+                class T implements ReactiveComponent {
+                    String label;
+                    @State String text = label;
+                    T(String label) { this.label = label; }
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        assertTrue(blueprint.state().getFirst().init().isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_STATE_INIT_READS_FIELD), eq("text"), eq("label"));
+    }
+
     private void stubErrors() {
         when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
     }
 
     private ComponentBlueprint lower(String source) throws Exception {
         var fx = JavacFixture.compile(PRELUDE + source);
+        var constructors = new Constructors(fx.javac);
+        var literals = new LiteralLowering(fx.javac, diagnostics);
+        var values = new ValueLowering(fx.javac, new VariableLowering(fx.javac, literals, constructors, diagnostics), literals, diagnostics);
         var tree = fx.unit.getTypeDecls().getFirst();
         TypeElement type = fx.javac.typeOf(TreePath.getPath(fx.unit, tree)).orElseThrow();
 
-        return new ComponentLowering(fx.javac, views, styles, new Constructors(fx.javac), diagnostics).lower(type);
+        return new ComponentLowering(fx.javac, views, values, styles, new Constructors(fx.javac), diagnostics).lower(type);
     }
 }
