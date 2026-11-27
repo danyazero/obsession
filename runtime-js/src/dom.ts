@@ -1,4 +1,5 @@
 import { addEventListener } from "dom-expressions/src/client.js";
+import {safeUrl} from "./escape.ts";
 
 export { delegateEvents } from "dom-expressions/src/client.js";
 
@@ -29,6 +30,10 @@ export function textBetween(open: Comment, close: Comment): Text {
 export function data(node: Text, value: unknown) {
     const next = value == null ? "" : String(value);
     if (node.data !== next) node.data = next
+}
+
+export function urlProperty(element: Element, name: string, value: unknown) {
+    property(element, name, value == null ? value : safeUrl(String(value)))
 }
 
 export function property(element: Element, name: string, value: unknown) {

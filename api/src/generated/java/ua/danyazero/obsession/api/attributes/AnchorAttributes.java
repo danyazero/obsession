@@ -5,7 +5,7 @@ import ua.danyazero.obsession.blueprint.AttributeKind;
 
 public class AnchorAttributes extends Attributes<AnchorAttributes> {
 
-	@AttributeDetails(value = "href", jsValue = "href")
+	@AttributeDetails(value = "href", jsValue = "href", kind = AttributeKind.URL)
 	public AnchorAttributes href(String href) {
 		return self();
 	}

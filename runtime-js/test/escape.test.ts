@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { escapeKey, escapeText, Keys } from "../src/escape.ts";
+import {escapeKey, escapeText, Keys, safeUrl} from "../src/escape.ts";
 
 type Case<I, E> = { name: string; input: I; expected: E };
 
@@ -27,5 +27,11 @@ describe("keys of one list", () => {
         const keys = new Keys();
 
         expect(input.map((key) => keys.next(key))).toEqual(expected);
+    });
+});
+
+describe("safe URL", () => {
+    test.each(fixture<string, string>("safe-url.json"))("$name", ({ input, expected }) => {
+        expect(safeUrl(input)).toBe(expected);
     });
 });

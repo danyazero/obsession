@@ -6,7 +6,7 @@ import ua.danyazero.obsession.blueprint.AttributeKind;
 public class ReactiveAnchorAttributes<T extends HTMLElement>
 		extends ReactiveElementAttributes<T, ReactiveAnchorAttributes<T>> {
 
-	@AttributeDetails(value = "href", jsValue = "href")
+	@AttributeDetails(value = "href", jsValue = "href", kind = AttributeKind.URL)
 	public ReactiveAnchorAttributes<T> href(String href) {
 		return self();
 	}

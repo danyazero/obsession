@@ -98,6 +98,7 @@ public class JavaRenderer {
 
     private String method(Attribute attribute) {
         return switch (attribute.kind()) {
+            case URL -> "urlAttribute";
             case VALUE -> "attribute";
             case CLASS -> "classAttribute";
             case BOOLEAN -> "booleanAttribute";

@@ -116,11 +116,24 @@ public class CodeWriterTest {
         assertTrue(bundle.contains("p.onPress();"), bundle);
     }
 
-    private static List<String> bundles(Compilation result) {
-        return result.files().stream()
-                .filter(it -> it.startsWith("META-INF/obsession/") && it.endsWith(".js"))
-                .sorted()
-                .toList();
+    @Test
+    void linkWithADynamicHref_isMadeSafeOnTheServer_andInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    @State String link = "/tasks";
+                    public ReactiveView render() {
+                        return ua.danyazero.obsession.api.elements.ReactiveElements.a(it -> it.href(link).onClick(() -> link = "/done"), Text.of("go"));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("ctx.urlAttribute(\"href\", self.link);"), renderer);
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("urlProperty(e0, \"href\", $link())"), bundle);
     }
 
     @Test
@@ -192,5 +205,12 @@ public class CodeWriterTest {
         assertEquals(1, result.warnings().size(), result.warnings().toString());
         assertTrue(result.warnings().getFirst().contains("The head component Head of Home can only give constant markup"), result.warnings().toString());
         assertTrue(result.generatedSource("Home$$Page").isEmpty());
+    }
+
+    private static List<String> bundles(Compilation result) {
+        return result.files().stream()
+                .filter(it -> it.startsWith("META-INF/obsession/") && it.endsWith(".js"))
+                .sorted()
+                .toList();
     }
 }

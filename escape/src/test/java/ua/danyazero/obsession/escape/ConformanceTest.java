@@ -47,6 +47,14 @@ public class ConformanceTest {
         assertEquals(expected, input.stream().map(keys::next).toList());
     }
 
+    static List<Arguments> safeUrlArguments = fixture("safe-url.json");
+
+    @ParameterizedTest
+    @FieldSource("safeUrlArguments")
+    void safeUrl(String input, String expected) {
+        assertEquals(expected, Urls.safe(input));
+    }
+
     private static List<Arguments> fixture(String file) {
         try (var in = ConformanceTest.class.getResourceAsStream("/conformance/" + file)) {
             if (in == null) {

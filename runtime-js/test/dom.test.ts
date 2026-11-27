@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import {data, delegateEvents, listen, property, styleValue, text, textBetween} from "../src/dom.ts";
+import {data, delegateEvents, listen, property, styleValue, text, textBetween, urlProperty} from "../src/dom.ts";
 
 function element<T extends Element>(html: string): T {
     document.body.innerHTML = html;
@@ -191,5 +191,19 @@ describe("style value", () => {
 
         expect(set).not.toHaveBeenCalled();
         expect(remove).not.toHaveBeenCalled();
+    });
+});
+
+describe("URL property", () => {
+    test.each([
+        ["/tasks?id=1", "/tasks?id=1"],
+        ["javascript:alert(1)", "about:invalid"],
+        [null, ""],
+    ])("writes %s as %s", (value, expected) => {
+        const a = element<HTMLAnchorElement>(`<a href="/old"></a>`);
+
+        urlProperty(a, "href", value);
+
+        expect(a.getAttribute("href")).toBe(expected);
     });
 });

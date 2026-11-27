@@ -17,6 +17,7 @@ public enum RuntimeName {
     LISTEN("listen"),
     TEXT("text"),
     PROPERTY("property"),
+    URL_PROPERTY("urlProperty"),
     STYLE_VALUE("styleValue"),
     DELEGATE_EVENTS("delegateEvents"),
     START("start");

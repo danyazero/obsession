@@ -1,9 +1,6 @@
 package ua.danyazero.obsession.generator.js;
 
-import ua.danyazero.obsession.blueprint.ComponentBlueprint;
-import ua.danyazero.obsession.blueprint.StateField;
-import ua.danyazero.obsession.blueprint.Target;
-import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
@@ -155,11 +152,11 @@ public class JsComponent {
     }
 
     private void bindings(JsWriter js, BoundElement element) {
-
         var e = element(element);
         for (var attribute : element.attributes()) {
             if (!Constant.is(attribute.value())) {
-                binding(js, RuntimeName.PROPERTY, e + ", " + JsWriter.string(attribute.jsName()) + ", ", attribute.value());
+                var runtimeName = attribute.kind() == AttributeKind.URL ? RuntimeName.URL_PROPERTY : RuntimeName.PROPERTY;
+                binding(js, runtimeName, e + ", " + JsWriter.string(attribute.jsName()) + ", ", attribute.value());
             }
         }
 

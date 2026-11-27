@@ -19,6 +19,7 @@
   html: "href"
   js: "href"
   type: "String"
+  kind: "URL"
   on: ["Anchor"]
 - method: "target"
   html: "target"

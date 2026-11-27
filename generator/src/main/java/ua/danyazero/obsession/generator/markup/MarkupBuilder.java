@@ -3,6 +3,7 @@ package ua.danyazero.obsession.generator.markup;
 import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.escape.Escape;
+import ua.danyazero.obsession.escape.Urls;
 import ua.danyazero.obsession.plan.*;
 
 import java.io.IOException;
@@ -107,6 +108,7 @@ public class MarkupBuilder {
     private void attribute(String name, Expression value, AttributeKind kind) {
         var text = text(value);
         switch (kind) {
+            case URL -> attributeValue(name, text == null ? null : Urls.safe(text));
             case VALUE -> attributeValue(name, text);
             case CLASS -> attributeClass(name, text);
             case BOOLEAN -> attributeBoolean(name, value);

@@ -10,3 +10,7 @@
     kind: "VOID"
     attribute: "StaticAttributes"
     reactiveAttribute: "ReactiveAttributes<HTMLElement>"
+  - tag: "a"
+    kind: "NORMAL"
+    attribute: "AnchorAttributes"
+    reactiveAttribute: "ReactiveAnchorAttributes<HTMLElement>"

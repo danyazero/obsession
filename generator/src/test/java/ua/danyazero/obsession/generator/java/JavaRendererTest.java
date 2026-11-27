@@ -89,7 +89,8 @@ public class JavaRendererTest {
     static List<Arguments> bindingArguments = List.of(
             argumentSet("value attribute", attribute("title", variable("title", VariableKind.STATE), AttributeKind.VALUE), "ctx.attribute(\"title\", self.title);"),
             argumentSet("class attribute", attribute("class", variable("kind", VariableKind.STATE), AttributeKind.CLASS), "ctx.classAttribute(\"class\", self.kind);"),
-            argumentSet("boolean attribute", attribute("disabled", variable("busy", VariableKind.STATE), AttributeKind.BOOLEAN), "ctx.booleanAttribute(\"disabled\", self.busy);")
+            argumentSet("boolean attribute", attribute("disabled", variable("busy", VariableKind.STATE), AttributeKind.BOOLEAN), "ctx.booleanAttribute(\"disabled\", self.busy);"),
+            argumentSet("URL attribute", attribute("href", variable("link", VariableKind.STATE), AttributeKind.URL), "ctx.urlAttribute(\"href\", self.link);")
     );
 
     @ParameterizedTest

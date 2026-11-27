@@ -100,4 +100,34 @@ public class ReactiveElements {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
+	@ElementFactory(value = "a", kind = TagKind.NORMAL)
+	public static ReactiveView a() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "a", kind = TagKind.NORMAL)
+	public static ReactiveView a(Consumer<ReactiveAnchorAttributes<HTMLElement>> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "a", kind = TagKind.NORMAL)
+	public static ReactiveView a(Consumer<ReactiveAnchorAttributes<HTMLElement>> attribute, ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "a", kind = TagKind.NORMAL)
+	public static ReactiveView a(ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "a", kind = TagKind.NORMAL)
+	public static <T extends ReactiveChild> ReactiveView a(Consumer<ReactiveAnchorAttributes<HTMLElement>> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "a", kind = TagKind.NORMAL)
+	public static <T extends ReactiveChild> ReactiveView a(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
 }

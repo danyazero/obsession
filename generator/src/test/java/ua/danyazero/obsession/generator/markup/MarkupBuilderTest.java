@@ -62,6 +62,14 @@ public class MarkupBuilderTest {
     }
 
     @Test
+    void constantUrlAttribute_withAnUnsafeScheme_isWrittenAsAboutInvalid() {
+        var unit = unit(element("a", List.of(
+                attribute("href", string("javascript:alert(1)"), AttributeKind.URL)), List.of()));
+
+        assertEquals(List.of(new Static("<a href=\"about:invalid\"></a>")), build(unit));
+    }
+
+    @Test
     void attributeWithoutAValue_isNotWritten() {
         var unit = unit(element("div", List.of(
                 attribute("title", literal(null, LiteralKind.NULL), AttributeKind.VALUE),

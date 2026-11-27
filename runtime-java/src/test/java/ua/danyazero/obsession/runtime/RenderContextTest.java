@@ -62,6 +62,15 @@ public class RenderContextTest {
     }
 
     @Test
+    void urlAttribute_writesAnUnsafeSchemeAsAboutInvalid_andNullWritesNothing() throws IOException {
+        ctx.urlAttribute("href", "/a?x=1&y=2");
+        ctx.urlAttribute("href", "javascript:alert(1)");
+        ctx.urlAttribute("src", null);
+
+        assertEquals(" href=\"/a?x=1&amp;y=2\" href=\"about:invalid\"", html());
+    }
+
+    @Test
     void style_writesOneDeclaration_andNullWritesNothing() throws IOException {
         ctx.style("--w", "10px");
         ctx.style("--h", null);

@@ -2,6 +2,7 @@ package ua.danyazero.obsession.runtime;
 
 import ua.danyazero.obsession.escape.Escape;
 import ua.danyazero.obsession.escape.Keys;
+import ua.danyazero.obsession.escape.Urls;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -48,6 +49,11 @@ public final class RenderContext {
     public void attribute(String name, Object value) throws IOException {
         var text = textOf(value);
         if (text != null) quoted(name, text);
+    }
+
+    public void urlAttribute(String name, Object value) throws IOException {
+        var text = textOf(value);
+        if (text != null) quoted(name, Urls.safe(text));
     }
 
     public void classAttribute(String name, Object value) throws IOException {

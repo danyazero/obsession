@@ -100,4 +100,34 @@ public class StaticElements {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
+	@ElementFactory(value = "a", kind = TagKind.NORMAL)
+	public static StaticView a() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "a", kind = TagKind.NORMAL)
+	public static StaticView a(Consumer<AnchorAttributes> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "a", kind = TagKind.NORMAL)
+	public static StaticView a(Consumer<AnchorAttributes> attribute, StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "a", kind = TagKind.NORMAL)
+	public static StaticView a(StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "a", kind = TagKind.NORMAL)
+	public static <T extends StaticChild> StaticView a(Consumer<AnchorAttributes> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "a", kind = TagKind.NORMAL)
+	public static <T extends StaticChild> StaticView a(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
 }
