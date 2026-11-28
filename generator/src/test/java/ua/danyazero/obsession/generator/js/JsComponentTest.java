@@ -33,7 +33,7 @@ public class JsComponentTest {
         var name = UnitName.of("k3f9a");
         var js = new JsWriter();
 
-        printer.descriptor(js, name, unit, false);
+        printer.descriptor(js, component, name, unit, false);
         printer.function(js, component, name, unit);
 
         assertEquals("""
@@ -120,7 +120,7 @@ public class JsComponentTest {
         var name = UnitName.of("k3f9a");
         var js = new JsWriter();
 
-        printer.descriptor(js, name, unit, false);
+        printer.descriptor(js, component, name, unit, false);
         printer.function(js, component, name, unit);
 
         assertEquals("""
@@ -184,10 +184,11 @@ public class JsComponentTest {
         var unit = unit("app.Logo", new PlainElement("img", TagKind.VOID, List.of(), List.of(), List.of()));
         var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of());
         var name = UnitName.of("a1b2c");
+        var component = component("app.Logo", List.of());
         var js = new JsWriter();
 
-        printer.descriptor(js, name, unit, false);
-        printer.function(js, component("app.Logo", List.of()), name, unit);
+        printer.descriptor(js, component, name, unit, false);
+        printer.function(js, component, name, unit);
 
         assertEquals("""
                 const D_a1b2c = descriptor(0, "");
@@ -361,14 +362,49 @@ public class JsComponentTest {
         var printer = new JsComponent(imports, Map.of());
         var js = new JsWriter();
 
-        printer.descriptor(js, UnitName.of("k3f9a_t0"), branch(bound(List.of(), List.of(), variable("title", VariableKind.PROP))), true);
-        printer.descriptor(js, UnitName.of("k3f9a_f0"), branch(show(0, variable("other", VariableKind.PROP), branch(new PlainElement("hr", TagKind.VOID, List.of(), List.of(), List.of())), branch())), true);
+        printer.descriptor(js, component("app.Home", List.of()), UnitName.of("k3f9a_t0"), branch(bound(List.of(), List.of(), variable("title", VariableKind.PROP))), true);
+        printer.descriptor(js, component("app.Home", List.of()), UnitName.of("k3f9a_f0"), branch(show(0, variable("other", VariableKind.PROP), branch(new PlainElement("hr", TagKind.VOID, List.of(), List.of(), List.of())), branch())), true);
 
         assertEquals("""
                 const T_k3f9a_t0 = template("<span o:id=\\"0\\"></span>");
                 const D_k3f9a_t0 = descriptor(1, "", T_k3f9a_t0);
                 const T_k3f9a_f0 = fragment("<!--$ id=0--><!--/-->");
                 const D_k3f9a_f0 = descriptor(0, "s", T_k3f9a_f0);
+                """, js.finish());
+    }
+
+    @Test
+    void descriptorOfAComponentThatTheBrowserCreates_hasItsInit_withTheInitializers_andTheDefaultValues() {
+        var component = component("app.Counter", List.of(
+                new StateField("count", "int", integer(3)),
+                new StateField("label", "java.lang.String", string("Add")),
+                new StateField("open", "boolean", null),
+                new StateField("step", "double", null),
+                new StateField("item", "app.Task", null)));
+        var unit = unit("app.Counter", bound(List.of(), List.of(), variable("label", VariableKind.STATE)));
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of()).descriptor(js, component, UnitName.of("h77c1"), unit, true);
+
+        assertEquals("""
+                const T_h77c1 = template("<span o:id=\\"0\\"></span>");
+                const D_h77c1 = descriptor(1, "", T_h77c1, (z) => ({ count: 3, label: "Add", open: false, step: 0, item: null, ...z }));
+                """, js.finish());
+    }
+
+    @Test
+    void descriptorOfAComponentWithoutState_orFromTheServer_hasNoInit() {
+        var unit = unit("app.Counter", bound(List.of(), List.of(), variable("title", VariableKind.PROP)));
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of());
+        var js = new JsWriter();
+
+        printer.descriptor(js, component("app.Counter", List.of()), UnitName.of("h77c1"), unit, true);
+        printer.descriptor(js, component("app.Counter", List.of(new StateField("count", "int", integer(3)))), UnitName.of("k3f9a"), unit, false);
+
+        assertEquals("""
+                const T_h77c1 = template("<span o:id=\\"0\\"></span>");
+                const D_h77c1 = descriptor(1, "", T_h77c1);
+                const D_k3f9a = descriptor(1, "");
                 """, js.finish());
     }
 

@@ -25,16 +25,23 @@ public class JsComponent {
         this.expressions = new JsExpressions(imports);
     }
 
-    public void descriptor(JsWriter js, UnitName name, UnitPlan unit, boolean created) {
+    public void descriptor(JsWriter js, ComponentBlueprint component, UnitName name, UnitPlan unit, boolean created) {
         var parts = UnitParts.of(unit);
-        var template = "";
+        var tail = "";
         if (created) {
             js.line("const " + name.template() + " = " + JsTemplate.print(unit, hashes, imports) + ";");
-            template = ", " + name.template();
+            tail = ", " + name.template();
+        }
+        if (created && unit.kind() == UnitKind.COMPONENT && !component.state().isEmpty()) {
+            var values = new StringJoiner(", ", "(z) => ({ ", ", ...z })");
+            for (var field : component.state()) {
+                values.add(field.name() + ": " + initial(field));
+            }
+            tail += ", " + values;
         }
 
         js.line("const " + name.descriptor() + " = " + imports.runtime(RuntimeName.DESCRIPTOR)
-                + "(" + parts.elements().size() + ", " + JsWriter.string(parts.children()) + template + ");");
+                + "(" + parts.elements().size() + ", " + JsWriter.string(parts.children()) + tail + ");");
     }
 
     public void function(JsWriter js, ComponentBlueprint component, UnitName name, UnitPlan unit) {
@@ -208,6 +215,19 @@ public class JsComponent {
                         : invocation + ";"
         );
 
+    }
+
+    private String initial(StateField field) {
+        if (field.init() != null) {
+            return expressions.value(field.init());
+        }
+
+        return switch (field.type()) {
+            case "boolean" -> "false";
+            case "byte", "short", "int", "long", "float", "double" -> "0";
+            case "char" -> JsWriter.string("\0");
+            default -> "null";
+        };
     }
 
     private String hashOf(String component) {

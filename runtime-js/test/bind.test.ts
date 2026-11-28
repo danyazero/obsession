@@ -163,7 +163,7 @@ describe("error policy", () => {
             bound = true;
         };
 
-        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><!--/--><!--/-->`, descriptor(0, "c"), U_k3f9a);
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><p></p><!--/--><!--/-->`, descriptor(0, "c"), U_k3f9a);
 
         expect(bound).toBe(true);
         expect(U_h77c1).not.toHaveBeenCalled();
@@ -264,7 +264,7 @@ describe("error policy", () => {
             u.component(2, descriptor(0, ""), U_h77c1);
         };
 
-        run(`<!--$k3f9a id=0--><!--$h77c1 id=0 ref=1--><!--/--><!--$h77c1 id=1 ref=2--><!--/--><!--$h77c1 id=2--><!--/--><!--/-->${block(`{"1":`)}`,
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0 ref=1--><i></i><!--/--><!--$h77c1 id=1 ref=2--><i></i><!--/--><!--$h77c1 id=2--><i></i><!--/--><!--/-->${block(`{"1":`)}`,
             descriptor(0, "ccc"), U_k3f9a);
 
         expect(U_h77c1).toHaveBeenCalledOnce();
@@ -298,6 +298,39 @@ describe("error policy", () => {
         });
 
         expect(console.error).toHaveBeenCalledWith("The page stays static\n  There is no root boundary with the id 0");
+    });
+});
+
+describe("component that the browser creates", () => {
+    const html = `<!--$k3f9a id=0 ref=0--><div><!--$ id=0--><!--/--></div><!--/-->${block(`{"0":{"s":{"open":false}}}`)}`;
+
+    test("is cloned from its template into the empty pair, and gets its first state from init and the seeds", () => {
+        const open = signal(false);
+        let seen: unknown[] = [];
+        const D_h77c1 = descriptor(1, "", template(`<button o:id="0">+</button>`), (z) => ({ count: 0, step: 1, ...z }));
+        const U_h77c1: UnitFunction = (u, p, s) => { seen = [u.el[0].localName, s.count, s.step, p.label()]; };
+        const D_t = descriptor(0, "c", fragment(`<!--$h77c1 id=0--><!--/-->`));
+        const U_t: UnitFunction = (u) => u.component(0, D_h77c1, U_h77c1, { label: () => "Add" }, { count: 5 });
+        const U_k3f9a: UnitFunction = (u) => u.show(0, () => open(), D_t, U_t, null, null);
+
+        run(html, descriptor(0, "s"), U_k3f9a);
+        open(true);
+
+        expect(errors).toEqual([]);
+        expect(document.querySelector("div")!.innerHTML).toBe(`<!--$ id=0--><!--$h77c1 id=0--><button o:id="0">+</button><!--/--><!--/-->`);
+        expect(seen).toEqual(["button", 5, 1, "Add"]);
+    });
+
+    test("stays empty and is reported when its descriptor has no template", () => {
+        const open = signal(false);
+        const D_t = descriptor(0, "c", fragment(`<!--$h77c1 id=0--><!--/-->`));
+        const U_t: UnitFunction = (u) => u.component(0, descriptor(0, ""), () => {});
+        const U_k3f9a: UnitFunction = (u) => u.show(0, () => open(), D_t, U_t, null, null);
+
+        run(html, descriptor(0, "s"), U_k3f9a);
+        open(true);
+
+        expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("The component or a branch of the condition at <!--$h77c1 id=0--> stays empty")]);
     });
 });
 
@@ -381,7 +414,7 @@ describe("condition", () => {
         run(html(false, ``), descriptor(0, "s"), U_k3f9a);
         open(true);
 
-        expect(errors.map((it) => it.problems)).toEqual([["The descriptor of the branch has no template"]]);
+        expect(errors.map((it) => it.problems)).toEqual([["The descriptor has no template"]]);
     });
 
     test("keeps the parent bound when its function asks for a condition that its descriptor does not have", () => {

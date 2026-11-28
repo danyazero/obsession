@@ -5,7 +5,9 @@ import ua.danyazero.obsession.plan.Address;
 import ua.danyazero.obsession.plan.BoundaryId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class UnitNameTest {
 
@@ -40,6 +42,16 @@ public class UnitNameTest {
         assertEquals("T_k3f9a_i1", row.template());
         assertEquals("D_k3f9a_i1", row.descriptor());
         assertEquals("k3f9a_i1$click$3", row.handler("click", new Address(3)));
+    }
+
+    @Test
+    void pathThroughARow_anEmptyView_orABranch_isCreatedPath() {
+        assertFalse(COMPONENT.isCreatedPath());
+        assertFalse(COMPONENT.slot(new BoundaryId(1)).isCreatedPath());
+        assertTrue(COMPONENT.row(new BoundaryId(0)).isCreatedPath());
+        assertTrue(COMPONENT.empty(new BoundaryId(0)).isCreatedPath());
+        assertTrue(COMPONENT.whenTrue(new BoundaryId(0)).isCreatedPath());
+        assertTrue(COMPONENT.whenFalse(new BoundaryId(12)).slot(new BoundaryId(0)).isCreatedPath());
     }
 
     @Test

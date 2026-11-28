@@ -94,20 +94,18 @@ function show(page: Page, boundary: BoundaryRecord, condition: () => unknown, wh
 
 function create(page: Page, boundary: BoundaryRecord, descriptor: Descriptor) {
     if (descriptor.template === undefined) {
-        page.report(`The condition at ${where(boundary)} stays empty`, ["The descriptor of the branch has no template"])
+        page.report(`The component or a branch of the condition at ${where(boundary)} stays empty`, ["The descriptor has no template"])
         return null;
     }
 
     const created = descriptor.template();
-    const nodes = Array.isArray(created) ? created : [created];
+    const nodes = boundary.close!.ownerDocument.createDocumentFragment();
+    nodes.append(...(Array.isArray(created) ? created : [created]));
     const record = owner();
-    const problems: string[] = []
-    for (const node of nodes) {
-        boundary.close!.parentNode!.insertBefore(node, boundary.close);
-        problems.push(...index(node, record).problems);
-    }
+    const { problems } = index(nodes, record);
+    boundary.close!.parentNode!.insertBefore(nodes, boundary.close);
     if (problems.length > 0) {
-        page.report(`The branch of the condition at ${where(boundary)} has problems in its markup`, problems);
+        page.report(`The component or a branch of the condition at ${where(boundary)} has problems in its markup`, problems);
     }
 
     return record;
@@ -164,7 +162,9 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
                 return;
             }
 
-            bind(page, record.children.get(id)!, child, fn, props, seeds);
+            const boundary = record.children.get(id)!;
+            const target = empty(boundary) ? create(page, boundary, child) : boundary;
+            if (target !== null) bind(page, target, child, fn, props, seeds);
         },
         show(id, condition, whenTrue, trueFn, whenFalse, falseFn) {
             if (descriptor.children[id] !== "s") {

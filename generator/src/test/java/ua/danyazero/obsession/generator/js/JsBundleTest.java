@@ -128,6 +128,31 @@ public class JsBundleTest {
     }
 
     @Test
+    void componentInABranch_hasItsTemplateAndItsInit_andThePageHasNone() {
+        var home = new Component(
+                "k3f9a",
+                component("app.Home", List.of(new StateField("open", "boolean", null))),
+                unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                        new ShowPlan(new BoundaryId(0), variable("open", VariableKind.STATE),
+                                new UnitPlan("app.Home", UnitKind.BRANCH, List.of(new ComponentPlan("app.Counter", new BoundaryId(0), List.of()))),
+                                new UnitPlan("app.Home", UnitKind.BRANCH, List.of()))))));
+        var counter = new Component(
+                "h77c1",
+                component("app.Counter", List.of(new StateField("count", "int", new LiteralExpression(1, LiteralKind.INT, AT)))),
+                unit("app.Counter", new PlainElement("b", TagKind.NORMAL, List.of(), List.of(), List.of())));
+
+        var bundle = JsBundle.print(home, List.of(home, counter), RuntimeFixture.MANIFEST);
+
+        assertTrue(bundle.contains("""
+                const D_k3f9a = descriptor(0, "s");
+                const T_k3f9a_t0 = fragment("<!--$h77c1 id=0--><!--/-->");
+                const D_k3f9a_t0 = descriptor(0, "c", T_k3f9a_t0);
+                const T_h77c1 = template("<b></b>");
+                const D_h77c1 = descriptor(0, "", T_h77c1, (z) => ({ count: 1, ...z }));
+                """), bundle);
+    }
+
+    @Test
     void closureThatTheBundleCannotStart_isRejected() {
         assertThrows(IllegalArgumentException.class, () -> JsBundle.print(HOME,  List.of(HOME, new Component("k3f9a", LOGO.blueprint(), LOGO.plan())), RuntimeFixture.MANIFEST));
     }

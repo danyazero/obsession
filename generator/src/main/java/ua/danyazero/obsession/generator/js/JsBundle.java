@@ -3,7 +3,8 @@ package ua.danyazero.obsession.generator.js;
 import ua.danyazero.obsession.generator.Component;
 import ua.danyazero.obsession.generator.names.UnitName;
 import ua.danyazero.obsession.generator.names.UnitNames;
-import ua.danyazero.obsession.plan.UnitKind;
+import ua.danyazero.obsession.plan.CreatedComponents;
+import ua.danyazero.obsession.plan.UnitPlan;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -19,14 +20,17 @@ public class JsBundle {
         var imports = new Imports(manifest);
         var printer = new JsComponent(imports, hashesOf(components));
         var body = new JsWriter();
+        var created = CreatedComponents.of(plansOf(components));
 
         var hashes = new HashSet<String>();
         for (var component : components) {
             if (!hashes.add(component.hash())) {
                 throw new IllegalArgumentException("The closure has the hash " + component.hash() + " more than one time");
             }
+
+            var createdComponent = created.contains(component.blueprint().qualifiedName());
             for (var unit : UnitNames.of(component.hash(), component.plan())) {
-                printer.descriptor(body, unit.name(), unit.plan(), unit.plan().kind() == UnitKind.BRANCH);
+                printer.descriptor(body, component.blueprint(), unit.name(), unit.plan(), createdComponent || unit.name().isCreatedPath());
             }
         }
 
@@ -52,6 +56,15 @@ public class JsBundle {
         header.newLine();
 
         return header.finish() + body.finish();
+    }
+
+    private static Map<String, UnitPlan> plansOf(List<Component> components) {
+        var plans = new HashMap<String, UnitPlan>();
+        for (var component : components) {
+            plans.put(component.blueprint().qualifiedName(), component.plan());
+        }
+
+        return plans;
     }
 
     private static Map<String, String> hashesOf(List<Component> components) {
