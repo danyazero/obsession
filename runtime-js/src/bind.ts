@@ -1,14 +1,19 @@
 import { check, type Descriptor, kind, type State, where } from "./descriptor.ts";
-import { type BoundaryRecord, index } from "./index.ts";
+import {type BoundaryRecord, index, owner} from "./index.ts";
 import {type Dispose, effect, own} from "./owner.ts";
 import { getters, type Props, StateBlock } from "./state.ts";
 import {data, textBetween} from "./dom.ts";
 
 export type UnitFunction = (u: Unit, p: Props, s: State) => void;
 
+type Branch = [Descriptor | null, UnitFunction | null];
+
 export interface Unit {
     readonly el: readonly Element[];
     text(id: number, value: () => unknown): void;
+    show(id: number, condition: () => unknown,
+         whenTrue: Descriptor | null, trueFn: UnitFunction | null,
+         whenFalse: Descriptor | null, falseFn: UnitFunction | null): void;
     component(id: number, descriptor: Descriptor, fn: UnitFunction, props?: Props, seeds?: State): void;
 }
 
@@ -65,6 +70,59 @@ export function start(descriptor: Descriptor, fn: UnitFunction, options: StartOp
     };
 }
 
+function show(page: Page, boundary: BoundaryRecord, condition: () => unknown, whenTrue: Branch, whenFalse: Branch) {
+    let active: boolean | undefined;
+    let stop: Dispose | undefined;
+
+    effect(() => {
+        const next = !!condition();
+        if (next == active) return;
+
+        const [descriptor, fn] = next ? whenTrue : whenFalse;
+        const first = active === undefined;
+        active = next;
+        stop?.();
+        stop = undefined;
+
+        if (!first) clear(boundary);
+        if (descriptor === null || fn === null) return;
+
+        const record = first ? boundary : create(page, boundary, descriptor);
+        if (record !== null) stop = own(() => bind(page, record, descriptor, fn, null, undefined))
+    })
+}
+
+function create(page: Page, boundary: BoundaryRecord, descriptor: Descriptor) {
+    if (descriptor.template === undefined) {
+        page.report(`The condition at ${where(boundary)} stays empty`, ["The descriptor of the branch has no template"])
+        return null;
+    }
+
+    const created = descriptor.template();
+    const nodes = Array.isArray(created) ? created : [created];
+    const record = owner();
+    const problems: string[] = []
+    for (const node of nodes) {
+        boundary.close!.parentNode!.insertBefore(node, boundary.close);
+        problems.push(...index(node, record).problems);
+    }
+    if (problems.length > 0) {
+        page.report(`The branch of the condition at ${where(boundary)} has problems in its markup`, problems);
+    }
+
+    return record;
+}
+
+function clear(boundary: BoundaryRecord) {
+    for (
+        let node = boundary.open!.nextSibling;
+        node !== null && node !== boundary.close;
+        node = boundary.open!.nextSibling
+    ) {
+        node.remove();
+    }
+}
+
 function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction, given: Props | null, seeds: State | undefined) {
     const unit = `The unit ${fn.name || "(anonymous)"} at ${where(record)}`;
     const problems = check(record, descriptor);
@@ -103,6 +161,14 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
             }
 
             bind(page, record.children.get(id)!, child, fn, props, seeds);
+        },
+        show(id, condition, whenTrue, trueFn, whenFalse, falseFn) {
+            if (descriptor.children[id] !== "s") {
+                page.report(`${unit} has no condition with the id ${id}`, [`The descriptor has the children '${descriptor.children}'`]);
+                return;
+            }
+
+            show(page, record.children.get(id)!, condition, [whenTrue, trueFn], [whenFalse, falseFn]);
         },
         text(id, value) {
             if (descriptor.children[id] !== "t") {

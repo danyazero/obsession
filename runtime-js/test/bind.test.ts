@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import {type HydrationError, start, type UnitFunction} from "../src/bind.ts";
 import {type Descriptor, descriptor} from "../src/descriptor.ts";
 import {effect} from "../src/owner.ts";
+import {fragment, template} from "../src/dom.ts";
 
 let errors: HydrationError[];
 let stop: (() => void) | undefined;
@@ -297,5 +298,80 @@ describe("error policy", () => {
         });
 
         expect(console.error).toHaveBeenCalledWith("The page stays static\n  There is no root boundary with the id 0");
+    });
+});
+
+describe("condition", () => {
+    const html = (open: boolean, branch: string) =>
+        `<!--$k3f9a id=0 ref=0--><div><!--$ id=0-->${branch}<!--/--></div><!--/-->${block(`{"0":{"s":{"open":${open}}}}`)}`;
+
+    test("binds the branch that the server wrote, without a new node", () => {
+        let bound: Element | undefined;
+        const D_t = descriptor(1, "", template(`<p o:id="0">yes</p>`));
+        const U_t: UnitFunction = (u) => { bound = u.el[0]; };
+        const U_k3f9a: UnitFunction = (u, p, s) => {
+            const open = signal(s.open);
+            u.show(0, () => open(), D_t, U_t, null, null);
+        };
+
+        run(html(true, `<p o:id="0">yes</p>`), descriptor(0, "s"), U_k3f9a);
+
+        expect(errors).toEqual([]);
+        expect(bound).toBe(document.querySelector("p"));
+    });
+
+    test("replaces the branch from its template when the condition changes, and stops the effects of the old branch", () => {
+        const open = signal(true);
+        const bound: string[] = [];
+        let runs = 0;
+        const D_t = descriptor(1, "", template(`<p o:id="0">yes</p>`));
+        const U_t: UnitFunction = (u) => {
+            bound.push(u.el[0].localName);
+            effect(() => { open(); runs++; });
+        };
+        const D_f = descriptor(0, "", fragment(`no<b>!</b>`));
+        const U_f: UnitFunction = () => { bound.push("false"); };
+        const U_k3f9a: UnitFunction = (u) => u.show(0, () => open(), D_t, U_t, D_f, U_f);
+
+        run(html(true, `<p o:id="0">yes</p>`), descriptor(0, "s"), U_k3f9a);
+        open(false);
+        const div = document.querySelector("div")!;
+        expect(div.innerHTML).toBe(`<!--$ id=0-->no<b>!</b><!--/-->`);
+        open(true);
+
+        expect(errors).toEqual([]);
+        expect(div.innerHTML).toBe(`<!--$ id=0--><p o:id="0">yes</p><!--/-->`);
+        expect(bound).toEqual(["p", "false", "p"]);
+        expect(runs).toBe(2);
+    });
+
+    test("leaves the pair empty for a branch that has no root", () => {
+        const open = signal(true);
+        const D_t = descriptor(1, "", template(`<p o:id="0">yes</p>`));
+        const U_k3f9a: UnitFunction = (u) => u.show(0, () => open(), D_t, () => {}, null, null);
+
+        run(html(true, `<p o:id="0">yes</p>`), descriptor(0, "s"), U_k3f9a);
+        open(false);
+
+        expect(errors).toEqual([]);
+        expect(document.querySelector("div")!.innerHTML).toBe(`<!--$ id=0--><!--/-->`);
+    });
+
+    test("reports a branch that the browser must create but that has no template", () => {
+        const open = signal(false);
+        const U_k3f9a: UnitFunction = (u) => u.show(0, () => open(), descriptor(0, ""), () => {}, null, null);
+
+        run(html(false, ``), descriptor(0, "s"), U_k3f9a);
+        open(true);
+
+        expect(errors.map((it) => it.problems)).toEqual([["The descriptor of the branch has no template"]]);
+    });
+
+    test("keeps the parent bound when its function asks for a condition that its descriptor does not have", () => {
+        const U_k3f9a: UnitFunction = (u) => u.show(0, () => true, null, null, null, null);
+
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><!--/--><!--/-->`, descriptor(0, "c"), U_k3f9a);
+
+        expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("has no condition with the id 0")]);
     });
 });
