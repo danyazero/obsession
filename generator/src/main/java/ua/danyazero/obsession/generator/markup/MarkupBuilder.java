@@ -31,7 +31,7 @@ public class MarkupBuilder {
             switch (node) {
                 case PlainElement element -> element(element, null, null);
                 case BoundElement element -> element(element, element.address(), element.text());
-                case ComponentPlan child -> child(child);
+                case ComponentPlan child -> add(new Child(child));
                 case ShowPlan show -> show(show);
                 case StaticText text -> staticText(text);
                 case BoundaryText text -> boundaryText(text);
@@ -45,16 +45,6 @@ public class MarkupBuilder {
         constant.append("<!--$ id=").append(show.id().value()).append("-->");
         add(new Show(show));
         constant.append("<!--/-->");
-    }
-
-    private void child(ComponentPlan child) {
-        for (var argument : child.arguments()) {
-            if (argument instanceof ViewArgument view && !view.contents().isEmpty()) {
-                throw new IllegalArgumentException("The markup program does not support the content of a slot yet, and " + child.qualifiedName() + " gets it");
-            }
-        }
-
-        add(new Child(child));
     }
 
     private void boundaryText(BoundaryText text) {

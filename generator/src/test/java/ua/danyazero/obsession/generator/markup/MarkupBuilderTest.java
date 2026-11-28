@@ -141,11 +141,11 @@ public class MarkupBuilderTest {
     }
 
     @Test
-    void childComponentWithTheContentOfASlot_isRejected() {
+    void childComponentWithTheContentOfASlot_isAChildOperation_thatCarriesTheContent() {
         var content = new TextContent("body", new BoundaryId(1), string("x"));
         var child = new ComponentPlan("app.Panel", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(content))));
 
-        assertThrows(IllegalArgumentException.class, () -> MarkupBuilder.build(unit(element("div", List.of(), List.of(), child))));
+        assertEquals(List.of(new Static("<div>"), new Child(child), new Static("</div>")), build(unit(element("div", List.of(), List.of(), child))));
     }
 
     @Test

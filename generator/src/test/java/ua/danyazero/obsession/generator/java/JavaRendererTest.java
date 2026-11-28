@@ -208,6 +208,77 @@ public class JavaRendererTest {
                 """, body(printed));
     }
 
+    @Test
+    void contentOfASlot_isALambdaBeforeTheChild_thatWritesTheBoundaryOfTheCaller() {
+        var header = new TextContent("header", new BoundaryId(1), variable("count", VariableKind.STATE));
+        var body = new FragmentContent("body", new BoundaryId(2), new UnitPlan("app.Home", UnitKind.SLOT, List.of(
+                new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(new StaticText(string("hi")))))));
+        var panel = new ComponentPlan("app.Panel", new BoundaryId(0), List.of(
+                new ViewArgument("ua.danyazero.obsession.api.view.ReactiveChild", List.of(header)),
+                new ViewArgument("ua.danyazero.obsession.api.view.ReactiveChild", List.of(body))));
+        var plan = unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(panel)));
+
+        var printed = JavaRenderer.print("k3f9a", home(), plan);
+
+        assertTrue(printed.contains("import ua.danyazero.obsession.runtime.Content;\n"), printed);
+        assertTrue(printed.contains("C1 = Html.bytes(\"<p>hi</p>\");"), printed);
+        assertEquals("""
+                    public static void render(Home self, RenderContext ctx, Boundary at) throws IOException {
+                        ctx.open(at, "k3f9a", s -> { });
+                        ctx.write(C0);
+                        Content content0 = () -> {
+                            ctx.openContent("k3f9a", 1);
+                            ctx.text(self.count);
+                            ctx.close();
+                        };
+                        Content content1 = () -> {
+                            ctx.openContent("k3f9a", 2);
+                            ctx.write(C1);
+                            ctx.close();
+                        };
+                        Panel$$Renderer.render(new Panel((ReactiveChild) content0, (ReactiveChild) content1), ctx, Boundary.id(0));
+                        ctx.write(C2);
+                        ctx.close();
+                    }
+                """, method(printed));
+    }
+
+    @Test
+    void contentInsideAContent_getsANameOfItsOwn() {
+        var inner = new TextContent("body", new BoundaryId(1), variable("count", VariableKind.STATE));
+        var card = new ComponentPlan("app.Card", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(inner))));
+        var outer = new FragmentContent("body", new BoundaryId(1), new UnitPlan("app.Home", UnitKind.SLOT, List.of(card)));
+        var plan = unit("app.Home", new ComponentPlan("app.Panel", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(outer)))));
+
+        var printed = JavaRenderer.print("k3f9a", home(), plan);
+
+        assertTrue(printed.contains("""
+                        Content content0 = () -> {
+                            ctx.openContent("k3f9a", 1);
+                            Content content1 = () -> {
+                                ctx.openContent("k3f9a", 1);
+                                ctx.text(self.count);
+                                ctx.close();
+                            };
+                            Card$$Renderer.render(new Card((View) content1), ctx, Boundary.id(0));
+                            ctx.close();
+                        };
+                        Panel$$Renderer.render(new Panel((View) content0), ctx, Boundary.id(0));
+                """), printed);
+    }
+
+    @Test
+    void slot_writesTheContentThatTheCallerGave() {
+        var panel = component("app.Panel", null, List.of(), List.of());
+        var plan = unit("app.Panel", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(new SlotPlan("body", 0))));
+
+        assertEquals("""
+                        ctx.write(C0);
+                        ((Content) self.body).write();
+                        ctx.write(C1);
+                """, body(JavaRenderer.print("h77c1", panel, plan)));
+    }
+
     static List<Arguments> argumentArguments = List.of(
             argumentSet("data", new ValueArgument("java.lang.String", variable("title", VariableKind.REACTIVE_PROP), List.of(new Target.Prop("title"))), "self.title"),
             argumentSet("seed", new ValueArgument("int", new LiteralExpression(1, LiteralKind.INT, AT), List.of(new Target.StateSeed("count"))), "1"),

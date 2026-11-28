@@ -13,10 +13,13 @@ public class JavaRenderer {
 
     private static final String RUNTIME = "ua.danyazero.obsession.runtime.";
 
+    private final String hash;
     private final JavaWriter java;
     private final JavaExpressions expressions;
+    private int contents;
 
-    private JavaRenderer(ClassName name) {
+    private JavaRenderer(String hash, ClassName name) {
+        this.hash = hash;
         this.java = new JavaWriter(name);
         this.expressions = new JavaExpressions(java);
     }
@@ -29,13 +32,13 @@ public class JavaRenderer {
             throw new IllegalArgumentException("The plan of " + plan.owner() + " is not the plan of " + component.qualifiedName());
         }
 
-        var renderer = new JavaRenderer(ClassName.renderer(component.qualifiedName()));
-        renderer.render(component, hash, MarkupBuilder.build(plan));
+        var renderer = new JavaRenderer(hash, ClassName.renderer(component.qualifiedName()));
+        renderer.render(component, MarkupBuilder.build(plan));
 
         return renderer.java.finish();
     }
 
-    private void render(ComponentBlueprint component, String hash, Markup markup) {
+    private void render(ComponentBlueprint component, Markup markup) {
         java.open("public static void render("
                   + java.type(component.qualifiedName()) + " self, "
                   + java.type(RUNTIME + "RenderContext") + " ctx, "
@@ -43,7 +46,7 @@ public class JavaRenderer {
                   + java.type("java.io.IOException") + " {"
         );
 
-        open(component, hash);
+        open(component);
         for (var op : markup.ops()) {
             op(op);
         }
@@ -51,7 +54,7 @@ public class JavaRenderer {
         java.close("}");
     }
 
-    private void open(ComponentBlueprint component, String hash) {
+    private void open(ComponentBlueprint component) {
         var head = "ctx.open(at, " + JavaWriter.string(hash) + ", s -> ";
         var props = props(component);
 
@@ -74,7 +77,7 @@ public class JavaRenderer {
         switch (op) {
             case Child child -> child(child.component());
             case Show(var show) -> show(show);
-            case Slot ignored -> throw new IllegalArgumentException("The renderer does not write the content of a slot");
+            case Slot(var slot) -> java.line("((" + java.type(RUNTIME + "Content") + ") self." + slot.name() + ").write();");
             case Static constant -> java.line("ctx.write(" + constant(constant.text()) + ");");
             case Text text -> java.line("ctx.text(" + expressions.print(text.value()) + ");");
             case Attribute attribute -> java.line("ctx." + method(attribute) + "(" + JavaWriter.string(attribute.name()) + ", " + expressions.print(attribute.value()) + ");");
@@ -108,8 +111,39 @@ public class JavaRenderer {
     private String argument(ArgumentPlan argument) {
         return switch (argument) {
             case ValueArgument value -> expressions.print(value.value());
-            case ViewArgument view -> "(" + java.type(view.type()) + ") null";
+            case ViewArgument view -> "(" + java.type(view.type()) + ") " + viewOf(view);
         };
+    }
+
+    private String viewOf(ViewArgument view) {
+
+        var contents = view.contents();
+        if (contents.isEmpty()) return "null";
+        if (contents.size() > 1) {
+            throw new IllegalArgumentException("A view argument gives its content to one slot, but it gives it to " + contents.size());
+        }
+
+        return contentOf(contents.getFirst());
+    }
+
+    private String contentOf(ContentPlan content) {
+        var name = "content" + contents++;
+
+        java.open(java.type(RUNTIME + "Content") + " " + name + " = () -> {");
+        java.line("ctx.openContent(" + JavaWriter.string(hash) + ", " + content.id().value() + ");");
+
+        switch (content) {
+            case TextContent text -> java.line("ctx.text(" + expressions.print(text.value()) + ");");
+            case FragmentContent fragment -> {
+                for (var op :MarkupBuilder.build(fragment.unit()).ops()) {
+                    op(op);
+                }
+            }
+        }
+        java.line("ctx.close();");
+        java.close("};");
+
+        return name;
     }
 
     private String method(Attribute attribute) {
