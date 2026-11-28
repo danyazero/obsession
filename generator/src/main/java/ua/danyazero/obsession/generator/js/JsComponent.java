@@ -25,11 +25,16 @@ public class JsComponent {
         this.expressions = new JsExpressions(imports);
     }
 
-    public void descriptor(JsWriter js, UnitName name, UnitPlan unit) {
+    public void descriptor(JsWriter js, UnitName name, UnitPlan unit, boolean created) {
         var parts = UnitParts.of(unit);
+        var template = "";
+        if (created) {
+            js.line("const " + name.template() + " = " + JsTemplate.print(unit, hashes, imports) + ";");
+            template = ", " + name.template();
+        }
 
         js.line("const " + name.descriptor() + " = " + imports.runtime(RuntimeName.DESCRIPTOR)
-                + "(" + parts.elements().size() + ", " + JsWriter.string(parts.children()) + ");");
+                + "(" + parts.elements().size() + ", " + JsWriter.string(parts.children()) + template + ");");
     }
 
     public void function(JsWriter js, ComponentBlueprint component, UnitName name, UnitPlan unit) {
@@ -41,16 +46,8 @@ public class JsComponent {
         }
 
         var parts = UnitParts.of(unit);
-        if (!parts.children().matches("[ct]*")) {
-            throw new IllegalArgumentException("The component function supports only dynamic texts and components as child boundaries, but " + unit.owner() + " has '" + parts.children() + "'");
-        }
-
         var head = "const " + name.function() + " = (u, p, s) => {";
-        if (
-                component.state().isEmpty()
-                && parts.elements().isEmpty()
-                && parts.boundaries().isEmpty()
-        ) {
+        if (component.state().isEmpty() && parts.isEmpty()) {
             js.line(head + "};");
             return;
         }
@@ -58,6 +55,18 @@ public class JsComponent {
         js.open(head);
         for (var field : component.state()) {
             state(js, field);
+        }
+        body(js, name, unit, parts);
+        js.close("};");
+    }
+
+    public List<String> delegatedEvents() {
+        return List.copyOf(delegated);
+    }
+
+    private void body(JsWriter js, UnitName name, UnitPlan unit, UnitParts parts) {
+        if (!parts.children().matches("[cst]*")) {
+            throw new IllegalArgumentException("A unit function supports only dynamic texts, components and conditions as child boundaries, but " + name + " of " + unit.owner() + " has '" + parts.children() + "'");
         }
         for (var element : parts.elements()) {
             js.line("const " + element(element) + " = u.el[" + element.address().value() + "];");
@@ -72,15 +81,34 @@ public class JsComponent {
             switch (boundary) {
                 case BoundaryText text -> js.line("u.text(" + text.id().value() + ", () => " + expressions.value(text.value()) + ");");
                 case ComponentPlan child -> component(js, child);
+                case ShowPlan show -> show(js, name, show);
                 default -> throw new IllegalArgumentException("The component function cannot print the boundary " + boundary);
             }
 
         }
-        js.close("};");
     }
 
-    public List<String> delegatedEvents() {
-        return List.copyOf(delegated);
+    private void show(JsWriter js, UnitName name, ShowPlan show) {
+        var whenTrue = branch(js, name.whenTrue(show.id()), show.whenTrue());
+        var whenFalse = branch(js, name.whenFalse(show.id()), show.whenFalse());
+
+        js.line("u.show(" + show.id().value() + ", () => " + expressions.value(show.condition()) + ", " + whenTrue + ", " + whenFalse + ");");
+    }
+
+    private String branch(JsWriter js, UnitName name, UnitPlan branch) {
+        if (branch.roots().isEmpty()) return "null, null";
+
+        var parts = UnitParts.of(branch);
+        var head = "const " + name.function() + " = (u) => {";
+        if (parts.isEmpty()) {
+            js.line(head + "};");
+        } else {
+            js.open(head);
+            body(js, name, branch, parts);
+            js.close("};");
+        }
+
+        return name.descriptor() + ", " + name.function();
     }
 
     private void component(JsWriter js, ComponentPlan child) {

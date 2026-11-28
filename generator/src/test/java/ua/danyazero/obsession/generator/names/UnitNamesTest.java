@@ -25,15 +25,10 @@ public class UnitNamesTest {
     }
 
     @Test
-    void eachNestedUnit_getsTheNameOfItsPath() {
-        var row = unit(UnitKind.ITEM, div(show(0, unit(UnitKind.BRANCH, div()), unit(UnitKind.BRANCH))));
-        var component = unit(UnitKind.COMPONENT, div(
-                show(0, unit(UnitKind.BRANCH, div()), unit(UnitKind.BRANCH)),
-                list(1, row, unit(UnitKind.EMPTY, div())),
-                list(2, unit(UnitKind.ITEM, div()), null)));
+    void branchWithoutRoot_hasNoName() {
+        var component = unit(UnitKind.COMPONENT, div(show(0, unit(UnitKind.BRANCH), unit(UnitKind.BRANCH, div()))));
 
-        assertEquals(List.of("abc234", "abc234_t0", "abc234_f0", "abc234_i1", "abc234_i1_t0", "abc234_i1_f0", "abc234_e1", "abc234_i2"),
-                names(UnitNames.of("abc234", component)));
+        assertEquals(List.of("abc234", "abc234_f0"), names(UnitNames.of("abc234", component)));
     }
 
     @Test

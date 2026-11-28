@@ -95,6 +95,39 @@ public class JsBundleTest {
     }
 
     @Test
+    void branchesOfACondition_haveTemplatesAndDescriptors_andABranchWithoutRootHasNone() {
+        var open = variable("open", VariableKind.STATE);
+        var panel = new Component(
+                "p0n31",
+                component("app.Panel", List.of(new StateField("open", "boolean", null))),
+                unit("app.Panel", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                        new ShowPlan(new BoundaryId(0), open,
+                                new UnitPlan("app.Panel", UnitKind.BRANCH, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(new StaticText(string("yes")))))),
+                                new UnitPlan("app.Panel", UnitKind.BRANCH, List.of()))))));
+
+        assertEquals("""
+                import {
+                  descriptor,
+                  signal,
+                  start,
+                  template
+                } from "./runtime.4f2a9c1e.js";
+
+                const D_p0n31 = descriptor(0, "s");
+                const T_p0n31_t0 = template("<p>yes</p>");
+                const D_p0n31_t0 = descriptor(0, "", T_p0n31_t0);
+
+                const U_p0n31 = (u, p, s) => {
+                  const $open = signal(s.open);
+                  const U_p0n31_t0 = (u) => {};
+                  u.show(0, () => $open(), D_p0n31_t0, U_p0n31_t0, null, null);
+                };
+
+                start(D_p0n31, U_p0n31);
+                """, JsBundle.print(panel, List.of(panel), RuntimeFixture.MANIFEST));
+    }
+
+    @Test
     void closureThatTheBundleCannotStart_isRejected() {
         assertThrows(IllegalArgumentException.class, () -> JsBundle.print(HOME,  List.of(HOME, new Component("k3f9a", LOGO.blueprint(), LOGO.plan())), RuntimeFixture.MANIFEST));
     }

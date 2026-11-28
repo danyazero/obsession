@@ -57,8 +57,14 @@ public final class UnitNames {
     }
 
     private static void show(ShowPlan show, UnitName name, List<NamedUnit> units) {
-        unit(name.whenTrue(show.id()), show.whenTrue(), units);
-        unit(name.whenFalse(show.id()), show.whenFalse(), units);
+        branch(name.whenTrue(show.id()), show.whenTrue(), units);
+        branch(name.whenFalse(show.id()), show.whenFalse(), units);
+    }
+
+    private static void branch(UnitName name, UnitPlan branch, List<NamedUnit> units) {
+        if (!branch.roots().isEmpty()) {
+            unit(name, branch, units);
+        }
     }
 
 }

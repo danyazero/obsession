@@ -33,6 +33,10 @@ public record UnitParts(
         );
     }
 
+    public boolean isEmpty() {
+        return elements.isEmpty() && boundaries.isEmpty();
+    }
+
     private static void nodes(
             List<PlanNode> nodes,
             SortedMap<Integer, BoundElement> elements,

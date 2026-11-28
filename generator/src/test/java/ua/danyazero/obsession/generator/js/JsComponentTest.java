@@ -11,6 +11,7 @@ import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -32,7 +33,7 @@ public class JsComponentTest {
         var name = UnitName.of("k3f9a");
         var js = new JsWriter();
 
-        printer.descriptor(js, name, unit);
+        printer.descriptor(js, name, unit, false);
         printer.function(js, component, name, unit);
 
         assertEquals("""
@@ -119,7 +120,7 @@ public class JsComponentTest {
         var name = UnitName.of("k3f9a");
         var js = new JsWriter();
 
-        printer.descriptor(js, name, unit);
+        printer.descriptor(js, name, unit, false);
         printer.function(js, component, name, unit);
 
         assertEquals("""
@@ -185,7 +186,7 @@ public class JsComponentTest {
         var name = UnitName.of("a1b2c");
         var js = new JsWriter();
 
-        printer.descriptor(js, name, unit);
+        printer.descriptor(js, name, unit, false);
         printer.function(js, component("app.Logo", List.of()), name, unit);
 
         assertEquals("""
@@ -199,11 +200,12 @@ public class JsComponentTest {
                     new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of())))),
             argumentSet("plan of another component", component("app.Home", List.of()),
                     unit("app.Panel", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of()))),
-            argumentSet("child boundary", component("app.Home", List.of()),
+            argumentSet("list", component("app.Home", List.of()),
+                    unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list(0))))),
+            argumentSet("list in a branch", component("app.Home", List.of()),
                     unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
-                            new ShowPlan(new BoundaryId(0), variable("visible", VariableKind.PROP),
-                                    new UnitPlan("app.Home", UnitKind.BRANCH, List.of()),
-                                    new UnitPlan("app.Home", UnitKind.BRANCH, List.of())))))),
+                            show(0, variable("open", VariableKind.STATE), branch(new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list(0)))),
+                                    branch()))))),
             argumentSet("content of a slot", component("app.Home", List.of()),
                     unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                             new ComponentPlan("app.Panel", new BoundaryId(0), List.of(
@@ -300,6 +302,87 @@ public class JsComponentTest {
                   u.component(2, D_h77c1, U_h77c1);
                 };
                 """, js.finish());
+    }
+
+    @Test
+    void condition_printsItsBranchesAsClosures_beforeTheCallOfShow() {
+        var open = variable("open", VariableKind.STATE);
+        var whenTrue = branch(new BoundElement("p", TagKind.NORMAL, new Address(0), List.of(), List.of(click(new AssignmentExpression(open, new LiteralExpression(false, LiteralKind.BOOLEAN, AT), AT))),
+                List.of(), List.of(), variable("title", VariableKind.REACTIVE_PROP)));
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of()).function(js, component("app.Home", List.of(new StateField("open", "boolean", null))), UnitName.of("k3f9a"),
+                unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(show(0, open, whenTrue, branch())))));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const $open = signal(s.open);
+                  const U_k3f9a_t0 = (u) => {
+                    const e0 = u.el[0];
+                    listen(e0, "click", () => {
+                      startBatch();
+                      try {
+                        $open(false);
+                      } finally {
+                        endBatch();
+                      }
+                    }, true);
+                    effect(() => text(e0, p.title()));
+                  };
+                  u.show(0, () => $open(), D_k3f9a_t0, U_k3f9a_t0, null, null);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void conditionInABranch_isAClosureInTheClosureOfTheBranch() {
+        var plain = new PlainElement("hr", TagKind.VOID, List.of(), List.of(), List.of());
+        var elseIf = show(0, variable("other", VariableKind.PROP), branch(plain), branch());
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+                unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(show(0, variable("first", VariableKind.PROP), branch(plain), branch(elseIf))))));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const U_k3f9a_t0 = (u) => {};
+                  const U_k3f9a_f0 = (u) => {
+                    const U_k3f9a_f0_t0 = (u) => {};
+                    u.show(0, () => p.other, D_k3f9a_f0_t0, U_k3f9a_f0_t0, null, null);
+                  };
+                  u.show(0, () => p.first, D_k3f9a_t0, U_k3f9a_t0, D_k3f9a_f0, U_k3f9a_f0);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void descriptorOfAUnitThatTheBrowserCreates_hasItsTemplate() {
+        var imports = new Imports(RuntimeFixture.MANIFEST);
+        var printer = new JsComponent(imports, Map.of());
+        var js = new JsWriter();
+
+        printer.descriptor(js, UnitName.of("k3f9a_t0"), branch(bound(List.of(), List.of(), variable("title", VariableKind.PROP))), true);
+        printer.descriptor(js, UnitName.of("k3f9a_f0"), branch(show(0, variable("other", VariableKind.PROP), branch(new PlainElement("hr", TagKind.VOID, List.of(), List.of(), List.of())), branch())), true);
+
+        assertEquals("""
+                const T_k3f9a_t0 = template("<span o:id=\\"0\\"></span>");
+                const D_k3f9a_t0 = descriptor(1, "", T_k3f9a_t0);
+                const T_k3f9a_f0 = fragment("<!--$ id=0--><!--/-->");
+                const D_k3f9a_f0 = descriptor(0, "s", T_k3f9a_f0);
+                """, js.finish());
+    }
+
+    private static UnitPlan branch(PlanNode... roots) {
+        return new UnitPlan("app.Home", UnitKind.BRANCH, List.of(roots));
+    }
+
+    private static ShowPlan show(int id, Expression condition, UnitPlan whenTrue, UnitPlan whenFalse) {
+        return new ShowPlan(new BoundaryId(id), condition, whenTrue, whenFalse);
+    }
+
+    private static ListPlan list(int id) {
+        return new ListPlan(new BoundaryId(id), variable("tasks", VariableKind.STATE), "task", "id", Set.of(),
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of()))), null);
     }
 
     private static ComponentBlueprint component(String name, List<StateField> state) {

@@ -3,6 +3,7 @@ package ua.danyazero.obsession.generator.js;
 import ua.danyazero.obsession.generator.Component;
 import ua.danyazero.obsession.generator.names.UnitName;
 import ua.danyazero.obsession.generator.names.UnitNames;
+import ua.danyazero.obsession.plan.UnitKind;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,7 +26,7 @@ public class JsBundle {
                 throw new IllegalArgumentException("The closure has the hash " + component.hash() + " more than one time");
             }
             for (var unit : UnitNames.of(component.hash(), component.plan())) {
-                printer.descriptor(body, unit.name(), unit.plan());
+                printer.descriptor(body, unit.name(), unit.plan(), unit.plan().kind() == UnitKind.BRANCH);
             }
         }
 

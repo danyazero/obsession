@@ -87,7 +87,7 @@ function show(page: Page, boundary: BoundaryRecord, condition: () => unknown, wh
         if (!first) clear(boundary);
         if (descriptor === null || fn === null) return;
 
-        const record = first ? boundary : create(page, boundary, descriptor);
+        const record = first && !empty(boundary) ? boundary : create(page, boundary, descriptor);
         if (record !== null) stop = own(() => bind(page, record, descriptor, fn, null, undefined))
     })
 }
@@ -121,6 +121,10 @@ function clear(boundary: BoundaryRecord) {
     ) {
         node.remove();
     }
+}
+
+function empty(boundary:BoundaryRecord) {
+    return boundary.open!.nextSibling === boundary.close;
 }
 
 function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction, given: Props | null, seeds: State | undefined) {

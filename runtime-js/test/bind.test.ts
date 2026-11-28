@@ -357,6 +357,23 @@ describe("condition", () => {
         expect(document.querySelector("div")!.innerHTML).toBe(`<!--$ id=0--><!--/-->`);
     });
 
+    test("fills an empty pair from the template on the first run, in a branch that the browser creates", () => {
+        const open = signal(false);
+        const inner: string[] = [];
+        const D_t_t0 = descriptor(1, "", template(`<i o:id="0">in</i>`));
+        const U_t_t0: UnitFunction = (u) => { inner.push(u.el[0].localName); };
+        const D_t = descriptor(0, "s", template(`<p><!--$ id=0--><!--/--></p>`));
+        const U_t: UnitFunction = (u) => u.show(0, () => true, D_t_t0, U_t_t0, null, null);
+        const U_k3f9a: UnitFunction = (u) => u.show(0, () => open(), D_t, U_t, null, null);
+
+        run(html(false, ``), descriptor(0, "s"), U_k3f9a);
+        open(true);
+
+        expect(errors).toEqual([]);
+        expect(document.querySelector("div")!.innerHTML).toBe(`<!--$ id=0--><p><!--$ id=0--><i o:id="0">in</i><!--/--></p><!--/-->`);
+        expect(inner).toEqual(["i"]);
+    });
+
     test("reports a branch that the browser must create but that has no template", () => {
         const open = signal(false);
         const U_k3f9a: UnitFunction = (u) => u.show(0, () => open(), descriptor(0, ""), () => {}, null, null);
