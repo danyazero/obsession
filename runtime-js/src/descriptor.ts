@@ -29,7 +29,9 @@ export function check(record: BoundaryRecord, descriptor: Descriptor): string[] 
 
     ([...descriptor.children] as Kind[]).forEach((expected, id) => {
         const child = record.children.get(id);
-        if (child === undefined) {
+        if (child === undefined && expected === "o") {
+            return;
+        } else if (child === undefined) {
             problems.push(`There is no child boundary with the id ${id}`);
         } else if (child.close === null) {
             problems.push(`The child boundary ${where(child)} has no close`);

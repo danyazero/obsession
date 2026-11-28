@@ -22,6 +22,10 @@ describe("address check", () => {
         expect(problems(markup, descriptor(1, "clstot"))).toEqual([]);
     });
 
+    test("accepts a unit without the boundary of a slot content, because a wrapper that the browser creates makes it", () => {
+        expect(problems(`<!--$h77c1 id=0--><!--/-->`, descriptor(0, "co"))).toEqual([]);
+    });
+
     test.each([
         ["element that is not there", `<a o:id="0"></a>`, descriptor(2, ""), "There is no element with the o:id 1"],
         ["element that the descriptor does not have", `<a o:id="0"></a>`, descriptor(0, ""), "The element with the o:id 0 is not in the descriptor"],

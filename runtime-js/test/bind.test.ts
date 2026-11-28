@@ -334,6 +334,107 @@ describe("component that the browser creates", () => {
     });
 });
 
+describe("slot", () => {
+    const D_h77c1 = descriptor(0, "");
+    const U_h77c1: UnitFunction = (u, p) => u.slot(0, p.body);
+
+    test("binds the content that the server wrote in place, in the record of the caller", () => {
+        const count = signal(0);
+        let bound: Element | undefined;
+        const D_o1 = descriptor(1, "");
+        const U_o1: UnitFunction = (u) => {
+            bound = u.el[0];
+            effect(() => { u.el[0].textContent = `n=${count()}`; });
+        };
+        const U_k3f9a: UnitFunction = (u) => u.component(0, D_h77c1, U_h77c1, { body: u.content(1, D_o1, U_o1) });
+
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><section><!--&k3f9a id=1--><b o:id="0">n=0</b><!--/--></section><!--/--><!--/-->`,
+            descriptor(0, "co"), U_k3f9a);
+        count(1);
+
+        expect(errors).toEqual([]);
+        expect(bound).toBe(document.querySelector("b"));
+        expect(bound!.textContent).toBe("n=1");
+    });
+
+    test("keeps a content that is one dynamic text up to date in the same text node", () => {
+        const count = signal(0);
+        const U_k3f9a: UnitFunction = (u) => u.component(0, D_h77c1, U_h77c1, { body: u.textContent(1, () => `n=${count()}`) });
+
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><p><!--&k3f9a id=1-->n=0<!--/--></p><!--/--><!--/-->`, descriptor(0, "co"), U_k3f9a);
+        const node = document.querySelector("p")!.childNodes[1];
+        count(2);
+
+        expect(errors).toEqual([]);
+        expect(document.querySelector("p")!.childNodes[1]).toBe(node);
+        expect(node.textContent).toBe("n=2");
+    });
+
+    test("clones the content into the empty pair of a wrapper that the browser creates", () => {
+        const open = signal(false);
+        const bound: string[] = [];
+        const D_ph77c1 = descriptor(0, "", template(`<section><!--& s=0--><!--/--></section>`));
+        const D_o1 = descriptor(1, "", template(`<b o:id="0">n</b>`));
+        const U_o1: UnitFunction = (u) => { bound.push(u.el[0].localName); };
+        const D_t = descriptor(0, "co", fragment(`<!--$h77c1 id=0--><!--/-->`));
+        const U_t: UnitFunction = (u) => u.component(0, D_ph77c1, U_h77c1, { body: u.content(1, D_o1, U_o1) });
+        const U_k3f9a: UnitFunction = (u) => u.show(0, () => open(), D_t, U_t, null, null);
+
+        run(`<!--$k3f9a id=0--><div><!--$ id=0--><!--/--></div><!--/-->`, descriptor(0, "s"), U_k3f9a);
+        open(true);
+
+        expect(errors).toEqual([]);
+        expect(document.querySelector("div")!.innerHTML)
+            .toBe(`<!--$ id=0--><!--$h77c1 id=0--><section><!--& s=0--><b o:id="0">n</b><!--/--></section><!--/--><!--/-->`);
+        expect(bound).toEqual(["b"]);
+    });
+
+    test("lives in the branch of the wrapper that shows it, and comes back from its template", () => {
+        const open = signal(true);
+        const count = signal(0);
+        let runs = 0;
+        const D_o1 = descriptor(1, "", template(`<b o:id="0">n</b>`));
+        const U_o1: UnitFunction = () => { effect(() => { count(); runs++; }); };
+        const D_t = descriptor(0, "", fragment(`<!--& s=0--><!--/-->`));
+        const U_h77c1: UnitFunction = (u, p) => u.show(0, () => open(), D_t, (b) => b.slot(0, p.body), null, null);
+        const U_k3f9a: UnitFunction = (u) => u.component(0, descriptor(0, "s"), U_h77c1, { body: u.content(1, D_o1, U_o1) });
+
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><section><!--$ id=0--><!--&k3f9a id=1--><b o:id="0">n</b><!--/--><!--/--></section><!--/--><!--/-->`,
+            descriptor(0, "co"), U_k3f9a);
+        open(false);
+        count(1);
+        expect(runs).toBe(1);
+        open(true);
+        count(2);
+
+        expect(errors).toEqual([]);
+        expect(document.querySelector("section")!.innerHTML).toBe(`<!--$ id=0--><!--& s=0--><b o:id="0">n</b><!--/--><!--/-->`);
+        expect(runs).toBe(3);
+    });
+
+    test("is reported when the content has no place", () => {
+        const U_k3f9a: UnitFunction = (u) => u.component(0, D_h77c1, U_h77c1, { body: u.content(1, descriptor(0, ""), () => {}) });
+
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><section></section><!--/--><!--/-->`, descriptor(0, "co"), U_k3f9a);
+
+        expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("The slot content with the id 1 at <!--$k3f9a id=0--> has no place")]);
+    });
+
+    test("is reported when the wrapper gets no content", () => {
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><section></section><!--/--><!--/-->`, descriptor(0, "c"), (u) => u.component(0, D_h77c1, U_h77c1));
+
+        expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("has no content for the slot with the id 0")]);
+    });
+
+    test("keeps the caller bound when its function asks for a slot content that its descriptor does not have", () => {
+        let content: unknown;
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><!--/--><!--/-->`, descriptor(0, "c"), (u) => { content = u.content(0, descriptor(0, ""), () => {}); });
+
+        expect(content).toBeNull();
+        expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("has no slot content with the id 0")]);
+    });
+});
+
 describe("condition", () => {
     const html = (open: boolean, branch: string) =>
         `<!--$k3f9a id=0 ref=0--><div><!--$ id=0-->${branch}<!--/--></div><!--/-->${block(`{"0":{"s":{"open":${open}}}}`)}`;
