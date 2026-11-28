@@ -1,21 +1,15 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
 import java.util.List;
-
-import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.Modifier;
-import javax.lang.model.element.TypeElement;
-import javax.lang.model.element.VariableElement;
+import javax.lang.model.element.*;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.MirroredTypeException;
 import javax.lang.model.util.ElementFilter;
 
-import com.sun.source.tree.BlockTree;
-import com.sun.source.tree.ReturnTree;
-import com.sun.source.tree.StatementTree;
-import com.sun.source.tree.VariableTree;
+import com.sun.source.tree.*;
 import com.sun.source.util.TreePath;
 import ua.danyazero.obsession.analyzer.*;
+import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles;
 import ua.danyazero.obsession.api.Page;
 import ua.danyazero.obsession.api.State;
@@ -65,6 +59,7 @@ public class ComponentLowering {
         var view = viewOf(type, unit);
 
         reportPrivateFields(type);
+        reportConstructorBodies(type);
 
         return new ComponentBlueprint(
             unit.getQualifiedName(),
@@ -109,6 +104,29 @@ public class ComponentLowering {
             var name = field.getSimpleName().toString();
             if (field.getModifiers().contains(Modifier.PRIVATE) && isReadByRenderer(type, field)) {
                 diagnostics.error(javac.pathOf(field), ErrorCode.COMPONENT_FIELD_PRIVATE, name);
+            }
+        }
+    }
+
+    private void reportConstructorBodies(TypeElement type) {
+        var path = javac.pathOf(type);
+        if (!(path.getLeaf() instanceof ClassTree component)) throw new IllegalArgumentException();
+
+        for (var member : component.getMembers()) {
+            var at = new TreePath(path, member);
+            if (member instanceof BlockTree block && !block.isStatic()) {
+                diagnostics.error(at, ErrorCode.COMPONENT_CONSTRUCTOR_BODY);
+            } else if (
+                    member instanceof MethodTree method
+                    && javac.elementOf(at) instanceof ExecutableElement constructor
+                    && constructor.getKind() == ElementKind.CONSTRUCTOR
+            ) {
+                var body = new TreePath(at, method.getBody());
+                for (var statement : method.getBody().getStatements()) {
+                    if (!bindsParameters(statement, constructor)) {
+                        diagnostics.error(new TreePath(body, statement), ErrorCode.COMPONENT_CONSTRUCTOR_BODY);
+                    }
+                }
             }
         }
     }
@@ -209,10 +227,23 @@ public class ComponentLowering {
         return statements.size() + " return statements";
     }
 
-    private StateField state(VariableElement field) {
-        return new StateField(
-            field.getSimpleName().toString(),
-            javac.printedName(field.asType()), null);
+    private boolean bindsParameters(StatementTree statement, ExecutableElement constructor) {
+        if (!(statement instanceof ExpressionStatementTree expression)) return false;
+
+        return switch (expression.getExpression()) {
+            case AssignmentTree assignment -> assignment.getVariable() instanceof MemberSelectTree field
+                                              && Javac.isThis(field.getExpression())
+                                              && isParameter(assignment.getExpression(), constructor);
+            case MethodInvocationTree invocation -> invocation.getMethodSelect() instanceof IdentifierTree name
+                                                    && (name.getName().contentEquals("this") || name.getName().contentEquals("super"))
+                                                    && invocation.getArguments().stream().allMatch(it -> isParameter(it, constructor));
+            default -> false;
+        };
+    }
+
+    private boolean isParameter(ExpressionTree value, ExecutableElement constructor) {
+        return value instanceof IdentifierTree identifier
+               && constructor.getParameters().stream().anyMatch(it -> it.getSimpleName().contentEquals(identifier.getName()));
     }
 
     private boolean isReadByRenderer(TypeElement type, VariableElement field) {

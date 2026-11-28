@@ -428,6 +428,56 @@ class ComponentLoweringTest {
         verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_STATE_INIT_READS_FIELD), eq("text"), eq("label"));
     }
 
+    @Test
+    void constructorThatAssignsParameters_andDelegatesWithParameters_isNotReported() throws Exception {
+        lower("""
+                class T implements ReactiveComponent {
+                    @State int count = 1;
+                    @State String label;
+                    String title;
+                    T(String label, String title) { super(); this.label = label; this.title = title; }
+                    T(String title, String label, int size) { this(label, title); }
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics, never()).error(any(), eq(ErrorCode.COMPONENT_CONSTRUCTOR_BODY));
+    }
+
+    @Test
+    void componentWithoutConstructor_isNotReported() throws Exception {
+        lower("""
+                class T implements ReactiveComponent {
+                    @State int count = 1;
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics, never()).error(any(), eq(ErrorCode.COMPONENT_CONSTRUCTOR_BODY));
+    }
+
+    @Test
+    void otherStatementOfAConstructor_andAnInitializerBlock_areReported() throws Exception {
+        lower("""
+                class T implements ReactiveComponent {
+                    @State int count;
+                    String title;
+                    { count = 1; }
+                    T(String title, int n) {
+                        this.title = title.trim();
+                        this.count = 5;
+                        if (n > 0) this.count = n;
+                        count = n;
+                        java.util.Objects.requireNonNull(title);
+                    }
+                    T() { this("Add", 0); }
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics, times(7)).error(any(), eq(ErrorCode.COMPONENT_CONSTRUCTOR_BODY));
+    }
+
     private void stubErrors() {
         when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
     }

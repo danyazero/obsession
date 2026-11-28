@@ -195,8 +195,15 @@ public enum ErrorCode {
     COMPONENT_STATE_INIT_READS_FIELD(
             "The initializer of @State field '%s' reads the field '%s'. When the browser creates the component, "
             + "it computes the first state from the initializers alone, before any field has a value. Use a "
-            + "literal or a constant, or set the value in the constructor."),
-    
+            + "literal or a constant, or take the value as a constructor parameter."),
+
+    COMPONENT_CONSTRUCTOR_BODY(
+            "A constructor of a component may only assign a parameter to a field, as this.field = parameter, "
+            + "and call this(...) or super(...) with parameters. An initializer block is not permitted. When the "
+            + "browser creates the component, it does not run Java code: it gets the props and the first state "
+            + "from these assignments only. Compute the value in the parent and pass it, or give a @State field "
+            + "a constant initializer."),
+
     STYLE_NOT_A_CHAIN(
             "A style must be a chain of declarations, like s -> s.color(...).display(...). "
             + "A block body cannot be compiled to CSS."),
