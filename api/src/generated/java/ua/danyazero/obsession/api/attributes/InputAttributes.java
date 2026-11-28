@@ -30,4 +30,34 @@ public class InputAttributes extends Attributes<InputAttributes> {
 		return self();
 	}
 
+	@AttributeDetails(value = "placeholder", jsValue = "placeholder")
+	public InputAttributes placeholder(String placeholder) {
+		return self();
+	}
+
+	@AttributeDetails(value = "min", jsValue = "min")
+	public InputAttributes min(String min) {
+		return self();
+	}
+
+	@AttributeDetails(value = "max", jsValue = "max")
+	public InputAttributes max(String max) {
+		return self();
+	}
+
+	@AttributeDetails(value = "step", jsValue = "step")
+	public InputAttributes step(String step) {
+		return self();
+	}
+
+	@AttributeDetails(value = "maxlength", jsValue = "maxLength")
+	public InputAttributes maxLength(int maxLength) {
+		return self();
+	}
+
+	@AttributeDetails(value = "readonly", jsValue = "readOnly", kind = AttributeKind.BOOLEAN)
+	public InputAttributes readOnly(boolean readOnly) {
+		return self();
+	}
+
 }

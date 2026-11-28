@@ -31,4 +31,34 @@ public class ReactiveInputAttributes<T extends HTMLElement>
 		return self();
 	}
 
+	@AttributeDetails(value = "placeholder", jsValue = "placeholder")
+	public ReactiveInputAttributes<T> placeholder(String placeholder) {
+		return self();
+	}
+
+	@AttributeDetails(value = "min", jsValue = "min")
+	public ReactiveInputAttributes<T> min(String min) {
+		return self();
+	}
+
+	@AttributeDetails(value = "max", jsValue = "max")
+	public ReactiveInputAttributes<T> max(String max) {
+		return self();
+	}
+
+	@AttributeDetails(value = "step", jsValue = "step")
+	public ReactiveInputAttributes<T> step(String step) {
+		return self();
+	}
+
+	@AttributeDetails(value = "maxlength", jsValue = "maxLength")
+	public ReactiveInputAttributes<T> maxLength(int maxLength) {
+		return self();
+	}
+
+	@AttributeDetails(value = "readonly", jsValue = "readOnly", kind = AttributeKind.BOOLEAN)
+	public ReactiveInputAttributes<T> readOnly(boolean readOnly) {
+		return self();
+	}
+
 }

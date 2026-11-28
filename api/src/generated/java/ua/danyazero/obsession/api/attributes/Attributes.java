@@ -35,4 +35,9 @@ public class Attributes<T extends Attributes<T>> {
 		return self();
 	}
 
+	@AttributeDetails(value = "aria-label", jsValue = "ariaLabel")
+	public T ariaLabel(String ariaLabel) {
+		return self();
+	}
+
 }

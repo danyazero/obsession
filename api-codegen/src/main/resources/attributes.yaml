@@ -45,17 +45,17 @@
   html: "type"
   js: "type"
   type: "String"
-  on: ["Input"]
+  on: ["Input", "Button"]
 - method: "name"
   html: "name"
   js: "name"
   type: "String"
-  on: ["Input"]
+  on: ["Input", "Button"]
 - method: "value"
   html: "value"
   js: "value"
   type: "String"
-  on: ["Input"]
+  on: ["Input", "Button"]
 - method: "checked"
   html: "checked"
   js: "checked"
@@ -80,3 +80,65 @@
   type: "Style"
   attributeType: "STYLE"
   on: ["*"]
+- method: "ariaLabel"
+  html: "aria-label"
+  js: "ariaLabel"
+  type: "String"
+  on: ["*"]
+- method: "src"
+  html: "src"
+  js: "src"
+  type: "String"
+  kind: "URL"
+  on: ["Image"]
+- method: "alt"
+  html: "alt"
+  js: "alt"
+  type: "String"
+  on: ["Image"]
+- method: "width"
+  html: "width"
+  js: "width"
+  type: "int"
+  on: ["Image"]
+- method: "height"
+  html: "height"
+  js: "height"
+  type: "int"
+  on: ["Image"]
+- method: "htmlFor"
+  html: "for"
+  js: "htmlFor"
+  type: "String"
+  on: ["Label"]
+- method: "placeholder"
+  html: "placeholder"
+  js: "placeholder"
+  type: "String"
+  on: ["Input"]
+- method: "min"
+  html: "min"
+  js: "min"
+  type: "String"
+  on: ["Input"]
+- method: "max"
+  html: "max"
+  js: "max"
+  type: "String"
+  on: ["Input"]
+- method: "step"
+  html: "step"
+  js: "step"
+  type: "String"
+  on: ["Input"]
+- method: "maxLength"
+  html: "maxlength"
+  js: "maxLength"
+  type: "int"
+  on: ["Input"]
+- method: "readOnly"
+  html: "readonly"
+  js: "readOnly"
+  type: "boolean"
+  kind: "BOOLEAN"
+  on: ["Input"]
