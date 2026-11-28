@@ -162,6 +162,6 @@ public class SlotsTest {
         assertEquals(new Address(0), assertInstanceOf(BoundElement.class, body.unit().roots().getFirst()).address());
 
         var shell = assertInstanceOf(BoundElement.class, link.planOf("Panel").roots().getFirst());
-        assertEquals(new SlotPlan("body"), shell.children().getFirst());
+        assertEquals(new SlotPlan("body", 0), shell.children().getFirst());
     }
 }

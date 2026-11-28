@@ -92,9 +92,9 @@ public class ShowsTest {
 
     @Test
     void branchThatShowsTheContentOfTheOwner_isASlot() {
-        var show = show(root(plan(div(when(new SlotExpression("body", AT), nothing())))), 0);
+        var show = show(root(plan(div(new SlotExpression("header", AT), when(new SlotExpression("body", AT), nothing())))), 1);
 
-        assertEquals(new SlotPlan("body"), show.whenTrue().roots().getFirst());
+        assertEquals(new SlotPlan("body", 0), show.whenTrue().roots().getFirst());
     }
 
     @Test
@@ -148,6 +148,6 @@ public class ShowsTest {
         assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.BRANCH,
                 List.of(new StaticText(lit("x")))));
         assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.BRANCH,
-                List.of(new SlotPlan("a"), new SlotPlan("b"))));
+                List.of(new SlotPlan("a", 0), new SlotPlan("b", 1))));
     }
 }

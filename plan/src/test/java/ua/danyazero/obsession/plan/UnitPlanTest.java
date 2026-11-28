@@ -47,7 +47,7 @@ public class UnitPlanTest {
 
     @Test
     void nodes_doNotChangeAfterCreation() {
-        var children = new ArrayList<PlanNode>(List.of(new SlotPlan("body")));
+        var children = new ArrayList<PlanNode>(List.of(new SlotPlan("body", 0)));
         var div = new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), children);
 
         children.clear();

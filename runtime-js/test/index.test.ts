@@ -111,6 +111,19 @@ describe("index of the page", () => {
         expect([child(top, 0).hash, child(top, 0).ref]).toEqual(["k3f9a", 3]);
     });
 
+    test("gives the empty pair of a slot in a template to its unit, by the number of the slot", () => {
+        const template = document.createElement("template");
+        template.innerHTML = `<div o:id="0"><!--& s=0--><!--/--><p><!--& s=1--><!--/--></p></div>`;
+        const unit = owner();
+
+        const { problems } = index(template.content.firstChild!, unit);
+
+        expect(problems).toEqual([]);
+        expect([...unit.slots.keys()]).toEqual([0, 1]);
+        expect(unit.slots.get(1)!.open!.parentNode!.nodeName).toBe("P");
+        expect([...unit.children.keys()]).toEqual([]);
+    });
+
     test("indexes a fragment into the record of its unit", () => {
         const template = document.createElement("template");
         template.innerHTML = `<li o:id="0"><!--$ id=0--><!--/--><span o:id="1"></span></li>`;
@@ -135,6 +148,7 @@ describe("problems of the markup", () => {
         ["id that is not a number", `<!--$k3f9a id=x--><!--/-->`, null, "not a number"],
         ["id that is not a safe integer", `<!--$k3f9a id=9007199254740992--><!--/-->`, null, "not a number"],
         ["boundary without an id and a key", `<!--$k3f9a ref=1--><!--/-->`, null, "no id and no key"],
+        ["two slots with one number", `<!--$k3f9a id=0--><!--& s=0--><!--/--><!--& s=0--><!--/--><!--/-->`, (top: BoundaryRecord) => child(top, 0), "the same id 0"],
     ])("%s", (_, html, holder, message) => {
         const { top, problems } = page(html);
 

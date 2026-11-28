@@ -156,7 +156,7 @@ public class ListsTest {
     void emptyView_canShowTheContentOfTheOwner() {
         var list = list(root(plan(div(each(rowWith(), new SlotExpression("body", AT))))), 0);
 
-        assertEquals(new SlotPlan("body"), list.empty().roots().getFirst());
+        assertEquals(new SlotPlan("body", 0), list.empty().roots().getFirst());
     }
 
     @Test

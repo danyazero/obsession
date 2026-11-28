@@ -51,6 +51,15 @@ public class JsTemplateTest {
     }
 
     @Test
+    void slot_isAnEmptyPairWithItsNumber() {
+        var unit = unit(new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                new SlotPlan("header", 0),
+                new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(new SlotPlan("body", 1))))));
+
+        assertEquals("<div><!--& s=0--><!--/--><p><!--& s=1--><!--/--></p></div>", JsTemplate.html(unit, Map.of()));
+    }
+
+    @Test
     void childComponentOutsideTheClosure_isRejected() {
         var unit = unit(new ComponentPlan("app.Badge", new BoundaryId(0), List.of()));
 

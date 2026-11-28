@@ -35,6 +35,7 @@ public class MarkupBuilder {
                 case ShowPlan show -> show(show);
                 case StaticText text -> staticText(text);
                 case BoundaryText text -> boundaryText(text);
+                case SlotPlan slot -> add(new Slot(slot));
                 default -> throw new IllegalArgumentException("The markup program does not support " + node.getClass().getSimpleName() + " yet");
             }
         }

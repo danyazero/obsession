@@ -27,6 +27,7 @@ public class JsTemplate {
                 case Static(var text) -> html.append(text);
                 case Child(var component) -> html.append("<!--$").append(hashOf(component, hashes))
                         .append(" id=").append(component.id().value()).append("--><!--/-->");
+                case Slot(var slot) -> html.append("<!--& s=").append(slot.id()).append("--><!--/-->");
                 case Text ignored -> { }
                 case Show ignored -> { }
                 case Attribute ignored -> { }

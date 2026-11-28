@@ -14,6 +14,7 @@ public class UnitWriter {
     private final String owner;
     private int addresses;
     private int boundaries;
+    private int slots;
 
     private UnitWriter(String owner) {
         this.owner = owner;
@@ -36,7 +37,7 @@ public class UnitWriter {
         return switch (expression) {
             case ElementNode element -> element(element);
             case TextNode text -> text(text);
-            case SlotExpression slot -> new SlotPlan(slot.name());
+            case SlotExpression slot -> new SlotPlan(slot.name(), slots++);
             case ComponentReference reference -> component(reference);
             case EachNode each -> list(each);
             case ConditionExpression condition -> show(condition);
@@ -60,7 +61,7 @@ public class UnitWriter {
         return switch (branch) {
             case ElementNode element -> element(element);
             case ComponentReference reference -> component(reference);
-            case SlotExpression slot -> new SlotPlan(slot.name());
+            case SlotExpression slot -> new SlotPlan(slot.name(), slots++);
             case ConditionExpression condition -> show(condition);
             default -> throw new UnsupportedNodeException(owner, "a branch that is " + branch.getClass().getSimpleName());
         };

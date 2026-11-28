@@ -8,11 +8,13 @@ export interface BoundaryRecord {
     readonly id: number | null;
     readonly key: string | null;
     readonly ref: number | null;
+    readonly slot: number | null;
     readonly parent: BoundaryRecord | null;
     readonly open: Comment | null;
     close: Comment | null;
     readonly el: Element[];
     readonly children: Map<number, BoundaryRecord>;
+    readonly slots: Map<number, BoundaryRecord>;
     readonly items: BoundaryRecord[];
     readonly errors: string[];
 }
@@ -28,13 +30,14 @@ type Opening = {
     id: number | null;
     key: string | null;
     ref: number | null;
+    slot: number | null;
     errors: string[];
 }
 
 const CLOSE = "close";
 
 export function owner(): BoundaryRecord {
-    return record(null, "", "", null, null, null, null, null, []);
+    return record(null, "", "", null, null, null, null, null, null, []);
 }
 
 export function index(root: Node, top: BoundaryRecord = owner()): Index {
@@ -76,15 +79,22 @@ function comment(node: Comment, stack: BoundaryRecord[], problems: string[]) {
         return;
     }
 
-    const { sigil, hash, id, key, ref, errors } = opening;
-    const effective = sigil === "&" || hash !== "" ? hash : top.effective;
-    const parent = sigil === "$" ? top : nearest(stack, hash);
-    const boundary = record(sigil, hash, effective, id, key, ref, parent, node, []);
+    const { sigil, hash, id, key, ref, slot, errors } = opening;
+    const place = sigil === "&" && hash === "" && slot !== null;
+    const effective = !place && (sigil === "&" || hash !== "") ? hash : top.effective;
+    const parent = sigil === "$" || place ? top : nearest(stack, hash);
+    const boundary = record(sigil, hash, effective, id, key, ref, slot, parent, node, []);
     for (const error of errors) {
         problem(boundary, error, problems);
     }
 
-    if (parent === null) {
+    if (place) {
+        if (top.slots.has(slot)) {
+            problem(top, `More than one slot has the same id ${slot}`, problems);
+        } else {
+            top.slots.set(slot, boundary);
+        }
+    } else if (parent === null) {
         problem(boundary, `No boundary above the slot ${describe(boundary)} has the hash '${hash}'`, problems)
     } else {
         attach(parent, boundary, problems);
@@ -112,7 +122,7 @@ function parse(data: string): Opening | typeof CLOSE | null{
     if (sigil !== "$" && sigil !== "&") return null;
 
     const [hash, ...fields] = data.slice(1).split(" ");
-    const opening: Opening = { sigil, hash, id: null, key: null, ref: null, errors: [] };
+    const opening: Opening = { sigil, hash, id: null, key: null, ref: null, slot: null, errors: [] };
     for (const field of fields) {
         const equals = field.indexOf("=");
         if (equals < 0) continue;
@@ -125,6 +135,9 @@ function parse(data: string): Opening | typeof CLOSE | null{
                 break;
             case "ref":
                 opening.ref = numberField(name, value, opening.errors);
+                break;
+            case "s":
+                opening.slot = numberField(name, value, opening.errors);
                 break;
             case "k":
                 opening.key = value;
@@ -192,9 +205,10 @@ function record(
     id: number | null,
     key: string | null,
     ref: number | null,
+    slot: number | null,
     parent: BoundaryRecord | null,
     open: Comment | null,
     errors: string[]
 ): BoundaryRecord {
-    return { sigil, hash, effective, id, key, ref, parent, open, close: null, el: [], children: new Map(), items: [], errors };
+    return { sigil, hash, effective, id, key, ref, slot, parent, open, close: null, el: [], children: new Map(), slots: new Map(), items: [], errors };
 }

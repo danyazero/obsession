@@ -33,10 +33,10 @@ public class PlanBuilderTest {
     }
 
     @Test
-    void slot_becomesAPlaceForTheContent() {
-        var unit = plan(div(new SlotExpression("body", AT)));
+    void slots_becomePlacesForTheContent_numberedInTheirUnit() {
+        var unit = plan(div(new SlotExpression("header", AT), new SlotExpression("body", AT)));
 
-        assertEquals(new SlotPlan("body"), root(unit).children().getFirst());
+        assertEquals(List.of(new SlotPlan("header", 0), new SlotPlan("body", 1)), root(unit).children());
     }
 
     @Test

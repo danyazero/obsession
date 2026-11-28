@@ -74,6 +74,7 @@ public class JavaRenderer {
         switch (op) {
             case Child child -> child(child.component());
             case Show(var show) -> show(show);
+            case Slot ignored -> throw new IllegalArgumentException("The renderer does not write the content of a slot");
             case Static constant -> java.line("ctx.write(" + constant(constant.text()) + ");");
             case Text text -> java.line("ctx.text(" + expressions.print(text.value()) + ");");
             case Attribute attribute -> java.line("ctx." + method(attribute) + "(" + JavaWriter.string(attribute.name()) + ", " + expressions.print(attribute.value()) + ");");

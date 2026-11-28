@@ -118,7 +118,7 @@ public class MarkupBuilderTest {
 
     @Test
     void nodeThatTheProgramDoesNotSupportYet_isRejected() {
-        var unit = unit(element("p", List.of(), List.of(), new SlotPlan("body")));
+        var unit = unit(element("p", List.of(), List.of(), new RowComponent("app.Row", List.of())));
 
         assertThrows(IllegalArgumentException.class, () -> MarkupBuilder.build(unit));
     }
@@ -156,6 +156,14 @@ public class MarkupBuilderTest {
 
         assertEquals(List.of(new Static("<div><!--$ id=0-->"), new Show(show), new Static("<!--/--></div>")),
                 build(unit(element("div", List.of(), List.of(), show))));
+    }
+
+    @Test
+    void slot_isASlotOperation_inPlaceOfTheContent() {
+        var body = new SlotPlan("body", 0);
+        var unit = unit(element("p", List.of(), List.of(), text("a"), body));
+
+        assertEquals(List.of(new Static("<p>a"), new Slot(body), new Static("</p>")), build(unit));
     }
 
     private static List<Op> build(UnitPlan unit) {

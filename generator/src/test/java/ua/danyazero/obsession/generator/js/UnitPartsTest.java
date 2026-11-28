@@ -46,7 +46,7 @@ public class UnitPartsTest {
                     view(new TextContent("label", new BoundaryId(1), state("title"))))))), "co"),
             argumentSet("content of a row component", new UnitPlan("app.Home", UnitKind.ITEM, List.of(new RowComponent("app.Row", List.of(
                     view(new TextContent("label", new BoundaryId(0), state("title"))))))), "o"),
-            argumentSet("slot of a wrapper", component(div(new SlotPlan("body"))), ""),
+            argumentSet("slot of a wrapper", component(div(new SlotPlan("body", 0))), ""),
             argumentSet("all in the order of id", component(div(show(2), new BoundaryText(new BoundaryId(0), state("title")), list(1))), "tls")
     );
 
