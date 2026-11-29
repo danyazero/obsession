@@ -72,8 +72,8 @@ public class JsComponent {
     }
 
     private void body(JsWriter js, UnitName name, UnitPlan unit, UnitParts parts) {
-        if (!parts.children().matches("[cst]*")) {
-            throw new IllegalArgumentException("A unit function supports only dynamic texts, components and conditions as child boundaries, but " + name + " of " + unit.owner() + " has '" + parts.children() + "'");
+        if (!parts.children().matches("[csto]*")) {
+            throw new IllegalArgumentException("A unit function supports only dynamic texts, components, conditions and slot contents as child boundaries, but " + name + " of " + unit.owner() + " has '" + parts.children() + "'");
         }
         for (var element : parts.elements()) {
             js.line("const " + element(element) + " = u.el[" + element.address().value() + "];");
@@ -86,12 +86,16 @@ public class JsComponent {
         }
         for (var boundary : parts.boundaries()) {
             switch (boundary) {
-                case BoundaryText text -> js.line("u.text(" + text.id().value() + ", () => " + expressions.value(text.value()) + ");");
-                case ComponentPlan child -> component(js, child);
+                case BoundaryText text ->
+                        js.line("u.text(" + text.id().value() + ", () => " + expressions.value(text.value()) + ");");
+                case ComponentPlan child -> component(js, name, child);
                 case ShowPlan show -> show(js, name, show);
-                default -> throw new IllegalArgumentException("The component function cannot print the boundary " + boundary);
+                default ->
+                        throw new IllegalArgumentException("The component function cannot print the boundary " + boundary);
             }
-
+        }
+        for (var slot : parts.slots()) {
+            js.line("u.slot(" + slot.id() + ", p." + slot.name() + ");");
         }
     }
 
@@ -105,39 +109,49 @@ public class JsComponent {
     private String branch(JsWriter js, UnitName name, UnitPlan branch) {
         if (branch.roots().isEmpty()) return "null, null";
 
-        var parts = UnitParts.of(branch);
+        closure(js, name, branch);
+        return name.descriptor() + ", " + name.function();
+    }
+
+    private void closure(JsWriter js, UnitName name, UnitPlan unit) {
+        var parts = UnitParts.of(unit);
         var head = "const " + name.function() + " = (u) => {";
         if (parts.isEmpty()) {
             js.line(head + "};");
         } else {
             js.open(head);
-            body(js, name, branch, parts);
+            body(js, name, unit, parts);
             js.close("};");
         }
-
-        return name.descriptor() + ", " + name.function();
     }
 
-    private void component(JsWriter js, ComponentPlan child) {
+    private void component(JsWriter js, UnitName owner, ComponentPlan child) {
         var name = UnitName.of(hashOf(child.qualifiedName()));
         var head = "u.component(" + child.id().value() + ", " + name.descriptor() + ", " + name.function();
 
-        var values = new ArrayList<ValueArgument>();
+        var props = new ArrayList<Map.Entry<String, Expression>>();
+        var contents = new ArrayList<String>();
         var seeds = new ArrayList<String>();
-        var hasProps = false;
 
         for (var argument : child.arguments()) {
-            if (argument instanceof ValueArgument value) {
-                values.add(value);
-
-                for (var target : value.targets()) {
-                    switch (target) {
-                        case Target.StateSeed(var field) -> seeds.add(field + ": " + expressions.value(value.value()));
-                        case Target.Prop ignored -> hasProps = true;
+            switch (argument) {
+                case ValueArgument value -> {
+                    for (var target : value.targets()) {
+                        switch (target) {
+                            case Target.StateSeed(var field) -> seeds.add(field + ": " + expressions.value(value.value()));
+                            case Target.Prop(var field) -> props.add(Map.entry(field, value.value()));
+                        }
+                    }
+                }
+                case ViewArgument view -> {
+                    for (var content : view.contents()) {
+                        contents.add(content.slot() + ": " + content(js, owner, content) + ",");
                     }
                 }
             }
         }
+        var hasProps = !props.isEmpty() || !contents.isEmpty();
+
         var tail = seeds.isEmpty() ? ");" : ", { " + String.join(", ", seeds) + " });";
         if (!hasProps) {
             js.line(head + (seeds.isEmpty() ? "" : ", {}") + tail);
@@ -145,19 +159,35 @@ public class JsComponent {
         }
 
         js.open(head + ", {");
-        for (var value : values) {
-            for (var target : value.targets()) {
-                if (target instanceof Target.Prop(var field)) prop(js, field, value.value());
-            }
+        for (var prop : props) {
+             prop(js, prop.getKey(), prop.getValue());
+        }
+        for (
+                var content : contents) {
+            js.line(content);
         }
         js.close("}" + tail);
+    }
+
+    private String content(JsWriter js, UnitName owner, ContentPlan content) {
+        var id = content.id().value();
+
+        return switch (content) {
+            case TextContent text -> "u.textContent(" + id + ", () => " + expressions.value(text.value()) + ")";
+            case FragmentContent fragment -> {
+                var name = owner.slot(content.id());
+                closure(js, name, fragment.unit());
+                yield "u.content(" + id + ", " + name.descriptor() + ", " + name.function() + ")";
+            }
+        };
     }
 
     private void prop(JsWriter js, String name, Expression value) {
         switch (value) {
             case HandlerExpression handler -> expressions.handler(js, name + ": ", handler, ",");
             case VariableExpression variable
-                    when variable.kind() == VariableKind.PROP -> js.line(name + ": " + expressions.value(variable) + ",");
+                    when variable.kind() == VariableKind.PROP ->
+                    js.line(name + ": " + expressions.value(variable) + ",");
             default -> js.line(name + ": () => " + expressions.value(value) + ",");
         }
     }

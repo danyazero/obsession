@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 public record UnitParts(
         List<BoundElement> elements,
         List<PlanNode> boundaries,
+        List<SlotPlan> slots,
         String children
 ) {
 
@@ -22,11 +23,13 @@ public record UnitParts(
         var elements = new TreeMap<Integer, BoundElement>();
         var children = new TreeMap<Integer, Character>();
         var boundaries = new TreeMap<Integer, PlanNode>();
-        nodes(unit.roots(), elements, children, boundaries);
+        var slots = new TreeMap<Integer, SlotPlan>();
+        nodes(unit.roots(), elements, boundaries, slots, children);
 
         return new UnitParts(
                 numbered(elements, "bound elements"),
                 List.copyOf(boundaries.values()),
+                List.copyOf(slots.values()),
                 numbered(children, "child boundaries").stream()
                         .map(String::valueOf)
                         .collect(Collectors.joining())
@@ -34,14 +37,15 @@ public record UnitParts(
     }
 
     public boolean isEmpty() {
-        return elements.isEmpty() && boundaries.isEmpty();
+        return elements.isEmpty() && boundaries.isEmpty() && slots.isEmpty();
     }
 
     private static void nodes(
             List<PlanNode> nodes,
             SortedMap<Integer, BoundElement> elements,
-            SortedMap<Integer, Character> children,
-            SortedMap<Integer, PlanNode> boundaries
+            SortedMap<Integer, PlanNode> boundaries,
+            SortedMap<Integer, SlotPlan> slots,
+            SortedMap<Integer, Character> children
     ) {
         for (var node : nodes) {
             switch (node) {
@@ -56,9 +60,9 @@ public record UnitParts(
                 }
                 case BoundElement element -> {
                     put(elements, element.address().value(), element);
-                    nodes(element.children(), elements, children, boundaries);
+                    nodes(element.children(), elements, boundaries, slots, children);
                 }
-                case PlainElement element -> nodes(element.children(), elements, children, boundaries);
+                case PlainElement element -> nodes(element.children(), elements, boundaries, slots, children);
                 case RowComponent row -> arguments(row.arguments(), children);
                 case ListPlan list -> {
                     put(children, list.id().value(), 'l');
@@ -68,7 +72,7 @@ public record UnitParts(
                     put(children, show.id().value(), 's');
                     boundaries.put(show.id().value(), show);
                 }
-                case SlotPlan ignored -> { }
+                case SlotPlan slot -> slots.put(slot.id(), slot);
                 case StaticText ignored -> { }
             }
         }

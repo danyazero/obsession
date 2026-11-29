@@ -9,7 +9,7 @@ public record UnitName(
         String value
 ) {
     private final static Pattern NAME_PATTERN = Pattern.compile("[a-z][a-z0-9]*(_[ietfs][0-9]+)*");
-    private final static Pattern CREATED_PATTERN = Pattern.compile(".*_[ietf][0-9].*");
+    private final static Pattern CREATED_PATTERN = Pattern.compile(".*_[ietfs][0-9].*");
 
     public UnitName {
         if (!NAME_PATTERN.matcher(value).matches()) {

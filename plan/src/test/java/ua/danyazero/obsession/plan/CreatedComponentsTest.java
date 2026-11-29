@@ -54,14 +54,14 @@ public class CreatedComponentsTest {
     }
 
     @Test
-    void slotContentInTheUnitOfAComponent_doesNotCreateItsComponents() {
+    void slotContentInTheUnitOfAComponent_createsItsComponents() {
         var content = new FragmentContent("body", new BoundaryId(1), new UnitPlan("app.Home", UnitKind.SLOT, List.of(child("app.Icon", 0))));
         var plans = Map.of(
                 "app.Home", component("app.Home", div(new ComponentPlan("app.Card", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(content)))))),
                 "app.Card", component("app.Card", div()),
                 "app.Icon", component("app.Icon", div()));
 
-        assertEquals(Set.of(), CreatedComponents.of(plans));
+        assertEquals(Set.of("app.Icon"), CreatedComponents.of(plans));
     }
 
     @Test

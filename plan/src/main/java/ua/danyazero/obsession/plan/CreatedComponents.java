@@ -22,7 +22,7 @@ public final class CreatedComponents {
 
     private void unit(UnitPlan unit, boolean created) {
         var kind = unit.kind();
-        nodes(unit.roots(), created || kind == UnitKind.ITEM || kind == UnitKind.EMPTY || kind == UnitKind.BRANCH);
+        nodes(unit.roots(), created || kind != UnitKind.COMPONENT);
     }
 
     private void nodes(List<PlanNode> nodes, boolean created) {

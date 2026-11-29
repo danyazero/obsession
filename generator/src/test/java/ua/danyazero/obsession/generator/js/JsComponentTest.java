@@ -357,6 +357,59 @@ public class JsComponentTest {
     }
 
     @Test
+    void contentOfASlot_isAPropOfTheWrapper_andAFragmentIsAClosureBeforeTheCall() {
+        var count = variable("count", VariableKind.STATE);
+        var header = new TextContent("header", new BoundaryId(1), binary(string("n="), BinaryOperator.ADD, count));
+        var body = new FragmentContent("body", new BoundaryId(2), new UnitPlan("app.Home", UnitKind.SLOT, List.of(
+                new BoundElement("b", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(), count))));
+        var panel = new ComponentPlan("app.Panel", new BoundaryId(0), List.of(
+                new ValueArgument("java.lang.String", string("Hi"), List.of(new Target.Prop("title"))),
+                new ViewArgument("app.View", List.of(header)),
+                new ViewArgument("app.View", List.of(body))));
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Panel", "h77c1"))
+                .function(js, component("app.Home", List.of(new StateField("count", "int", null))), UnitName.of("k3f9a"), unit("app.Home", panel));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const $count = signal(s.count);
+                  const U_k3f9a_s2 = (u) => {
+                    const e0 = u.el[0];
+                    effect(() => text(e0, $count()));
+                  };
+                  u.component(0, D_h77c1, U_h77c1, {
+                    title: () => "Hi",
+                    header: u.textContent(1, () => "n=" + $count()),
+                    body: u.content(2, D_k3f9a_s2, U_k3f9a_s2),
+                  });
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void slot_showsTheContentOfItsProp_alsoInABranch() {
+        var whenTrue = branch(new SlotPlan("body", 0));
+        var unit = unit("app.Panel", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                new SlotPlan("header", 0), show(0, variable("open", VariableKind.STATE), whenTrue, branch()))));
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of())
+                .function(js, component("app.Panel", List.of(new StateField("open", "boolean", null))), UnitName.of("h77c1"), unit);
+
+        assertEquals("""
+                const U_h77c1 = (u, p, s) => {
+                  const $open = signal(s.open);
+                  const U_h77c1_t0 = (u) => {
+                    u.slot(0, p.body);
+                  };
+                  u.show(0, () => $open(), D_h77c1_t0, U_h77c1_t0, null, null);
+                  u.slot(0, p.header);
+                };
+                """, js.finish());
+    }
+
+    @Test
     void descriptorOfAUnitThatTheBrowserCreates_hasItsTemplate() {
         var imports = new Imports(RuntimeFixture.MANIFEST);
         var printer = new JsComponent(imports, Map.of());

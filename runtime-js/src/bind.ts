@@ -1,9 +1,8 @@
-import {check, descriptor, type Descriptor, kind, type State, where} from "./descriptor.ts";
+import {check, type Descriptor, kind, type State, where} from "./descriptor.ts";
 import {type BoundaryRecord, index, owner} from "./index.ts";
 import {type Dispose, effect, own} from "./owner.ts";
 import {getters, type Props, StateBlock} from "./state.ts";
 import {data, textBetween} from "./dom.ts";
-import {describe} from "vitest";
 
 export type UnitFunction = (u: Unit, p: Props, s: State) => void;
 

@@ -45,9 +45,9 @@ public class UnitNameTest {
     }
 
     @Test
-    void pathThroughARow_anEmptyView_orABranch_isCreatedPath() {
+    void pathThroughARow_anEmptyView_aBranch_orASlotContent_isCreatedPath() {
         assertFalse(COMPONENT.isCreatedPath());
-        assertFalse(COMPONENT.slot(new BoundaryId(1)).isCreatedPath());
+        assertTrue(COMPONENT.slot(new BoundaryId(1)).isCreatedPath());
         assertTrue(COMPONENT.row(new BoundaryId(0)).isCreatedPath());
         assertTrue(COMPONENT.empty(new BoundaryId(0)).isCreatedPath());
         assertTrue(COMPONENT.whenTrue(new BoundaryId(0)).isCreatedPath());

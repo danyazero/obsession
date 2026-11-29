@@ -117,6 +117,38 @@ public class CodeWriterTest {
     }
 
     @Test
+    void wrapperWithState_writesTheContentOfTheCaller_andBindsItAtItsSlot() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() { return div(new Panel(div(a -> a.onClick(() -> count++), Text.of(count)))); }
+                }
+                class Panel implements ReactiveComponent {
+                    @State boolean open = true;
+                    ReactiveChild body;
+                    Panel(ReactiveChild body) { this.body = body; }
+                    public ReactiveView render() { return div(a -> a.onClick(() -> open = !open), open ? body : null); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var link = processor.getLinks().get("Home");
+        var home = link.idOf("Home");
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("ctx.openContent(\"" + home + "\", 1);"), renderer);
+        assertTrue(renderer.contains("Panel$$Renderer.render(new Panel((ReactiveChild) content0), ctx, Boundary.id(0));"), renderer);
+        assertTrue(result.generatedSource("Panel$$Renderer").orElseThrow().contains("((Content) self.body).write();"));
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("const T_" + home + "_s1 = template("), bundle);
+        assertTrue(bundle.contains("body: u.content(1, D_" + home + "_s1, U_" + home + "_s1),"), bundle);
+        assertTrue(bundle.contains("u.slot(0, p.body);"), bundle);
+    }
+
+    @Test
     void linkWithADynamicHref_isMadeSafeOnTheServer_andInTheBrowser() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page
