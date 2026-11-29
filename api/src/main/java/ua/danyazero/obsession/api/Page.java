@@ -11,6 +11,8 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Page {
 
+    String path();
+
     String lang() default "en";
 
     String title() default "";

@@ -54,14 +54,14 @@ public class LibraryTest {
             """;
 
     private static final String HOME = HEADER + """
-            @ua.danyazero.obsession.api.Page
+            @ua.danyazero.obsession.api.Page(path = "/")
             class Home implements ReactiveComponent {
                 public ReactiveView render() { return div(new lib.ui.Badge("new")); }
             }
             """;
 
     private static final String HOME_WITH_COUNTER = HEADER + """
-            @ua.danyazero.obsession.api.Page
+            @ua.danyazero.obsession.api.Page(path = "/")
             class Home implements ReactiveComponent {
                 @State int done;
                 public ReactiveView render() { return div(new lib.ui.Counter(5, () -> done++)); }

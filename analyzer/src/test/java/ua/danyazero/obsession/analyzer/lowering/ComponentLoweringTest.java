@@ -3,6 +3,8 @@ package ua.danyazero.obsession.analyzer.lowering;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Scope;
@@ -58,26 +60,26 @@ class ComponentLoweringTest {
     @Test
     void page_recordsItsTitleAndLanguage() throws Exception {
         var blueprint = lower("""
-                @Page(title = "Tasks", lang = "uk")
+                @Page(path = "/", title = "Tasks", lang = "uk")
                 class T implements ReactiveComponent {
                     public ReactiveView render() { return null; }
                 }
                 """);
 
-        assertEquals(new PageConfig("Tasks", "uk", null), blueprint.page());
+        assertEquals(new PageConfig("/", "Tasks", "uk", null), blueprint.page());
         assertTrue(blueprint.isPage());
     }
 
     @Test
     void page_withoutAttributes_getsTheDefaults() throws Exception {
         var blueprint = lower("""
-                @Page
+                @Page(path = "/")
                 class T implements ReactiveComponent {
                     public ReactiveView render() { return null; }
                 }
                 """);
 
-        assertEquals(new PageConfig("", "en", null), blueprint.page());
+        assertEquals(new PageConfig("/", "", "en", null), blueprint.page());
     }
 
     @Test
@@ -363,7 +365,7 @@ class ComponentLoweringTest {
     @Test
     void page_recordsTheNameOfItsHeadComponent() throws Exception {
         var blueprint = lower("""
-                @Page(head = Head.class)
+                @Page(path = "/", head = Head.class)
                 class T implements ReactiveComponent {
                     public ReactiveView render() { return null; }
                 }
@@ -372,7 +374,7 @@ class ComponentLoweringTest {
                 }
                 """);
 
-        assertEquals(new PageConfig("", "en", "Head"), blueprint.page());
+        assertEquals(new PageConfig("/", "", "en", "Head"), blueprint.page());
         assertTrue(blueprint.page().hasHead());
     }
 
@@ -476,6 +478,33 @@ class ComponentLoweringTest {
                 """);
 
         verify(diagnostics, times(7)).error(any(), eq(ErrorCode.COMPONENT_CONSTRUCTOR_BODY));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/tasks", "/tasks/done", "/a-b_c.d~e", "/.well-known"})
+    void page_recordsItsPath(String path) throws Exception {
+        var blueprint = lower("""
+                @Page(path = "%s")
+                class T implements ReactiveComponent {
+                    public ReactiveView render() { return null; }
+                }
+                """.formatted(path));
+
+        assertEquals(path, blueprint.page().path());
+        verify(diagnostics, never()).error(any(), any(), any(Object[].class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "tasks", "/tasks/", "//", "/a//b", "/a/./b", "/a/..", "/a b", "/users/{id}", "/a?b", "/caf\u00e9"})
+    void page_withAnInvalidPath_isReported(String path) throws Exception {
+        lower("""
+                @Page(path = "%s")
+                class T implements ReactiveComponent {
+                    public ReactiveView render() { return null; }
+                }
+                """.formatted(path));
+
+        verify(diagnostics).error(any(), eq(ErrorCode.PAGE_PATH_INVALID), eq("T"), eq(path));
     }
 
     private void stubErrors() {

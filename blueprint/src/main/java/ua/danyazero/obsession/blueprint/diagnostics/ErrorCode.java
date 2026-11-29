@@ -291,7 +291,15 @@ public enum ErrorCode {
     GEN_CSS_CLASS_CONFLICT(
             "Components '%s' and '%s' give the class '%s' two different rules: %s and %s. A class name is a "
             + "hash of its rule, and the compiler makes the names unique only among the components that it "
-            + "compiles together. Change one of the two styles, or compile the two components together.");
+            + "compiles together. Change one of the two styles, or compile the two components together."),
+
+    PAGE_PATH_INVALID(
+            "Page '%s' has the path '%s', and this path is not valid. A path is '/', or '/' and segments with "
+                    + "'/' between them. A segment has the characters A-Z, a-z, 0-9, '.', '_', '~', and '-', and is not "
+                    + "'.' or '..'. The path does not end with '/'."),
+
+    PAGE_PATH_DUPLICATE(
+            "Pages '%s' and '%s' have the same path '%s'. Give one of the pages a different path."),;
 
 
     ErrorCode(String template) {

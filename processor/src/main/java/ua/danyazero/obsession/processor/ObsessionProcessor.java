@@ -40,6 +40,7 @@ public final class ObsessionProcessor extends AbstractProcessor {
     private final Set<String> poisoned = new TreeSet<>();
     private final Set<Problem> reported = new HashSet<>();
     private final Map<String, LinkResult> links = new TreeMap<>();
+    private final Map<String, TypeElement> paths = new HashMap<>();
 
     @Override
     public synchronized void init(ProcessingEnvironment env) {
@@ -67,6 +68,7 @@ public final class ObsessionProcessor extends AbstractProcessor {
             if (!(element instanceof TypeElement type && analyzer.isComponent(type) && lower(type))) continue;
 
             if (isPage(type)) {
+                checkPath(type);
                 pages.add(type);
             } else if (Units.hasState(units.get(type.getQualifiedName().toString()))) {
                 boundaries.add(type);
@@ -89,6 +91,22 @@ public final class ObsessionProcessor extends AbstractProcessor {
         }
 
         return false;
+    }
+
+    private void checkPath(TypeElement page) {
+       if (!(units.get(page.getQualifiedName().toString()) instanceof ComponentUnit(var blueprint))) return;
+
+       var path = blueprint.page().path();
+       var first = paths.putIfAbsent(path, page);
+       if (first == null) return;
+
+       var message = ErrorCode.PAGE_PATH_DUPLICATE.format(
+               first.getQualifiedName(),
+               page.getQualifiedName(),
+               path
+       );
+       processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, message, first);
+       processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, message, page);
     }
 
     @Override

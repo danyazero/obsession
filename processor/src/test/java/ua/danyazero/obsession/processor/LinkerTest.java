@@ -34,7 +34,7 @@ public class LinkerTest {
             """;
 
     private static final String HOME = """
-            @ua.danyazero.obsession.api.Page
+            @ua.danyazero.obsession.api.Page(path = "/")
             class Home implements ReactiveComponent {
                 @State int done;
                 public ReactiveView render() { return div(new Wrapper(() -> done++), Text.of(done)); }
@@ -42,7 +42,7 @@ public class LinkerTest {
             """;
 
     private static final String CYCLE = """
-            @ua.danyazero.obsession.api.Page
+            @ua.danyazero.obsession.api.Page(path = "/")
             class A implements ReactiveComponent {
                 public ReactiveView render() { return div(new B()); }
             }
@@ -58,14 +58,14 @@ public class LinkerTest {
             """;
 
     private static final String HOME_WITH_BROKEN = """
-            @ua.danyazero.obsession.api.Page
+            @ua.danyazero.obsession.api.Page(path = "/")
             class Home implements ReactiveComponent {
                 public ReactiveView render() { return div(new Broken()); }
             }
             """;
 
     private static final String LABEL = """
-            @ua.danyazero.obsession.api.Page
+            @ua.danyazero.obsession.api.Page(path = "/")
             class Home implements ReactiveComponent {
                 public ReactiveView render() { return div(new Label()); }
             }
@@ -76,7 +76,7 @@ public class LinkerTest {
             """;
 
     private static final String BUTTON = """
-            @ua.danyazero.obsession.api.Page
+            @ua.danyazero.obsession.api.Page(path = "/")
             class Home implements ReactiveComponent {
                 @State int done;
                 public ReactiveView render() { return div(new Button(() -> done++), Text.of(done)); }
@@ -114,7 +114,7 @@ public class LinkerTest {
 
     @Test
     void componentWithoutPage_isLinkedOnlyIfItHasState() {
-        Compilation.run(processor, HEADER + WRAPPER + HOME.replace("@ua.danyazero.obsession.api.Page", ""));
+        Compilation.run(processor, HEADER + WRAPPER + HOME.replace("@ua.danyazero.obsession.api.Page(path = \"/\")", ""));
 
         assertEquals(List.of("Home", "Leaf"), List.copyOf(processor.getLinks().keySet()));
     }
@@ -122,7 +122,7 @@ public class LinkerTest {
     @Test
     void linkProblemOfAComponentWithState_isReportedOneTime() {
         var result = Compilation.run(processor, HEADER + """
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     public ReactiveView render() { return div(new Panel()); }
                 }

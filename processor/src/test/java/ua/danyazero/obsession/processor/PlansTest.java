@@ -27,7 +27,7 @@ public class PlansTest {
     @Test
     void nodeThePlanDoesNotKnow_isReportedAsAnError_andDoesNotCrashTheCompiler() {
         var result = Compilation.run(processor, HEADER + """
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State int count;
                     public ReactiveView render() {
@@ -53,7 +53,7 @@ public class PlansTest {
                     Task(Ref<TaskData> task) { this.task = task; }
                     public ReactiveView render() { return div(); }
                 }
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State ReactiveList<TaskData> tasks;
                     public ReactiveView render() {
@@ -84,7 +84,7 @@ public class PlansTest {
                     Task(Ref<TaskData> task) { this.task = task; }
                     public ReactiveView render() { return div(); }
                 }
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State ReactiveList<TaskData> tasks;
                     public ReactiveView render() {
@@ -105,7 +105,7 @@ public class PlansTest {
     @Test
     void conditionInTheView_isPlannedWithABranchForEachSide() {
         var result = Compilation.run(processor, HEADER + """
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State int count;
                     public ReactiveView render() {
@@ -130,7 +130,7 @@ public class PlansTest {
         var result = Compilation.run(processor, HEADER + """
                 import ua.danyazero.obsession.api.list.*;
                 record TaskData(int id, String data) { }
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State ReactiveList<TaskData> tasks;
                     public ReactiveView render() {
@@ -154,7 +154,7 @@ public class PlansTest {
         var result = Compilation.run(processor, HEADER + """
                 import ua.danyazero.obsession.api.list.*;
                 record TaskData(int id, String data) { }
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State ReactiveList<TaskData> tasks;
                     public ReactiveView render() {
@@ -179,7 +179,7 @@ public class PlansTest {
                         return div(Text.of(task.isFirst() ? "first" : task.get().data()));
                     }
                 }
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State ReactiveList<TaskData> tasks;
                     public ReactiveView render() {
@@ -209,7 +209,7 @@ public class PlansTest {
                     Task(Ref<TaskData> task) { this.task = task; }
                     public ReactiveView render() { return div(Text.of(task.index() + clicks)); }
                 }
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State ReactiveList<TaskData> tasks;
                     public ReactiveView render() {
@@ -239,7 +239,7 @@ public class PlansTest {
                     Task(Ref<TaskData> task) { this.task = task; }
                     public ReactiveView render() { return div(a -> a.onClick(() -> task.remove())); }
                 }
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State ReactiveList<TaskData> tasks;
                     public ReactiveView render() {
@@ -273,7 +273,7 @@ public class PlansTest {
                     Task(Ref<TaskData> task) { this.task = task; }
                     public ReactiveView render() { return div(Text.of(task.get().data())); }
                 }
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State ReactiveList<TaskData> tasks;
                     public ReactiveView render() {
@@ -298,7 +298,7 @@ public class PlansTest {
         var result = Compilation.run(processor, HEADER + """
                 import ua.danyazero.obsession.api.list.*;
                 record TaskData(int id, String data) { }
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State ReactiveList<TaskData> tasks;
                     static Element row(Ref<TaskData> task) { return div(); }
@@ -318,7 +318,7 @@ public class PlansTest {
                 import ua.danyazero.obsession.api.list.*;
                 record TaskData(int id, String data) { }
                 interface TaskService { java.util.List<TaskData> getTasks(); }
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State Resource<TaskData> tasks;
                     @ua.danyazero.obsession.api.Load

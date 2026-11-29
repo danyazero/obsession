@@ -75,11 +75,15 @@ public class ComponentLowering {
         );
     }
 
-    private static PageConfig pageOf(TypeElement type) {
+    private PageConfig pageOf(TypeElement type) {
         var page = type.getAnnotation(Page.class);
         if (page == null) return null;
 
-        return new PageConfig(page.title(), page.lang(), headOf(type, page));
+        if (!PageConfig.isPath(page.path())) {
+            diagnostics.error(javac.pathOf(type), ErrorCode.PAGE_PATH_INVALID, type.getQualifiedName().toString(), page.path());
+        }
+
+        return new PageConfig(page.path(), page.title(), page.lang(), headOf(type, page));
     }
 
     private static String headOf(TypeElement type, Page page) {

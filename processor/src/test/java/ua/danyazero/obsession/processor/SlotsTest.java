@@ -38,7 +38,7 @@ public class SlotsTest {
             """;
 
     private static final String HOME = """
-            @ua.danyazero.obsession.api.Page
+            @ua.danyazero.obsession.api.Page(path = "/")
             class Home implements ReactiveComponent {
                 @State int count;
                 public ReactiveView render() {

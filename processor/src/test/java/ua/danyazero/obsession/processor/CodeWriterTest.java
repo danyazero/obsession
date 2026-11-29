@@ -19,7 +19,7 @@ public class CodeWriterTest {
             """;
 
     private static final String COUNTER = """
-            @ua.danyazero.obsession.api.Page(title = "Counter")
+            @ua.danyazero.obsession.api.Page(path = "/", title = "Counter")
             class Home implements ReactiveComponent {
                 @State int count;
                 public ReactiveView render() {
@@ -29,7 +29,7 @@ public class CodeWriterTest {
             """;
 
     private static final String CHILD = """
-            @ua.danyazero.obsession.api.Page
+            @ua.danyazero.obsession.api.Page(path = "/")
             class Home implements ReactiveComponent {
                 @State int count;
                 public ReactiveView render() { return div(new Counter(count, () -> count++), Text.of(count)); }
@@ -67,7 +67,7 @@ public class CodeWriterTest {
     void pageThatTheGeneratorCannotPrintYet_isAWarning_andGetsNoCode() {
         var result = Compilation.run(processor, HEADER + """
                 record Item(int id) { }
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State ReactiveList<Item> items;
                     public ReactiveView render() {
@@ -86,7 +86,7 @@ public class CodeWriterTest {
     @Test
     void pageWithLinkErrors_getsNoCode() {
         var result = Compilation.run(processor, HEADER + """
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     public ReactiveView render() { return div(new Missing()); }
                 }
@@ -119,7 +119,7 @@ public class CodeWriterTest {
     @Test
     void wrapperWithState_writesTheContentOfTheCaller_andBindsItAtItsSlot() {
         var result = Compilation.run(processor, HEADER + """
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State int count;
                     public ReactiveView render() { return div(new Panel(div(a -> a.onClick(() -> count++), Text.of(count)))); }
@@ -151,7 +151,7 @@ public class CodeWriterTest {
     @Test
     void linkWithADynamicHref_isMadeSafeOnTheServer_andInTheBrowser() {
         var result = Compilation.run(processor, HEADER + """
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State String link = "/tasks";
                     public ReactiveView render() {
@@ -170,7 +170,7 @@ public class CodeWriterTest {
 
     @Test
     void componentWithStateThatIsNotAPage_getsItsRenderer_butNoBundle() {
-        var result = Compilation.run(processor, HEADER + CHILD.replace("@ua.danyazero.obsession.api.Page", ""));
+        var result = Compilation.run(processor, HEADER + CHILD.replace("@ua.danyazero.obsession.api.Page(path = \"/\")", ""));
 
         assertEquals(List.of(), result.errors());
         assertEquals(List.of(), result.warnings());
@@ -183,7 +183,7 @@ public class CodeWriterTest {
     @Test
     void componentWithoutState_getsNoRendererOfItsOwn() {
         var result = Compilation.run(processor, HEADER + """
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     public ReactiveView render() { return div(new Badge()); }
                 }
@@ -200,7 +200,7 @@ public class CodeWriterTest {
     @Test
     void pageWithAHeadComponent_writesItsMarkupInTheHeadOfTheShell() {
         var result = Compilation.run(processor, HEADER + """
-                @ua.danyazero.obsession.api.Page(title = "Home", head = Head.class)
+                @ua.danyazero.obsession.api.Page(path = "/", title = "Home", head = Head.class)
                 class Home implements ReactiveComponent {
                     public ReactiveView render() { return div(Text.of("home")); }
                 }
@@ -244,7 +244,7 @@ public class CodeWriterTest {
         var result = Compilation.run(processor, HEADER + """
                 import static ua.danyazero.obsession.api.elements.ReactiveElements.span;
                 import ua.danyazero.obsession.api.style.*;
-                @ua.danyazero.obsession.api.Page
+                @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State int count;
                     public ReactiveView render() {
