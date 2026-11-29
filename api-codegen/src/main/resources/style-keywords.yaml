@@ -81,3 +81,28 @@ keywords:
     values: ["NONE", "HIDDEN", "SOLID", "DASHED", "DOTTED", "DOUBLE",
              "GROOVE", "RIDGE", "INSET", "OUTSET"]
     include: ["css-wide"]
+
+  - name: "TextAlign"
+    values: ["LEFT", "RIGHT", "CENTER", "JUSTIFY", "START", "END"]
+    include: ["css-wide"]
+
+  - name: "TextDecoration"
+    values: ["NONE", "UNDERLINE", "OVERLINE", "LINE_THROUGH"]
+    include: ["css-wide"]
+
+  - name: "TextTransform"
+    values: ["NONE", "CAPITALIZE", "UPPERCASE", "LOWERCASE"]
+    include: ["css-wide"]
+
+  - name: "WhiteSpace"
+    values: ["NORMAL", "NOWRAP", "PRE", "PRE_WRAP", "PRE_LINE", "BREAK_SPACES"]
+    include: ["css-wide"]
+
+  - name: "Cursor"
+    values: ["AUTO", "DEFAULT", "NONE", "POINTER", "TEXT", "MOVE", "WAIT", "HELP",
+             "CROSSHAIR", "NOT_ALLOWED", "GRAB", "GRABBING"]
+    include: ["css-wide"]
+
+  - name: "Visibility"
+    values: ["VISIBLE", "HIDDEN", "COLLAPSE"]
+    include: ["css-wide"]

@@ -165,6 +165,27 @@
   separator: ", "
   forms: [["families: FontFamily..."]]
 
+- method: "fontSize"
+  property: "font-size"
+  value: "Length"
+- method: "lineHeight"
+  property: "line-height"
+  forms:
+    - ["value: double"]
+    - ["value: Length"]
+- method: "textAlign"
+  property: "text-align"
+  value: "TextAlign"
+- method: "textDecoration"
+  property: "text-decoration"
+  value: "TextDecoration"
+- method: "textTransform"
+  property: "text-transform"
+  value: "TextTransform"
+- method: "whiteSpace"
+  property: "white-space"
+  value: "WhiteSpace"
+
 - method: "border"
   property: "border"
   longhands: ["border-width", "border-style", "border-color",
@@ -275,3 +296,35 @@
 - method: "borderLeftColor"
   property: "border-left-color"
   value: "Color"
+
+- method: "borderRadius"
+  property: "border-radius"
+  value: "Length"
+  longhands: ["border-top-left-radius", "border-top-right-radius",
+              "border-bottom-right-radius", "border-bottom-left-radius"]
+  forms:
+    - ["all"]
+    - ["topLeftAndBottomRight", "topRightAndBottomLeft"]
+    - ["topLeft", "topRight", "bottomRight", "bottomLeft"]
+- method: "borderTopLeftRadius"
+  property: "border-top-left-radius"
+  value: "Length"
+- method: "borderTopRightRadius"
+  property: "border-top-right-radius"
+  value: "Length"
+- method: "borderBottomRightRadius"
+  property: "border-bottom-right-radius"
+  value: "Length"
+- method: "borderBottomLeftRadius"
+  property: "border-bottom-left-radius"
+  value: "Length"
+
+- method: "opacity"
+  property: "opacity"
+  forms: [["value: double"]]
+- method: "cursor"
+  property: "cursor"
+  value: "Cursor"
+- method: "visibility"
+  property: "visibility"
+  value: "Visibility"

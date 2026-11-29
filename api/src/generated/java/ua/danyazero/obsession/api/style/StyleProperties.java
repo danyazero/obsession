@@ -267,6 +267,41 @@ public abstract class StyleProperties<S extends StyleProperties<S>> {
 		return self();
 	}
 
+	@CssProperty("font-size")
+	public S fontSize(Length value) {
+		return self();
+	}
+
+	@CssProperty("line-height")
+	public S lineHeight(double value) {
+		return self();
+	}
+
+	@CssProperty("line-height")
+	public S lineHeight(Length value) {
+		return self();
+	}
+
+	@CssProperty("text-align")
+	public S textAlign(TextAlign value) {
+		return self();
+	}
+
+	@CssProperty("text-decoration")
+	public S textDecoration(TextDecoration value) {
+		return self();
+	}
+
+	@CssProperty("text-transform")
+	public S textTransform(TextTransform value) {
+		return self();
+	}
+
+	@CssProperty("white-space")
+	public S whiteSpace(WhiteSpace value) {
+		return self();
+	}
+
 	@CssProperty(value = "border", longhands = {"border-width", "border-style", "border-color", "border-top", "border-right", "border-bottom", "border-left", "border-top-width", "border-right-width", "border-bottom-width", "border-left-width", "border-top-style", "border-right-style", "border-bottom-style", "border-left-style", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color"})
 	public S border(Length width, BorderStyle style, Color color) {
 		return self();
@@ -419,6 +454,56 @@ public abstract class StyleProperties<S extends StyleProperties<S>> {
 
 	@CssProperty("border-left-color")
 	public S borderLeftColor(Color value) {
+		return self();
+	}
+
+	@CssProperty(value = "border-radius", longhands = {"border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"})
+	public S borderRadius(Length all) {
+		return self();
+	}
+
+	@CssProperty(value = "border-radius", longhands = {"border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"})
+	public S borderRadius(Length topLeftAndBottomRight, Length topRightAndBottomLeft) {
+		return self();
+	}
+
+	@CssProperty(value = "border-radius", longhands = {"border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"})
+	public S borderRadius(Length topLeft, Length topRight, Length bottomRight, Length bottomLeft) {
+		return self();
+	}
+
+	@CssProperty("border-top-left-radius")
+	public S borderTopLeftRadius(Length value) {
+		return self();
+	}
+
+	@CssProperty("border-top-right-radius")
+	public S borderTopRightRadius(Length value) {
+		return self();
+	}
+
+	@CssProperty("border-bottom-right-radius")
+	public S borderBottomRightRadius(Length value) {
+		return self();
+	}
+
+	@CssProperty("border-bottom-left-radius")
+	public S borderBottomLeftRadius(Length value) {
+		return self();
+	}
+
+	@CssProperty("opacity")
+	public S opacity(double value) {
+		return self();
+	}
+
+	@CssProperty("cursor")
+	public S cursor(Cursor value) {
+		return self();
+	}
+
+	@CssProperty("visibility")
+	public S visibility(Visibility value) {
 		return self();
 	}
 

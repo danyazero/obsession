@@ -96,6 +96,34 @@ class StyleLoweringTest {
     }
 
     @Test
+    void textProperties_takeTheirKeywords_andLineHeightTakesANumberOrALength() throws Exception {
+        lower("s.fontSize(Css.rem(1.25)).lineHeight(1.5).textAlign(TextAlign.CENTER).textDecoration(TextDecoration.LINE_THROUGH).whiteSpace(WhiteSpace.PRE_WRAP)");
+
+        assertEquals(Concat.string("1.25rem"), valueOf("font-size"));
+        assertEquals(1.5, assertInstanceOf(LiteralExpression.class, valueOf("line-height")).value());
+        assertEquals(Concat.string("center"), valueOf("text-align"));
+        assertEquals(Concat.string("line-through"), valueOf("text-decoration"));
+        assertEquals(Concat.string("pre-wrap"), valueOf("white-space"));
+        Mockito.verifyNoInteractions(diagnostics);
+
+        lower("s.lineHeight(Css.px(20))");
+
+        assertEquals(Concat.string("20px"), valueOf("line-height"));
+    }
+
+    @Test
+    void visualProperties_takeTheirKeywords_andBorderRadiusClearsItsCorners() throws Exception {
+        lower("s.borderTopLeftRadius(Css.px(8)).borderRadius(Css.px(4), Css.percent(50)).opacity(0.5).cursor(Cursor.NOT_ALLOWED).visibility(Visibility.HIDDEN)");
+
+        assertTrue(Concat.isNull(valueOf("border-top-left-radius")));
+        assertEquals(Concat.string("4px 50%"), valueOf("border-radius"));
+        assertEquals(0.5, assertInstanceOf(LiteralExpression.class, valueOf("opacity")).value());
+        assertEquals(Concat.string("not-allowed"), valueOf("cursor"));
+        assertEquals(Concat.string("hidden"), valueOf("visibility"));
+        Mockito.verifyNoInteractions(diagnostics);
+    }
+
+    @Test
     void varargs_joinsArgumentsWithTheSeparatorOfTheProperty() throws Exception {
         lower("s.fontFamily(Css.family(\"A\"), Css.family(\"B\"))");
 
