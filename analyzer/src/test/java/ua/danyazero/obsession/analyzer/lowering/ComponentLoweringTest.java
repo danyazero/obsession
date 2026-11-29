@@ -507,6 +507,32 @@ class ComponentLoweringTest {
         verify(diagnostics).error(any(), eq(ErrorCode.PAGE_PATH_INVALID), eq("T"), eq(path));
     }
 
+    @Test
+    void page_withAConstructorWithoutParameters_isNotReported() throws Exception {
+        lower("""
+                @Page(path = "/")
+                class T implements ReactiveComponent {
+                    T(int start) { }
+                    T() { this(0); }
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics, never()).error(any(), eq(ErrorCode.PAGE_CONSTRUCTOR_MISSING), any(Object[].class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "class T implements ReactiveComponent { private T() { } public ReactiveView render() { return null; } }",
+            "class T implements ReactiveComponent { T(int start) { } public ReactiveView render() { return null; } }",
+            "abstract class T implements ReactiveComponent { public ReactiveView render() { return null; } }"
+    })
+    void page_thatTheShellCannotMake_isReported(String declaration) throws Exception {
+        lower("@Page(path = \"/\")\n" + declaration);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.PAGE_CONSTRUCTOR_MISSING), eq("T"));
+    }
+
     private void stubErrors() {
         when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
     }

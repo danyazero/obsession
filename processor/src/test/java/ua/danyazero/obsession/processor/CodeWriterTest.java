@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.processor;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.runtime.PageIndex;
 
 import java.io.IOException;
 import java.util.List;
@@ -274,6 +275,52 @@ public class CodeWriterTest {
 
         var file = stylesheets.getFirst().substring("META-INF/obsession/".length());
         assertTrue(result.generatedSource("Home$$Page").orElseThrow().contains("assets + \"" + file + "\""));
+    }
+
+    @Test
+    void pages_areWrittenToTheIndex_sortedByThePath() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.style.*;
+                @ua.danyazero.obsession.api.Page(path = "/tasks")
+                class Tasks implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() { return div(a -> a.style(s -> s.color(NamedColor.RED)), Text.of(count)); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() { return div(Text.of(count)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var entries = PageIndex.read("test", result.resource(PageIndex.FILE).orElseThrow());
+        assertEquals(2, entries.size(), entries.toString());
+
+        var home = entries.get(0);
+        assertEquals("/", home.path());
+        assertEquals("Home", home.page());
+        assertEquals("Home$$Page", home.shell());
+        assertEquals(null, home.stylesheet());
+        assertTrue(result.files().contains("META-INF/obsession/" + home.bundle()), result.files().toString());
+
+        var tasks = entries.get(1);
+        assertEquals("/tasks", tasks.path());
+        assertTrue(result.files().contains("META-INF/obsession/" + tasks.stylesheet()), result.files().toString());
+        assertEquals(home.runtime(), tasks.runtime());
+    }
+
+    @Test
+    void compilationWithoutPages_writesNoIndex() {
+        var result = Compilation.run(processor, HEADER + """
+                class Counter implements ReactiveComponent {
+                    @State int n;
+                    public ReactiveView render() { return div(Text.of(n)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertTrue(result.resource(PageIndex.FILE).isEmpty(), result.files().toString());
     }
 
     private static List<String> bundles(Compilation result) {

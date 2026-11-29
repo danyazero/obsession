@@ -79,11 +79,21 @@ public class ComponentLowering {
         var page = type.getAnnotation(Page.class);
         if (page == null) return null;
 
+        if (!hasShellConstructor(type)) {
+            diagnostics.error(javac.pathOf(type), ErrorCode.PAGE_CONSTRUCTOR_MISSING, type.getQualifiedName().toString());
+        }
         if (!PageConfig.isPath(page.path())) {
             diagnostics.error(javac.pathOf(type), ErrorCode.PAGE_PATH_INVALID, type.getQualifiedName().toString(), page.path());
         }
 
         return new PageConfig(page.path(), page.title(), page.lang(), headOf(type, page));
+    }
+
+    private boolean hasShellConstructor(TypeElement type) {
+        if (type.getModifiers().contains(Modifier.ABSTRACT)) return false;
+
+        return ElementFilter.constructorsIn(type.getEnclosedElements()).stream()
+                .anyMatch(it -> it.getParameters().isEmpty() && !it.getModifiers().contains(Modifier.PRIVATE));
     }
 
     private static String headOf(TypeElement type, Page page) {

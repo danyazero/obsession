@@ -60,7 +60,12 @@ public final class ObsessionProcessor extends AbstractProcessor {
 
     @Override
     public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
-        if (roundEnv.processingOver()) return false;
+        if (roundEnv.processingOver()) {
+            if (codeWriter != null) {
+                codeWriter.index();
+            }
+            return false;
+        }
 
         var pages = new ArrayList<TypeElement>();
         var boundaries = new ArrayList<TypeElement>();

@@ -69,6 +69,22 @@ public class JavaWriterTest {
     }
 
     @Test
+    void classThatImplementsAnInterface_hasAPublicConstructor() {
+        var java = new JavaWriter(ClassName.page("app.Home")).implement("ua.danyazero.obsession.runtime.PageShell");
+
+        assertEquals("""
+                package app;
+
+                import ua.danyazero.obsession.runtime.PageShell;
+
+                public final class Home$$Page implements PageShell {
+
+                    public Home$$Page() { }
+                }
+                """, java.finish());
+    }
+
+    @Test
     void constants_areNumberedInTheOrderOfTheCalls() {
         var java = new JavaWriter(ClassName.renderer("app.Home"));
 

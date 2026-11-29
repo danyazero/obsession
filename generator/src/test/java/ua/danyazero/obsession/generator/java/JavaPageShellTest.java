@@ -17,27 +17,33 @@ public class JavaPageShellTest {
     private static final PageFiles FILES = new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", null);
 
     @Test
-    void shell_writesTheHead_theRoot_theStateBlock_andTheScript() {
+    void shell_makesThePage_andWritesTheHead_theRoot_theStateBlock_andTheScript() {
         assertEquals("""
                 package app;
-
+                
                 import java.io.IOException;
                 import java.io.OutputStream;
                 import ua.danyazero.obsession.runtime.Boundary;
                 import ua.danyazero.obsession.runtime.Html;
+                import ua.danyazero.obsession.runtime.PageShell;
                 import ua.danyazero.obsession.runtime.RenderContext;
                 import ua.danyazero.obsession.runtime.StateCodec;
-
-                public final class Home$$Page {
-
+                
+                public final class Home$$Page implements PageShell {
+                
                     private static final byte[] C0 = Html.bytes("<!DOCTYPE html><html lang=\\"en\\"><head><meta charset=\\"utf-8\\"><title>Home</title><link rel=\\"modulepreload\\"");
                     private static final byte[] C1 = Html.bytes("><link rel=\\"modulepreload\\"");
                     private static final byte[] C2 = Html.bytes("></head><body>");
                     private static final byte[] C3 = Html.bytes("<script type=\\"module\\"");
                     private static final byte[] C4 = Html.bytes("></script></body></html>");
-
-                    private Home$$Page() { }
-
+                
+                    public Home$$Page() { }
+                
+                    @Override
+                    public void render(OutputStream out, String assets, StateCodec codec) throws IOException {
+                        render(new Home(), out, assets, codec);
+                    }
+                
                     public static void render(Home self, OutputStream out, String assets, StateCodec codec) throws IOException {
                         var ctx = new RenderContext(out);
                         ctx.write(C0);

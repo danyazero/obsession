@@ -29,9 +29,24 @@ public class JavaPageShell {
         }
 
         var shell = new JavaPageShell(ClassName.page(page.qualifiedName()));
+        shell.shell(page);
         shell.render(page, head, files);
 
         return shell.java.finish();
+    }
+
+    private void shell(ComponentBlueprint page) {
+      java.implement(RUNTIME + "PageShell");
+      java.line("@Override");
+      java.open("public void render("
+              + java.type("java.io.OutputStream") + " out, "
+              + "String assets, "
+              + java.type(RUNTIME + "StateCodec") + " codec) throws "
+              + java.type("java.io.IOException") + " {"
+      );
+      java.line("render(new " + java.type(page.qualifiedName()) + "(), out, assets, codec);");
+      java.close("}");
+      java.newLine();
     }
 
     private void render(ComponentBlueprint page, UnitPlan head, PageFiles files) {

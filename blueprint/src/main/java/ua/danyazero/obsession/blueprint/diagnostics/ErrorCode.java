@@ -299,7 +299,11 @@ public enum ErrorCode {
                     + "'.' or '..'. The path does not end with '/'."),
 
     PAGE_PATH_DUPLICATE(
-            "Pages '%s' and '%s' have the same path '%s'. Give one of the pages a different path."),;
+            "Pages '%s' and '%s' have the same path '%s'. Give one of the pages a different path."),
+
+    PAGE_CONSTRUCTOR_MISSING(
+            "Page '%s' has no constructor that its page shell can call. Add a constructor without parameters "
+            + "that is not private, and do not make the class abstract.");
 
 
     ErrorCode(String template) {

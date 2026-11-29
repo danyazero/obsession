@@ -6,6 +6,7 @@ import ua.danyazero.obsession.generator.*;
 import ua.danyazero.obsession.generator.js.RuntimeManifest;
 import ua.danyazero.obsession.generator.names.ClassName;
 import ua.danyazero.obsession.linker.LinkResult;
+import ua.danyazero.obsession.runtime.PageIndex;
 
 import javax.annotation.processing.Filer;
 import javax.annotation.processing.Messager;
@@ -30,6 +31,7 @@ public class CodeWriter {
     private final Elements elements;
     private final RuntimeManifest manifest;
     private final Set<String> rendered = new HashSet<>();
+    private final List<PageIndex.Entry> index = new ArrayList<>();
 
     CodeWriter(Filer filer, Elements elements, Messager messager, RuntimeManifest manifest) {
         this.filer = filer;
@@ -86,8 +88,26 @@ public class CodeWriter {
             if (output.hasStylesheet()) {
                 resource(DIRECTORY + output.stylesheet().file(), output.stylesheet().content(), page);
             }
+            index.add(new PageIndex.Entry(
+                    root.blueprint().page().path(),
+                    root.blueprint().qualifiedName(),
+                    output.shell().qualifiedName(),
+                    output.bundle().file(),
+                    manifest.file(),
+                    output.hasStylesheet() ? output.stylesheet().file() : null
+            ));
         } catch (IOException e) {
             messager.printMessage(Diagnostic.Kind.ERROR, "Cannot write the code of the page " + result.root() + ": " + e.getMessage(), page);
+        }
+    }
+
+    void index() {
+        if (index.isEmpty()) return;
+
+        try {
+            resource(PageIndex.FILE, PageIndex.write(index), null);
+        } catch (IOException e) {
+            messager.printMessage(Diagnostic.Kind.ERROR, "Cannot write the page index " + PageIndex.FILE + ": " + e.getMessage());
         }
     }
 

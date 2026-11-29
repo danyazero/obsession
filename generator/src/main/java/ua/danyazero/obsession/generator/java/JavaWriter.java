@@ -15,6 +15,7 @@ public final class JavaWriter {
     private final Map<String, String> simpleNames = new HashMap<>();
 
     private int depth = 1;
+    private String implemented;
     private boolean lineStart = true;
 
     public JavaWriter(ClassName name) {
@@ -34,6 +35,12 @@ public final class JavaWriter {
         if (!packageName.equals(name.packageName()) && !packageName.equals("java.lang")) imports.add(qualifiedName);
 
         return simpleName;
+    }
+
+    public JavaWriter implement(String qualifiedName) {
+        implemented = type(qualifiedName);
+
+        return this;
     }
 
     public String constant(String type, String initializer) {
@@ -103,12 +110,14 @@ public final class JavaWriter {
         }
         if (!imports.isEmpty()) out.append('\n');
 
-        out.append("public final class ").append(name.simpleName()).append(" {\n\n");
+        out.append("public final class ").append(name.simpleName());
+        if (implemented != null) out.append(" implements ").append(implemented);
+        out.append(" {\n\n");
         for (var constant : constants) {
             out.append(INDENT).append(constant).append('\n');
         }
         if (!constants.isEmpty()) out.append('\n');
-        out.append(INDENT).append("private ").append(name.simpleName()).append("() { }\n");
+        out.append(INDENT).append(implemented == null ? "private " : "public ").append(name.simpleName()).append("() { }\n");
         if (!body.isEmpty()) out.append('\n').append(body);
 
         return out.append("}\n").toString();
