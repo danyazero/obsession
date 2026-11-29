@@ -196,45 +196,10 @@ public class InlineStageTest {
     }
 
     @Test
-    void componentWithStateThatContainsItself_isNotACycle() {
-        var inlined = inline("app.Tree", stateful("app.Tree", ref("app.Tree", 3)));
-
-        assertEquals(List.of(), diagnostics.problems());
-        var element = assertInstanceOf(ElementNode.class, inlined.viewOf("app.Tree"));
-        assertFalse(element.children().isEmpty());
-        assertInstanceOf(ComponentReference.class, element.children().getFirst());
-    }
-
-    @Test
-    void cycleWithoutState_isReportedWithThePath_andDoesNotLoop() {
-        var inlined = inline("app.A",
+    void cycle_isRejected_becauseTheCycleStageRunsBeforeTheInlineStage() {
+        assertThrows(IllegalStateException.class, () -> inline("app.A",
                 component("app.A", ref("app.B", 5)),
-                component("app.B", ref("app.A", 6)));
-
-        assertEquals(List.of(ErrorCode.LINK_COMPONENT_CYCLE), codes());
-        var problem = diagnostics.problems().getFirst();
-        assertEquals(ErrorCode.LINK_COMPONENT_CYCLE, problem.code());
-        assertEquals(List.of("app.A", "app.A -> app.B -> app.A"), problem.args());
-        assertEquals(List.of(new Frame("app.B", "B.java", at(6)), new Frame("app.A", "A.java", at(5))), problem.trail());
-    }
-
-    @Test
-    void componentThatContainsItself_withoutState_isReported() {
-        var inlined = inline("app.Tree", component("app.Tree", ref("app.Tree", 3)));
-
-        assertEquals(List.of(ErrorCode.LINK_COMPONENT_CYCLE), codes());
-        assertEquals(List.of("app.Tree", "app.Tree -> app.Tree"), diagnostics.problems().getFirst().args());
-    }
-
-    @Test
-    void cycleAfterAnEntryPath_showsOnlyTheCycle() {
-        var inlined = inline("app.Home",
-                component("app.Home", ref("app.A", 1)),
-                component("app.A", ref("app.B", 1)),
-                component("app.B", ref("app.A", 1)));
-
-        assertEquals(List.of(ErrorCode.LINK_COMPONENT_CYCLE), codes());
-        assertEquals("app.A -> app.B -> app.A", diagnostics.problems().getFirst().args().get(1));
+                component("app.B", ref("app.A", 6))));
     }
 
     @Test

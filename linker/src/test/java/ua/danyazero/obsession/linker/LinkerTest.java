@@ -102,13 +102,14 @@ public class LinkerTest {
     }
 
     @Test
-    void cycleWithoutState_isReportedByTheLinker() {
+    void cycle_isReportedByTheLinker_andNothingIsInlined() {
         var result = Linker.link("app.A", source(
-                component("app.A", ref("app.B", 1)),
+                stateful("app.A", ref("app.B", 1)),
                 component("app.B", ref("app.A", 1))));
 
         assertEquals(List.of(ErrorCode.LINK_COMPONENT_CYCLE),
                 result.problems().stream().map(Problem::code).toList());
+        assertTrue(result.views().isEmpty());
     }
 
     @Test

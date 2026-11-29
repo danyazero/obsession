@@ -44,35 +44,6 @@ public class TrailTest {
     }
 
     @Test
-    void pathFrom_startsAtTheOutermostUnitWithThatName() {
-        var trail = trail();
-        trail.enter("A");
-        trail.enter("B", at(1));
-        trail.enter("C", at(2));
-
-        assertEquals(List.of("A", "B", "C"), trail.pathFrom("A"));
-    }
-
-    @Test
-    void pathFrom_leavesOutWhatWasEnteredBeforeIt() {
-        var trail = trail();
-        trail.enter("Home");
-        trail.enter("A", at(1));
-        trail.enter("B", at(2));
-
-        assertEquals(List.of("A", "B"), trail.pathFrom("A"));
-    }
-
-    @Test
-    void pathFrom_ofTheInnermostUnit_isItAlone() {
-        var trail = trail();
-        trail.enter("A");
-        trail.enter("B", at(1));
-
-        assertEquals(List.of("B"), trail.pathFrom("B"));
-    }
-
-    @Test
     void framesAt_inABoundary_isTheOnePlaceOnly() {
         var trail = trail();
         trail.enter("A");

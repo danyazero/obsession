@@ -35,14 +35,6 @@ public class Trail {
         return steps.peek().name();
     }
 
-    public List<String> pathFrom(String name) {
-        var names = steps.stream().map(Step::name).toList();
-        var path = new ArrayList<>(names);
-        Collections.reverse(path);
-
-        return path.subList(path.indexOf(name), path.size());
-    }
-
     List<Frame> framesAt(Position at) {
         var result = new ArrayList<Frame>();
         result.add(frames.resolve(current(), at));

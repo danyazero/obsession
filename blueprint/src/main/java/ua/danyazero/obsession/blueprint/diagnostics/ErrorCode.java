@@ -269,9 +269,8 @@ public enum ErrorCode {
             + "-Aobsession.emit=true so it writes its blueprints."),
 
     LINK_COMPONENT_CYCLE(
-            "Component '%s' contains itself without a state boundary: %s. A component with no @State is placed "
-            + "into its parent, so it cannot include itself. Give the part that repeats its own @State field, or "
-            + "remove the recursion."),
+            "Component '%s' contains itself: %s. A component cannot include itself, directly or through other "
+            + "components, also with @State or in a condition. Remove the recursion."),
 
     LINK_INLINE_PROP_MISSING(
             "Component '%s' is used without a value for its prop '%s'. The class changed after the module "

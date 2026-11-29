@@ -103,8 +103,7 @@ public class InlineStage {
         if (!inlinable.contains(target.qualifiedName())) return kept;
 
         if (trail.contains(reference.qualifiedName())) {
-            reportCycle(reference);
-            return kept;
+            throw new IllegalStateException("The inline stage needs a closure without cycles, but " + reference.qualifiedName() + " contains itself");
         }
 
         trail.enter(reference.qualifiedName(), reference.position());
@@ -148,18 +147,6 @@ public class InlineStage {
                     List.of(frameOf(unit, read.position()))
             );
         }
-    }
-
-    private void reportCycle(ComponentReference reference) {
-        var name = reference.qualifiedName();
-        var path = new ArrayList<>(trail.pathFrom(name));
-        path.add(name);
-
-        diagnostics.error(
-                ErrorCode.LINK_COMPONENT_CYCLE,
-                List.of(reference.qualifiedName(), String.join(" -> ", path)),
-                trail.framesAt(reference.position())
-        );
     }
 
     private boolean isProp(VariableExpression variable) {

@@ -7,6 +7,7 @@ import ua.danyazero.obsession.linker.closure.ClosureStage;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
 import ua.danyazero.obsession.linker.id.IdStage;
 import ua.danyazero.obsession.linker.inline.InlineStage;
+import ua.danyazero.obsession.linker.inline.Inlined;
 import ua.danyazero.obsession.plan.PlanBuilder;
 import ua.danyazero.obsession.plan.UnitPlan;
 import ua.danyazero.obsession.plan.UnsupportedNodeException;
@@ -23,7 +24,9 @@ public final class Linker {
         var diagnostics = new Diagnostics();
         var closure = ClosureStage.of(root, source, diagnostics);
         var ids = IdStage.of(closure, diagnostics);
-        var inlined = InlineStage.of(root, closure, diagnostics);
+        var inlined = CycleStage.check(closure, diagnostics)
+                ? InlineStage.of(root, closure, diagnostics)
+                : new Inlined(Map.of());
         var plans = diagnostics.hasErrors()
                 ? Map.<String, UnitPlan>of()
                 : plansOf(inlined.views(), diagnostics);
