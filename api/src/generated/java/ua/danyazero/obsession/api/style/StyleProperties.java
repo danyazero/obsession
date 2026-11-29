@@ -62,6 +62,181 @@ public abstract class StyleProperties<S extends StyleProperties<S>> {
 		return self();
 	}
 
+	@CssProperty("min-width")
+	public S minWidth(LengthOrAuto value) {
+		return self();
+	}
+
+	@CssProperty("min-height")
+	public S minHeight(LengthOrAuto value) {
+		return self();
+	}
+
+	@CssProperty("max-width")
+	public S maxWidth(Length value) {
+		return self();
+	}
+
+	@CssProperty("max-height")
+	public S maxHeight(Length value) {
+		return self();
+	}
+
+	@CssProperty("box-sizing")
+	public S boxSizing(BoxSizing value) {
+		return self();
+	}
+
+	@CssProperty(value = "margin", longhands = {"margin-top", "margin-right", "margin-bottom", "margin-left"})
+	public S margin(LengthOrAuto all) {
+		return self();
+	}
+
+	@CssProperty(value = "margin", longhands = {"margin-top", "margin-right", "margin-bottom", "margin-left"})
+	public S margin(LengthOrAuto vertical, LengthOrAuto horizontal) {
+		return self();
+	}
+
+	@CssProperty(value = "margin", longhands = {"margin-top", "margin-right", "margin-bottom", "margin-left"})
+	public S margin(LengthOrAuto top, LengthOrAuto right, LengthOrAuto bottom, LengthOrAuto left) {
+		return self();
+	}
+
+	@CssProperty("margin-top")
+	public S marginTop(LengthOrAuto value) {
+		return self();
+	}
+
+	@CssProperty("margin-right")
+	public S marginRight(LengthOrAuto value) {
+		return self();
+	}
+
+	@CssProperty("margin-bottom")
+	public S marginBottom(LengthOrAuto value) {
+		return self();
+	}
+
+	@CssProperty("margin-left")
+	public S marginLeft(LengthOrAuto value) {
+		return self();
+	}
+
+	@CssProperty(value = "padding", longhands = {"padding-top", "padding-right", "padding-bottom", "padding-left"})
+	public S padding(Length all) {
+		return self();
+	}
+
+	@CssProperty(value = "padding", longhands = {"padding-top", "padding-right", "padding-bottom", "padding-left"})
+	public S padding(Length vertical, Length horizontal) {
+		return self();
+	}
+
+	@CssProperty(value = "padding", longhands = {"padding-top", "padding-right", "padding-bottom", "padding-left"})
+	public S padding(Length top, Length right, Length bottom, Length left) {
+		return self();
+	}
+
+	@CssProperty("padding-top")
+	public S paddingTop(Length value) {
+		return self();
+	}
+
+	@CssProperty("padding-right")
+	public S paddingRight(Length value) {
+		return self();
+	}
+
+	@CssProperty("padding-bottom")
+	public S paddingBottom(Length value) {
+		return self();
+	}
+
+	@CssProperty("padding-left")
+	public S paddingLeft(Length value) {
+		return self();
+	}
+
+	@CssProperty("position")
+	public S position(Position value) {
+		return self();
+	}
+
+	@CssProperty(value = "overflow", longhands = {"overflow-x", "overflow-y"})
+	public S overflow(Overflow all) {
+		return self();
+	}
+
+	@CssProperty(value = "overflow", longhands = {"overflow-x", "overflow-y"})
+	public S overflow(Overflow x, Overflow y) {
+		return self();
+	}
+
+	@CssProperty("overflow-x")
+	public S overflowX(Overflow value) {
+		return self();
+	}
+
+	@CssProperty("overflow-y")
+	public S overflowY(Overflow value) {
+		return self();
+	}
+
+	@CssProperty("flex-direction")
+	public S flexDirection(FlexDirection value) {
+		return self();
+	}
+
+	@CssProperty("flex-wrap")
+	public S flexWrap(FlexWrap value) {
+		return self();
+	}
+
+	@CssProperty("flex-grow")
+	public S flexGrow(double value) {
+		return self();
+	}
+
+	@CssProperty("flex-shrink")
+	public S flexShrink(double value) {
+		return self();
+	}
+
+	@CssProperty("flex-basis")
+	public S flexBasis(LengthOrAuto value) {
+		return self();
+	}
+
+	@CssProperty("justify-content")
+	public S justifyContent(JustifyContent value) {
+		return self();
+	}
+
+	@CssProperty("align-content")
+	public S alignContent(AlignContent value) {
+		return self();
+	}
+
+	@CssProperty(value = "gap", longhands = {"row-gap", "column-gap"})
+	public S gap(Length all) {
+		return self();
+	}
+
+	@CssProperty(value = "gap", longhands = {"row-gap", "column-gap"})
+	public S gap(Length row, Length column) {
+		return self();
+	}
+
+	@CssProperty("row-gap")
+	public S rowGap(Length value) {
+		return self();
+	}
+
+	@CssProperty("column-gap")
+	public S columnGap(Length value) {
+		return self();
+	}
+
 	@CssProperty("align-items")
 	public S alignItems(AlignItems value) {
 		return self();

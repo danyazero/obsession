@@ -33,6 +33,116 @@
     - ["vertical", "horizontal"]
     - ["top", "right", "bottom", "left"]
 
+- method: "minWidth"
+  property: "min-width"
+  value: "LengthOrAuto"
+- method: "minHeight"
+  property: "min-height"
+  value: "LengthOrAuto"
+- method: "maxWidth"
+  property: "max-width"
+  value: "Length"
+- method: "maxHeight"
+  property: "max-height"
+  value: "Length"
+- method: "boxSizing"
+  property: "box-sizing"
+  value: "BoxSizing"
+
+- method: "margin"
+  property: "margin"
+  value: "LengthOrAuto"
+  longhands: ["margin-top", "margin-right", "margin-bottom", "margin-left"]
+  forms:
+    - ["all"]
+    - ["vertical", "horizontal"]
+    - ["top", "right", "bottom", "left"]
+- method: "marginTop"
+  property: "margin-top"
+  value: "LengthOrAuto"
+- method: "marginRight"
+  property: "margin-right"
+  value: "LengthOrAuto"
+- method: "marginBottom"
+  property: "margin-bottom"
+  value: "LengthOrAuto"
+- method: "marginLeft"
+  property: "margin-left"
+  value: "LengthOrAuto"
+
+- method: "padding"
+  property: "padding"
+  value: "Length"
+  longhands: ["padding-top", "padding-right", "padding-bottom", "padding-left"]
+  forms:
+    - ["all"]
+    - ["vertical", "horizontal"]
+    - ["top", "right", "bottom", "left"]
+- method: "paddingTop"
+  property: "padding-top"
+  value: "Length"
+- method: "paddingRight"
+  property: "padding-right"
+  value: "Length"
+- method: "paddingBottom"
+  property: "padding-bottom"
+  value: "Length"
+- method: "paddingLeft"
+  property: "padding-left"
+  value: "Length"
+
+- method: "position"
+  property: "position"
+  value: "Position"
+- method: "overflow"
+  property: "overflow"
+  value: "Overflow"
+  longhands: ["overflow-x", "overflow-y"]
+  forms:
+    - ["all"]
+    - ["x", "y"]
+- method: "overflowX"
+  property: "overflow-x"
+  value: "Overflow"
+- method: "overflowY"
+  property: "overflow-y"
+  value: "Overflow"
+
+- method: "flexDirection"
+  property: "flex-direction"
+  value: "FlexDirection"
+- method: "flexWrap"
+  property: "flex-wrap"
+  value: "FlexWrap"
+- method: "flexGrow"
+  property: "flex-grow"
+  forms: [["value: double"]]
+- method: "flexShrink"
+  property: "flex-shrink"
+  forms: [["value: double"]]
+- method: "flexBasis"
+  property: "flex-basis"
+  value: "LengthOrAuto"
+- method: "justifyContent"
+  property: "justify-content"
+  value: "JustifyContent"
+- method: "alignContent"
+  property: "align-content"
+  value: "AlignContent"
+- method: "gap"
+  property: "gap"
+  value: "Length"
+  longhands: ["row-gap", "column-gap"]
+  forms:
+    - ["all"]
+    - ["row", "column"]
+- method: "rowGap"
+  property: "row-gap"
+  value: "Length"
+- method: "columnGap"
+  property: "column-gap"
+  value: "Length"
+
 - method: "alignItems"
   property: "align-items"
   value: "AlignItems"

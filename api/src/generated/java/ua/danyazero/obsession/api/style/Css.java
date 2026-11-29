@@ -30,6 +30,46 @@ public final class Css {
 		return new CssText(value + "%");
 	}
 
+	@CssFormat("{0}em")
+	public static Length em(int value) {
+		return new CssText(value + "em");
+	}
+
+	@CssFormat("{0}em")
+	public static Length em(double value) {
+		return new CssText(value + "em");
+	}
+
+	@CssFormat("{0}rem")
+	public static Length rem(int value) {
+		return new CssText(value + "rem");
+	}
+
+	@CssFormat("{0}rem")
+	public static Length rem(double value) {
+		return new CssText(value + "rem");
+	}
+
+	@CssFormat("{0}vw")
+	public static Length vw(int value) {
+		return new CssText(value + "vw");
+	}
+
+	@CssFormat("{0}vw")
+	public static Length vw(double value) {
+		return new CssText(value + "vw");
+	}
+
+	@CssFormat("{0}vh")
+	public static Length vh(int value) {
+		return new CssText(value + "vh");
+	}
+
+	@CssFormat("{0}vh")
+	public static Length vh(double value) {
+		return new CssText(value + "vh");
+	}
+
 	@CssFormat(value = "{0}", pattern = HEX)
 	public static Color hex(String hex) {
 		return new CssText(requireMatch(hex, HEX));

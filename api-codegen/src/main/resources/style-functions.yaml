@@ -13,6 +13,23 @@ functions:
     format: "{0}%"
     forms: [["value: int"], ["value: double"]]
 
+  - method: "em"
+    returns: "Length"
+    format: "{0}em"
+    forms: [ [ "value: int" ], [ "value: double" ] ]
+  - method: "rem"
+    returns: "Length"
+    format: "{0}rem"
+    forms: [ [ "value: int" ], [ "value: double" ] ]
+  - method: "vw"
+    returns: "Length"
+    format: "{0}vw"
+    forms: [ [ "value: int" ], [ "value: double" ] ]
+  - method: "vh"
+    returns: "Length"
+    format: "{0}vh"
+    forms: [ [ "value: int" ], [ "value: double" ] ]
+
   - method: "hex"
     returns: "Color"
     format: "{0}"

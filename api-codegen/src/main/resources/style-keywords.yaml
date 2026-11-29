@@ -2,6 +2,8 @@
 sets:
   css-wide: ["INHERIT", "INITIAL", "UNSET", "REVERT"]
   self-position: ["NORMAL", "START", "END", "FLEX_START", "FLEX_END", "CENTER", "BASELINE", "STRETCH"]
+  content-position: ["START", "END", "FLEX_START", "FLEX_END", "CENTER"]
+  content-distribution: ["SPACE_BETWEEN", "SPACE_AROUND", "SPACE_EVENLY", "STRETCH"]
 
 keywords:
   - name: "CssWide"
@@ -32,6 +34,34 @@ keywords:
   - name: "Display"
     values: ["BLOCK", "INLINE", "INLINE_BLOCK", "FLEX", "GRID", "NONE"]
     include: ["css-wide"]
+
+  - name: "BoxSizing"
+    values: [ "CONTENT_BOX", "BORDER_BOX" ]
+    include: [ "css-wide" ]
+
+  - name: "Position"
+    values: [ "STATIC", "RELATIVE", "ABSOLUTE", "FIXED", "STICKY" ]
+    include: [ "css-wide" ]
+
+  - name: "Overflow"
+    values: [ "VISIBLE", "HIDDEN", "CLIP", "SCROLL", "AUTO" ]
+    include: [ "css-wide" ]
+
+  - name: "FlexDirection"
+    values: [ "ROW", "ROW_REVERSE", "COLUMN", "COLUMN_REVERSE" ]
+    include: [ "css-wide" ]
+
+  - name: "FlexWrap"
+    values: [ "NOWRAP", "WRAP", "WRAP_REVERSE" ]
+    include: [ "css-wide" ]
+
+  - name: "JustifyContent"
+    values: [ "NORMAL", "LEFT", "RIGHT" ]
+    include: [ "content-position", "content-distribution", "css-wide" ]
+
+  - name: "AlignContent"
+    values: [ "NORMAL", "BASELINE" ]
+    include: [ "content-position", "content-distribution", "css-wide" ]
 
   - name: "AlignItems"
     include: ["self-position", "css-wide"]

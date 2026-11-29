@@ -75,6 +75,27 @@ class StyleLoweringTest {
     }
 
     @Test
+    void boxProperties_takeAuto_andTheRelativeUnits() throws Exception {
+        lower("s.margin(Css.rem(1), Auto.AUTO).gap(Css.em(0.5), Css.vw(2)).maxHeight(Css.vh(80))");
+
+        assertEquals(Concat.string("1rem auto"), valueOf("margin"));
+        assertEquals(Concat.string("0.5em 2vw"), valueOf("gap"));
+        assertEquals(Concat.string("80vh"), valueOf("max-height"));
+        Mockito.verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void flexProperties_takeTheirKeywords_andNumbers() throws Exception {
+        lower("s.flexDirection(FlexDirection.ROW_REVERSE).justifyContent(JustifyContent.SPACE_BETWEEN).overflow(Overflow.HIDDEN, Overflow.AUTO).flexGrow(2)");
+
+        assertEquals(Concat.string("row-reverse"), valueOf("flex-direction"));
+        assertEquals(Concat.string("space-between"), valueOf("justify-content"));
+        assertEquals(Concat.string("hidden auto"), valueOf("overflow"));
+        assertEquals(2, assertInstanceOf(LiteralExpression.class, valueOf("flex-grow")).value());
+        Mockito.verifyNoInteractions(diagnostics);
+    }
+
+    @Test
     void varargs_joinsArgumentsWithTheSeparatorOfTheProperty() throws Exception {
         lower("s.fontFamily(Css.family(\"A\"), Css.family(\"B\"))");
 
