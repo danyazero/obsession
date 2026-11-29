@@ -5,6 +5,11 @@ import ua.danyazero.obsession.generator.names.ClassName;
 public record PageOutput(
         ClassName shell,
         String source,
-        String bundleFile,
-        String bundle
-) { }
+        Source bundle,
+        Source stylesheet
+) {
+
+    public boolean hasStylesheet() {
+        return stylesheet != null;
+    }
+}

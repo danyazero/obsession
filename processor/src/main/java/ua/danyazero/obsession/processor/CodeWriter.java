@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.processor;
 
+import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.ComponentUnit;
 import ua.danyazero.obsession.generator.*;
 import ua.danyazero.obsession.generator.js.RuntimeManifest;
@@ -68,7 +69,10 @@ public class CodeWriter {
 
         PageOutput output;
         try {
-            output = Generator.page(new Page(headPlan, root, manifest, List.copyOf(closure.values())));
+            output = Generator.page(new Page(headPlan, root, manifest, List.copyOf(closure.values()), blueprintsOf(result)));
+        } catch (GeneratorException e) {
+            messager.printMessage(Diagnostic.Kind.ERROR, e.getMessage(), page);
+            return;
         } catch (IllegalArgumentException | IllegalStateException e) {
             messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no bundle: " + e.getMessage(), page);
             return;
@@ -78,7 +82,10 @@ public class CodeWriter {
             source(renderer.name().qualifiedName(), renderer.source(), page);
             rendered.add(result.root());
             source(output.shell().qualifiedName(), output.source(), page);
-            resource(DIRECTORY + output.bundleFile(), output.bundle(), page);
+            resource(DIRECTORY + output.bundle().file(), output.bundle().content(), page);
+            if (output.hasStylesheet()) {
+                resource(DIRECTORY + output.stylesheet().file(), output.stylesheet().content(), page);
+            }
         } catch (IOException e) {
             messager.printMessage(Diagnostic.Kind.ERROR, "Cannot write the code of the page " + result.root() + ": " + e.getMessage(), page);
         }
@@ -118,6 +125,17 @@ public class CodeWriter {
 
             return RuntimeManifest.from(properties);
         }
+    }
+
+    private List<ComponentBlueprint> blueprintsOf(LinkResult linkResult) {
+        var blueprints = new ArrayList<ComponentBlueprint>();
+        for (var unit : linkResult.units().values()) {
+            if (unit instanceof ComponentUnit(var blueprint)) {
+                blueprints.add(blueprint);
+            }
+        }
+
+        return blueprints;
     }
 
     private static Map<String, Component> closureOf(LinkResult linkResult) {

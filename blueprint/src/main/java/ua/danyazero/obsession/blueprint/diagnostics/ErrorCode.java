@@ -286,7 +286,12 @@ public enum ErrorCode {
 
     LINK_FIELD_WITHOUT_STATE(
             "Component '%s' reads the field '%s' in its view, and the field has no @State. A view may read "
-            + "only @State fields, props, and constants. Add @State to the field."),;
+            + "only @State fields, props, and constants. Add @State to the field."),
+
+    GEN_CSS_CLASS_CONFLICT(
+            "Components '%s' and '%s' give the class '%s' two different rules: %s and %s. A class name is a "
+            + "hash of its rule, and the compiler makes the names unique only among the components that it "
+            + "compiles together. Change one of the two styles, or compile the two components together.");
 
 
     ErrorCode(String template) {

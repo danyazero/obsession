@@ -239,6 +239,43 @@ public class CodeWriterTest {
         assertTrue(result.generatedSource("Home$$Page").isEmpty());
     }
 
+    @Test
+    void pageWithStyles_getsAStylesheet_withTheRulesOfTheInlinedComponents() {
+        var result = Compilation.run(processor, HEADER + """
+                import static ua.danyazero.obsession.api.elements.ReactiveElements.span;
+                import ua.danyazero.obsession.api.style.*;
+                @ua.danyazero.obsession.api.Page
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() {
+                        return div(a -> a.style(s -> s.color(NamedColor.RED).hover(h -> h.color(NamedColor.BLUE))),
+                                new Badge(), Text.of(count));
+                    }
+                }
+                class Badge implements ReactiveComponent {
+                    public ReactiveView render() {
+                        return span(a -> a.style(s -> s.fontWeight(FontWeight.BOLD)), Text.of("new"));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var hash = processor.getLinks().get("Home").idOf("Home");
+        var stylesheets = result.files().stream().filter(it -> it.endsWith(".css")).toList();
+        assertEquals(1, stylesheets.size(), result.files().toString());
+        assertTrue(stylesheets.getFirst().matches("META-INF/obsession/" + hash + "\\.[0-9a-f]{8}\\.css"), stylesheets.toString());
+
+        var stylesheet = result.resource(stylesheets.getFirst()).orElseThrow();
+        assertTrue(stylesheet.contains("{color:red}\n"), stylesheet);
+        assertTrue(stylesheet.contains(":hover{color:blue}\n"), stylesheet);
+        assertTrue(stylesheet.contains("{font-weight:bold}\n"), stylesheet);
+
+        var file = stylesheets.getFirst().substring("META-INF/obsession/".length());
+        assertTrue(result.generatedSource("Home$$Page").orElseThrow().contains("assets + \"" + file + "\""));
+    }
+
     private static List<String> bundles(Compilation result) {
         return result.files().stream()
                 .filter(it -> it.startsWith("META-INF/obsession/") && it.endsWith(".js"))

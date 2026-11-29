@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.generator;
 
 import ua.danyazero.obsession.blueprint.Hash;
+import ua.danyazero.obsession.generator.css.Stylesheet;
 import ua.danyazero.obsession.generator.java.JavaPageShell;
 import ua.danyazero.obsession.generator.java.JavaRenderer;
 import ua.danyazero.obsession.generator.js.JsBundle;
@@ -21,17 +22,24 @@ public final class Generator {
 
     public static PageOutput page(Page input) {
         var bundle = JsBundle.print(input.page(), input.closure(), input.manifest());
-        var file = filename(input.page().hash(), bundle);
+        var bundleFile = filename(input.page().hash(), bundle, "js");
+
+        var stylesheet = Stylesheet.print(input.blueprints());
+        var stylesheetFile = stylesheet.isEmpty() ? null : filename(input.page().hash(), stylesheet, "css");
 
         var className = ClassName.page(input.page().blueprint().qualifiedName());
-        var pageFiles = new PageFiles(file, input.manifest().file(), null);
+        var pageFiles = new PageFiles(bundleFile, input.manifest().file(), stylesheetFile);
         var shell = JavaPageShell.print(input.head(), input.page().blueprint(), pageFiles);
 
-        return new PageOutput(className, shell, file, bundle);
+        return new PageOutput(
+                className, shell,
+                new Source(bundleFile, bundle),
+                stylesheetFile == null ? null : new Source(stylesheetFile, stylesheet)
+        );
     }
 
-    private static String filename(String name, String content) {
-        return name + "." + Hash.hex(content.getBytes(StandardCharsets.UTF_8)).substring(0, 8) + ".js";
+    private static String filename(String name, String content, String extension) {
+        return name + "." + Hash.hex(content.getBytes(StandardCharsets.UTF_8)).substring(0, 8) + "." + extension;
     }
 
 }
