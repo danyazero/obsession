@@ -1,0 +1,88 @@
+package ua.danyazero.obsession.spring;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.context.annotation.ImportCandidates;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import ua.danyazero.obsession.runtime.PageIndex;
+
+import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ObsessionAutoConfigurationTest {
+
+    private final WebApplicationContextRunner web = new WebApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(ObsessionAutoConfiguration.class));
+
+    @Test
+    void autoConfiguration_isRegistered() {
+        var names = ImportCandidates.load(AutoConfiguration.class, getClass().getClassLoader()).getCandidates();
+
+        assertTrue(names.contains(ObsessionAutoConfiguration.class.getName()), names.toString());
+    }
+
+    @Test
+    void pagesOfTheClasspath_areLoaded() {
+        web.run(context -> {
+            var pages = context.getBean(Pages.class).all();
+
+            assertEquals(1, pages.size(), pages.toString());
+            assertEquals("/counter", pages.getFirst().entry().path());
+            assertEquals("ua.danyazero.obsession.spring.pages.Counter$$Page", pages.getFirst().shell().getClass().getName());
+        });
+    }
+
+    @Test
+    void applicationWithoutServlets_hasNoPages() {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(ObsessionAutoConfiguration.class))
+                .run(context -> assertTrue(context.getBeansOfType(Pages.class).isEmpty()));
+    }
+
+    @Test
+    void invalidIndex_stopsTheApplication(@TempDir Path root) throws IOException {
+        web.withClassLoader(index(root, "- path: /\n")).run(context -> {
+            var failure = failure(context.getStartupFailure(), "The page index");
+
+            assertEquals("The page index '" + root.resolve(PageIndex.FILE).toUri().toURL() + "' has an invalid item: "
+                         + "the item has no field 'page'. Build the module of this index again.", failure.getMessage());
+        });
+    }
+
+    @Test
+    void shellThatIsNotOnTheClasspath_stopsTheApplication(@TempDir Path root) throws IOException {
+        var index = PageIndex.write(List.of(
+                new PageIndex.Entry("/missing", "app.Missing", "app.Missing$$Page", "a.js", "r.js", null)));
+
+        web.withClassLoader(index(root, index)).run(context -> {
+            var failure = failure(context.getStartupFailure(), "The page shell");
+
+            assertEquals("The page shell app.Missing$$Page of the page app.Missing (from "
+                         + root.resolve(PageIndex.FILE).toUri().toURL() + ") cannot be created. "
+                         + "Build the module of this page again.", failure.getMessage());
+            assertInstanceOf(ClassNotFoundException.class, failure.getCause());
+        });
+    }
+
+    private ClassLoader index(Path root, String text) throws IOException {
+        var file = root.resolve(PageIndex.FILE);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, text);
+
+        return new URLClassLoader(new URL[] { root.toUri().toURL() }, getClass().getClassLoader());
+    }
+
+    private static Throwable failure(Throwable failure, String start) {
+        while (!failure.getMessage().startsWith(start)) failure = failure.getCause();
+        return failure;
+    }
+}

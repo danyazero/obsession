@@ -1,0 +1,35 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+}
+
+base {
+    archivesName = 'obsession-spring-boot-starter'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    api project(':runtime-java')
+    api platform('org.springframework.boot:spring-boot-dependencies:4.2.0')
+    api 'org.springframework.boot:spring-boot-starter-webmvc'
+
+    testAnnotationProcessor project(':processor')
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = 'obsession-spring-boot-starter'
+            from components.java
+        }
+    }
+}
