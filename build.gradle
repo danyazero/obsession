@@ -4,8 +4,11 @@ plugins {
 }
 
 allprojects {
-    group = 'ua.danyazero.obsession'
-    version = '2.0-SNAPSHOT'
+    def jitpackGroup = System.getenv('GROUP')
+    if (jitpackGroup) {
+        group = "${jitpackGroup}.${System.getenv('ARTIFACT')}"
+        version = System.getenv('VERSION')
+    }
 }
 
 repositories {

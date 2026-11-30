@@ -8,7 +8,7 @@ plugins {
 
 node {
     download = true
-    version = '26.13.1'
+    version = System.getenv('JITPACK') == 'true' ? '16.20.2' : '26.13.1'
 }
 
 def runtimeDir = layout.buildDirectory.dir('runtime')
