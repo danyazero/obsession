@@ -940,4 +940,64 @@ public class StaticElements {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
+	@ElementFactory(value = "link", kind = TagKind.VOID)
+	public static StaticView link() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "link", kind = TagKind.VOID)
+	public static StaticView link(Consumer<LinkAttributes> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "link", kind = TagKind.VOID)
+	public static StaticView link(Consumer<LinkAttributes> attribute, StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "link", kind = TagKind.VOID)
+	public static StaticView link(StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "link", kind = TagKind.VOID)
+	public static <T extends StaticChild> StaticView link(Consumer<LinkAttributes> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "link", kind = TagKind.VOID)
+	public static <T extends StaticChild> StaticView link(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "meta", kind = TagKind.VOID)
+	public static StaticView meta() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "meta", kind = TagKind.VOID)
+	public static StaticView meta(Consumer<MetaAttributes> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "meta", kind = TagKind.VOID)
+	public static StaticView meta(Consumer<MetaAttributes> attribute, StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "meta", kind = TagKind.VOID)
+	public static StaticView meta(StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "meta", kind = TagKind.VOID)
+	public static <T extends StaticChild> StaticView meta(Consumer<MetaAttributes> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "meta", kind = TagKind.VOID)
+	public static <T extends StaticChild> StaticView meta(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
 }

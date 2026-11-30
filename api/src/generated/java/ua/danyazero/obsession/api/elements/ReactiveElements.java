@@ -940,4 +940,64 @@ public class ReactiveElements {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
+	@ElementFactory(value = "link", kind = TagKind.VOID)
+	public static ReactiveView link() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "link", kind = TagKind.VOID)
+	public static ReactiveView link(Consumer<ReactiveLinkAttributes<HTMLElement>> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "link", kind = TagKind.VOID)
+	public static ReactiveView link(Consumer<ReactiveLinkAttributes<HTMLElement>> attribute, ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "link", kind = TagKind.VOID)
+	public static ReactiveView link(ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "link", kind = TagKind.VOID)
+	public static <T extends ReactiveChild> ReactiveView link(Consumer<ReactiveLinkAttributes<HTMLElement>> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "link", kind = TagKind.VOID)
+	public static <T extends ReactiveChild> ReactiveView link(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "meta", kind = TagKind.VOID)
+	public static ReactiveView meta() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "meta", kind = TagKind.VOID)
+	public static ReactiveView meta(Consumer<ReactiveMetaAttributes<HTMLElement>> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "meta", kind = TagKind.VOID)
+	public static ReactiveView meta(Consumer<ReactiveMetaAttributes<HTMLElement>> attribute, ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "meta", kind = TagKind.VOID)
+	public static ReactiveView meta(ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "meta", kind = TagKind.VOID)
+	public static <T extends ReactiveChild> ReactiveView meta(Consumer<ReactiveMetaAttributes<HTMLElement>> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "meta", kind = TagKind.VOID)
+	public static <T extends ReactiveChild> ReactiveView meta(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
 }

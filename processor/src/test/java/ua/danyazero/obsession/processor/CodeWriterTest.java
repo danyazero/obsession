@@ -223,6 +223,39 @@ public class CodeWriterTest {
     }
 
     @Test
+    void headWithALink_writesTheLinkBeforeTheFilesOfThePage() {
+        var shell = shellWithHead("link(it -> it.rel(\"icon\").type(\"image/png\").sizes(\"32x32\").href(\"/icon.png\"))");
+
+        assertTrue(shell.contains("<title>Home</title><link rel=\\\"icon\\\" type=\\\"image/png\\\" sizes=\\\"32x32\\\" href=\\\"/icon.png\\\">"
+                + "<link rel=\\\"modulepreload\\\""), shell);
+    }
+
+    @Test
+    void headWithAMeta_writesTheMetaBeforeTheFilesOfThePage() {
+        var shell = shellWithHead("meta(it -> it.name(\"viewport\").content(\"width=device-width, initial-scale=1\"))");
+
+        assertTrue(shell.contains("<title>Home</title><meta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">"
+                + "<link rel=\\\"modulepreload\\\""), shell);
+    }
+
+    private String shellWithHead(String element) {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/", title = "Home", head = Head.class)
+                class Home implements ReactiveComponent {
+                    public ReactiveView render() { return div(Text.of("home")); }
+                }
+                class Head implements StaticComponent {
+                    public StaticView render() { return ua.danyazero.obsession.api.elements.StaticElements.%s; }
+                }
+                """.formatted(element));
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        return result.generatedSource("Home$$Page").orElseThrow();
+    }
+
+    @Test
     void headComponentWithState_isAWarning_andThePageGetsNoCode() {
         var result = Compilation.run(processor, HEADER + COUNTER.replace("title = \"Counter\"", "head = Head.class") + """
                 class Head implements StaticComponent {

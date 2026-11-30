@@ -20,7 +20,7 @@
   js: "href"
   type: "String"
   kind: "URL"
-  on: ["Anchor"]
+  on: ["Anchor", "Link"]
 - method: "target"
   html: "target"
   js: "target"
@@ -30,7 +30,7 @@
   html: "rel"
   js: "rel"
   type: "String"
-  on: ["Anchor"]
+  on: ["Anchor", "Link"]
 - method: "download"
   html: "download"
   js: "download"
@@ -40,17 +40,17 @@
   html: "title"
   js: "title"
   type: "String"
-  on: ["Anchor"]
+  on: ["Anchor", "Link"]
 - method: "type"
   html: "type"
   js: "type"
   type: "String"
-  on: ["Input", "Button"]
+  on: ["Input", "Button", "Link"]
 - method: "name"
   html: "name"
   js: "name"
   type: "String"
-  on: ["Input", "Button"]
+  on: ["Input", "Button", "Meta"]
 - method: "value"
   html: "value"
   js: "value"
@@ -142,3 +142,43 @@
   type: "boolean"
   kind: "BOOLEAN"
   on: ["Input"]
+- method: "media"
+  html: "media"
+  js: "media"
+  type: "String"
+  on: ["Link", "Meta"]
+- method: "sizes"
+  html: "sizes"
+  js: "sizes"
+  type: "String"
+  on: ["Link"]
+- method: "hreflang"
+  html: "hreflang"
+  js: "hreflang"
+  type: "String"
+  on: ["Link"]
+- method: "crossOrigin"
+  html: "crossorigin"
+  js: "crossOrigin"
+  type: "String"
+  on: ["Link"]
+- method: "as"
+  html: "as"
+  js: "as"
+  type: "String"
+  on: ["Link"]
+- method: "integrity"
+  html: "integrity"
+  js: "integrity"
+  type: "String"
+  on: ["Link"]
+- method: "content"
+  html: "content"
+  js: "content"
+  type: "String"
+  on: ["Meta"]
+- method: "httpEquiv"
+  html: "http-equiv"
+  js: "httpEquiv"
+  type: "String"
+  on: ["Meta"]
