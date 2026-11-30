@@ -5,8 +5,14 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.ResourceLoader;
+import org.springframework.web.servlet.function.RouterFunction;
+import org.springframework.web.servlet.function.RouterFunctions;
+import org.springframework.web.servlet.function.ServerResponse;
 
 import java.io.IOException;
+import java.util.Optional;
+
+import static org.springframework.web.servlet.function.RequestPredicates.path;
 
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
@@ -16,5 +22,19 @@ public class ObsessionAutoConfiguration {
     @ConditionalOnMissingBean
     Pages obsessionPages(ResourceLoader resources) throws IOException {
         return Pages.load(resources.getClassLoader());
+    }
+
+    @Bean
+    RouterFunction<ServerResponse> obsessionRoutes(Pages pages) {
+        if (pages.all().isEmpty()) return request -> Optional.empty();
+
+        var codec = new JacksonStateCodec();
+        var routes = RouterFunctions.route();
+        for (var page : pages.all()) {
+            routes.GET(page.entry().path(), new PageHandler(page.shell(), codec));
+            routes.route(path(page.entry().path()), PageHandler::notAllowed);
+        }
+
+        return routes.build();
     }
 }

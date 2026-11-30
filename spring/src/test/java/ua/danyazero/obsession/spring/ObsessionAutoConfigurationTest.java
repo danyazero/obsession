@@ -35,9 +35,8 @@ class ObsessionAutoConfigurationTest {
         web.run(context -> {
             var pages = context.getBean(Pages.class).all();
 
-            assertEquals(1, pages.size(), pages.toString());
-            assertEquals("/counter", pages.getFirst().entry().path());
-            assertEquals("ua.danyazero.obsession.spring.pages.Counter$$Page", pages.getFirst().shell().getClass().getName());
+            assertEquals(List.of("/broken", "/counter"), pages.stream().map(it -> it.entry().path()).toList());
+            assertEquals("ua.danyazero.obsession.spring.pages.Counter$$Page", pages.get(1).shell().getClass().getName());
         });
     }
 

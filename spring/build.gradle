@@ -15,6 +15,7 @@ dependencies {
     api project(':runtime-java')
     api platform('org.springframework.boot:spring-boot-dependencies:4.2.0')
     api 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'tools.jackson.core:jackson-databind'
 
     testAnnotationProcessor project(':processor')
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
