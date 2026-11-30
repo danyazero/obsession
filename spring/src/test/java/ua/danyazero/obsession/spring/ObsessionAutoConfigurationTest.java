@@ -72,6 +72,31 @@ class ObsessionAutoConfigurationTest {
         });
     }
 
+    @Test
+    void fileThatIsNotOnTheClasspath_stopsTheApplication(@TempDir Path root) throws IOException {
+        web.withClassLoader(index(root, other("missing.js"))).run(context -> {
+            var failure = failure(context.getStartupFailure(), "The file");
+
+            assertEquals("The file 'missing.js' of the page 'app.Other' is not in META-INF/obsession/. "
+                         + "Build the module of the page again.", failure.getMessage());
+        });
+    }
+
+    @Test
+    void fileWithAnUnknownType_stopsTheApplication(@TempDir Path root) throws IOException {
+        web.withClassLoader(index(root, other("other.txt"))).run(context -> {
+            var failure = failure(context.getStartupFailure(), "The file");
+
+            assertEquals("The file 'other.txt' of the page 'app.Other' has an unknown type. "
+                         + "A page file ends with .js or .css.", failure.getMessage());
+        });
+    }
+
+    private static String other(String bundle) {
+        return PageIndex.write(List.of(new PageIndex.Entry(
+                "/other", "app.Other", "ua.danyazero.obsession.spring.pages.Counter$$Page", bundle, "r.js", null)));
+    }
+
     private ClassLoader index(Path root, String text) throws IOException {
         var file = root.resolve(PageIndex.FILE);
         Files.createDirectories(file.getParent());

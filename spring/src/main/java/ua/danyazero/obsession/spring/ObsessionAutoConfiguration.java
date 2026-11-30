@@ -25,7 +25,10 @@ public class ObsessionAutoConfiguration {
     }
 
     @Bean
-    RouterFunction<ServerResponse> obsessionRoutes(Pages pages) {
+    RouterFunction<ServerResponse> obsessionRoutes(
+            Pages pages,
+            ResourceLoader resources
+    ) throws IOException {
         if (pages.all().isEmpty()) return request -> Optional.empty();
 
         var codec = new JacksonStateCodec();
@@ -34,6 +37,8 @@ public class ObsessionAutoConfiguration {
             routes.GET(page.entry().path(), new PageHandler(page.shell(), codec));
             routes.route(path(page.entry().path()), PageHandler::notAllowed);
         }
+        routes.GET(PageHandler.ASSETS + "{file}", AssetHandler.load(resources.getClassLoader(), pages.all()));
+        routes.route(path(PageHandler.ASSETS + "{file}"), PageHandler::notAllowed);
 
         return routes.build();
     }
