@@ -159,6 +159,16 @@ public class MarkupBuilderTest {
     }
 
     @Test
+    void list_isAnEachBetweenThePairOfItsBoundary() {
+        var row = new UnitPlan("app.Home", UnitKind.ITEM, List.of(element("li", List.of(), List.of())));
+        var list = new ListPlan(new BoundaryId(2), new VariableExpression("tasks", VariableKind.STATE, Position.NONE),
+                "task", "app.Task", "id", java.util.Set.of(), row, null);
+
+        assertEquals(List.of(new Static("<ul><!--$ id=2-->"), new Each(list), new Static("<!--/--></ul>")),
+                build(unit(element("ul", List.of(), List.of(), list))));
+    }
+
+    @Test
     void slot_isASlotOperation_inPlaceOfTheContent() {
         var body = new SlotPlan("body", 0);
         var unit = unit(element("p", List.of(), List.of(), text("a"), body));

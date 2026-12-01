@@ -1,15 +1,19 @@
 package ua.danyazero.obsession.generator.java;
 
 import ua.danyazero.obsession.blueprint.ListStage;
+import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 public class JavaExpressions {
 
     private final JavaWriter java;
+    private final Map<String, Counter> counters = new HashMap<>();
 
     public JavaExpressions(JavaWriter java) {
         this.java = java;
@@ -54,10 +58,19 @@ public class JavaExpressions {
         };
     }
 
+    public void count(VariableExpression item, String index, String items) {
+        counters.put(item.name(), new Counter(index, items));
+    }
+
+    public void stopCounting(VariableExpression item) {
+        counters.remove(item);
+    }
+
     private String variable(VariableExpression variable) {
         return switch (variable.kind()) {
             case STATE, PROP, REACTIVE_PROP, FIELD -> "self." + variable.name();
-            case LOCAL, LOOP_ITEM -> variable.name();
+            case LOCAL -> variable.name();
+            case LOOP_ITEM -> variable.name() + "$";
             case EVENT -> throw handlerOnly(variable);
         };
     }
@@ -132,17 +145,29 @@ public class JavaExpressions {
     }
 
     private String refRead(RefRead read) {
-        var lootItem = read.ref() instanceof VariableExpression variable
-                       && variable.kind() == VariableKind.LOOP_ITEM;
+        if (read.ref() instanceof VariableExpression item && item.kind() == VariableKind.LOOP_ITEM) {
+            return itemRead(item, read.facet());
+        }
         var ref = print(read.ref());
 
         return switch (read.facet()) {
-            case VALUE -> lootItem ? ref : ref + ".get()";
+            case VALUE -> ref + ".get()";
             case PENDING -> "false";
             case ERROR -> "null";
-            case INDEX -> position(lootItem, ref, "index()");
-            case FIRST -> position(lootItem, ref, "isFirst()");
-            case LAST -> position(lootItem, ref, "isLast()");
+            case INDEX -> ref + ".index()";
+            case FIRST -> ref + ".isFirst()";
+            case LAST -> ref + ".isLast()";
+        };
+    }
+
+    private String itemRead(VariableExpression item, RefFacet facet) {
+        return switch (facet) {
+            case VALUE -> variable(item);
+            case PENDING -> "false";
+            case ERROR -> "null";
+            case INDEX -> counter(item).index();
+            case FIRST -> "(" + counter(item).index() + " == 0)";
+            case LAST -> "(" + counter(item).index() + " == " + counter(item).items() + ".size() - 1)";
         };
     }
 
@@ -163,12 +188,13 @@ public class JavaExpressions {
         return Double.toString(value);
     }
 
-    private String position(boolean lootItem, String ref, String method) {
-        if (lootItem) {
-            throw new IllegalArgumentException("The position of the loop item '" + ref + "' comes from the counter of its loop, and only the list renderer prints it");
+    private Counter counter(VariableExpression item) {
+        var counter = counters.get(item.name());
+        if (counter == null) {
+            throw new IllegalArgumentException("The position of the loop item '" + item.name() +"' comes from the counter of its loop, but no loop counts it");
         }
 
-        return ref + "." + method;
+        return counter;
     }
 
     private static IllegalArgumentException handlerOnly(Expression expression) {

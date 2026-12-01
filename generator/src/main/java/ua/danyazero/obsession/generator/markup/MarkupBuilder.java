@@ -33,12 +33,19 @@ public class MarkupBuilder {
                 case BoundElement element -> element(element, element.address(), element.text());
                 case ComponentPlan child -> add(new Child(child));
                 case ShowPlan show -> show(show);
+                case ListPlan list -> list(list);
                 case StaticText text -> staticText(text);
                 case BoundaryText text -> boundaryText(text);
                 case SlotPlan slot -> add(new Slot(slot));
                 default -> throw new IllegalArgumentException("The markup program does not support " + node.getClass().getSimpleName() + " yet");
             }
         }
+    }
+
+    private void list(ListPlan list) {
+        constant.append("<!--$ id=").append(list.id().value()).append("-->");
+        add(new Each(list));
+        constant.append("<!--/-->");
     }
 
     private void show(ShowPlan show) {

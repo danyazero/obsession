@@ -26,7 +26,7 @@ public class JavaExpressionsTest {
             argumentSet("reactive prop", variable("title", VariableKind.REACTIVE_PROP), "self.title"),
             argumentSet("field", variable("limit", VariableKind.FIELD), "self.limit"),
             argumentSet("local", variable("total", VariableKind.LOCAL), "total"),
-            argumentSet("loop item", variable("task", VariableKind.LOOP_ITEM), "task"),
+            argumentSet("loop item", variable("task", VariableKind.LOOP_ITEM), "task$"),
 
             argumentSet("null", literal(null, LiteralKind.NULL), "null"),
             argumentSet("boolean", literal(true, LiteralKind.BOOLEAN), "true"),
@@ -47,7 +47,7 @@ public class JavaExpressionsTest {
                     "(self.a + 1) / 2"),
             argumentSet("java double", new JavaDouble(variable("ratio", VariableKind.STATE)), "self.ratio"),
 
-            argumentSet("member", new MemberExpression("title", variable("task", VariableKind.LOOP_ITEM), AT), "task.title()"),
+            argumentSet("member", new MemberExpression("title", variable("task", VariableKind.LOOP_ITEM), AT), "task$.title()"),
             argumentSet("member of a condition",
                     new MemberExpression("title", new ConditionExpression(variable("open", VariableKind.STATE), variable("a", VariableKind.STATE), variable("b", VariableKind.STATE), AT), AT),
                     "(self.open ? self.a : self.b).title()"),
@@ -59,7 +59,7 @@ public class JavaExpressionsTest {
                             ListStage.REVERSED), AT),
                     "self.tasks.where(t -> t.done()).sortedBy(it$ -> it$.title()).reversed()"),
 
-            argumentSet("value of a loop item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task"),
+            argumentSet("value of a loop item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task$"),
             argumentSet("value of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.VALUE), "self.task.get()"),
             argumentSet("index of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.INDEX), "self.task.index()"),
             argumentSet("pending on the server", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.PENDING), "false"),
@@ -82,7 +82,7 @@ public class JavaExpressionsTest {
             argumentSet("event", variable("event", VariableKind.EVENT)),
             argumentSet("text node", new TextNode(literal("a", LiteralKind.STRING), AT)),
             argumentSet("error", Expression.ERROR),
-            argumentSet("position of a loop item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.FIRST)),
+            argumentSet("position of an item that no loop counts", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.FIRST)),
             argumentSet("call of a callback", new CallbackCall(variable("onPress", VariableKind.PROP), List.of(), AT))
     );
 

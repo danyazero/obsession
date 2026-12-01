@@ -51,6 +51,16 @@ public class JsTemplateTest {
     }
 
     @Test
+    void list_isAnEmptyPair() {
+        var li = new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of());
+        var unit = unit(new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(
+                new ListPlan(new BoundaryId(0), variable("tasks"), "task", "app.Task", "id", java.util.Set.of(),
+                        new UnitPlan("app.Row", UnitKind.ITEM, List.of(li)), null))));
+
+        assertEquals("<ul><!--$ id=0--><!--/--></ul>", JsTemplate.html(unit, Map.of()));
+    }
+
+    @Test
     void slot_isAnEmptyPairWithItsNumber() {
         var unit = unit(new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                 new SlotPlan("header", 0),

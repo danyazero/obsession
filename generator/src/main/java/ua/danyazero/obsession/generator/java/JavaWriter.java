@@ -24,6 +24,14 @@ public final class JavaWriter {
     }
 
     public String type(String qualifiedName) {
+        if (qualifiedName.endsWith("[]")) {
+            return type(qualifiedName.substring(0, qualifiedName.length() - 2)) + "[]";
+        }
+        var open = qualifiedName.indexOf('<');
+        if (open >= 0) {
+            var arguments = qualifiedName.substring(open + 1, qualifiedName.length() - 1);
+            return type(qualifiedName.substring(0, open)) + "<" + typeArguments(arguments) + ">";
+        }
         var dot = qualifiedName.lastIndexOf('.');
         if (dot < 0) return qualifiedName;
 
@@ -35,6 +43,32 @@ public final class JavaWriter {
         if (!packageName.equals(name.packageName()) && !packageName.equals("java.lang")) imports.add(qualifiedName);
 
         return simpleName;
+    }
+
+    private String typeArguments(String arguments) {
+        var printed = new StringJoiner(", ");
+        var depth = 0;
+        var start = 0;
+        for (int i = 0; i <= arguments.length(); i++) {
+            if (i == arguments.length() || arguments.charAt(i) == ',' && depth == 0) {
+                printed.add(typeArgument(arguments.substring(start, i).trim()));
+                start = i + 1;
+            } else if (arguments.charAt(i) == '<') {
+                depth++;
+            } else if (arguments.charAt(i) == '>') {
+                depth--;
+            }
+        }
+
+        return printed.toString();
+    }
+
+    private String typeArgument(String argument) {
+        if (argument.startsWith("? extends ")) return "? extends " + type(argument.substring("? extends ".length()));
+        if (argument.startsWith("? super ")) return "? super " + type(argument.substring("? super ".length()));
+        if (argument.equals("?")) return argument;
+
+        return type(argument);
     }
 
     public JavaWriter implement(String qualifiedName) {

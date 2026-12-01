@@ -119,6 +119,20 @@ public class JavaWriterTest {
     }
 
     @Test
+    void typeWithArguments_andArray_importEachTypeInThem() {
+        var java = new JavaWriter(ClassName.renderer("app.Home"));
+
+        assertEquals("Map<String, List<? extends Tag>>",
+                java.type("java.util.Map<java.lang.String, java.util.List<? extends app.model.Tag>>"));
+        assertEquals("Comparator<? super Tag>", java.type("java.util.Comparator<? super app.model.Tag>"));
+        assertEquals("Class<?>", java.type("java.lang.Class<?>"));
+        assertEquals("Tag[]", java.type("app.model.Tag[]"));
+
+        var file = java.finish();
+        assertTrue(file.contains("import app.model.Tag;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\n"), file);
+    }
+
+    @Test
     void typeWithoutAPackage_isWrittenAsItIs() {
         assertEquals("int", new JavaWriter(ClassName.renderer("app.Home")).type("int"));
     }

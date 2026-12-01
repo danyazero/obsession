@@ -72,7 +72,7 @@ public class CodeWriterTest {
                 class Home implements ReactiveComponent {
                     @State ReactiveList<Item> items;
                     public ReactiveView render() {
-                        return div(items.each(Item::id, item -> div(Text.of("x"))));
+                        return div(items.each(Item::id, item -> div(Text.of("x"))).empty(div()));
                     }
                 }
                 """);
@@ -82,6 +82,25 @@ public class CodeWriterTest {
         assertTrue(result.warnings().getFirst().startsWith("The page Home has no renderer"), result.warnings().toString());
         assertTrue(bundles(result).isEmpty(), result.files().toString());
         assertTrue(result.generatedSource("Home$$Page").isEmpty());
+    }
+
+    @Test
+    void componentWithAList_getsARendererThatCompiles() {
+        var result = Compilation.run(processor, HEADER + """
+                record Item(int id, String title) { }
+                class Items implements ReactiveComponent {
+                    @State ReactiveList<Item> items;
+                    public ReactiveView render() {
+                        return div(items.each(Item::id, item -> div(Text.of(item.isFirst() ? "first" : item.get().title()))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var renderer = result.generatedSource("Items$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("for (Item item$ : items$0) {"), renderer);
     }
 
     @Test

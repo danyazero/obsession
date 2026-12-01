@@ -1,7 +1,11 @@
 package ua.danyazero.obsession.generator.java;
 
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.PropField;
+import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.expression.MemberExpression;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.generator.markup.*;
 import ua.danyazero.obsession.generator.names.ClassName;
 import ua.danyazero.obsession.plan.*;
@@ -17,6 +21,7 @@ public class JavaRenderer {
     private final JavaWriter java;
     private final JavaExpressions expressions;
     private int contents;
+    private int lists;
 
     private JavaRenderer(String hash, ClassName name) {
         this.hash = hash;
@@ -77,12 +82,46 @@ public class JavaRenderer {
         switch (op) {
             case Child child -> child(child.component());
             case Show(var show) -> show(show);
+            case Each(var list) -> list(list);
             case Slot(var slot) -> java.line("((" + java.type(RUNTIME + "Content") + ") self." + slot.name() + ").write();");
             case Static constant -> java.line("ctx.write(" + constant(constant.text()) + ");");
             case Text text -> java.line("ctx.text(" + expressions.print(text.value()) + ");");
             case Attribute attribute -> java.line("ctx." + method(attribute) + "(" + JavaWriter.string(attribute.name()) + ", " + expressions.print(attribute.value()) + ");");
             case Style style -> java.line("ctx.style(" + JavaWriter.string(style.name()) + ", " + expressions.print(style.value()) + ");");
         }
+    }
+
+    private void list(ListPlan list) {
+       if (list.hasEmpty()) {
+           throw new IllegalArgumentException("The renderer does not print the empty view of a list yet");
+       }
+
+       var number = lists++;
+       var keys = "keys$" + number;
+       var item = new VariableExpression(list.itemName(), VariableKind.LOOP_ITEM, Position.NONE);
+       var key = new MemberExpression(list.keyField(), item, Position.NONE);
+       var source = expressions.print(list.source());
+
+       java.line("var " + keys + " = ctx.keys();");
+       var index = "index$" + number;
+       if (list.tracksPosition()) {
+           var items = "items$" + number;
+           java.line("var " +items + " = " + source + ";");
+           java.line("var " + index + " = 0;");
+           expressions.count(item, index, items);
+           source = items;
+       }
+       java.open("for (" + java.type(list.itemType()) + " " + expressions.print(item) + " : " + source + ") {");
+       java.line("ctx.open(" + java.type(RUNTIME + "Boundary") + ".key(" + keys + ".next(" + expressions.print(key) + ")));");
+       for (var op : MarkupBuilder.build(list.row()).ops()) {
+           op(op);
+       }
+       java.line("ctx.close();");
+       if (list.tracksPosition()) {
+           java.line(index + "++;");
+           expressions.stopCounting(item);
+       }
+       java.close("}");
     }
 
     private void show(ShowPlan show) {

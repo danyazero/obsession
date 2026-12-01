@@ -9,6 +9,7 @@ import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
@@ -16,6 +17,8 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 public class JavaRendererTest {
 
     private static final Position AT = Position.NONE;
+
+    private static final VariableExpression TASK = new VariableExpression("task", VariableKind.LOOP_ITEM, AT);
 
     @Test
     void counter_writesItsBoundary_itsState_andItsMarkup() {
@@ -279,6 +282,86 @@ public class JavaRendererTest {
                 """, body(JavaRenderer.print("h77c1", panel, plan)));
     }
 
+    @Test
+    void list_isALoopBetweenThePair_andEachRowOpensTheBoundaryOfItsKey() {
+        var row = li(new MemberExpression("title", read(TASK, RefFacet.VALUE), AT));
+        var plan = unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(
+                list(0, variable("tasks", VariableKind.STATE), Set.of(), row))));
+
+        var printed = JavaRenderer.print("k3f9a", home(), plan);
+
+        assertTrue(printed.contains("import app.model.Task;\n"), printed);
+        assertTrue(printed.contains("C0 = Html.bytes(\"<ul><!--$ id=0-->\");"), printed);
+        assertTrue(printed.contains("C1 = Html.bytes(\"<li o:id=\\\"0\\\">\");"), printed);
+        assertTrue(printed.contains("C3 = Html.bytes(\"<!--/--></ul>\");"), printed);
+        assertEquals("""
+                    public static void render(Home self, RenderContext ctx, Boundary at) throws IOException {
+                        ctx.open(at, "k3f9a", s -> { });
+                        ctx.write(C0);
+                        var keys$0 = ctx.keys();
+                        for (Task task$ : self.tasks) {
+                            ctx.open(Boundary.key(keys$0.next(task$.id())));
+                            ctx.write(C1);
+                            ctx.text(task$.title());
+                            ctx.write(C2);
+                            ctx.close();
+                        }
+                        ctx.write(C3);
+                        ctx.close();
+                    }
+                """, method(printed));
+    }
+
+    @Test
+    void listWhoseRowReadsThePosition_countsItsItems() {
+        var position = new ConditionExpression(read(TASK, RefFacet.FIRST), string("first"),
+                new ConditionExpression(read(TASK, RefFacet.LAST), string("last"), read(TASK, RefFacet.INDEX), AT), AT);
+        var plan = unit("app.Home", list(0, variable("tasks", VariableKind.STATE), Set.of("position"), li(position)));
+
+        assertEquals("""
+                        ctx.write(C0);
+                        var keys$0 = ctx.keys();
+                        var items$0 = self.tasks;
+                        var index$0 = 0;
+                        for (Task task$ : items$0) {
+                            ctx.write(C1);
+                            ctx.text((index$0 == 0) ? "first" : (index$0 == items$0.size() - 1) ? "last" : index$0);
+                            ctx.write(C2);
+                            index$0++;
+                        }
+                        ctx.write(C3);
+                """, body(JavaRenderer.print("k3f9a", home(), plan)));
+    }
+
+    @Test
+    void listInTheRowOfAList_hasNamesOfItsOwn_andReadsThePositionOfTheOuterItem() {
+        var tag = new VariableExpression("tag", VariableKind.LOOP_ITEM, AT);
+        var inner = new ListPlan(new BoundaryId(0), new MemberExpression("tags", read(TASK, RefFacet.VALUE), AT),
+                "tag", "app.model.Tag", "name", Set.of(), new UnitPlan("app.Home", UnitKind.ITEM, List.of(
+                li(binary(read(TASK, RefFacet.INDEX), BinaryOperator.ADD, new MemberExpression("name", tag, AT))))), null);
+        var outer = list(0, variable("tasks", VariableKind.STATE), Set.of("position"),
+                new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(inner)));
+
+        var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", outer));
+
+        assertTrue(printed.contains("""
+                            var keys$1 = ctx.keys();
+                            for (Tag tag$ : task$.tags()) {
+                                ctx.open(Boundary.key(keys$1.next(tag$.name())));
+                                ctx.write(C2);
+                                ctx.text(index$0 + tag$.name());
+                """), printed);
+    }
+
+    @Test
+    void listWithAnEmptyView_isRejectedForNow() {
+        var empty = new UnitPlan("app.Home", UnitKind.EMPTY, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of())));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.model.Task", "id",
+                Set.of(), new UnitPlan("app.Home", UnitKind.ITEM, List.of(li(string("a")))), empty);
+
+        assertThrows(IllegalArgumentException.class, () -> JavaRenderer.print("k3f9a", home(), unit("app.Home", list)));
+    }
+
     static List<Arguments> argumentArguments = List.of(
             argumentSet("data", new ValueArgument("java.lang.String", variable("title", VariableKind.REACTIVE_PROP), List.of(new Target.Prop("title"))), "self.title"),
             argumentSet("seed", new ValueArgument("int", new LiteralExpression(1, LiteralKind.INT, AT), List.of(new Target.StateSeed("count"))), "1"),
@@ -332,6 +415,19 @@ public class JavaRendererTest {
 
     private static UnitPlan unit(String owner, PlanNode root) {
         return new UnitPlan(owner, UnitKind.COMPONENT, List.of(root));
+    }
+
+    private static ListPlan list(int id, Expression source, Set<String> itemReads, PlanNode row) {
+        return new ListPlan(new BoundaryId(id), source, "task", "app.model.Task", "id", itemReads,
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)), null);
+    }
+
+    private static BoundElement li(Expression text) {
+        return new BoundElement("li", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(), text);
+    }
+
+    private static RefRead read(Expression ref, RefFacet facet) {
+        return new RefRead(ref, facet, AT);
     }
 
     private static UnitPlan branch(PlanNode root) {
