@@ -12,6 +12,7 @@ public record ListPlan(
         BoundaryId id,
         Expression source,
         String itemName,
+        String itemType,
         String keyField,
         Set<String> itemReads,
         UnitPlan row,

@@ -71,7 +71,7 @@ public class UnitNamesTest {
     }
 
     private static ListPlan list(int id, UnitPlan row, UnitPlan empty) {
-        return new ListPlan(new BoundaryId(id), VALUE, "item", "id", Set.of(), row, empty);
+        return new ListPlan(new BoundaryId(id), VALUE, "item", "app.Item", "id", Set.of(), row, empty);
     }
 
     private static ViewArgument view(ContentPlan content) {

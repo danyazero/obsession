@@ -43,7 +43,7 @@ public class CreatedComponentsTest {
         var content = new FragmentContent("body", new BoundaryId(1), new UnitPlan("app.Home", UnitKind.SLOT, List.of(child("app.Icon", 0))));
         var plans = Map.of(
                 "app.Home", component("app.Home", div(
-                        new ListPlan(new BoundaryId(0), VALUE, "item", "id", Set.of(), row, empty),
+                        new ListPlan(new BoundaryId(0), VALUE, "item", "app.Item", "id", Set.of(), row, empty),
                         show(1, branch(new ComponentPlan("app.Card", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(content))))), branch()))),
                 "app.Row", component("app.Row", div()),
                 "app.Empty", component("app.Empty", div()),

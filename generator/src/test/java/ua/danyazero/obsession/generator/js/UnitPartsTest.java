@@ -92,7 +92,7 @@ public class UnitPartsTest {
     }
 
     private static ListPlan list(int id) {
-        return new ListPlan(new BoundaryId(id), state("tasks"), "task", "id", Set.of(),
+        return new ListPlan(new BoundaryId(id), state("tasks"), "task", "app.Task", "id", Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(bound(0))), null);
     }
 

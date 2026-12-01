@@ -64,7 +64,7 @@ public class ExpressionMapper {
     }
 
     private static RecordValue recordValue(Function<Expression, Expression> f, RecordValue recordValue) {
-        return new RecordValue(values(recordValue.fields(), f), recordValue.position());
+        return new RecordValue(recordValue.type(), values(recordValue.fields(), f), recordValue.position());
     }
 
     private static ListSize listSize(Function<Expression, Expression> f, ListSize listSize) {
@@ -106,7 +106,7 @@ public class ExpressionMapper {
 
         return new EachNode(
                 f.apply(node.source()),  (VariableExpression) f.apply(node.item()),
-                f.apply(node.body()), node.keyField(),
+                node.itemType(), f.apply(node.body()), node.keyField(),
                 node.hasEmpty() ? f.apply(node.empty()) : null,
                 node.position()
         );

@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public record RecordValue(
+        String type,
         List<FieldValue> fields,
         Position position
 ) implements Expression {

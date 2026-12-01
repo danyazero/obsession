@@ -9,6 +9,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.type.DeclaredType;
 import java.util.Optional;
 
 public class EachLowering {
@@ -54,7 +55,7 @@ public class EachLowering {
         var row = row(factoryTree, item, factoryScope);
         if (row.isError()) return Expression.ERROR;
 
-        return new EachNode(source, item, row, key.get(), null, javac.positionOf(scope.path()));
+        return new EachNode(source, item, itemType(scope), row, key.get(), null, javac.positionOf(scope.path()));
     }
 
     Expression empty(MethodInvocationTree tree, Scope scope) {
@@ -79,13 +80,6 @@ public class EachLowering {
         return list.withEmpty(whenEmpty);
     }
 
-    private boolean isRowFactory(ExpressionTree factory) {
-        return factory instanceof MemberReferenceTree
-                || factory instanceof LambdaExpressionTree lambda
-                && lambda.getParameters().size() == 1
-                && lambda.getBodyKind() == LambdaExpressionTree.BodyKind.EXPRESSION;
-    }
-
     private VariableExpression item(ExpressionTree factory, Scope factoryScope) {
         if (!(factory instanceof LambdaExpressionTree lambda)) {
             return new VariableExpression("it", VariableKind.LOOP_ITEM, javac.positionOf(factoryScope.path()));
@@ -96,6 +90,20 @@ public class EachLowering {
                 parameter.getName().toString(), VariableKind.LOOP_ITEM,
                 javac.positionOf(factoryScope.advance(parameter))
         );
+    }
+
+    private String itemType(Scope scope) {
+        var type = javac.typeOf(scope);
+        if (!(type instanceof DeclaredType declared)) {
+            throw new IllegalArgumentException(
+                    "Cannot get the item type of each(): expected a declared type, but found " + type
+            );
+        }
+        if (declared.getTypeArguments().isEmpty()) {
+            return Object.class.getName();
+        }
+
+        return javac.printedName(declared.getTypeArguments().getFirst());
     }
 
     private Expression row(ExpressionTree factory, VariableExpression item, Scope scope) {
@@ -116,6 +124,13 @@ public class EachLowering {
         if (field.isEmpty()) diagnostics.error(keyScope.path(), ErrorCode.VIEW_EACH_KEY_UNSUPPORTED);
 
         return field;
+    }
+
+    private boolean isRowFactory(ExpressionTree factory) {
+        return factory instanceof MemberReferenceTree
+               || factory instanceof LambdaExpressionTree lambda
+                  && lambda.getParameters().size() == 1
+                  && lambda.getBodyKind() == LambdaExpressionTree.BodyKind.EXPRESSION;
     }
 
     private Expression unsupported(Scope scope, String call) {

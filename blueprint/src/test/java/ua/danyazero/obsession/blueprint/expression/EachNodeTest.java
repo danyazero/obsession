@@ -18,7 +18,7 @@ public class EachNodeTest {
 
     @Test
     void reactiveRefs_areTheOnesOfTheSourceTheBodyAndTheEmptyView() {
-        var node = new EachNode(TASKS, ITEM, div(new TextNode(ITEM, Position.NONE)), "id",
+        var node = new EachNode(TASKS, ITEM, "app.Task", div(new TextNode(ITEM, Position.NONE)), "id",
                 div(new TextNode(TITLE, Position.NONE)), Position.NONE);
 
         assertEquals(Set.of("state:tasks", "state:title"), node.reactiveRefs());
@@ -26,7 +26,7 @@ public class EachNodeTest {
 
     @Test
     void theItemItself_isNotAReactiveRef() {
-        var node = new EachNode(PLAIN, ITEM, div(new TextNode(ITEM, Position.NONE)), "id", null, Position.NONE);
+        var node = new EachNode(PLAIN, ITEM, "app.Task", div(new TextNode(ITEM, Position.NONE)), "id", null, Position.NONE);
 
         assertTrue(node.reactiveRefs().isEmpty());
         assertFalse(node.isReactive());
@@ -34,21 +34,21 @@ public class EachNodeTest {
 
     @Test
     void hasEmpty_tellsWhetherThereIsAnEmptyView() {
-        assertFalse(new EachNode(TASKS, ITEM, div(PLAIN), "id", null, Position.NONE).hasEmpty());
-        assertTrue(new EachNode(TASKS, ITEM, div(PLAIN), "id", div(PLAIN), Position.NONE).hasEmpty());
+        assertFalse(new EachNode(TASKS, ITEM, "app.Task", div(PLAIN), "id", null, Position.NONE).hasEmpty());
+        assertTrue(new EachNode(TASKS, ITEM, "app.Task", div(PLAIN), "id", div(PLAIN), Position.NONE).hasEmpty());
     }
 
     @Test
     void itemReads_areTheFacetsOfTheItemThatTheRowReads() {
         var row = div(new TextNode(new RefRead(ITEM, RefFacet.INDEX, Position.NONE), Position.NONE));
-        var node = new EachNode(TASKS, ITEM, row, "id", div(new TextNode(TITLE, Position.NONE)), Position.NONE);
+        var node = new EachNode(TASKS, ITEM, "app.Task", row, "id", div(new TextNode(TITLE, Position.NONE)), Position.NONE);
 
         assertEquals(Set.of("position"), node.itemReads());
     }
 
     @Test
     void itemReads_areEmpty_whenTheRowReadsOnlyOtherValues() {
-        var node = new EachNode(TASKS, ITEM, div(new TextNode(TITLE, Position.NONE)), "id", null, Position.NONE);
+        var node = new EachNode(TASKS, ITEM, "app.Task", div(new TextNode(TITLE, Position.NONE)), "id", null, Position.NONE);
 
         assertTrue(node.itemReads().isEmpty());
     }

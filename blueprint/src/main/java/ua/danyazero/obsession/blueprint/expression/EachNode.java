@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 public record EachNode(
         Expression source,
         VariableExpression item,
+        String itemType,
         Expression body,
         String keyField,
         Expression empty,
@@ -30,7 +31,7 @@ public record EachNode(
     }
 
     public EachNode withEmpty(Expression empty) {
-        return new EachNode(source, item, body, keyField, empty, position);
+        return new EachNode(source, item, itemType, body, keyField, empty, position);
     }
 
     public boolean hasEmpty() {

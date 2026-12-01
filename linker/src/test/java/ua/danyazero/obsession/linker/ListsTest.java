@@ -81,7 +81,7 @@ public class ListsTest {
     }
 
     private static EachNode each(Expression row, Expression empty) {
-        return new EachNode(new VariableExpression("tasks", VariableKind.STATE, at(4)), ITEM, row, "id", empty, at(4));
+        return new EachNode(new VariableExpression("tasks", VariableKind.STATE, at(4)), ITEM, "app.Task", row, "id", empty, at(4));
     }
 
     private static ElementNode li(Expression title) {

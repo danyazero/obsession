@@ -105,7 +105,7 @@ final class Samples {
                 recordPatch(),
                 listQuery(),
                 new ListSize(listQuery(), AT),
-                new RecordValue(List.of(new FieldValue("data", ONE)), AT),
+                new RecordValue("app.Task", List.of(new FieldValue("data", ONE)), AT),
                 new ListAdd(new VariableExpression("tasks", VariableKind.STATE, AT), ONE, AT),
                 new ListReload(new VariableExpression("tasks", VariableKind.STATE, AT), AT),
                 new CallbackCall(new VariableExpression("onPress", VariableKind.PROP, AT), List.of(ONE), AT)
@@ -135,6 +135,7 @@ final class Samples {
         return new EachNode(
                 new VariableExpression("tasks", VariableKind.STATE, AT),
                 new VariableExpression("task", VariableKind.LOOP_ITEM, AT),
+                "app.Task",
                 element(),
                 "id",
                 empty,

@@ -70,6 +70,7 @@ public class PlansTest {
 
         assertEquals("id", list.keyField());
         assertEquals("task", list.itemName());
+        assertEquals("TaskData", list.itemType());
         assertEquals("Task", assertInstanceOf(RowComponent.class, list.row().roots().getFirst()).qualifiedName());
     }
 
@@ -290,6 +291,7 @@ public class PlansTest {
 
         assertEquals("id", list.keyField());
         assertEquals("it", list.itemName());
+        assertEquals("TaskData", list.itemType());
         assertEquals("Task", assertInstanceOf(RowComponent.class, list.row().roots().getFirst()).qualifiedName());
     }
 
@@ -334,6 +336,31 @@ public class PlansTest {
         var plan = processor.getLinks().get("Home").planOf("Home");
         var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
 
-        assertEquals("id", assertInstanceOf(ListPlan.class, root.children().getFirst()).keyField());
+        var list = assertInstanceOf(ListPlan.class, root.children().getFirst());
+
+        assertEquals("id", list.keyField());
+        assertEquals("TaskData", list.itemType());
+    }
+
+    @Test
+    void listOfAQuery_hasTheItemTypeOfItsRoot() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    record Item(int id, boolean done) { }
+                    @State ReactiveList<Item> items;
+                    public ReactiveView render() {
+                        return div(items.where(Item::done).each(Item::id, item -> div()));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var plan = processor.getLinks().get("Home").planOf("Home");
+        var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
+
+        assertEquals("Home.Item", assertInstanceOf(ListPlan.class, root.children().getFirst()).itemType());
     }
 }

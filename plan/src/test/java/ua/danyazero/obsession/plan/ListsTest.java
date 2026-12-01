@@ -24,11 +24,12 @@ public class ListsTest {
     }
 
     @Test
-    void list_keepsItsSourceItemNameAndKey() {
+    void list_keepsItsSourceItemNameItemTypeAndKey() {
         var list = list(root(plan(div(each(rowWith())))), 0);
 
         assertEquals(state("tasks"), list.source());
         assertEquals("task", list.itemName());
+        assertEquals("app.Task", list.itemType());
         assertEquals("id", list.keyField());
         assertTrue(list.reactive());
         assertFalse(list.hasEmpty());
@@ -37,7 +38,7 @@ public class ListsTest {
 
     @Test
     void list_ofAConstantSource_isNotReactive() {
-        var each = new EachNode(prop("tasks"), item("task"), rowWith(), "id", null, AT);
+        var each = new EachNode(prop("tasks"), item("task"), "app.Task", rowWith(), "id", null, AT);
 
         assertFalse(list(root(plan(div(each))), 0).reactive());
     }
@@ -171,7 +172,7 @@ public class ListsTest {
     void unitOfAnotherKind_cannotBeTheRowOrTheEmptyView() {
         var row = new UnitPlan("app.Home", UnitKind.SLOT, List.of());
 
-        assertThrows(IllegalArgumentException.class, () -> new ListPlan(new BoundaryId(0), state("tasks"), "task", "id", Set.of(), row, null));
+        assertThrows(IllegalArgumentException.class, () -> new ListPlan(new BoundaryId(0), state("tasks"), "task", "app.Task", "id", Set.of(), row, null));
         assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.ITEM, List.of()));
         assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.ITEM,
                 List.of(new StaticText(lit("x")))));

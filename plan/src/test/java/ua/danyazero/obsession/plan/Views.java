@@ -94,15 +94,15 @@ public class Views {
     }
 
     static EachNode each(Expression row) {
-        return new EachNode(state("tasks"), item("task"), row, "id", null, AT);
+        return new EachNode(state("tasks"), item("task"), "app.Task", row, "id", null, AT);
     }
 
     static EachNode each(Expression row, Expression empty) {
-        return new EachNode(state("tasks"), item("task"), row, "id", empty, AT);
+        return new EachNode(state("tasks"), item("task"), "app.Task", row, "id", empty, AT);
     }
 
     static EachNode eachOf(Expression source, Expression row) {
-        return new EachNode(source, item("task"), row, "id", null, AT);
+        return new EachNode(source, item("task"), "app.Task", row, "id", null, AT);
     }
 
     static ListQuery query(Expression root, ListStage... stages) {

@@ -470,7 +470,7 @@ public class JsComponentTest {
     }
 
     private static ListPlan list(int id) {
-        return new ListPlan(new BoundaryId(id), variable("tasks", VariableKind.STATE), "task", "id", Set.of(),
+        return new ListPlan(new BoundaryId(id), variable("tasks", VariableKind.STATE), "task", "app.Task", "id", Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of()))), null);
     }
 

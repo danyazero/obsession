@@ -76,7 +76,11 @@ public class ValueLowering {
             fields.add(new FieldValue(constructor.getParameters().get(i).getSimpleName().toString(), value));
         }
 
-        return new RecordValue(fields, javac.positionOf(scope.path()));
+        return new RecordValue(
+                javac.printedName(javac.typeOf(scope)),
+                fields,
+                javac.positionOf(scope.path())
+        );
     }
 
     public Expression lowerRef(Tree tree, Scope scope) {

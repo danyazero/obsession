@@ -1139,6 +1139,7 @@ public class ValueLoweringTest {
                 class T { @State String draft; Object x = new TaskData(0, draft); }
                 """, "x", diagnostics));
 
+        assertEquals("TaskData", value.type());
         assertEquals("id", value.fields().get(0).field());
         assertEquals(0, assertInstanceOf(LiteralExpression.class, value.fields().get(0).value()).value());
         assertEquals("data", value.fields().get(1).field());
@@ -1156,7 +1157,19 @@ public class ValueLoweringTest {
                 class T { Object x = new TaskData(0, new Author("me")); }
                 """, "x", diagnostics));
 
-        assertInstanceOf(RecordValue.class, value.fields().get(1).value());
+        assertEquals("TaskData", value.type());
+        assertEquals("Author", assertInstanceOf(RecordValue.class, value.fields().get(1).value()).type());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void newGenericRecord_keepsTheTypeArgumentsThatJavaInfers() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var value = assertInstanceOf(RecordValue.class, lower("""
+                class T { record Box<V>(V value) { } Object x = new Box<>("a"); }
+                """, "x", diagnostics));
+
+        assertEquals("T.Box<java.lang.String>", value.type());
         verifyNoInteractions(diagnostics);
     }
 
