@@ -7,6 +7,7 @@ import {getters, type Props, StateBlock} from "./state.ts";
 import {data, textBetween} from "./dom.ts";
 import {Keys} from "./escape.ts";
 import type {Signal} from "./signals.ts";
+import {type ListState, listState, ownerOf} from "./list-state.ts";
 
 export type UnitFunction = (u: Unit, p: Props, s: State) => void;
 
@@ -23,6 +24,12 @@ export interface Item {
     readonly index?: () => number;
     readonly first?: () => boolean;
     readonly last?: () => boolean;
+
+    patch(changes: object): void;
+
+    replace(value: unknown): void;
+
+    remove(): void;
 }
 
 interface Row {
@@ -34,6 +41,8 @@ interface Row {
 
 export interface Unit {
     readonly el: readonly Element[];
+
+    listState<T>(first: readonly T[] | null | undefined): ListState<T>;
 
     list(id: number, descriptor: Descriptor, fn: UnitFunction,
          source: () => readonly unknown[] | null | undefined, key: (item: any) => unknown, position?: boolean): void;
@@ -137,6 +146,25 @@ function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: 
     let server: Map<string, BoundaryRecord> | null = new Map(boundary.items.map((item) => [item.key!, item]));
     let nodes = boundary.items.flatMap(between);
     let rows = new Map<string, Row>();
+    let owner: ListState<unknown> | undefined;
+
+    const edit = (current: unknown, change: (items: unknown[], at: number) => void) => {
+        if (owner === undefined) throw new Error("The row cannot change its list, because the list is not a list state");
+
+        const items = [...owner()];
+        const at = items.indexOf(current);
+        if (at < 0) throw new Error("The row cannot change its list, because its item is not in the list");
+
+        change(items, at);
+        owner(items);
+    };
+    const keep = (current: unknown, next: unknown) => {
+        if (String(key(next)) !== String(key(current))) {
+            throw new Error(`A change of the item must not change its key '${key(current)}'`);
+        }
+
+        return next;
+    };
 
     const make = (k: string, first: unknown, i: number, size: number): Row | null => {
         const found = server?.get(k);
@@ -149,6 +177,15 @@ function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: 
             value: () => value(),
             pending: () => false,
             error: () => null,
+            patch: (changes: object) => edit(value(), (items, at) => {
+                items[at] = keep(items[at], {...(items[at] as object), ...changes});
+            }),
+            replace: (next: unknown) => edit(value(), (items, at) => {
+                items[at] = keep(items[at], next);
+            }),
+            remove: () => edit(value(), (items, at) => {
+                items.splice(at, 1);
+            }),
             ...(place === null ? {} : {index: () => place.index(), first: () => place.first(), last: () => place.last()}),
         });
         const stop = own(() => bind(page, created.record, descriptor, fn, item, undefined));
@@ -158,6 +195,7 @@ function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: 
 
     effect(() => {
         const items = source() ?? [];
+        owner = ownerOf(items);
         const keys = new Keys();
         const next = new Map<string, Row>();
         startBatch();
@@ -301,6 +339,7 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
 
     const u: Unit = {
         el: record.el,
+        listState,
         component(id, child, fn, props = {}, seeds) {
             if (descriptor.children[id] !== "c") {
                 page.report(`${unit} has no component with the id ${id}`, [`The descriptor has the children '${descriptor.children}'`]);

@@ -6,6 +6,7 @@ import {type Descriptor, descriptor} from "../src/descriptor.ts";
 import {effect} from "../src/owner.ts";
 import {fragment, template, text} from "../src/dom.ts";
 import type {Signal} from "../src/signals.ts";
+import {type ListState, listState} from "../src/list-state.ts";
 
 let errors: HydrationError[];
 let stop: (() => void) | undefined;
@@ -37,6 +38,15 @@ function block(json: string) {
 }
 
 describe("binding of the page", () => {
+    test("gives a unit the list state", () => {
+        let tasks: ListState<number> | undefined;
+        run(`<!--$k3f9a id=0--><!--/-->`, descriptor(0, ""), (u) => {
+            tasks = u.listState([1]);
+        });
+
+        expect(tasks!()).toEqual([1]);
+    });
+
     test("gives the root unit its elements, its state and its props", () => {
         let seen: unknown[] = [];
         const U_k3f9a: UnitFunction = (u, p, s) => {
@@ -555,7 +565,7 @@ describe("list", () => {
         alive = [];
     });
 
-    function list(tasks: Signal<Task[]>, position = false, fn: UnitFunction = U_i) {
+    function list(tasks: Signal<Task[]> | ListState<Task>, position = false, fn: UnitFunction = U_i) {
         return (u: Parameters<UnitFunction>[0]) => u.list(0, D_i, fn, () => tasks(), (task: Task) => task.id, position);
     }
 
@@ -668,6 +678,68 @@ describe("list", () => {
         tasks([{id: 1, title: "a"}]);
 
         expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("A row of the list at <!--$ id=0--> stays empty")]);
+    });
+
+    describe("actions of a row", () => {
+        let rows: Record<string, any>;
+        const U_a: UnitFunction = (u, task$) => {
+            rows[task$.value().id] = task$;
+            U_i(u, task$, {});
+        };
+        const two = () => listState([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+        const server = html(row("1", "a") + row("2", "b"));
+
+        beforeEach(() => {
+            rows = {};
+        });
+
+        test("patch changes fields of the item in its list, and the row keeps its nodes", () => {
+            const tasks = two();
+            run(server, descriptor(0, "l"), list(tasks, false, U_a));
+            const before = items();
+
+            rows[1].patch({title: "x"});
+
+            expect(tasks()).toEqual([{id: 1, title: "x"}, {id: 2, title: "b"}]);
+            expect(items()).toEqual(before);
+            expect(before[0].textContent).toBe("x");
+        });
+
+        test("replace puts the new item in the place of the old one", () => {
+            const tasks = two();
+            run(server, descriptor(0, "l"), list(tasks, false, U_a));
+
+            rows[2].replace({id: 2, title: "y"});
+
+            expect(tasks()).toEqual([{id: 1, title: "a"}, {id: 2, title: "y"}]);
+            expect(items().map((it) => it.textContent)).toEqual(["a", "y"]);
+        });
+
+        test("remove takes the item out of its list, and its row goes away", () => {
+            const tasks = two();
+            run(server, descriptor(0, "l"), list(tasks, false, U_a));
+
+            rows[1].remove();
+
+            expect(tasks()).toEqual([{id: 2, title: "b"}]);
+            expect(ul().innerHTML).toBe(`<!--$ id=0-->${row("2", "b")}<!--/-->`);
+            expect(living()).toEqual(["b"]);
+        });
+
+        test("a change of the key is an error, and the list stays as it was", () => {
+            const tasks = two();
+            run(server, descriptor(0, "l"), list(tasks, false, U_a));
+
+            expect(() => rows[1].patch({id: 3})).toThrow("A change of the item must not change its key '1'");
+            expect(() => rows[1].replace({id: 3, title: "a"})).toThrow("must not change its key");
+            expect(tasks()).toEqual([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+        });
+
+        test("a row of a list that is not a list state cannot change it", () => {
+            run(server, descriptor(0, "l"), list(signal([{id: 1, title: "a"}, {id: 2, title: "b"}]), false, U_a));
+
+            expect(() => rows[1].remove()).toThrow("because the list is not a list state");
+        });
     });
 
     test("keeps the parent bound when its function asks for a list that its descriptor does not have", () => {
