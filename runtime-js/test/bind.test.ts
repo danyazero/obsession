@@ -4,7 +4,8 @@ import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import {type HydrationError, start, type UnitFunction} from "../src/bind.ts";
 import {type Descriptor, descriptor} from "../src/descriptor.ts";
 import {effect} from "../src/owner.ts";
-import {fragment, template} from "../src/dom.ts";
+import {fragment, template, text} from "../src/dom.ts";
+import type {Signal} from "../src/signals.ts";
 
 let errors: HydrationError[];
 let stop: (() => void) | undefined;
@@ -524,5 +525,154 @@ describe("condition", () => {
         run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><!--/--><!--/-->`, descriptor(0, "c"), U_k3f9a);
 
         expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("has no condition with the id 0")]);
+    });
+});
+describe("list", () => {
+    type Task = { id: number, title: string };
+    const html = (rows: string) => `<!--$k3f9a id=0--><ul><!--$ id=0-->${rows}<!--/--></ul><!--/-->`;
+    const row = (key: string, title: string) => `<!--$ k=${key}--><li o:id="0">${title}</li><!--/-->`;
+    const D_i = descriptor(1, "", template(`<li o:id="0"></li>`));
+    const tick = signal(0);
+    let bound: string[];
+    let alive: string[];
+    const U_i: UnitFunction = (u, task$) => {
+        bound.push(task$.value().title);
+        effect(() => text(u.el[0], task$.value().title));
+        effect(() => {
+            if (tick() > 0) alive.push(task$.value().title);
+        });
+    };
+    const living = () => {
+        alive = [];
+        tick(tick() + 1);
+        return alive.sort();
+    };
+    const ul = () => document.querySelector("ul")!;
+    const items = () => [...ul().querySelectorAll("li")];
+
+    beforeEach(() => {
+        bound = [];
+        alive = [];
+    });
+
+    function list(tasks: Signal<Task[]>, position = false, fn: UnitFunction = U_i) {
+        return (u: Parameters<UnitFunction>[0]) => u.list(0, D_i, fn, () => tasks(), (task: Task) => task.id, position);
+    }
+
+    test("binds the rows that the server wrote, by their keys, without new nodes", () => {
+        const tasks = signal([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+        run(html(row("1", "a") + row("2", "b")), descriptor(0, "l"), list(tasks));
+        const before = items();
+
+        expect(errors).toEqual([]);
+        expect(bound).toEqual(["a", "b"]);
+        expect(items()).toEqual(before);
+        expect(ul().innerHTML).toBe(`<!--$ id=0-->${row("1", "a")}${row("2", "b")}<!--/-->`);
+    });
+
+    test("creates a row from the template for a new key, and removes the row of a removed key with its effects", () => {
+        const tasks = signal([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+        run(html(row("1", "a") + row("2", "b")), descriptor(0, "l"), list(tasks));
+
+        tasks([{id: 2, title: "b"}, {id: 3, title: "c"}]);
+
+        expect(errors).toEqual([]);
+        expect(ul().innerHTML).toBe(`<!--$ id=0-->${row("2", "b")}<li o:id="0">c</li><!--/-->`);
+        expect(bound).toEqual(["a", "b", "c"]);
+        expect(living()).toEqual(["b", "c"]);
+    });
+
+    test("moves the nodes of a moved key, and keeps its row", () => {
+        const tasks = signal([{id: 1, title: "a"}, {id: 2, title: "b"}, {id: 3, title: "c"}]);
+        run(html(row("1", "a") + row("2", "b") + row("3", "c")), descriptor(0, "l"), list(tasks));
+        const [a, b, c] = items();
+
+        tasks([{id: 3, title: "c"}, {id: 1, title: "a"}, {id: 2, title: "b"}]);
+
+        expect(items()).toEqual([c, a, b]);
+        expect(bound).toEqual(["a", "b", "c"]);
+        expect(living()).toEqual(["a", "b", "c"]);
+    });
+
+    test("gives the row the new item that has its key", () => {
+        const tasks = signal([{id: 1, title: "a"}]);
+        run(html(row("1", "a")), descriptor(0, "l"), list(tasks));
+        const [a] = items();
+
+        tasks([{id: 1, title: "x"}]);
+
+        expect(items()).toEqual([a]);
+        expect(a.textContent).toBe("x");
+        expect(bound).toEqual(["a"]);
+    });
+
+    test("has no position facets when the list does not ask for them", () => {
+        const seen: unknown[] = [];
+        run(html(row("1", "a")), descriptor(0, "l"), list(signal([{id: 1, title: "a"}]), false, (u, task$) => {
+            seen.push(task$.index, task$.first, task$.last, task$.pending(), task$.error());
+        }));
+
+        expect(errors).toEqual([]);
+        expect(seen).toEqual([undefined, undefined, undefined, false, null]);
+    });
+
+    test("updates the position facets when the rows move", () => {
+        const tasks = signal([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+        const U_p: UnitFunction = (u, task$) => {
+            effect(() => text(u.el[0], `${task$.index()} ${task$.first()} ${task$.last()}`));
+        };
+        run(html(row("1", "0 true false") + row("2", "1 false true")), descriptor(0, "l"), list(tasks, true, U_p));
+
+        tasks([{id: 2, title: "b"}, {id: 1, title: "a"}, {id: 3, title: "c"}]);
+
+        expect(items().map((it) => it.textContent)).toEqual(["0 true false", "1 false false", "2 false true"]);
+    });
+
+    test("derives the same key as the server for a repeated value", () => {
+        const names = signal(["a", "a"]);
+        const D_n = descriptor(1, "", template(`<li o:id="0"></li>`));
+        const U_n: UnitFunction = (u, name$) => effect(() => text(u.el[0], name$.value()));
+        run(html(row("a", "a") + row("a-1", "a")), descriptor(0, "l"), (u) => u.list(0, D_n, U_n, () => names(), (name) => name));
+        const before = items();
+
+        names(["a", "a", "a"]);
+
+        expect(errors).toEqual([]);
+        expect(items().slice(0, 2)).toEqual(before);
+        expect(items()).toHaveLength(3);
+    });
+
+    test("removes a row that the server wrote but the source does not have", () => {
+        run(html(row("1", "a") + row("9", "z")), descriptor(0, "l"), list(signal([{id: 1, title: "a"}])));
+
+        expect(ul().innerHTML).toBe(`<!--$ id=0-->${row("1", "a")}<!--/-->`);
+        expect(bound).toEqual(["a"]);
+    });
+
+    test("fills an empty list, and empties it again", () => {
+        const tasks = signal<Task[]>([]);
+        run(html(""), descriptor(0, "l"), list(tasks));
+
+        tasks([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+        expect(ul().innerHTML).toBe(`<!--$ id=0--><li o:id="0">a</li><li o:id="0">b</li><!--/-->`);
+        tasks([]);
+
+        expect(ul().innerHTML).toBe(`<!--$ id=0--><!--/-->`);
+        expect(living()).toEqual([]);
+    });
+
+    test("reports a row that the browser must create but that has no template", () => {
+        const tasks = signal<Task[]>([]);
+        run(html(""), descriptor(0, "l"), (u) => u.list(0, descriptor(1, ""), U_i, () => tasks(), (task: Task) => task.id));
+
+        tasks([{id: 1, title: "a"}]);
+
+        expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("A row of the list at <!--$ id=0--> stays empty")]);
+    });
+
+    test("keeps the parent bound when its function asks for a list that its descriptor does not have", () => {
+        run(`<!--$k3f9a id=0--><!--$ id=0--><!--/--><!--/-->`, descriptor(0, "s"), list(signal([])));
+
+        expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("has no list with the id 0")]);
     });
 });

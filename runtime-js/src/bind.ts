@@ -1,8 +1,12 @@
+import {endBatch, signal, startBatch} from "alien-signals";
+import reconcileArrays from "dom-expressions/src/reconcile.js";
 import {check, type Descriptor, kind, type State, where} from "./descriptor.ts";
 import {type BoundaryRecord, index, owner} from "./index.ts";
 import {type Dispose, effect, own} from "./owner.ts";
 import {getters, type Props, StateBlock} from "./state.ts";
 import {data, textBetween} from "./dom.ts";
+import {Keys} from "./escape.ts";
+import type {Signal} from "./signals.ts";
 
 export type UnitFunction = (u: Unit, p: Props, s: State) => void;
 
@@ -12,8 +16,27 @@ export type Content =
     | { readonly from: BoundaryRecord; readonly id: number; readonly descriptor: Descriptor; readonly fn: UnitFunction }
     | { readonly from: BoundaryRecord; readonly id: number; readonly value: () => unknown }
 
+export interface Item {
+    readonly value: () => unknown;
+    readonly pending: () => boolean;
+    readonly error: () => unknown;
+    readonly index?: () => number;
+    readonly first?: () => boolean;
+    readonly last?: () => boolean;
+}
+
+interface Row {
+    readonly value: Signal<unknown>;
+    readonly position: { index: Signal<number>, first: Signal<boolean>, last: Signal<boolean> } | null;
+    readonly nodes: Node[];
+    readonly stop: Dispose;
+}
+
 export interface Unit {
     readonly el: readonly Element[];
+
+    list(id: number, descriptor: Descriptor, fn: UnitFunction,
+         source: () => readonly unknown[] | null | undefined, key: (item: any) => unknown, position?: boolean): void;
 
     text(id: number, value: () => unknown): void;
 
@@ -109,23 +132,109 @@ function show(page: Page, boundary: BoundaryRecord, condition: () => unknown, wh
     })
 }
 
+function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction,
+              source: () => readonly unknown[] | null | undefined, key: (item: any) => unknown, position: boolean) {
+    let server: Map<string, BoundaryRecord> | null = new Map(boundary.items.map((item) => [item.key!, item]));
+    let nodes = boundary.items.flatMap(between);
+    let rows = new Map<string, Row>();
+
+    const make = (k: string, first: unknown, i: number, size: number): Row | null => {
+        const found = server?.get(k);
+        const created = found === undefined ? clone(page, boundary, descriptor, "A row of the list") : {record: found, nodes: between(found)};
+        if (created === null) return null;
+
+        const value = signal(first);
+        const place = position ? {index: signal(i), first: signal(i === 0), last: signal(i === size - 1)} : null;
+        const item: Item = Object.freeze({
+            value: () => value(),
+            pending: () => false,
+            error: () => null,
+            ...(place === null ? {} : {index: () => place.index(), first: () => place.first(), last: () => place.last()}),
+        });
+        const stop = own(() => bind(page, created.record, descriptor, fn, item, undefined));
+
+        return {value, position: place, nodes: created.nodes, stop};
+    };
+
+    effect(() => {
+        const items = source() ?? [];
+        const keys = new Keys();
+        const next = new Map<string, Row>();
+        startBatch();
+        try {
+            items.forEach((value, i) => {
+                const k = keys.next(key(value));
+                let row = rows.get(k);
+                if (row === undefined) {
+                    row = make(k, value, i, items.length) ?? undefined;
+                } else {
+                    row.value(value);
+                    row.position?.index(i);
+                    row.position?.first(i === 0);
+                    row.position?.last(i === items.length - 1);
+                }
+                if (row !== undefined) next.set(k, row);
+            });
+        } finally {
+            endBatch();
+        }
+
+        for (const [k, row] of rows) {
+            if (!next.has(k)) row.stop();
+        }
+        const after = [...next.values()].flatMap((row) => row.nodes);
+        arrange(boundary, nodes, after);
+        server = null;
+        nodes = after;
+        rows = next;
+    });
+}
+
+function arrange(boundary: BoundaryRecord, before: Node[], after: Node[]) {
+    if (before.length === 0) {
+        for (const node of after) boundary.close!.parentNode!.insertBefore(node, boundary.close);
+    } else if (after.length === 0) {
+        for (const node of before) node.parentNode?.removeChild(node);
+    } else {
+        reconcileArrays(boundary.close!.parentNode!, before, after);
+    }
+}
+
+function between(record: BoundaryRecord): Node[] {
+    const nodes: Node[] = [];
+    for (let node: Node | null = record.open; node !== null; node = node.nextSibling) {
+        nodes.push(node);
+        if (node === record.close) break;
+    }
+
+    return nodes;
+}
+
 function create(page: Page, boundary: BoundaryRecord, descriptor: Descriptor) {
+    const created = clone(page, boundary, descriptor, "The component or a branch of the condition");
+    if (created === null) return null;
+
+    for (const node of created.nodes) boundary.close!.parentNode!.insertBefore(node, boundary.close);
+    return created.record;
+}
+
+function clone(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, what: string) {
     if (descriptor.template === undefined) {
-        page.report(`The component or a branch of the condition at ${where(boundary)} stays empty`, ["The descriptor has no template"])
+        page.report(`${what} at ${where(boundary)} stays empty`, ["The descriptor has no template"])
         return null;
     }
 
     const created = descriptor.template();
-    const nodes = boundary.close!.ownerDocument.createDocumentFragment();
-    nodes.append(...(Array.isArray(created) ? created : [created]));
+    const nodes = Array.isArray(created) ? created : [created];
+    const fragment = boundary.close!.ownerDocument.createDocumentFragment();
+    fragment.append(...nodes);
     const record = owner();
-    const {problems} = index(nodes, record);
-    boundary.close!.parentNode!.insertBefore(nodes, boundary.close);
+    const {problems} = index(fragment, record);
     if (problems.length > 0) {
-        page.report(`The component or a branch of the condition at ${where(boundary)} has problems in its markup`, problems);
+        page.report(`${what} at ${where(boundary)} has problems in its markup`, problems);
     }
 
-    return record;
+    return {record, nodes};
 }
 
 function slot(page: Page, place: BoundaryRecord | undefined, content: Content) {
@@ -201,6 +310,14 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
             const boundary = record.children.get(id)!;
             const target = empty(boundary) ? create(page, boundary, child) : boundary;
             if (target !== null) bind(page, target, child, fn, props, seeds);
+        },
+        list(id, row, fn, source, key, position = false) {
+            if (descriptor.children[id] !== "l") {
+                page.report(`${unit} has no list with the id ${id}`, [`The descriptor has the children '${descriptor.children}'`]);
+                return;
+            }
+
+            list(page, record.children.get(id)!, row, fn, source, key, position);
         },
         show(id, condition, whenTrue, trueFn, whenFalse, falseFn) {
             if (descriptor.children[id] !== "s") {
