@@ -2,11 +2,22 @@ package ua.danyazero.obsession.api.list;
 
 import ua.danyazero.obsession.api.view.Element;
 
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
 public interface ReactiveList<T> extends List<T> {
+
+    @SafeVarargs
+    static <T> ReactiveList<T> of(T... items) {
+        return new ArrayReactiveList<>(Arrays.asList(items));
+    }
+
+    static <T> ReactiveList<T> copyOf(Collection<? extends T> items) {
+        return new ArrayReactiveList<>(items == null ? List.of() : items);
+    }
 
     @ListStep(ListStep.Kind.WHERE)
     ReactiveList<T> where(Predicate<? super T> predicate);
