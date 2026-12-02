@@ -201,12 +201,13 @@ public class JsComponentTest {
                     new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of())))),
             argumentSet("plan of another component", component("app.Home", List.of()),
                     unit("app.Panel", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of()))),
-            argumentSet("list", component("app.Home", List.of()),
-                    unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list(0))))),
-            argumentSet("list in a branch", component("app.Home", List.of()),
-                    unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
-                            show(0, variable("open", VariableKind.STATE), branch(new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list(0)))),
-                                    branch()))))),
+            argumentSet("list with an empty view", component("app.Home", List.of()),
+                    unit("app.Home", new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", "id", Set.of(),
+                            new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of()))),
+                            new UnitPlan("app.Home", UnitKind.EMPTY, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of())))))),
+            argumentSet("row that is a component", component("app.Home", List.of()),
+                    unit("app.Home", new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", "id", Set.of(),
+                            new UnitPlan("app.Home", UnitKind.ITEM, List.of(new RowComponent("app.Row", List.of()))), null))),
             argumentSet("content of a slot", component("app.Home", List.of()),
                     unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                             new ComponentPlan("app.Panel", new BoundaryId(0), List.of(
@@ -352,6 +353,75 @@ public class JsComponentTest {
                     u.show(0, () => p.other, D_k3f9a_f0_t0, U_k3f9a_f0_t0, null, null);
                   };
                   u.show(0, () => p.first, D_k3f9a_t0, U_k3f9a_t0, D_k3f9a_f0, U_k3f9a_f0);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void list_isARowClosureBeforeTheCallOfList_andTheRowPatchesWhatReadsOnlyItsItem() {
+        var task = variable("task", VariableKind.LOOP_ITEM);
+        var value = new RefRead(task, RefFacet.VALUE, AT);
+        var li = new BoundElement("li", TagKind.NORMAL, new Address(0),
+                List.of(attribute("title", "title", new MemberExpression("note", value, AT), AttributeKind.VALUE),
+                        attribute("class", "className", variable("theme", VariableKind.STATE), AttributeKind.CLASS)),
+                List.of(), List.of(), List.of(), new MemberExpression("title", value, AT));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", "id", Set.of("value"),
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(li)), null);
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of()).function(js, component("app.Home", List.of(new StateField("theme", "java.lang.String", null))),
+                UnitName.of("k3f9a"), unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const $theme = signal(s.theme);
+                  const U_k3f9a_i0 = (u, task$) => {
+                    const e0 = u.el[0];
+                    effect(() => property(e0, "className", $theme()));
+                    effect(() => {
+                      property(e0, "title", task$.value().note);
+                      text(e0, task$.value().title);
+                    });
+                  };
+                  u.list(0, D_k3f9a_i0, U_k3f9a_i0, () => $tasks(), (task$) => task$.id);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void listThatTracksThePosition_tellsTheRuntime_andARowWithOnePatchHasAShortEffect() {
+        var task = variable("task", VariableKind.LOOP_ITEM);
+        var li = new BoundElement("li", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
+                new RefRead(task, RefFacet.INDEX, AT));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.PROP), "task", "app.Task", "id", Set.of("position"),
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(li)), null);
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+                unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const U_k3f9a_i0 = (u, task$) => {
+                    const e0 = u.el[0];
+                    effect(() => text(e0, task$.index()));
+                  };
+                  u.list(0, D_k3f9a_i0, U_k3f9a_i0, () => p.tasks, (task$) => task$.id, true);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void rowWithoutBindings_hasAnEmptyClosure() {
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+                unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list(0)))));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const U_k3f9a_i0 = (u, task$) => {};
+                  u.list(0, D_k3f9a_i0, U_k3f9a_i0, () => $tasks(), (task$) => task$.id);
                 };
                 """, js.finish());
     }

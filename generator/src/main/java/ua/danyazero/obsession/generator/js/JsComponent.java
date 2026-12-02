@@ -3,6 +3,7 @@ package ua.danyazero.obsession.generator.js;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
+import ua.danyazero.obsession.blueprint.expression.RefRead;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.generator.names.JsNames;
 import ua.danyazero.obsession.generator.names.UnitName;
@@ -63,7 +64,7 @@ public class JsComponent {
         for (var field : component.state()) {
             state(js, field);
         }
-        body(js, name, unit, parts);
+        body(js, name, unit, parts, null);
         js.close("};");
     }
 
@@ -71,25 +72,32 @@ public class JsComponent {
         return List.copyOf(delegated);
     }
 
-    private void body(JsWriter js, UnitName name, UnitPlan unit, UnitParts parts) {
-        if (!parts.children().matches("[csto]*")) {
-            throw new IllegalArgumentException("A unit function supports only dynamic texts, components, conditions and slot contents as child boundaries, but " + name + " of " + unit.owner() + " has '" + parts.children() + "'");
-        }
+    private void body(JsWriter js, UnitName name, UnitPlan unit, UnitParts parts, String item) {
         for (var element : parts.elements()) {
             js.line("const " + element(element) + " = u.el[" + element.address().value() + "];");
         }
         for (var element : parts.elements()) {
             events(js, element);
         }
+        var patch = new ArrayList<Binding>();
         for (var element : parts.elements()) {
-            bindings(js, element);
+            for (var binding : bindings(element, item)) {
+                switch (binding.mode()) {
+                    case DIRECT -> js.line(binding.invocation(imports, expressions) + ";");
+                    case EFFECT -> js.line(imports.runtime(RuntimeName.EFFECT)
+                            + "(() => " + binding.invocation(imports, expressions) + ");");
+                    case ITEM_PATCH -> patch.add(binding);
+                }
+            }
         }
+        patch(js, patch);
         for (var boundary : parts.boundaries()) {
             switch (boundary) {
                 case BoundaryText text ->
                         js.line("u.text(" + text.id().value() + ", () => " + expressions.value(text.value()) + ");");
                 case ComponentPlan child -> component(js, name, child);
                 case ShowPlan show -> show(js, name, show);
+                case ListPlan list -> list(js, name, list);
                 default ->
                         throw new IllegalArgumentException("The component function cannot print the boundary " + boundary);
             }
@@ -97,6 +105,33 @@ public class JsComponent {
         for (var slot : parts.slots()) {
             js.line("u.slot(" + slot.id() + ", p." + slot.name() + ");");
         }
+    }
+
+    private void list(JsWriter js, UnitName name, ListPlan list) {
+        if (list.hasEmpty()) {
+            throw new IllegalArgumentException();
+        }
+        if (list.row().roots().getFirst() instanceof RowComponent) {
+            throw new IllegalArgumentException();
+        }
+
+        var row = name.row(list.id());
+        var item = JsNames.local(list.itemName());
+        var parts = UnitParts.of(list.row());
+        var head = "const " + row.function() + " = (u, " + item + ") => {";
+        if (parts.isEmpty()) {
+            js.line(head + "};");
+        } else {
+            js.open(head);
+            body(js, row, list.row(), parts, list.itemName());
+            js.close("};");
+        }
+
+        js.line("u.list(" + list.id().value() + ", " + row.descriptor() + ", " + row.function()
+                + ", () => " + expressions.value(list.source())
+                + ", (" + item + ") => " + item + "." + list.keyField()
+                + (list.tracksPosition() ? ", true" : "") + ");"
+        );
     }
 
     private void show(JsWriter js, UnitName name, ShowPlan show) {
@@ -120,7 +155,7 @@ public class JsComponent {
             js.line(head + "};");
         } else {
             js.open(head);
-            body(js, name, unit, parts);
+            body(js, name, unit, parts, null);
             js.close("};");
         }
     }
@@ -182,6 +217,23 @@ public class JsComponent {
         };
     }
 
+    private void patch(JsWriter js, List<Binding> bindings) {
+        if (bindings.isEmpty()) return;
+
+        var effect = imports.runtime(RuntimeName.EFFECT);
+        if (bindings.size() == 1) {
+            var binding = bindings.getFirst();
+            js.line(effect + "(() => " + binding.invocation(imports, expressions) + ");");
+            return;
+        }
+
+        js.open(effect + "(() => {");
+        for (var binding : bindings) {
+            js.line(binding.invocation(imports, expressions) + ";");
+        }
+        js.close("});");
+    }
+
     private void prop(JsWriter js, String name, Expression value) {
         switch (value) {
             case HandlerExpression handler -> expressions.handler(js, name + ": ", handler, ",");
@@ -216,35 +268,36 @@ public class JsComponent {
         }
     }
 
-    private void bindings(JsWriter js, BoundElement element) {
+    private List<Binding> bindings(BoundElement element, String item) {
+        var bindings = new ArrayList<Binding>();
         var e = element(element);
         for (var attribute : element.attributes()) {
             if (!Constant.is(attribute.value())) {
                 var runtimeName = attribute.kind() == AttributeKind.URL ? RuntimeName.URL_PROPERTY : RuntimeName.PROPERTY;
-                binding(js, runtimeName, e + ", " + JsWriter.string(attribute.jsName()) + ", ", attribute.value());
+                bindings.add(binding(runtimeName, e + ", " + JsWriter.string(attribute.jsName()) + ", ", attribute.value(), item));
             }
         }
 
         for (var style : element.styles()) {
             if (!Constant.is(style.value())) {
-                binding(js, RuntimeName.STYLE_VALUE, e + ", " + JsWriter.string(style.name()) + ", ", style.value());
+                bindings.add(binding(RuntimeName.STYLE_VALUE, e + ", " + JsWriter.string(style.name()) + ", ", style.value(), item));
             }
         }
 
         if (element.hasText()) {
-            binding(js, RuntimeName.TEXT, e + ", ", element.text());
+            bindings.add(binding(RuntimeName.TEXT, e + ", ", element.text(), item));
         }
+
+        return bindings;
     }
 
-    private void binding(JsWriter js, RuntimeName helper, String arguments, Expression value) {
-        var invocation = imports.runtime(helper) + "(" + arguments + expressions.value(value) + ")";
-
-        js.line(
-                value.isReactive()
-                        ? imports.runtime(RuntimeName.EFFECT) + "(() => " + invocation + ");"
-                        : invocation + ";"
-        );
-
+    private Binding binding(RuntimeName helper, String arguments, Expression value, String item) {
+        var mode = !value.isReactive()
+                ? BindingMode.DIRECT
+                : item != null && readsOnly(item, value)
+                        ? BindingMode.ITEM_PATCH
+                        : BindingMode.EFFECT;
+        return new Binding(helper, arguments, value, mode);
     }
 
     private String initial(StateField field) {
@@ -271,6 +324,13 @@ public class JsComponent {
 
     private String element(BoundElement element) {
         return JsNames.element(element.address());
+    }
+
+    private static boolean readsOnly(String item, Expression value) {
+        var facets = RefRead.itemRef(item) + "#";
+
+        return value.reactiveRefs().stream()
+                .allMatch(it -> it.startsWith(facets));
     }
 
     private boolean isList(StateField field) {

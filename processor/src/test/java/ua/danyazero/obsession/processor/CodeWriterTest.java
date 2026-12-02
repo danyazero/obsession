@@ -85,6 +85,29 @@ public class CodeWriterTest {
     }
 
     @Test
+    void pageWithAList_getsItsBundle_withTheListAndItsRow() {
+        var result = Compilation.run(processor, HEADER + """
+                record Item(int id, String title) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Item> items;
+                    public ReactiveView render() {
+                        return div(items.each(Item::id, item -> div(Text.of(item.get().title()))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var hash = processor.getLinks().get("Home").idOf("Home");
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("const $items = u.listState(s.items);"), bundle);
+        assertTrue(bundle.contains("const U_" + hash + "_i0 = (u, item$) => {"), bundle);
+        assertTrue(bundle.contains("u.list(0, D_" + hash + "_i0, U_" + hash + "_i0, () => $items(), (item$) => item$.id);"), bundle);
+    }
+
+    @Test
     void componentWithAList_getsARendererThatCompiles() {
         var result = Compilation.run(processor, HEADER + """
                 record Item(int id, String title) { }
