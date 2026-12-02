@@ -1,9 +1,11 @@
 package ua.danyazero.obsession.generator.java;
 
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
+import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.MemberExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.generator.markup.*;
@@ -99,7 +101,10 @@ public class JavaRenderer {
        var number = lists++;
        var keys = "keys$" + number;
        var item = new VariableExpression(list.itemName(), VariableKind.LOOP_ITEM, Position.NONE);
-       var key = new MemberExpression(list.keyField(), item, Position.NONE);
+       Expression key = switch (list.key()) {
+           case ListKey.Field(var name) -> new MemberExpression(name, item, Position.NONE);
+           case ListKey.Item ignored -> item;
+       };
        var source = expressions.list(list.source());
 
        java.line("var " + keys + " = ctx.keys();");

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonSubTypes.Type;
 import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.Target;
@@ -82,4 +83,11 @@ final class Mixins {
             @Type(value = ListStage.Reversed.class, name = "reverse")
     })
     interface ListStageMixin { }
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
+    @JsonSubTypes({
+            @Type(value = ListKey.Field.class, name = "field"),
+            @Type(value = ListKey.Item.class, name = "item")
+    })
+    interface ListKeyMixin { }
 }

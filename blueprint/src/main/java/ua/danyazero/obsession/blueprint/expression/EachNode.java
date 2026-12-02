@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.blueprint.expression;
 
+import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.Position;
 
 import java.util.Objects;
@@ -12,7 +13,7 @@ public record EachNode(
         VariableExpression item,
         String itemType,
         Expression body,
-        String keyField,
+        ListKey key,
         Expression empty,
         Position position
 ) implements Expression {
@@ -31,7 +32,7 @@ public record EachNode(
     }
 
     public EachNode withEmpty(Expression empty) {
-        return new EachNode(source, item, itemType, body, keyField, empty, position);
+        return new EachNode(source, item, itemType, body, key, empty, position);
     }
 
     public boolean hasEmpty() {

@@ -108,7 +108,17 @@ class BlueprintCodecTest {
         var json = BlueprintCodec.dump(Samples.unitWith(Samples.each(null)));
 
         assertTrue(json.contains("\"view\":{\"t\":\"each\",\"source\":{\"t\":\"var\",\"name\":\"tasks\""), json);
-        assertTrue(json.contains("\"keyField\":\"id\""), json);
+        assertTrue(json.contains("\"key\":{\"t\":\"field\",\"name\":\"id\"}"), json);
+    }
+
+    @Test
+    void each_keyedByItsItem_isReadBackWithTheItemAsItsKey() {
+        var each = Samples.each(null);
+        var unit = Samples.unitWith(new EachNode(each.source(), each.item(), "java.lang.String", each.body(), ListKey.ITEM, null, each.position()));
+        var back = (EachNode) ((ComponentUnit) roundTrip(unit)).blueprint().view();
+
+        assertEquals(ListKey.ITEM, back.key());
+        assertEquals("java.lang.String", back.itemType());
     }
 
     @Test
@@ -140,7 +150,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":19,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":20,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "state":[],"props":[],"constructors":[],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
@@ -206,7 +216,7 @@ class BlueprintCodecTest {
 
     @Test
     void decode_rejectsOtherFormat_andNamesTheBuilder() {
-        var json = good().replace("\"format\":19", "\"format\":99");
+        var json = good().replace("\"format\":20", "\"format\":99");
 
         var thrown = assertThrows(BlueprintFormatException.class,
                 () -> BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)));

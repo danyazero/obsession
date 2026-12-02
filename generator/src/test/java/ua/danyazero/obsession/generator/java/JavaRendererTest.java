@@ -313,6 +313,19 @@ public class JavaRendererTest {
     }
 
     @Test
+    void listKeyedByItsItem_givesTheItemToTheKeys() {
+        var name = variable("name", VariableKind.LOOP_ITEM);
+        var list = new ListPlan(new BoundaryId(0), variable("names", VariableKind.STATE), "name", "java.lang.String", ListKey.ITEM, Set.of(),
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(li(read(name, RefFacet.VALUE)))), null);
+        var plan = unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list)));
+
+        var printed = JavaRenderer.print("k3f9a", home(), plan);
+
+        assertTrue(printed.contains("for (String name$ : Lists.orEmpty(self.names)) {"), printed);
+        assertTrue(printed.contains("ctx.open(Boundary.key(keys$0.next(name$)));"), printed);
+    }
+
+    @Test
     void listWhoseRowReadsThePosition_countsItsItems() {
         var position = new ConditionExpression(read(TASK, RefFacet.FIRST), string("first"),
                 new ConditionExpression(read(TASK, RefFacet.LAST), string("last"), read(TASK, RefFacet.INDEX), AT), AT);
@@ -337,7 +350,7 @@ public class JavaRendererTest {
     void listInTheRowOfAList_hasNamesOfItsOwn_andReadsThePositionOfTheOuterItem() {
         var tag = new VariableExpression("tag", VariableKind.LOOP_ITEM, AT);
         var inner = new ListPlan(new BoundaryId(0), new MemberExpression("tags", read(TASK, RefFacet.VALUE), AT),
-                "tag", "app.model.Tag", "name", Set.of(), new UnitPlan("app.Home", UnitKind.ITEM, List.of(
+                "tag", "app.model.Tag", new ListKey.Field("name"), Set.of(), new UnitPlan("app.Home", UnitKind.ITEM, List.of(
                 li(binary(read(TASK, RefFacet.INDEX), BinaryOperator.ADD, new MemberExpression("name", tag, AT))))), null);
         var outer = list(0, variable("tasks", VariableKind.STATE), Set.of("position"),
                 new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(inner)));
@@ -356,7 +369,7 @@ public class JavaRendererTest {
     @Test
     void listWithAnEmptyView_isRejectedForNow() {
         var empty = new UnitPlan("app.Home", UnitKind.EMPTY, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of())));
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.model.Task", "id",
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.model.Task", new ListKey.Field("id"),
                 Set.of(), new UnitPlan("app.Home", UnitKind.ITEM, List.of(li(string("a")))), empty);
 
         assertThrows(IllegalArgumentException.class, () -> JavaRenderer.print("k3f9a", home(), unit("app.Home", list)));
@@ -418,7 +431,7 @@ public class JavaRendererTest {
     }
 
     private static ListPlan list(int id, Expression source, Set<String> itemReads, PlanNode row) {
-        return new ListPlan(new BoundaryId(id), source, "task", "app.model.Task", "id", itemReads,
+        return new ListPlan(new BoundaryId(id), source, "task", "app.model.Task", new ListKey.Field("id"), itemReads,
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)), null);
     }
 

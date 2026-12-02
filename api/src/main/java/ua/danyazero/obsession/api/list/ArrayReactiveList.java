@@ -38,4 +38,9 @@ final class ArrayReactiveList<T> extends ArrayList<T> implements ReactiveList<T>
     public ReactiveEach<T> each(Function<? super T, ?> key, Function<? super Ref<T>, ? extends Element> factory) {
         throw new UnsupportedOperationException("each(...) is compiled into the page, so it can be invoked only in render()");
     }
+
+    @Override
+    public ReactiveEach<T> each(Function<? super Ref<T>, ? extends Element> factory) {
+        throw new UnsupportedOperationException("each(...) is compiled into the page, so it can be invoked only in render()");
+    }
 }

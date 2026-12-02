@@ -47,6 +47,11 @@ class LoadedResource<T, K> extends AbstractList<T> implements KeyedResource<T, K
     }
 
     @Override
+    public ReactiveEach<T> each(Function<? super Ref<T>, ? extends Element> factory) {
+        throw new UnsupportedOperationException("each(...) is compiled into the page, so it is can be invoked only in render()");
+    }
+
+    @Override
     public ReactiveList<T> where(Predicate<? super T> predicate) {
         return shown(items.stream().filter(predicate).toList());
     }

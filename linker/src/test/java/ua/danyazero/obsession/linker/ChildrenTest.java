@@ -54,8 +54,8 @@ public class ChildrenTest {
     @Test
     void each_listsSourceItemBodyThenTheEmptyView_andSkipsAMissingOne() {
         var item = new VariableExpression("task", VariableKind.LOOP_ITEM, at(1));
-        var with = new EachNode(ONE, item, "app.Task", TWO, "id", ONE, at(1));
-        var without = new EachNode(ONE, item, "app.Task", TWO, "id", null, at(1));
+        var with = new EachNode(ONE, item, "app.Task", TWO, new ListKey.Field("id"), ONE, at(1));
+        var without = new EachNode(ONE, item, "app.Task", TWO, new ListKey.Field("id"), null, at(1));
 
         assertEquals(List.of(ONE, item, TWO, ONE), Children.of(with));
         assertEquals(List.of(ONE, item, TWO), Children.of(without));

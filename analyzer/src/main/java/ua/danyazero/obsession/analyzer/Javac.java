@@ -240,7 +240,7 @@ public class Javac {
         var path = pathOf(variable);
         if (path == null || !(path.getParentPath().getLeaf() instanceof LambdaExpressionTree lambda)) return false;
         if (!(path.getParentPath().getParentPath().getLeaf() instanceof MethodInvocationTree call)) return false;
-        if (call.getArguments().size() != 2 || call.getArguments().get(1) != lambda) return false;
+        if (call.getArguments().isEmpty() || call.getArguments().getLast() != lambda) return false;
 
         var method = elementOf(path.getParentPath().getParentPath());
 
@@ -273,6 +273,10 @@ public class Javac {
                 && method.getModifiers().contains(Modifier.STATIC)
                 && method.getEnclosingElement() instanceof TypeElement owner
                 && owner.getQualifiedName().contentEquals("ua.danyazero.obsession.api.list.ReactiveList");
+    }
+
+    public boolean isPrimitiveOrString(TypeMirror type) {
+        return unboxed(type).getKind().isPrimitive() || isString(type);
     }
 
     public boolean isRecordAccessor(ExecutableElement method) {

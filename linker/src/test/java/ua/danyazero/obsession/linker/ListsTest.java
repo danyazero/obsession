@@ -2,6 +2,7 @@ package ua.danyazero.obsession.linker;
 
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.AttributeKind;
+import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.plan.*;
@@ -81,7 +82,7 @@ public class ListsTest {
     }
 
     private static EachNode each(Expression row, Expression empty) {
-        return new EachNode(new VariableExpression("tasks", VariableKind.STATE, at(4)), ITEM, "app.Task", row, "id", empty, at(4));
+        return new EachNode(new VariableExpression("tasks", VariableKind.STATE, at(4)), ITEM, "app.Task", row, new ListKey.Field("id"), empty, at(4));
     }
 
     private static ElementNode li(Expression title) {

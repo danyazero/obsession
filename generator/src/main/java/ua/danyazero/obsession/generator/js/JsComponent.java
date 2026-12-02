@@ -129,7 +129,10 @@ public class JsComponent {
 
         js.line("u.list(" + list.id().value() + ", " + row.descriptor() + ", " + row.function()
                 + ", () => " + expressions.value(list.source())
-                + ", (" + item + ") => " + item + "." + list.keyField()
+                + ", (" + item + ") => " + item + switch (list.key()) {
+                    case ListKey.Field(var field) -> "." + field;
+                    case ListKey.Item ignored -> "";
+                }
                 + (list.tracksPosition() ? ", true" : "") + ");"
         );
     }

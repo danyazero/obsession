@@ -2,6 +2,7 @@ package ua.danyazero.obsession.generator.markup;
 
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.AttributeKind;
+import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -162,7 +163,7 @@ public class MarkupBuilderTest {
     void list_isAnEachBetweenThePairOfItsBoundary() {
         var row = new UnitPlan("app.Home", UnitKind.ITEM, List.of(element("li", List.of(), List.of())));
         var list = new ListPlan(new BoundaryId(2), new VariableExpression("tasks", VariableKind.STATE, Position.NONE),
-                "task", "app.Task", "id", java.util.Set.of(), row, null);
+                "task", "app.Task", new ListKey.Field("id"), java.util.Set.of(), row, null);
 
         assertEquals(List.of(new Static("<ul><!--$ id=2-->"), new Each(list), new Static("<!--/--></ul>")),
                 build(unit(element("ul", List.of(), List.of(), list))));

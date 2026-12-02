@@ -6,6 +6,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
 import ua.danyazero.obsession.blueprint.Argument;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
+import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -346,7 +347,7 @@ public class InlineStageTest {
             argumentSet("in an argument of a boundary", ref("app.Counter", 3, arg("start", field("label")))),
             argumentSet("in a handler", ref("app.Counter", 3, arg("onPress", new HandlerExpression(List.of(), field("label"), at(3))))),
             argumentSet("in a condition", new ConditionExpression(field("label"), text(lit("a")), text(lit("b")), at(3))),
-            argumentSet("in a row of a list", new EachNode(TASKS, TASK, "app.Task", text(field("label")), "id", null, at(3)))
+            argumentSet("in a row of a list", new EachNode(TASKS, TASK, "app.Task", text(field("label")), new ListKey.Field("id"), null, at(3)))
     );
 
     @ParameterizedTest

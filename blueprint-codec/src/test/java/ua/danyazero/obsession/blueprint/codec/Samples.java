@@ -138,7 +138,7 @@ final class Samples {
                 new VariableExpression("task", VariableKind.LOOP_ITEM, AT),
                 "app.Task",
                 element(),
-                "id",
+                new ListKey.Field("id"),
                 empty,
                 AT
         );

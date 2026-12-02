@@ -181,7 +181,14 @@ public enum ErrorCode {
     VIEW_EACH_KEY_UNSUPPORTED(
             "The key of a list must be a component of the record of an item, written TaskData::id or "
             + "t -> t.id(). The key is read in the browser by the name of the field, so a computed key "
-            + "cannot be used."),
+            + "cannot be used. To use the item itself as the key, write each without a key: "
+            + "names.each(name -> li(Text.of(name.get())))."),
+
+    VIEW_EACH_KEY_TYPE(
+            "A key of a list cannot have the type %s. A key must be a String or a primitive, "
+            + "because the server and the browser write it as the same text. A list without a key "
+            + "uses the item itself as the key, so a list of records must give a field of the record "
+            + "as the key, written each(TaskData::id, task -> new Task(task))."),
 
     VIEW_SLOT_IN_LIST(
             "Component '%s' shows the content '%s' inside a list. The content is shown once, and a row repeats, "

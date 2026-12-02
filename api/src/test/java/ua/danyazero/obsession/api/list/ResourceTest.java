@@ -79,6 +79,7 @@ public class ResourceTest {
         Resource<TaskData> tasks = Resource.of(service::getTasks, TaskData::id);
 
         assertThrows(UnsupportedOperationException.class, () -> tasks.each(TaskData::id, task -> null));
+        assertThrows(UnsupportedOperationException.class, () -> tasks.each(task -> null));
     }
 
     record TaskData(int id, String data) { }

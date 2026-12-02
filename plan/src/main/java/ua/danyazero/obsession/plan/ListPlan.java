@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.plan;
 
+import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -13,7 +14,7 @@ public record ListPlan(
         Expression source,
         String itemName,
         String itemType,
-        String keyField,
+        ListKey key,
         Set<String> itemReads,
         UnitPlan row,
         UnitPlan empty

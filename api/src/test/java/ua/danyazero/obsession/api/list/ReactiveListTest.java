@@ -60,5 +60,6 @@ public class ReactiveListTest {
         var tasks = ReactiveList.of(A);
 
         assertThrows(UnsupportedOperationException.class, () -> tasks.each(Task::id, task -> null));
+        assertThrows(UnsupportedOperationException.class, () -> tasks.each(task -> null));
     }
 }

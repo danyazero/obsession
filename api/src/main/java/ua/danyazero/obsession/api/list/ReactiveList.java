@@ -45,4 +45,6 @@ public interface ReactiveList<T> extends List<T> {
     boolean add(T value);
 
     ReactiveEach<T> each(Function<? super T, ?> key, Function<? super Ref<T>, ? extends Element> factory);
+
+    ReactiveEach<T> each(Function<? super Ref<T>, ? extends Element> factory);
 }

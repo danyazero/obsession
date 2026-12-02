@@ -111,7 +111,7 @@ public class ExpressionMapper {
 
         return new EachNode(
                 f.apply(node.source()),  (VariableExpression) f.apply(node.item()),
-                node.itemType(), f.apply(node.body()), node.keyField(),
+                node.itemType(), f.apply(node.body()), node.key(),
                 node.hasEmpty() ? f.apply(node.empty()) : null,
                 node.position()
         );

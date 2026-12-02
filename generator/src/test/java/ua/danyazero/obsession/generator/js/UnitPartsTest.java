@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
+import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
@@ -92,7 +93,7 @@ public class UnitPartsTest {
     }
 
     private static ListPlan list(int id) {
-        return new ListPlan(new BoundaryId(id), state("tasks"), "task", "app.Task", "id", Set.of(),
+        return new ListPlan(new BoundaryId(id), state("tasks"), "task", "app.Task", new ListKey.Field("id"), Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(bound(0))), null);
     }
 

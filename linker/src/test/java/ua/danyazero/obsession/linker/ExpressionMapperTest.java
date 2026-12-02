@@ -33,17 +33,17 @@ public class ExpressionMapperTest {
     @Test
     void each_keepsItsKeyFieldAndPosition_andMapsEveryPart() {
         var item = new VariableExpression("task", VariableKind.LOOP_ITEM, at(1));
-        var each = new EachNode(ONE, item, "app.Task", ONE, "id", ONE, at(5));
+        var each = new EachNode(ONE, item, "app.Task", ONE, new ListKey.Field("id"), ONE, at(5));
 
         var mapped = assertInstanceOf(EachNode.class, ExpressionMapper.map(each, it -> it == ONE ? TWO : it));
 
-        assertEquals(new EachNode(TWO, item, "app.Task", TWO, "id", TWO, at(5)), mapped);
+        assertEquals(new EachNode(TWO, item, "app.Task", TWO, new ListKey.Field("id"), TWO, at(5)), mapped);
     }
 
     @Test
     void each_withoutAnEmptyView_staysWithout() {
         var item = new VariableExpression("task", VariableKind.LOOP_ITEM, at(1));
-        var each = new EachNode(ONE, item, "app.Task", ONE, "id", null, at(5));
+        var each = new EachNode(ONE, item, "app.Task", ONE, new ListKey.Field("id"), null, at(5));
 
         var mapped = assertInstanceOf(EachNode.class, ExpressionMapper.map(each, it -> it == ONE ? TWO : it));
 

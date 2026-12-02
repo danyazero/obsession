@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.processor;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.RefActionKind;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
@@ -68,7 +69,7 @@ public class PlansTest {
         var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
         var list = assertInstanceOf(ListPlan.class, root.children().getFirst());
 
-        assertEquals("id", list.keyField());
+        assertEquals(new ListKey.Field("id"), list.key());
         assertEquals("task", list.itemName());
         assertEquals("TaskData", list.itemType());
         assertEquals("Task", assertInstanceOf(RowComponent.class, list.row().roots().getFirst()).qualifiedName());
@@ -289,7 +290,7 @@ public class PlansTest {
         var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
         var list = assertInstanceOf(ListPlan.class, root.children().getFirst());
 
-        assertEquals("id", list.keyField());
+        assertEquals(new ListKey.Field("id"), list.key());
         assertEquals("it", list.itemName());
         assertEquals("TaskData", list.itemType());
         assertEquals("Task", assertInstanceOf(RowComponent.class, list.row().roots().getFirst()).qualifiedName());
@@ -338,7 +339,7 @@ public class PlansTest {
 
         var list = assertInstanceOf(ListPlan.class, root.children().getFirst());
 
-        assertEquals("id", list.keyField());
+        assertEquals(new ListKey.Field("id"), list.key());
         assertEquals("TaskData", list.itemType());
     }
 
@@ -362,5 +363,127 @@ public class PlansTest {
         var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
 
         assertEquals("Home.Item", assertInstanceOf(ListPlan.class, root.children().getFirst()).itemType());
+    }
+
+    @Test
+    void listWithoutAKey_isKeyedByItsItem() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<String> names;
+                    public ReactiveView render() {
+                        return div(names.each(name -> div(Text.of(name.get()))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var plan = processor.getLinks().get("Home").planOf("Home");
+        var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
+        var list = assertInstanceOf(ListPlan.class, root.children().getFirst());
+
+        assertEquals(ListKey.ITEM, list.key());
+        assertEquals("name", list.itemName());
+    }
+
+    @Test
+    void listOfRecordsWithoutAKey_isReportedAsAnError() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                record TaskData(int id, String data) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(task -> div()));
+                    }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        var error = result.errors().getFirst();
+        assertTrue(error.contains("OBS-VIEW-EACH-KEY-TYPE: A key of a list cannot have the type TaskData"), error);
+    }
+
+    @Test
+    void listOfNumbersWithoutAKey_isKeyedByItsItem() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Double> prices;
+                    public ReactiveView render() {
+                        return div(prices.each(price -> div()));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var plan = processor.getLinks().get("Home").planOf("Home");
+        var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
+        assertEquals(ListKey.ITEM, assertInstanceOf(ListPlan.class, root.children().getFirst()).key());
+    }
+
+    @Test
+    void keyThatIsADoubleComponent_isAccepted() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                record TaskData(double id, String data) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> div()));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var plan = processor.getLinks().get("Home").planOf("Home");
+        var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
+        assertEquals(new ListKey.Field("id"), assertInstanceOf(ListPlan.class, root.children().getFirst()).key());
+    }
+
+    @Test
+    void itemWrittenAsTheKey_isReportedAsAnError_thatTellsToLeaveTheKeyOut() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<String> names;
+                    public ReactiveView render() {
+                        return div(names.each(name -> name, name -> div()));
+                    }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        var error = result.errors().getFirst();
+        assertTrue(error.contains("OBS-VIEW-EACH-KEY-UNSUPPORTED"), error);
+        assertTrue(error.contains("write each without a key"), error);
+    }
+
+    @Test
+    void keyThatIsARecordComponent_isReportedAsAnError() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                record Id(int value) { }
+                record TaskData(Id id, String data) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> div()));
+                    }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        var error = result.errors().getFirst();
+        assertTrue(error.contains("OBS-VIEW-EACH-KEY-TYPE: A key of a list cannot have the type Id"), error);
     }
 }

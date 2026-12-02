@@ -202,11 +202,11 @@ public class JsComponentTest {
             argumentSet("plan of another component", component("app.Home", List.of()),
                     unit("app.Panel", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of()))),
             argumentSet("list with an empty view", component("app.Home", List.of()),
-                    unit("app.Home", new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", "id", Set.of(),
+                    unit("app.Home", new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
                             new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of()))),
                             new UnitPlan("app.Home", UnitKind.EMPTY, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of())))))),
             argumentSet("row that is a component", component("app.Home", List.of()),
-                    unit("app.Home", new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", "id", Set.of(),
+                    unit("app.Home", new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
                             new UnitPlan("app.Home", UnitKind.ITEM, List.of(new RowComponent("app.Row", List.of()))), null))),
             argumentSet("content of a slot", component("app.Home", List.of()),
                     unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
@@ -365,7 +365,7 @@ public class JsComponentTest {
                 List.of(attribute("title", "title", new MemberExpression("note", value, AT), AttributeKind.VALUE),
                         attribute("class", "className", variable("theme", VariableKind.STATE), AttributeKind.CLASS)),
                 List.of(), List.of(), List.of(), new MemberExpression("title", value, AT));
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", "id", Set.of("value"),
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of("value"),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(li)), null);
         var js = new JsWriter();
 
@@ -393,7 +393,7 @@ public class JsComponentTest {
         var task = variable("task", VariableKind.LOOP_ITEM);
         var li = new BoundElement("li", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
                 new RefRead(task, RefFacet.INDEX, AT));
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.PROP), "task", "app.Task", "id", Set.of("position"),
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.PROP), "task", "app.Task", new ListKey.Field("id"), Set.of("position"),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(li)), null);
         var js = new JsWriter();
 
@@ -407,6 +407,23 @@ public class JsComponentTest {
                     effect(() => text(e0, task$.index()));
                   };
                   u.list(0, D_k3f9a_i0, U_k3f9a_i0, () => p.tasks, (task$) => task$.id, true);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void listKeyedByItsItem_givesTheItemAsTheKey() {
+        var list = new ListPlan(new BoundaryId(0), variable("names", VariableKind.STATE), "name", "java.lang.String", ListKey.ITEM, Set.of(),
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of()))), null);
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+                unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const U_k3f9a_i0 = (u, name$) => {};
+                  u.list(0, D_k3f9a_i0, U_k3f9a_i0, () => $names(), (name$) => name$);
                 };
                 """, js.finish());
     }
@@ -540,7 +557,7 @@ public class JsComponentTest {
     }
 
     private static ListPlan list(int id) {
-        return new ListPlan(new BoundaryId(id), variable("tasks", VariableKind.STATE), "task", "app.Task", "id", Set.of(),
+        return new ListPlan(new BoundaryId(id), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of()))), null);
     }
 

@@ -44,6 +44,7 @@ public class ListApiTest {
                     ReactiveEach<TaskData> a = tasks.each(TaskData::id, task -> new Task(task));
                     ReactiveEach<TaskData> b = tasks.each(TaskData::id, Task::new).empty(header);
                     ReactiveEach<TaskData> c = tasks.where(t -> true).each(TaskData::id, task -> new Task(task)).empty(header);
+                    ReactiveEach<TaskData> d = tasks.each(Task::new).empty(header);
                 }"""));
     }
 

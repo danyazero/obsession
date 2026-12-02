@@ -149,6 +149,27 @@ public class CodeWriterTest {
     }
 
     @Test
+    void listOfStringsWithoutAKey_getsARendererThatCompiles_andABundleThatKeysRowsByTheItem() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Names implements ReactiveComponent {
+                    @State ReactiveList<String> names = ReactiveList.of("Milk", "Bread", "Milk");
+                    public ReactiveView render() {
+                        return div(names.each(name -> div(Text.of(name.get()))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var renderer = result.generatedSource("Names$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("ctx.open(Boundary.key(keys$0.next(name$)));"), renderer);
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("(name$) => name$);"), bundle);
+    }
+
+    @Test
     void pageWithLinkErrors_getsNoCode() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/")

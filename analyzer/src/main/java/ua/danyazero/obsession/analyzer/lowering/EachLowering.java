@@ -1,15 +1,19 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
 import com.sun.source.tree.*;
+import com.sun.source.util.TreePath;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeMirror;
+import java.util.List;
 import java.util.Optional;
 
 public class EachLowering {
@@ -34,17 +38,18 @@ public class EachLowering {
     }
 
     Expression each(MethodInvocationTree tree, Scope scope) {
-        if (!(tree.getMethodSelect() instanceof MemberSelectTree select) || tree.getArguments().size() != 2) {
+        var arguments = tree.getArguments();
+        if (!(tree.getMethodSelect() instanceof MemberSelectTree select) || arguments.isEmpty() || arguments.size() > 2) {
             return unsupported(scope, "each");
         }
 
-        var keyTree = tree.getArguments().get(0);
-        var factoryTree = tree.getArguments().get(1);
+        var factoryTree = arguments.getLast();
         if (!isRowFactory(factoryTree)) {
             return diagnostics.error(scope.advance(factoryTree), ErrorCode.VIEW_EACH_FACTORY_UNSUPPORTED);
         }
 
-        var key = keyField(keyTree, scope.at(keyTree));
+        var itemType = itemType(scope);
+        var key = eachKeyOf(arguments, itemType, scope);
         if (key.isEmpty()) return Expression.ERROR;
 
         var source = values.lower(select.getExpression(), scope);
@@ -55,7 +60,8 @@ public class EachLowering {
         var row = row(factoryTree, item, factoryScope);
         if (row.isError()) return Expression.ERROR;
 
-        return new EachNode(source, item, itemType(scope), row, key.get(), null, javac.positionOf(scope.path()));
+        var printedType = itemType == null ? Object.class.getName() : javac.printedName(itemType);
+        return new EachNode(source, item, printedType, row, key.get(), null, javac.positionOf(scope.path()));
     }
 
     Expression empty(MethodInvocationTree tree, Scope scope) {
@@ -80,6 +86,31 @@ public class EachLowering {
         return list.withEmpty(whenEmpty);
     }
 
+    private Optional<ListKey> eachKeyOf(List<? extends ExpressionTree> arguments, TypeMirror itemType, Scope scope) {
+        if (arguments.size() == 2) {
+            var key = arguments.getFirst();
+            var keyScope = scope.at(key);
+            var accessor = accessors.accessorOf(key, keyScope);
+            if (accessor.isEmpty()) {
+                diagnostics.error(keyScope.path(), ErrorCode.VIEW_EACH_KEY_UNSUPPORTED);
+                return Optional.empty();
+            }
+
+            var keyType = accessor.get().getReturnType();
+            if (!javac.isPrimitiveOrString(keyType)) {
+                keyTypeError(keyScope.path(), keyType);
+                return Optional.empty();
+            }
+
+            return Optional.of(new ListKey.Field(accessor.get().getSimpleName().toString()));
+        } else if (itemType == null || !javac.isPrimitiveOrString(itemType)) {
+            keyTypeError(scope.path(), itemType);
+            return Optional.empty();
+        }
+
+        return Optional.of(ListKey.ITEM);
+    }
+
     private VariableExpression item(ExpressionTree factory, Scope factoryScope) {
         if (!(factory instanceof LambdaExpressionTree lambda)) {
             return new VariableExpression("it", VariableKind.LOOP_ITEM, javac.positionOf(factoryScope.path()));
@@ -92,18 +123,20 @@ public class EachLowering {
         );
     }
 
-    private String itemType(Scope scope) {
+    private TypeMirror itemType(Scope scope) {
         var type = javac.typeOf(scope);
         if (!(type instanceof DeclaredType declared)) {
             throw new IllegalArgumentException(
                     "Cannot get the item type of each(): expected a declared type, but found " + type
             );
         }
-        if (declared.getTypeArguments().isEmpty()) {
-            return Object.class.getName();
-        }
 
-        return javac.printedName(declared.getTypeArguments().getFirst());
+        return declared.getTypeArguments().isEmpty() ? null : declared.getTypeArguments().getFirst();
+    }
+
+    private void keyTypeError(TreePath path, TypeMirror type) {
+        var printed = type == null ? Object.class.getName() : type.toString();
+        diagnostics.error(path, ErrorCode.VIEW_EACH_KEY_TYPE, printed);
     }
 
     private Expression row(ExpressionTree factory, VariableExpression item, Scope scope) {
@@ -117,13 +150,6 @@ public class EachLowering {
         if (view.isError() || view instanceof ElementNode || view instanceof ComponentReference) return view;
 
         return diagnostics.error(scope.advance(body), ErrorCode.VIEW_EACH_ROOT_UNSUPPORTED, view.getClass().getSimpleName());
-    }
-
-    private Optional<String> keyField(ExpressionTree key, Scope keyScope) {
-        var field = accessors.fieldOf(key, keyScope);
-        if (field.isEmpty()) diagnostics.error(keyScope.path(), ErrorCode.VIEW_EACH_KEY_UNSUPPORTED);
-
-        return field;
     }
 
     private boolean isRowFactory(ExpressionTree factory) {

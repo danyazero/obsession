@@ -115,7 +115,7 @@ public class UnitWriter {
 
         return new ListPlan(
                 id, each.source(), each.item().name(), each.itemType(),
-                each.keyField(), each.itemReads(), row, empty
+                each.key(), each.itemReads(), row, empty
         );
     }
 

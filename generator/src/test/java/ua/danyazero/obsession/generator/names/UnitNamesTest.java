@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.generator.names;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
@@ -71,7 +72,7 @@ public class UnitNamesTest {
     }
 
     private static ListPlan list(int id, UnitPlan row, UnitPlan empty) {
-        return new ListPlan(new BoundaryId(id), VALUE, "item", "app.Item", "id", Set.of(), row, empty);
+        return new ListPlan(new BoundaryId(id), VALUE, "item", "app.Item", new ListKey.Field("id"), Set.of(), row, empty);
     }
 
     private static ViewArgument view(ContentPlan content) {
