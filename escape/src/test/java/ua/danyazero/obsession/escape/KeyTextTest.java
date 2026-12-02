@@ -1,0 +1,47 @@
+package ua.danyazero.obsession.escape;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+public class KeyTextTest {
+
+    @Test
+    void stringAndCharacter_areTheirText() {
+        assertEquals("Milk", KeyText.of("Milk"));
+        assertEquals("a", KeyText.of('a'));
+        assertEquals("true", KeyText.of(true));
+    }
+
+    @Test
+    void wholeNumber_hasNoFraction() {
+        assertEquals("1", KeyText.of(1.0));
+        assertEquals("42", KeyText.of(42));
+        assertEquals("0", KeyText.of(-0.0));
+    }
+
+    @Test
+    void float_isWrittenWithItsOwnDigits() {
+        assertEquals("0.1", KeyText.of(0.1f));
+    }
+
+    @Test
+    void number_usesAnExponentWhereJavaScriptUsesIt() {
+        assertEquals("10000000", KeyText.of(1.0E7));
+        assertEquals("100000000000000000000", KeyText.of(1.0E20));
+        assertEquals("1.5e+21", KeyText.of(1.5E21));
+        assertEquals("0.0000012345", KeyText.of(1.2345E-6));
+        assertEquals("1e-7", KeyText.of(1.0E-7));
+    }
+
+    @Test
+    void longBeyondTheSafeIntegers_isTheNumberThatTheBrowserReads() {
+        assertEquals("9007199254740992", KeyText.of(9007199254740993L));
+    }
+
+    @Test
+    void numberThatIsNotFinite_isItsName() {
+        assertEquals("NaN", KeyText.of(Double.NaN));
+        assertEquals("-Infinity", KeyText.of(Double.NEGATIVE_INFINITY));
+    }
+}

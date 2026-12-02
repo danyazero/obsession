@@ -5,5 +5,11 @@
   { "name": "repeat does not collide with a dash", "input": ["a", "a-1", "a"], "expected": ["a", "a~002d1", "a-1"] },
   { "name": "number keys", "input": [1, 2, 1], "expected": ["1", "2", "1-1"] },
   { "name": "number and its text are one key", "input": [1, "1"], "expected": ["1", "1-1"] },
-  { "name": "escaped key repeats", "input": ["a b", "a b"], "expected": ["a~0020b", "a~0020b-1"] }
+  { "name": "escaped key repeats", "input": ["a b", "a b"], "expected": ["a~0020b", "a~0020b-1"] },
+  { "name": "whole double and its integer are one key", "input": [1.0, 1], "expected": ["1", "1-1"] },
+  { "name": "fraction", "input": [2.50], "expected": ["2.5"] },
+  { "name": "negative number", "input": [-7], "expected": ["~002d7"] },
+  { "name": "number as JavaScript writes it", "input": [1.0E7, 1.5E21, 1.0E-7, 0.000001], "expected": ["10000000", "1.5e~002b21", "1e~002d7", "0.000001"] },
+  { "name": "long beyond the safe integers", "input": [9007199254740993], "expected": ["9007199254740992"] },
+  { "name": "booleans", "input": [true, false], "expected": ["true", "false"] }
 ]

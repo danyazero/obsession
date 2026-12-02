@@ -12,7 +12,7 @@ public final class Keys {
     public String next(Object key) {
         var escaped = new StringBuilder();
         try {
-            Escape.key(String.valueOf(key), escaped);
+            Escape.key(KeyText.of(key), escaped);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
