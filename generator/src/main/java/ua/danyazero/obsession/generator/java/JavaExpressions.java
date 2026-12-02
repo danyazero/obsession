@@ -58,12 +58,18 @@ public class JavaExpressions {
         };
     }
 
+    public String list(Expression list) {
+        if (list instanceof ListQuery) return print(list);
+
+        return java.type("ua.danyazero.obsession.runtime.Lists") + ".orEmpty(" + print(list) + ")";
+    }
+
     public void count(VariableExpression item, String index, String items) {
         counters.put(item.name(), new Counter(index, items));
     }
 
     public void stopCounting(VariableExpression item) {
-        counters.remove(item);
+        counters.remove(item.name());
     }
 
     private String variable(VariableExpression variable) {
@@ -126,11 +132,11 @@ public class JavaExpressions {
     }
 
     private String listSize(ListSize size) {
-        return print(size.list()) + ".size()";
+        return list(size.list()) + ".size()";
     }
 
     private String listQuery(ListQuery query) {
-        var out = new StringBuilder(print(query.root()));
+        var out = new StringBuilder(list(query.root()));
         for (var stage : query.stages()) {
             switch (stage) {
                 case ListStage.Where where -> out.append(".where(").append(where.item().name())

@@ -299,7 +299,7 @@ public class JavaRendererTest {
                         ctx.open(at, "k3f9a", s -> { });
                         ctx.write(C0);
                         var keys$0 = ctx.keys();
-                        for (Task task$ : self.tasks) {
+                        for (Task task$ : Lists.orEmpty(self.tasks)) {
                             ctx.open(Boundary.key(keys$0.next(task$.id())));
                             ctx.write(C1);
                             ctx.text(task$.title());
@@ -321,7 +321,7 @@ public class JavaRendererTest {
         assertEquals("""
                         ctx.write(C0);
                         var keys$0 = ctx.keys();
-                        var items$0 = self.tasks;
+                        var items$0 = Lists.orEmpty(self.tasks);
                         var index$0 = 0;
                         for (Task task$ : items$0) {
                             ctx.write(C1);
@@ -346,7 +346,7 @@ public class JavaRendererTest {
 
         assertTrue(printed.contains("""
                             var keys$1 = ctx.keys();
-                            for (Tag tag$ : task$.tags()) {
+                            for (Tag tag$ : Lists.orEmpty(task$.tags())) {
                                 ctx.open(Boundary.key(keys$1.next(tag$.name())));
                                 ctx.write(C2);
                                 ctx.text(index$0 + tag$.name());

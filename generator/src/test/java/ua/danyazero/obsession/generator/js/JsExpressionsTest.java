@@ -67,6 +67,10 @@ public class JsExpressionsTest {
             argumentSet("last of an item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.LAST), "task$.last()"),
 
             argumentSet("size", new ListSize(variable("tasks", VariableKind.STATE), AT), "$tasks().length"),
+            argumentSet("size of a prop that can be null", new ListSize(variable("tasks", VariableKind.PROP), AT), "(p.tasks ?? []).length"),
+            argumentSet("size of a reactive prop that can be null", new ListSize(variable("tasks", VariableKind.REACTIVE_PROP), AT), "(p.tasks() ?? []).length"),
+            argumentSet("query of a prop that can be null", new ListQuery(variable("tasks", VariableKind.PROP), List.of(ListStage.REVERSED), AT),
+                    "query(p.tasks ?? [], [reversed])"),
             argumentSet("query",
                     new ListQuery(variable("tasks", VariableKind.STATE), List.of(
                             new ListStage.Where(variable("t", VariableKind.LOCAL), new MemberExpression("done", variable("t", VariableKind.LOCAL), AT)),

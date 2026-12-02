@@ -51,13 +51,15 @@ public class JavaExpressionsTest {
             argumentSet("member of a condition",
                     new MemberExpression("title", new ConditionExpression(variable("open", VariableKind.STATE), variable("a", VariableKind.STATE), variable("b", VariableKind.STATE), AT), AT),
                     "(self.open ? self.a : self.b).title()"),
-            argumentSet("size", new ListSize(variable("tasks", VariableKind.STATE), AT), "self.tasks.size()"),
+            argumentSet("size", new ListSize(variable("tasks", VariableKind.STATE), AT), "Lists.orEmpty(self.tasks).size()"),
+            argumentSet("size of a query", new ListSize(new ListQuery(variable("tasks", VariableKind.PROP), List.of(ListStage.REVERSED), AT), AT),
+                    "Lists.orEmpty(self.tasks).reversed().size()"),
             argumentSet("query",
                     new ListQuery(variable("tasks", VariableKind.STATE), List.of(
                             new ListStage.Where(variable("t", VariableKind.LOCAL), new MemberExpression("done", variable("t", VariableKind.LOCAL), AT)),
                             new ListStage.SortedBy("title"),
                             ListStage.REVERSED), AT),
-                    "self.tasks.where(t -> t.done()).sortedBy(it$ -> it$.title()).reversed()"),
+                    "Lists.orEmpty(self.tasks).where(t -> t.done()).sortedBy(it$ -> it$.title()).reversed()"),
 
             argumentSet("value of a loop item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task$"),
             argumentSet("value of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.VALUE), "self.task.get()"),
@@ -90,6 +92,13 @@ public class JavaExpressionsTest {
     @FieldSource("rejectArguments")
     void reject(Expression expression) {
         assertThrows(IllegalArgumentException.class, () -> expressions.print(expression));
+    }
+
+    @Test
+    void listRead_importsTheHelperThatReadsANullListAsAnEmptyList() {
+        expressions.print(new ListSize(variable("tasks", VariableKind.STATE), AT));
+
+        assertTrue(java.finish().contains("import ua.danyazero.obsession.runtime.Lists;\n"));
     }
 
     @Test

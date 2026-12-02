@@ -100,7 +100,7 @@ public class JavaRenderer {
        var keys = "keys$" + number;
        var item = new VariableExpression(list.itemName(), VariableKind.LOOP_ITEM, Position.NONE);
        var key = new MemberExpression(list.keyField(), item, Position.NONE);
-       var source = expressions.print(list.source());
+       var source = expressions.list(list.source());
 
        java.line("var " + keys + " = ctx.keys();");
        var index = "index$" + number;

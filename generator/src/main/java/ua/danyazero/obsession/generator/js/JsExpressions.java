@@ -204,11 +204,19 @@ public class JsExpressions {
     private String listQuery(ListQuery query) {
         return query.stages().stream()
                 .map(this::stage)
-                .collect(Collectors.joining(", ", runtime(RuntimeName.QUERY) + "(" + value(query.root()) + ", [", "])"));
+                .collect(Collectors.joining(", ", runtime(RuntimeName.QUERY) + "(" + list(query.root()) + ", [", "])"));
     }
 
     private String listSize(ListSize size) {
-        return value(size.list()) + ".length";
+        var list = size.list();
+        if (list instanceof ListQuery || is(list, VariableKind.STATE)) {
+            return value(list) + ".length";
+        }
+        return "(" + list(list) + ").length";
+    }
+
+    private String list(Expression list) {
+        return is(list, VariableKind.STATE) ? value(list) : value(list) + " ?? []";
     }
 
     private String write(Expression over, String value) {
