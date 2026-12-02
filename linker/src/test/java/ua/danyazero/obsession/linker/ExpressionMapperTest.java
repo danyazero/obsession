@@ -123,4 +123,11 @@ public class ExpressionMapperTest {
         assertEquals(new CallbackCall(TWO, List.of(TWO, TWO), at(5)),
                 ExpressionMapper.map(new CallbackCall(ONE, List.of(ONE, TWO), at(5)), it -> it == ONE ? TWO : it));
     }
+
+    @Test
+    void listValue_mapsEachItem() {
+        var value = new ListValue(List.of(ONE, ONE), at(5));
+
+        assertEquals(new ListValue(List.of(TWO, TWO), at(5)), ExpressionMapper.map(value, it -> it == ONE ? TWO : it));
+    }
 }

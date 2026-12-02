@@ -1149,6 +1149,45 @@ public class ValueLoweringTest {
     }
 
     @Test
+    void listOf_becomesAListValue_withItsItemsInOrder() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var value = assertInstanceOf(ListValue.class, lower("""
+                import ua.danyazero.obsession.api.State;
+                import ua.danyazero.obsession.api.list.ReactiveList;
+                class T { @State String draft; Object x = ReactiveList.of("a", draft); }
+                """, "x", diagnostics));
+
+        assertEquals("a", assertInstanceOf(LiteralExpression.class, value.items().get(0)).value());
+        assertEquals("draft", assertInstanceOf(VariableExpression.class, value.items().get(1)).name());
+        assertEquals(Set.of("state:draft"), value.reactiveRefs());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void listOfNothing_isAnEmptyListValue() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var value = assertInstanceOf(ListValue.class, lower("""
+                import ua.danyazero.obsession.api.list.ReactiveList;
+                class T { Object x = ReactiveList.of(); }
+                """, "x", diagnostics));
+
+        assertEquals(0, value.items().size());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void copyOf_isNotAValueThatTheBrowserCanCompute() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
+
+        assertSame(Expression.ERROR, lower("""
+                import ua.danyazero.obsession.api.list.ReactiveList;
+                class T { Object x = ReactiveList.copyOf(java.util.List.of()); }
+                """, "x", diagnostics));
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
     void newRecordInsideARecord_isLoweredTheSameWay() throws Exception {
         var diagnostics = mock(Diagnostics.class);
         var value = assertInstanceOf(RecordValue.class, lower("""

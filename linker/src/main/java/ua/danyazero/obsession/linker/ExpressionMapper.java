@@ -40,6 +40,7 @@ public class ExpressionMapper {
             case ListQuery it -> listQuery(f, it);
             case ListSize it -> listSize(f, it);
             case RecordValue it -> recordValue(f, it);
+            case ListValue it -> listValue(f, it);
             case ListAdd it -> listAdd(f, it);
             case ListReload it -> listReload(f, it);
             case CallbackCall it -> callbackCall(f, it);
@@ -49,6 +50,10 @@ public class ExpressionMapper {
             case SlotExpression ignored -> node;
             case ErrorExpression ignored -> node;
         };
+    }
+
+    private static Expression listValue(Function<Expression, Expression> f, ListValue listValue) {
+        return new ListValue(listValue.items().stream().map(f).toList(), listValue.position());
     }
 
     private static Expression callbackCall(Function<Expression, Expression> f, CallbackCall call) {

@@ -268,6 +268,13 @@ public class Javac {
                 && owner.getQualifiedName().contentEquals(REF);
     }
 
+    public boolean isListOf(ExecutableElement method) {
+        return method.getSimpleName().contentEquals("of")
+                && method.getModifiers().contains(Modifier.STATIC)
+                && method.getEnclosingElement() instanceof TypeElement owner
+                && owner.getQualifiedName().contentEquals("ua.danyazero.obsession.api.list.ReactiveList");
+    }
+
     public boolean isRecordAccessor(ExecutableElement method) {
         return method.getParameters().isEmpty()
                 && !method.getModifiers().contains(Modifier.STATIC)

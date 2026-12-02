@@ -94,6 +94,10 @@ public class ValueLowering {
     }
 
     private Expression lowerInvocation(MethodInvocationTree invocation, Scope scope) {
+        if (javac.elementOf(scope) instanceof ExecutableElement method && javac.isListOf(method)) {
+            return listOf(invocation, scope);
+        }
+
         if (
                 invocation.getMethodSelect() instanceof MemberSelectTree select
                 && javac.elementOf(scope) instanceof ExecutableElement method
@@ -116,6 +120,18 @@ public class ValueLowering {
         }
 
         return diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, invocation);
+    }
+
+    private Expression listOf(MethodInvocationTree invocation, Scope scope) {
+        var items = new ArrayList<Expression>();
+        for (var argument : invocation.getArguments()) {
+            var item = lower(argument, scope);
+            if (item.isError()) return Expression.ERROR;
+
+            items.add(item);
+        }
+
+        return new ListValue(items, javac.positionOf(scope.path()));
     }
 
     private Expression callbackCall(MethodInvocationTree invocation, MemberSelectTree select, Scope scope) {

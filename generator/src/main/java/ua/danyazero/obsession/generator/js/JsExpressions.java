@@ -32,6 +32,7 @@ public class JsExpressions {
             case JavaDouble value -> javaDouble(value);
             case MemberExpression member -> member(member);
             case RecordValue record -> record(record);
+            case ListValue list -> listValue(list);
             case RecordPatch patch -> recordPatch(patch);
             case RefRead read -> refRead(read);
             case ListQuery query -> listQuery(query);
@@ -55,6 +56,12 @@ public class JsExpressions {
             case SlotExpression it -> throw markup(it);
             case ErrorExpression ignored -> throw new IllegalArgumentException("The input has an error expression, but the linker must not give one to the generator");
         };
+    }
+
+    private String listValue(ListValue list) {
+        return list.items().stream()
+                .map(this::value)
+                .collect(Collectors.joining(", ", "[", "]"));
     }
 
     private String callbackCall(CallbackCall call) {

@@ -108,6 +108,28 @@ public class CodeWriterTest {
     }
 
     @Test
+    void listStateWithItems_isAccepted_andTheBrowserGetsTheItemsAsItsFirstState() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State boolean open;
+                    public ReactiveView render() { return div(open ? new Names() : null); }
+                }
+                class Names implements ReactiveComponent {
+                    @State ReactiveList<String> names = ReactiveList.of("a", "b");
+                    public ReactiveView render() { return div(Text.of(names.size())); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("(z) => ({ names: [\"a\", \"b\"], ...z })"), bundle);
+        assertTrue(bundle.contains("const $names = u.listState(s.names);"), bundle);
+    }
+
+    @Test
     void componentWithAList_getsARendererThatCompiles() {
         var result = Compilation.run(processor, HEADER + """
                 record Item(int id, String title) { }

@@ -43,6 +43,7 @@ public class JavaExpressions {
             case ListReload it -> throw handlerOnly(it);
             case RecordPatch it -> throw handlerOnly(it);
             case RecordValue it -> throw handlerOnly(it);
+            case ListValue it -> listValue(it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -148,6 +149,12 @@ public class JavaExpressions {
         }
 
         return out.toString();
+    }
+
+    private String listValue(ListValue it) {
+        return it.items().stream()
+                .map(this::print)
+                .collect(Collectors.joining(", ", java.type("ua.danyazero.obsession.api.list.ReactiveList") + ".of(", ")"));
     }
 
     private String refRead(RefRead read) {

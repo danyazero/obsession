@@ -106,6 +106,7 @@ final class Samples {
                 listQuery(),
                 new ListSize(listQuery(), AT),
                 new RecordValue("app.Task", List.of(new FieldValue("data", ONE)), AT),
+                new ListValue(List.of(ONE), AT),
                 new ListAdd(new VariableExpression("tasks", VariableKind.STATE, AT), ONE, AT),
                 new ListReload(new VariableExpression("tasks", VariableKind.STATE, AT), AT),
                 new CallbackCall(new VariableExpression("onPress", VariableKind.PROP, AT), List.of(ONE), AT)

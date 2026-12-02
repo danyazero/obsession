@@ -95,6 +95,14 @@ public class JavaExpressionsTest {
     }
 
     @Test
+    void listValue_isACallOfReactiveListOf_thatImportsIt() {
+        var printed = expressions.print(new ListValue(List.of(new LiteralExpression("a", LiteralKind.STRING, AT), variable("draft", VariableKind.STATE)), AT));
+
+        assertEquals("ReactiveList.of(\"a\", self.draft)", printed);
+        assertTrue(java.finish().contains("import ua.danyazero.obsession.api.list.ReactiveList;\n"));
+    }
+
+    @Test
     void listRead_importsTheHelperThatReadsANullListAsAnEmptyList() {
         expressions.print(new ListSize(variable("tasks", VariableKind.STATE), AT));
 
