@@ -31,3 +31,10 @@ export function listState<T>(first: readonly T[] | null | undefined): ListState<
 export function ownerOf(items: readonly unknown[]): ListState<unknown> | undefined {
     return owners.get(items);
 }
+
+export function derive<T>(items: readonly T[], from: readonly unknown[]): readonly T[] {
+    const owner = owners.get(from);
+    if (owner !== undefined) owners.set(items, owner);
+
+    return items;
+}

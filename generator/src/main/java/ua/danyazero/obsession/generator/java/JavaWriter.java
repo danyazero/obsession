@@ -33,7 +33,7 @@ public final class JavaWriter {
             return type(qualifiedName.substring(0, open)) + "<" + typeArguments(arguments) + ">";
         }
         var dot = qualifiedName.lastIndexOf('.');
-        if (dot < 0) return qualifiedName;
+        if (dot < 0 || isNestedInTheUnnamedPackage(qualifiedName)) return qualifiedName;
 
         var packageName = qualifiedName.substring(0, dot);
         var simpleName = qualifiedName.substring(dot + 1);
@@ -176,5 +176,9 @@ public final class JavaWriter {
         }
 
         return literal.append('"').toString();
+    }
+
+    private boolean isNestedInTheUnnamedPackage(String qualifiedName) {
+        return name.packageName().isEmpty() && Character.isUpperCase(qualifiedName.charAt(0));
     }
 }

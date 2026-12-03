@@ -7,6 +7,7 @@ import {effect} from "../src/owner.ts";
 import {fragment, template, text} from "../src/dom.ts";
 import type {Signal} from "../src/signals.ts";
 import {type ListState, listState} from "../src/list-state.ts";
+import {query, reversed} from "../src/query.ts";
 
 let errors: HydrationError[];
 let stop: (() => void) | undefined;
@@ -733,6 +734,18 @@ describe("list", () => {
             expect(() => rows[1].patch({id: 3})).toThrow("A change of the item must not change its key '1'");
             expect(() => rows[1].replace({id: 3, title: "a"})).toThrow("must not change its key");
             expect(tasks()).toEqual([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+        });
+
+        test("a row of a query changes the list state under the query", () => {
+            const tasks = two();
+            run(html(row("2", "b") + row("1", "a")), descriptor(0, "l"),
+                (u) => u.list(0, D_i, U_a, () => query(tasks(), [reversed]), (task: Task) => task.id));
+
+            rows[1].remove();
+
+            expect(errors).toEqual([]);
+            expect(tasks()).toEqual([{id: 2, title: "b"}]);
+            expect(ul().innerHTML).toBe(`<!--$ id=0-->${row("2", "b")}<!--/-->`);
         });
 
         test("a row of a list that is not a list state cannot change it", () => {

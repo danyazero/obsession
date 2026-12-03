@@ -18,7 +18,7 @@ final class ArrayReactiveList<T> extends ArrayList<T> implements ReactiveList<T>
 
     @Override
     public <K extends Comparable<? super K>> ReactiveList<T> sortedBy(Function<? super T, ? extends K> field) {
-        return new ArrayReactiveList<>(stream().sorted(Comparator.comparing(field)).toList());
+        return new ArrayReactiveList<>(stream().sorted(Sorting.byField(field)).toList());
     }
 
     @Override

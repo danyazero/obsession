@@ -72,7 +72,7 @@ class LoadedResource<T, K> extends AbstractList<T> implements KeyedResource<T, K
 
     @Override
     public <F extends Comparable<? super F>> ReactiveList<T> sortedBy(Function<? super T, ? extends F> field) {
-        return shown(items.stream().sorted(Comparator.comparing(field)).toList());
+        return shown(items.stream().sorted(Sorting.byField(field)).toList());
     }
 
     @Override

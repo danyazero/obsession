@@ -1,0 +1,52 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, test } from "vitest";
+import { listState, ownerOf } from "../src/list-state.ts";
+import { query, reversed, sortedBy, type Stage, where } from "../src/query.ts";
+
+type Row = { id: number; title?: string | null; score?: number | null; done?: boolean | null };
+type Case = { name: string; items: Row[]; stages: Record<string, unknown>[]; expected: number[] };
+
+function fixture(): Case[] {
+    const url = new URL("../../escape/src/test/resources/conformance/list-stages.json", import.meta.url);
+
+    return JSON.parse(readFileSync(url, "utf8"));
+}
+
+function stage(step: Record<string, unknown>): Stage {
+    if ("reversed" in step) return reversed;
+    if (step.where === "done") return where((row: Row) => row.done === true);
+
+    return sortedBy(String(step.sortedBy));
+}
+
+describe("stages of a list", () => {
+    test.each(fixture())("$name", ({ items, stages, expected }) => {
+        expect(query(items, stages.map(stage)).map((row) => row.id)).toEqual(expected);
+    });
+});
+
+describe("query", () => {
+    test("a list without a value is an empty list", () => {
+        expect(query(null, [reversed])).toEqual([]);
+        expect(query(undefined, [])).toEqual([]);
+    });
+
+    test("the result is frozen and the root does not change", () => {
+        const root = [{ id: 2 }, { id: 1 }];
+        const result = query(root, [sortedBy("id")]);
+
+        expect(Object.isFrozen(result)).toBe(true);
+        expect(root.map((row) => row.id)).toEqual([2, 1]);
+    });
+
+    test("the result of a list state has the owner of the state", () => {
+        const tasks = listState([{ id: 1, done: true }, { id: 2, done: false }]);
+
+        expect(ownerOf(query(tasks(), [where((row: Row) => row.done)]))).toBe(tasks);
+        expect(ownerOf(query(tasks(), []))).toBe(tasks);
+    });
+
+    test("the result of a plain array has no owner", () => {
+        expect(ownerOf(query([{ id: 1 }], [reversed]))).toBeUndefined();
+    });
+});

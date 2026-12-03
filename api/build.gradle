@@ -12,12 +12,15 @@ dependencies {
 
     testImplementation platform('org.junit:junit-bom:6.0.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'tools.jackson.core:jackson-databind:3.3.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 test {
     useJUnitPlatform()
 }
+
+sourceSets.test.resources.srcDir(rootProject.file('escape/src/test/resources'))
 
 def generateApi = tasks.register('generateApi', JavaExec) {
     classpath = project(':api-codegen').sourceSets.main.runtimeClasspath

@@ -5,6 +5,7 @@ import ua.danyazero.obsession.runtime.PageIndex;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -167,6 +168,34 @@ public class CodeWriterTest {
         assertTrue(renderer.contains("ctx.open(Boundary.key(keys$0.next(name$)));"), renderer);
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("(name$) => name$);"), bundle);
+    }
+
+    @Test
+    void listOfAQuery_getsABundleThatImportsTheStagesFromTheRuntime() throws IOException {
+        var result = Compilation.run(processor, HEADER + """
+                record Task(int id, String title, boolean done) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Tasks implements ReactiveComponent {
+                    @State ReactiveList<Task> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.where(Task::done).sortedBy(Task::title).reversed()
+                                .each(Task::id, task -> div(Text.of(task.get().title()))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("() => query($tasks(), [where((it$) => it$.done), sortedBy(\"title\"), reversed])"), bundle);
+
+        var manifest = new Properties();
+        try (var in = CodeWriterTest.class.getClassLoader().getResourceAsStream(CodeWriter.MANIFEST)) {
+            manifest.load(in);
+        }
+        assertTrue(List.of(manifest.getProperty("exports").split(",")).containsAll(List.of("query", "where", "sortedBy", "reversed")),
+                manifest.toString());
     }
 
     @Test

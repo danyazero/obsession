@@ -133,6 +133,14 @@ public class JavaWriterTest {
     }
 
     @Test
+    void nestedTypeInTheUnnamedPackage_isWrittenAsItIs_becauseJavaCannotImportIt() {
+        var java = new JavaWriter(ClassName.renderer("Home"));
+
+        assertEquals("Home.Item", java.type("Home.Item"));
+        assertFalse(java.finish().contains("import"));
+    }
+
+    @Test
     void typeWithoutAPackage_isWrittenAsItIs() {
         assertEquals("int", new JavaWriter(ClassName.renderer("app.Home")).type("int"));
     }
