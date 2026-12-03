@@ -42,11 +42,11 @@ public class UnitNamesTest {
     }
 
     @Test
-    void fragmentGivenToTheComponentOfARow_isAUnitOfTheRow() {
+    void rowThatIsAComponent_hasNoUnitOfItsOwn_andAFragmentGivenToItIsNamedAfterTheRow() {
         var row = unit(UnitKind.ITEM, new RowComponent("app.Card", List.of(
                 view(new FragmentContent("body", new BoundaryId(0), unit(UnitKind.SLOT, div()))))));
 
-        assertEquals(List.of("abc234", "abc234_i0", "abc234_i0_s0"),
+        assertEquals(List.of("abc234", "abc234_i0_s0"),
                 names(UnitNames.of("abc234", unit(UnitKind.COMPONENT, div(list(0, row, null))))));
     }
 

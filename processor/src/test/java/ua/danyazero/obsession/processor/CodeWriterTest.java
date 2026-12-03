@@ -199,6 +199,37 @@ public class CodeWriterTest {
     }
 
     @Test
+    void listWithARowComponent_getsARendererThatCompiles_andABundleWhereTheRowIsTheComponent() {
+        var result = Compilation.run(processor, HEADER + """
+                record TaskData(int id, String title) { }
+                class Task implements ReactiveComponent {
+                    @State int clicks;
+                    Ref<TaskData> task;
+                    Task(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() { return div(Text.of(task.get().title() + task.index() + clicks)); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> new Task(task)));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("Task$$Renderer.render(new Task(ctx.ref(task$, index$0, items$0.size())), ctx, Boundary.key(keys$0.next(task$.id())));"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("(u, task$, s) => U_"), bundle);
+        assertTrue(bundle.contains("task: () => task$,"), bundle);
+        assertTrue(bundle.contains("(task$) => task$.id, true);"), bundle);
+    }
+
+    @Test
     void pageWithLinkErrors_getsNoCode() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/")

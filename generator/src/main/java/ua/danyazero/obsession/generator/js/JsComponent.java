@@ -111,30 +111,63 @@ public class JsComponent {
         if (list.hasEmpty()) {
             throw new IllegalArgumentException();
         }
-        if (list.row().roots().getFirst() instanceof RowComponent) {
-            throw new IllegalArgumentException();
-        }
 
         var row = name.row(list.id());
         var item = JsNames.local(list.itemName());
-        var parts = UnitParts.of(list.row());
-        var head = "const " + row.function() + " = (u, " + item + ") => {";
-        if (parts.isEmpty()) {
-            js.line(head + "};");
+        var descriptor = row.descriptor();
+        var position = list.tracksPosition();
+        if (list.row().roots().getFirst() instanceof RowComponent component) {
+            descriptor = rowComponent(js, row, component, item);
+            position = true;
         } else {
-            js.open(head);
-            body(js, row, list.row(), parts, list.itemName());
-            js.close("};");
+            var parts = UnitParts.of(list.row());
+            var head = "const " + row.function() + " = (u, " + item + ") => {";
+            if (parts.isEmpty()) {
+                js.line(head + "};");
+            } else {
+                js.open(head);
+                body(js, row, list.row(), parts, list.itemName());
+                js.close("};");
+            }
         }
 
-        js.line("u.list(" + list.id().value() + ", " + row.descriptor() + ", " + row.function()
+        js.line("u.list(" + list.id().value() + ", " + descriptor + ", " + row.function()
                 + ", () => " + expressions.value(list.source())
                 + ", (" + item + ") => " + item + switch (list.key()) {
                     case ListKey.Field(var field) -> "." + field;
                     case ListKey.Item ignored -> "";
                 }
-                + (list.tracksPosition() ? ", true" : "") + ");"
+                + (position ? ", true" : "") + ");"
         );
+    }
+
+    private String rowComponent(JsWriter js, UnitName row, RowComponent component, String item) {
+        var props = new ArrayList<Map.Entry<String, Expression>>();
+        for (var argument : component.arguments()) {
+            if (!(argument instanceof ValueArgument value)) {
+                throw new IllegalArgumentException("The row component " + component.qualifiedName() + " gets a view, and a row does not print a view argument yet");
+            }
+            for (var to : value.targets()) {
+                switch (to) {
+                    case Target.Prop(var field) -> props.add(Map.entry(field, value.value()));
+                    case Target.StateSeed(var field) -> throw new IllegalArgumentException("The row component " + component.qualifiedName() + " gets the seed '" + field + "', and a row does not print a seed yet");
+                }
+            }
+        }
+
+        var target = UnitName.of(hashOf(component.qualifiedName()));
+        var head = "const " + row.function() + " = (u, " + item + ", s) => " + target.function() + "(u, {";
+        if (props.isEmpty()) {
+            js.line(head + "}, s);");
+        } else {
+            js.open(head);
+            for (var prop : props) {
+                prop(js, prop.getKey(), prop.getValue());
+            }
+            js.close("}, s);");
+        }
+
+        return target.descriptor();
     }
 
     private void show(JsWriter js, UnitName name, ShowPlan show) {

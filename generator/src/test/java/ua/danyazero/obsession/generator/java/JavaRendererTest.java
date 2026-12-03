@@ -326,6 +326,25 @@ public class JavaRendererTest {
     }
 
     @Test
+    void rowThatIsAComponent_callsItsRenderer_withAReferenceOfTheItem_atTheBoundaryOfTheKey() {
+        var row = new RowComponent("app.ui.Card", List.of(
+                new ValueArgument("ua.danyazero.obsession.api.list.Ref", TASK, List.of(new Target.Prop("task")))));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.model.Task", new ListKey.Field("id"), Set.of(),
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)), null);
+
+        var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
+
+        assertTrue(printed.contains("""
+                        var items$0 = Lists.orEmpty(self.tasks);
+                        var index$0 = 0;
+                        for (Task task$ : items$0) {
+                            Card$$Renderer.render(new Card(ctx.ref(task$, index$0, items$0.size())), ctx, Boundary.key(keys$0.next(task$.id())));
+                            index$0++;
+                        }
+                """), printed);
+    }
+
+    @Test
     void listWhoseRowReadsThePosition_countsItsItems() {
         var position = new ConditionExpression(read(TASK, RefFacet.FIRST), string("first"),
                 new ConditionExpression(read(TASK, RefFacet.LAST), string("last"), read(TASK, RefFacet.INDEX), AT), AT);

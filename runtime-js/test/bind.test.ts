@@ -681,6 +681,25 @@ describe("list", () => {
         expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("A row of the list at <!--$ id=0--> stays empty")]);
     });
 
+    test("a row that is a component keeps its state from the server, and a new row gets its first state from init", () => {
+        const D_c = descriptor(1, "", template(`<li o:id="0"></li>`), (z) => ({clicks: 0, ...z}));
+        const seen: unknown[] = [];
+        const U_c: UnitFunction = (u, p: any, s: any) => {
+            seen.push([p.task().value().title, p.task().index(), s.clicks]);
+            effect(() => text(u.el[0], p.task().value().title));
+        };
+        const U_row: UnitFunction = (u, task$, s) => U_c(u, {task: () => task$}, s);
+        const tasks = signal([{id: 1, title: "a"}]);
+        run(html(`<!--$h1 k=1 ref=1--><li o:id="0">a</li><!--/-->`) + block(`{"1":{"s":{"clicks":5}}}`), descriptor(0, "l"),
+            (u) => u.list(0, D_c, U_row, () => tasks(), (task: Task) => task.id, true));
+
+        tasks([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+
+        expect(errors).toEqual([]);
+        expect(seen).toEqual([["a", 0, 5], ["b", 1, 0]]);
+        expect(items().map((it) => it.textContent)).toEqual(["a", "b"]);
+    });
+
     describe("actions of a row", () => {
         let rows: Record<string, any>;
         const U_a: UnitFunction = (u, task$) => {

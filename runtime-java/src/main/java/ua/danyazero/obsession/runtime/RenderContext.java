@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.runtime;
 
+import ua.danyazero.obsession.api.list.Ref;
 import ua.danyazero.obsession.escape.Escape;
 import ua.danyazero.obsession.escape.Keys;
 import ua.danyazero.obsession.escape.Urls;
@@ -115,6 +116,10 @@ public final class RenderContext {
 
     public Keys keys() {
         return new Keys();
+    }
+
+    public <T> Ref<T> ref(T item, int index, int size) {
+        return new RowRef<>(item, index, size);
     }
 
     public int depth() {

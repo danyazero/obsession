@@ -151,6 +151,22 @@ public class RenderContextTest {
     }
 
     @Test
+    void ref_givesTheItemAndItsPlace_andCannotChangeTheList() {
+        var ref = ctx.ref("a", 1, 3);
+
+        assertEquals("a", ref.get());
+        assertEquals(1, ref.index());
+        assertFalse(ref.isFirst());
+        assertFalse(ref.isLast());
+        assertFalse(ref.isPending());
+        assertNull(ref.error());
+        assertTrue(ctx.ref("b", 0, 3).isFirst());
+        assertTrue(ctx.ref("c", 2, 3).isLast());
+        assertThrows(UnsupportedOperationException.class, ref::remove);
+        assertThrows(UnsupportedOperationException.class, () -> ref.update("x"));
+    }
+
+    @Test
     void eachCallOfKeys_startsANewCount() {
         assertEquals("a", ctx.keys().next("a"));
         assertEquals("a", ctx.keys().next("a"));

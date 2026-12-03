@@ -7,7 +7,8 @@ import java.util.List;
 
 public final class UnitNames {
 
-    private UnitNames() { }
+    private UnitNames() {
+    }
 
     public static List<NamedUnit> of(String hash, UnitPlan component) {
         if (component.kind() != UnitKind.COMPONENT) {
@@ -34,7 +35,8 @@ public final class UnitNames {
                 case RowComponent row -> arguments(name, row.arguments(), units);
                 case ListPlan list -> lists(list, name, units);
                 case ShowPlan show -> show(show, name, units);
-                default -> { }
+                default -> {
+                }
             }
         }
     }
@@ -52,7 +54,11 @@ public final class UnitNames {
     }
 
     private static void lists(ListPlan list, UnitName name, List<NamedUnit> units) {
-        unit(name.row(list.id()), list.row(), units);
+        if (list.row().roots().getFirst() instanceof RowComponent component) {
+            arguments(name.row(list.id()), component.arguments(), units);
+        } else {
+            unit(name.row(list.id()), list.row(), units);
+        }
         if (list.hasEmpty()) unit(name.empty(list.id()), list.empty(), units);
     }
 

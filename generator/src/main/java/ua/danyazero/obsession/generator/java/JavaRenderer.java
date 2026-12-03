@@ -85,48 +85,59 @@ public class JavaRenderer {
             case Child child -> child(child.component());
             case Show(var show) -> show(show);
             case Each(var list) -> list(list);
-            case Slot(var slot) -> java.line("((" + java.type(RUNTIME + "Content") + ") self." + slot.name() + ").write();");
+            case Slot(var slot) ->
+                    java.line("((" + java.type(RUNTIME + "Content") + ") self." + slot.name() + ").write();");
             case Static constant -> java.line("ctx.write(" + constant(constant.text()) + ");");
             case Text text -> java.line("ctx.text(" + expressions.print(text.value()) + ");");
-            case Attribute attribute -> java.line("ctx." + method(attribute) + "(" + JavaWriter.string(attribute.name()) + ", " + expressions.print(attribute.value()) + ");");
-            case Style style -> java.line("ctx.style(" + JavaWriter.string(style.name()) + ", " + expressions.print(style.value()) + ");");
+            case Attribute attribute ->
+                    java.line("ctx." + method(attribute) + "(" + JavaWriter.string(attribute.name()) + ", " + expressions.print(attribute.value()) + ");");
+            case Style style ->
+                    java.line("ctx.style(" + JavaWriter.string(style.name()) + ", " + expressions.print(style.value()) + ");");
         }
     }
 
     private void list(ListPlan list) {
-       if (list.hasEmpty()) {
-           throw new IllegalArgumentException("The renderer does not print the empty view of a list yet");
-       }
+        if (list.hasEmpty()) {
+            throw new IllegalArgumentException("The renderer does not print the empty view of a list yet");
+        }
 
-       var number = lists++;
-       var keys = "keys$" + number;
-       var item = new VariableExpression(list.itemName(), VariableKind.LOOP_ITEM, Position.NONE);
-       Expression key = switch (list.key()) {
-           case ListKey.Field(var name) -> new MemberExpression(name, item, Position.NONE);
-           case ListKey.Item ignored -> item;
-       };
-       var source = expressions.list(list.source());
+        var number = lists++;
+        var keys = "keys$" + number;
+        var item = new VariableExpression(list.itemName(), VariableKind.LOOP_ITEM, Position.NONE);
+        Expression key = switch (list.key()) {
+            case ListKey.Field(var name) -> new MemberExpression(name, item, Position.NONE);
+            case ListKey.Item ignored -> item;
+        };
+        var source = expressions.list(list.source());
 
-       java.line("var " + keys + " = ctx.keys();");
-       var index = "index$" + number;
-       if (list.tracksPosition()) {
-           var items = "items$" + number;
-           java.line("var " +items + " = " + source + ";");
-           java.line("var " + index + " = 0;");
-           expressions.count(item, index, items);
-           source = items;
-       }
-       java.open("for (" + java.type(list.itemType()) + " " + expressions.print(item) + " : " + source + ") {");
-       java.line("ctx.open(" + java.type(RUNTIME + "Boundary") + ".key(" + keys + ".next(" + expressions.print(key) + ")));");
-       for (var op : MarkupBuilder.build(list.row()).ops()) {
-           op(op);
-       }
-       java.line("ctx.close();");
-       if (list.tracksPosition()) {
-           java.line(index + "++;");
-           expressions.stopCounting(item);
-       }
-       java.close("}");
+        var component = list.row().roots().getFirst() instanceof RowComponent row ? row : null;
+        java.line("var " + keys + " = ctx.keys();");
+        var index = "index$" + number;
+        var items = "items$" + number;
+        if (list.tracksPosition() || component != null) {
+            java.line("var " + items + " = " + source + ";");
+            java.line("var " + index + " = 0;");
+            expressions.count(item, index, items);
+            source = items;
+        }
+        java.open("for (" + java.type(list.itemType()) + " " + expressions.print(item) + " : " + source + ") {");
+        var boundary = java.type(RUNTIME + "Boundary") + ".key(" + keys + ".next(" + expressions.print(key) + "))";
+        if (component != null) {
+            var ref = "ctx.ref(" + expressions.print(item) + ", " + index + ", " + items + ".size())";
+            rowComponent(component, item, ref, boundary);
+        } else {
+            java.line("ctx.open(" + boundary + ");");
+            for (var op : MarkupBuilder.build(list.row()).ops()) {
+                op(op);
+            }
+            java.line("ctx.close();");
+        }
+
+        if (list.tracksPosition() || component != null) {
+            java.line(index + "++;");
+            expressions.stopCounting(item);
+        }
+        java.close("}");
     }
 
     private void show(ShowPlan show) {
@@ -150,6 +161,16 @@ public class JavaRenderer {
                 .collect(Collectors.joining(", "));
 
         java.line(renderer + ".render(new " + java.type(child.qualifiedName()) + "(" + arguments + "), ctx, " + java.type(RUNTIME + "Boundary") + ".id(" + child.id().value() + "));");
+    }
+
+    private void rowComponent(RowComponent row, VariableExpression item, String ref, String boundary) {
+        var renderer = java.type(ClassName.renderer(row.qualifiedName()).qualifiedName());
+        var arguments = row.arguments().stream()
+                .map(it -> isItem(it, item) ? ref : argument(it))
+                .collect(Collectors.joining(", "));
+
+        java.line(renderer + ".render(new " + java.type(row.qualifiedName()) + "(" + arguments + "), ctx, " + boundary + ");");
+
     }
 
     private String argument(ArgumentPlan argument) {
@@ -179,7 +200,7 @@ public class JavaRenderer {
         switch (content) {
             case TextContent text -> java.line("ctx.text(" + expressions.print(text.value()) + ");");
             case FragmentContent fragment -> {
-                for (var op :MarkupBuilder.build(fragment.unit()).ops()) {
+                for (var op : MarkupBuilder.build(fragment.unit()).ops()) {
                     op(op);
                 }
             }
@@ -209,5 +230,12 @@ public class JavaRenderer {
         return component.props().stream()
                 .filter(it -> !it.isCallback())
                 .toList();
+    }
+
+    private boolean isItem(ArgumentPlan argument, VariableExpression item) {
+        return argument instanceof ValueArgument value
+               && value.value() instanceof VariableExpression variable
+               && variable.kind() == VariableKind.LOOP_ITEM
+               && variable.name().equals(item.name());
     }
 }
