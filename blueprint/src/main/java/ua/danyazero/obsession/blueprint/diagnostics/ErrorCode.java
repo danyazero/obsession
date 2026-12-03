@@ -88,6 +88,10 @@ public enum ErrorCode {
             + "item, written TaskData::data or t -> t.data(), because the order is read in the browser by the "
             + "name of the field."),
 
+    VALUE_LIST_SORT_TYPE(
+            "The list is sorted by '%s', and its type %s does not sort the same way on the server and in the "
+            + "browser. Sort by a String, a primitive or its wrapper, a local date or time, or an Instant."),
+
     STMT_UNSUPPORTED("An event handler cannot contain %s. It may contain local variable declarations, "
             + "method calls, assignments, compound assignments, ++/--, if/else, try/catch/finally and return."),
 

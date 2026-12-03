@@ -8,6 +8,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -16,7 +19,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 public class ListStagesConformanceTest {
 
-    record Row(int id, String title, Double score, Boolean done) { }
+    record Row(int id, String title, Double score, Boolean done, LocalDate day, LocalDateTime time, Instant at) { }
 
     record Case(String name, List<Row> items, List<Map<String, Object>> stages, List<Integer> expected) { }
 
@@ -41,6 +44,9 @@ public class ListStagesConformanceTest {
             case "title" -> list.sortedBy(Row::title);
             case "score" -> list.sortedBy(Row::score);
             case "done" -> list.sortedBy(Row::done);
+            case "day" -> list.sortedBy(Row::day);
+            case "time" -> list.sortedBy(Row::time);
+            case "at" -> list.sortedBy(Row::at);
             default -> throw new IllegalArgumentException("The fixture has a stage that the test does not know: " + stage);
         };
     }

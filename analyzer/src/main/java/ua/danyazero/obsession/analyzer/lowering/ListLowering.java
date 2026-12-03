@@ -130,12 +130,20 @@ public class ListLowering {
     }
 
     private Optional<ListStage> sortedBy(ExpressionTree tree, Scope scope) {
-        var field = accessors.fieldOf(tree, scope.at(tree));
-        if (field.isEmpty()) {
-            diagnostics.error(scope.advance(tree), ErrorCode.VALUE_LIST_SORT_UNSUPPORTED, tree);
+        var treeScope = scope.at(tree);
+        var accessor = accessors.accessorOf(tree, treeScope);
+        if (accessor.isEmpty()) {
+            diagnostics.error(treeScope.path(), ErrorCode.VALUE_LIST_SORT_UNSUPPORTED, tree);
+            return Optional.empty();
+        }
+        var field = accessor.get().getSimpleName().toString();
+        var type = accessor.get().getReturnType();
+        if (!javac.isSortable(type)) {
+            diagnostics.error(treeScope.path(), ErrorCode.VALUE_LIST_SORT_TYPE, field, type);
+            return Optional.empty();
         }
 
-        return field.map(ListStage.SortedBy::new);
+        return Optional.of(new ListStage.SortedBy(field));
     }
 
     private static Expression isEmpty(Expression source, Position position) {

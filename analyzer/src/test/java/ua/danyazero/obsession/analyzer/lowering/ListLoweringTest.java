@@ -26,6 +26,9 @@ public class ListLoweringTest {
                 @State ReactiveList<TaskData> tasks;
                 @State String filter;
                 static boolean matches(TaskData task) { return true; }
+                
+                 record TaskData(int id, String data, boolean done, java.time.LocalDate day, java.time.Instant at,
+                                            java.time.OffsetDateTime when, Thread.State state) { }
             """;
 
     private final Diagnostics diagnostics = mock(Diagnostics.class);
@@ -102,6 +105,22 @@ public class ListLoweringTest {
 
         assertSame(Expression.ERROR, lower("tasks.sortedBy(t -> t.data().length())"));
         verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_SORT_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void sortedBy_takesALocalDateAndAnInstant() throws Exception {
+        assertEquals(List.of(new ListStage.SortedBy("day")), queryOf("tasks.sortedBy(TaskData::day)").stages());
+        assertEquals(List.of(new ListStage.SortedBy("at")), queryOf("tasks.sortedBy(TaskData::at)").stages());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void orderOfATypeThatTheBrowserSortsAnotherWay_isReported() throws Exception {
+        stubErrors();
+
+        assertSame(Expression.ERROR, lower("tasks.sortedBy(TaskData::when)"));
+        assertSame(Expression.ERROR, lower("tasks.sortedBy(t -> t.state())"));
+        verify(diagnostics, times(2)).error(any(), eq(ErrorCode.VALUE_LIST_SORT_TYPE), any(Object[].class));
     }
 
     @Test

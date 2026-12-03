@@ -275,6 +275,14 @@ public class Javac {
                 && owner.getQualifiedName().contentEquals("ua.danyazero.obsession.api.list.ReactiveList");
     }
 
+    public boolean isSortable(TypeMirror type) {
+        return isPrimitiveOrString(type)
+               || isAssignable(type, "java.time.chrono.ChronoLocalDate")
+               || isAssignable(type, "java.time.chrono.ChronoLocalDateTime")
+               || isAssignable(type, "java.time.LocalTime")
+               || isAssignable(type, "java.time.Instant");
+    }
+
     public boolean isPrimitiveOrString(TypeMirror type) {
         return unboxed(type).getKind().isPrimitive() || isString(type);
     }

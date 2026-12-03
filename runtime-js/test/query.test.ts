@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { listState, ownerOf } from "../src/list-state.ts";
 import { query, reversed, sortedBy, type Stage, where } from "../src/query.ts";
 
-type Row = { id: number; title?: string | null; score?: number | null; done?: boolean | null };
+type Row = { id: number; title?: string | null; score?: number | null; done?: boolean | null; day?: string; time?: string; at?: string | null };
 type Case = { name: string; items: Row[]; stages: Record<string, unknown>[]; expected: number[] };
 
 function fixture(): Case[] {
