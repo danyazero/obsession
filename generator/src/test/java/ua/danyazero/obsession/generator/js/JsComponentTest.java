@@ -205,10 +205,10 @@ public class JsComponentTest {
                     unit("app.Home", new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
                             new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of()))),
                             new UnitPlan("app.Home", UnitKind.EMPTY, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of())))))),
-            argumentSet("row component that gets a seed", component("app.Home", List.of()),
+            argumentSet("row component that gets a view", component("app.Home", List.of()),
                     unit("app.Home", new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
                             new UnitPlan("app.Home", UnitKind.ITEM, List.of(new RowComponent("app.Row", List.of(
-                                    new ValueArgument("int", variable("count", VariableKind.STATE), List.of(new Target.StateSeed("clicks"))))))), null))),
+                                    new ViewArgument("app.View", List.of(new TextContent("body", new BoundaryId(1), string("x")))))))), null))),
             argumentSet("content of a slot", component("app.Home", List.of()),
                     unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                             new ComponentPlan("app.Panel", new BoundaryId(0), List.of(
@@ -407,7 +407,7 @@ public class JsComponentTest {
                     const e0 = u.el[0];
                     effect(() => text(e0, task$.index()));
                   };
-                  u.list(0, D_k3f9a_i0, U_k3f9a_i0, () => p.tasks, (task$) => task$.id, true);
+                  u.list(0, D_k3f9a_i0, U_k3f9a_i0, () => p.tasks, (task$) => task$.id, undefined, true);
                 };
                 """, js.finish());
     }
@@ -445,7 +445,30 @@ public class JsComponentTest {
                   const U_k3f9a_i0 = (u, task$, s) => U_r0w12(u, {
                     task: () => task$,
                   }, s);
-                  u.list(0, D_r0w12, U_k3f9a_i0, () => $tasks(), (task$) => task$.id, true);
+                  u.list(0, D_r0w12, U_k3f9a_i0, () => $tasks(), (task$) => task$.id, undefined, true);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void seedOfARowThatIsAComponent_isAFunctionOfTheItem() {
+        var task = variable("task", VariableKind.LOOP_ITEM);
+        var row = new RowComponent("app.Row", List.of(
+                new ValueArgument("ua.danyazero.obsession.api.list.Ref", task, List.of(new Target.Prop("task"))),
+                new ValueArgument("int", variable("count", VariableKind.STATE), List.of(new Target.StateSeed("clicks"), new Target.StateSeed("start")))));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Item(), Set.of(),
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)), null);
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Row", "r0w12")).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+                unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const U_k3f9a_i0 = (u, task$, s) => U_r0w12(u, {
+                    task: () => task$,
+                  }, s);
+                  u.list(0, D_r0w12, U_k3f9a_i0, () => $tasks(), (task$) => task$, (task$) => ({ clicks: $count(), start: $count() }), true);
                 };
                 """, js.finish());
     }

@@ -45,7 +45,7 @@ export interface Unit {
     listState<T>(first: readonly T[] | null | undefined): ListState<T>;
 
     list(id: number, descriptor: Descriptor, fn: UnitFunction,
-         source: () => readonly unknown[] | null | undefined, key: (item: any) => unknown, position?: boolean): void;
+         source: () => readonly unknown[] | null | undefined, key: (item: any) => unknown, seeds?: (item: Item) => State, position?: boolean): void;
 
     text(id: number, value: () => unknown): void;
 
@@ -142,7 +142,7 @@ function show(page: Page, boundary: BoundaryRecord, condition: () => unknown, wh
 }
 
 function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction,
-              source: () => readonly unknown[] | null | undefined, key: (item: any) => unknown, position: boolean) {
+              source: () => readonly unknown[] | null | undefined, key: (item: any) => unknown, seeds: ((item: Item) => State) | undefined, position: boolean) {
     let server: Map<string, BoundaryRecord> | null = new Map(boundary.items.map((item) => [item.key!, item]));
     let nodes = boundary.items.flatMap(between);
     let rows = new Map<string, Row>();
@@ -188,7 +188,7 @@ function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: 
             }),
             ...(place === null ? {} : {index: () => place.index(), first: () => place.first(), last: () => place.last()}),
         });
-        const stop = own(() => bind(page, created.record, descriptor, fn, item, undefined));
+        const stop = own(() => bind(page, created.record, descriptor, fn, item, seeds && (() => seeds(item))));
 
         return {value, position: place, nodes: created.nodes, stop};
     };
@@ -308,7 +308,7 @@ function empty(boundary: BoundaryRecord) {
     return boundary.open!.nextSibling === boundary.close;
 }
 
-function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction, given: Props | null, seeds: State | undefined) {
+function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction, given: Props | null, seeds: (() => State) | undefined) {
     const unit = `The unit ${fn.name || "(anonymous)"} at ${where(record)}`;
     const problems = check(record, descriptor);
     if (problems.length > 0) {
@@ -318,7 +318,7 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
 
     let state: State;
     try {
-        state = descriptor.init?.(seeds ?? {}) ?? {};
+        state = descriptor.init?.(seeds?.() ?? {}) ?? {};
     } catch (e) {
         page.report(`${unit} stays static, because its init failed`, [String(e)]);
         return;
@@ -348,15 +348,15 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
 
             const boundary = record.children.get(id)!;
             const target = empty(boundary) ? create(page, boundary, child) : boundary;
-            if (target !== null) bind(page, target, child, fn, props, seeds);
+            if (target !== null) bind(page, target, child, fn, props, seeds && (() => seeds));
         },
-        list(id, row, fn, source, key, position = false) {
+        list(id, row, fn, source, key, seeds, position = false) {
             if (descriptor.children[id] !== "l") {
                 page.report(`${unit} has no list with the id ${id}`, [`The descriptor has the children '${descriptor.children}'`]);
                 return;
             }
 
-            list(page, record.children.get(id)!, row, fn, source, key, position);
+            list(page, record.children.get(id)!, row, fn, source, key, seeds, position);
         },
         show(id, condition, whenTrue, trueFn, whenFalse, falseFn) {
             if (descriptor.children[id] !== "s") {

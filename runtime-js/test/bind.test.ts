@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import {signal} from "alien-signals";
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
-import {type HydrationError, start, type UnitFunction} from "../src/bind.ts";
+import {type HydrationError, type Item, start, type UnitFunction} from "../src/bind.ts";
 import {type Descriptor, descriptor} from "../src/descriptor.ts";
 import {effect} from "../src/owner.ts";
 import {fragment, template, text} from "../src/dom.ts";
@@ -567,7 +567,7 @@ describe("list", () => {
     });
 
     function list(tasks: Signal<Task[]> | ListState<Task>, position = false, fn: UnitFunction = U_i) {
-        return (u: Parameters<UnitFunction>[0]) => u.list(0, D_i, fn, () => tasks(), (task: Task) => task.id, position);
+        return (u: Parameters<UnitFunction>[0]) => u.list(0, D_i, fn, () => tasks(), (task: Task) => task.id, undefined, position);
     }
 
     test("binds the rows that the server wrote, by their keys, without new nodes", () => {
@@ -691,13 +691,50 @@ describe("list", () => {
         const U_row: UnitFunction = (u, task$, s) => U_c(u, {task: () => task$}, s);
         const tasks = signal([{id: 1, title: "a"}]);
         run(html(`<!--$h1 k=1 ref=1--><li o:id="0">a</li><!--/-->`) + block(`{"1":{"s":{"clicks":5}}}`), descriptor(0, "l"),
-            (u) => u.list(0, D_c, U_row, () => tasks(), (task: Task) => task.id, true));
+            (u) => u.list(0, D_c, U_row, () => tasks(), (task: Task) => task.id, undefined, true));
 
         tasks([{id: 1, title: "a"}, {id: 2, title: "b"}]);
 
         expect(errors).toEqual([]);
         expect(seen).toEqual([["a", 0, 5], ["b", 1, 0]]);
         expect(items().map((it) => it.textContent)).toEqual(["a", "b"]);
+    });
+
+    test("a row that is a component gets its seeds from its item once, and the state from the server wins", () => {
+        const D_c = descriptor(1, "", template(`<li o:id="0"></li>`), (z) => ({label: "", ...z}));
+        const seeded: unknown[] = [];
+        const U_c: UnitFunction = (u, _p, s: any) => text(u.el[0], s.label);
+        const seeds = (item: Item) => {
+            seeded.push((item.value() as Task).title);
+            return {label: (item.value() as Task).title + "!"};
+        };
+        const tasks = signal([{id: 1, title: "a"}]);
+        run(html(`<!--$h1 k=1 ref=1--><li o:id="0">saved</li><!--/-->`) + block(`{"1":{"s":{"label":"saved"}}}`), descriptor(0, "l"),
+            (u) => u.list(0, D_c, U_c, () => tasks(), (task: Task) => task.id, seeds, true));
+
+        tasks([{id: 1, title: "a2"}, {id: 2, title: "b"}]);
+        tasks([{id: 1, title: "a3"}, {id: 2, title: "b2"}]);
+
+        expect(errors).toEqual([]);
+        expect(seeded).toEqual(["a", "b"]);
+        expect(items().map((it) => it.textContent)).toEqual(["saved", "b!"]);
+    });
+
+    test("a row whose seeds fail stays static, and the other rows of the list get their state", () => {
+        const D_c = descriptor(1, "", template(`<li o:id="0"></li>`), (z) => ({label: "", ...z}));
+        const U_c: UnitFunction = (u, _p, s: any) => text(u.el[0], s.label);
+        const seeds = (item: Item) => {
+            const task = item.value() as Task;
+            if (task.id === 2) throw new Error("no label");
+            return {label: task.title + "!"};
+        };
+        const tasks = signal<Task[]>([]);
+        run(html(""), descriptor(0, "l"), (u) => u.list(0, D_c, U_c, () => tasks(), (task: Task) => task.id, seeds, true));
+
+        tasks([{id: 1, title: "a"}, {id: 2, title: "b"}, {id: 3, title: "c"}]);
+
+        expect(errors.map((error) => error.problems)).toEqual([["Error: no label"]]);
+        expect(items().map((it) => it.textContent)).toEqual(["a!", "", "c!"]);
     });
 
     describe("actions of a row", () => {

@@ -226,7 +226,36 @@ public class CodeWriterTest {
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("(u, task$, s) => U_"), bundle);
         assertTrue(bundle.contains("task: () => task$,"), bundle);
-        assertTrue(bundle.contains("(task$) => task$.id, true);"), bundle);
+        assertTrue(bundle.contains("(task$) => task$.id, undefined, true);"), bundle);
+    }
+
+    @Test
+    void listWithARowComponentThatGetsASeed_givesTheSeedOnTheServer_andAFunctionOfTheItemInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                record TaskData(int id, String title) { }
+                class Task implements ReactiveComponent {
+                    @State int clicks;
+                    @State String label;
+                    Ref<TaskData> task;
+                    Task(Ref<TaskData> task, String label) { this.task = task; this.label = label; }
+                    public ReactiveView render() { return div(Text.of(task.get().title() + task.index() + clicks)); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> new Task(task, task.get().title() + "!")));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("new Task(ctx.ref(task$, index$0, items$0.size()), task$.title() + \"!\")"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("(task$) => task$.id, (task$) => ({ label: task$.value().title + \"!\" }), true);"), bundle);
     }
 
     @Test

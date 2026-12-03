@@ -116,8 +116,10 @@ public class JsComponent {
         var item = JsNames.local(list.itemName());
         var descriptor = row.descriptor();
         var position = list.tracksPosition();
+        var seeds = "undefined";
         if (list.row().roots().getFirst() instanceof RowComponent component) {
             descriptor = rowComponent(js, row, component, item);
+            seeds = rowSeeds(component, item);
             position = true;
         } else {
             var parts = UnitParts.of(list.row());
@@ -137,7 +139,7 @@ public class JsComponent {
                     case ListKey.Field(var field) -> "." + field;
                     case ListKey.Item ignored -> "";
                 }
-                + (position ? ", true" : "") + ");"
+                + (position ? ", " + seeds + ", true" : "") + ");"
         );
     }
 
@@ -150,7 +152,8 @@ public class JsComponent {
             for (var to : value.targets()) {
                 switch (to) {
                     case Target.Prop(var field) -> props.add(Map.entry(field, value.value()));
-                    case Target.StateSeed(var field) -> throw new IllegalArgumentException("The row component " + component.qualifiedName() + " gets the seed '" + field + "', and a row does not print a seed yet");
+                    case Target.StateSeed ignored -> {
+                    }
                 }
             }
         }
@@ -168,6 +171,21 @@ public class JsComponent {
         }
 
         return target.descriptor();
+    }
+
+    private String rowSeeds(RowComponent component, String item) {
+        var seeds = new ArrayList<String>();
+        for (var argument : component.arguments()) {
+            if (!(argument instanceof ValueArgument value)) continue;
+
+            for (var to : value.targets()) {
+                if (to instanceof Target.StateSeed(var field)) {
+                    seeds.add(field + ": " + expressions.value(value.value()));
+                }
+            }
+        }
+
+        return seeds.isEmpty() ? "undefined" : "(" + item + ") => ({ " + String.join(", ", seeds) + " })";
     }
 
     private void show(JsWriter js, UnitName name, ShowPlan show) {
