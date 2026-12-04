@@ -4,7 +4,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import {type HydrationError, type Item, start, type UnitFunction} from "../src/bind.ts";
 import {type Descriptor, descriptor} from "../src/descriptor.ts";
 import {effect} from "../src/owner.ts";
-import {fragment, template, text} from "../src/dom.ts";
+import {delegateEvents, fragment, listen, template, text} from "../src/dom.ts";
 import type {Signal} from "../src/signals.ts";
 import {type ListState, listState} from "../src/list-state.ts";
 import {query, reversed} from "../src/query.ts";
@@ -829,13 +829,53 @@ describe("list", () => {
             expect(living()).toEqual(["b"]);
         });
 
-        test("a change of the key is an error, and the list stays as it was", () => {
+        test("a change of the key makes a new row in the place of the old one, and the old row stops", () => {
+            const tasks = two();
+            run(server, descriptor(0, "l"), list(tasks, false, U_a));
+            const before = items();
+
+            rows[1].patch({id: 3});
+
+            expect(errors).toEqual([]);
+            expect(tasks()).toEqual([{id: 3, title: "a"}, {id: 2, title: "b"}]);
+            expect(items()[0]).not.toBe(before[0]);
+            expect(items()[1]).toBe(before[1]);
+            expect(bound).toEqual(["a", "b", "a"]);
+            expect(living()).toEqual(["a", "b"]);
+            expect(items().map((it) => it.textContent)).toEqual(["a", "b"]);
+        });
+
+        test("replace with an item of another key makes a new row too", () => {
             const tasks = two();
             run(server, descriptor(0, "l"), list(tasks, false, U_a));
 
-            expect(() => rows[1].patch({id: 3})).toThrow("A change of the item must not change its key '1'");
-            expect(() => rows[1].replace({id: 3, title: "a"})).toThrow("must not change its key");
-            expect(tasks()).toEqual([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+            rows[2].replace({id: 4, title: "d"});
+
+            expect(errors).toEqual([]);
+            expect(tasks()).toEqual([{id: 1, title: "a"}, {id: 4, title: "d"}]);
+            expect(items().map((it) => it.textContent)).toEqual(["a", "d"]);
+            expect(living()).toEqual(["a", "d"]);
+        });
+
+        test("a row that a click removes does not get the rest of that click", () => {
+            const D_b = descriptor(2, "", template(`<li o:id="0"><button o:id="1"></button></li>`));
+            const clicks: string[] = [];
+            const U_b: UnitFunction = (u, task$) => {
+                listen(u.el[0], "click", () => {
+                    clicks.push("row");
+                    task$.patch({title: "x"});
+                }, true);
+                listen(u.el[1], "click", () => task$.remove(), true);
+            };
+            const tasks = two();
+            delegateEvents(["click"]);
+            run(html(""), descriptor(0, "l"), (u) => u.list(0, D_b, U_b, () => tasks(), (task: Task) => task.id));
+
+            ul().querySelector("button")!.click();
+
+            expect(clicks).toEqual([]);
+            expect(tasks()).toEqual([{id: 2, title: "b"}]);
+            expect(ul().querySelectorAll("li").length).toBe(1);
         });
 
         test("a row of a query changes the list state under the query", () => {

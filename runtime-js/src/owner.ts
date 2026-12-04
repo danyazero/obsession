@@ -4,6 +4,10 @@ export type Dispose = () => void;
 
 let current: Set<Dispose> | null = null;
 
+export function onStop(cleanup: Dispose) {
+    current?.add(cleanup);
+}
+
 export function own(fn: () => void): Dispose {
     const parent = current;
     const children = new Set<Dispose>();

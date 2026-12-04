@@ -166,13 +166,6 @@ function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: 
         change(items, at);
         owner(items);
     };
-    const keep = (current: unknown, next: unknown) => {
-        if (String(key(next)) !== String(key(current))) {
-            throw new Error(`A change of the item must not change its key '${key(current)}'`);
-        }
-
-        return next;
-    };
 
     const make = (k: string, first: unknown, i: number, size: number): Row | null => {
         const found = server?.get(k);
@@ -186,10 +179,10 @@ function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: 
             pending: () => false,
             error: () => null,
             patch: (changes: object) => edit(value(), (items, at) => {
-                items[at] = keep(items[at], {...(items[at] as object), ...changes});
+                items[at] = {...(items[at] as object), ...changes};
             }),
             replace: (next: unknown) => edit(value(), (items, at) => {
-                items[at] = keep(items[at], next);
+                items[at] =  next;
             }),
             remove: () => edit(value(), (items, at) => {
                 items.splice(at, 1);

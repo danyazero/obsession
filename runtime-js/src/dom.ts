@@ -1,10 +1,20 @@
 import { addEventListener } from "dom-expressions/src/client.js";
 import {safeUrl} from "./escape.ts";
+import {onStop} from "./owner.ts";
 
 export { delegateEvents, template } from "dom-expressions/src/client.js";
 
 export function listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean) {
     addEventListener(element, name, handler, delegated);
+    onStop(() => {
+        if (!delegated) {
+            element.removeEventListener(name, handler);
+            return;
+        }
+
+        const node = element as unknown as Record<string, unknown>;
+        if (node[`$$${name}`] === handler) delete node[`$$${name}`];
+    });
 }
 
 export function fragment(html: string): () => Node[] {

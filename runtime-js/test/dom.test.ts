@@ -11,6 +11,7 @@ import {
     textBetween,
     urlProperty
 } from "../src/dom.ts";
+import {own} from "../src/owner.ts";
 
 function element<T extends Element>(html: string): T {
     document.body.innerHTML = html;
@@ -63,6 +64,35 @@ describe("events", () => {
         input.dispatchEvent(new Event("focus"));
 
         expect(handler).toHaveBeenCalledOnce();
+    });
+
+    test("removes the handlers of a scope when the scope stops", () => {
+        const div = element<HTMLDivElement>(`<div><input></div>`);
+        const click = vi.fn();
+        const focus = vi.fn();
+        const stop = own(() => {
+            listen(div, "click", click, true);
+            listen(div.firstElementChild!, "focus", focus, false);
+        });
+
+        stop();
+        div.click();
+        div.firstElementChild!.dispatchEvent(new Event("focus"));
+
+        expect(click).not.toHaveBeenCalled();
+        expect(focus).not.toHaveBeenCalled();
+    });
+
+    test("keeps a delegated handler that a later one put in place of the stopped one", () => {
+        const div = element<HTMLDivElement>(`<div></div>`);
+        const later = vi.fn();
+        const stop = own(() => listen(div, "click", vi.fn(), true));
+        listen(div, "click", later, true);
+
+        stop();
+        div.click();
+
+        expect(later).toHaveBeenCalledOnce();
     });
 });
 
