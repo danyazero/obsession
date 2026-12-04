@@ -1,20 +1,17 @@
 import type { BoundaryRecord } from "../index.ts";
 import type { Descriptor } from "../descriptor.ts";
-import type { Page } from "../page.ts";
-import { effect, own } from "../scope.ts";
-import type { UnitFunction } from "../bind.ts";
+import type { Binder, UnitFunction } from "../bind.ts";
+import { effect } from "../scope.ts";
 
 type Branch = readonly [Descriptor | null, UnitFunction | null];
-type BindChild = (record: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction) => void;
-
 export function bindShow(
-    page: Page,
+    binder: Binder,
     boundary: BoundaryRecord,
     condition: () => unknown,
     whenTrue: Branch,
     whenFalse: Branch,
-    bind: BindChild,
 ): void {
+    const boundaries = binder.page.boundaries;
     let active: boolean | undefined;
     let stop: (() => void) | undefined;
 
@@ -28,12 +25,12 @@ export function bindShow(
         stop?.();
         stop = undefined;
 
-        if (!first) page.boundaries.clear(boundary);
+        if (!first) boundaries.clear(boundary);
         if (descriptor === null || fn === null) return;
 
-        const record = first && !page.boundaries.empty(boundary)
+        const record = first && !boundaries.empty(boundary)
             ? boundary
-            : page.boundaries.insert(boundary, descriptor);
-        if (record !== null) stop = own(() => bind(record, descriptor, fn));
+            : boundaries.insert(boundary, descriptor);
+        if (record !== null) stop = binder.bind(record, descriptor, fn, null, undefined);
     });
 }

@@ -3,17 +3,13 @@ import reconcileArrays from "dom-expressions/src/reconcile.js";
 import type { BoundaryRecord } from "../index.ts";
 import { owner } from "../index.ts";
 import type { Descriptor, State } from "../descriptor.ts";
-import type { Item, UnitFunction } from "../bind.ts";
+import type { Binder, Item, UnitFunction } from "../bind.ts";
 import type { Dispose } from "../scope.ts";
 import type { Signal } from "../signals.ts";
 import type { Props } from "../state.ts";
-import type { Page } from "../page.ts";
 import { Keys } from "../escape.ts";
-import { effect, own } from "../scope.ts";
+import { effect } from "../scope.ts";
 import { ownerOf, type ListState } from "../list-state.ts";
-
-type BindUnit = (page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction,
-    given: Props | null, seeds: (() => State) | undefined, row?: BoundaryRecord) => void;
 
 interface Row {
     readonly value: Signal<unknown>;
@@ -22,8 +18,10 @@ interface Row {
     readonly stop: Dispose;
 }
 
+const noop: Dispose = () => {};
+
 export function bindList(
-    page: Page,
+    binder: Binder,
     boundary: BoundaryRecord,
     descriptor: Descriptor,
     fn: UnitFunction,
@@ -31,9 +29,8 @@ export function bindList(
     key: (item: any) => unknown,
     seeds: ((item: Item) => State) | undefined,
     position: boolean,
-    bind: BindUnit,
 ): void {
-    const boundaries = page.boundaries;
+    const boundaries = binder.page.boundaries;
     let server: Map<string, BoundaryRecord> | null = new Map(boundary.items.map((item) => [item.key!, item]));
     let nodes = boundary.items.flatMap((item) => boundaries.nodes(item));
     let rows = new Map<string, Row>();
@@ -78,9 +75,9 @@ export function bindList(
                 last: () => place.last(),
             }),
         });
-        const stop = own(() => bind(page, created.record, descriptor, fn, item as unknown as Props,
-            seeds === undefined ? undefined : () => seeds(item), rowOf(created.record)));
-        return { value, position: place, nodes: created.nodes, stop };
+        const stop = binder.bind(created.record, descriptor, fn, item as unknown as Props,
+            seeds === undefined ? undefined : () => seeds(item), rowOf(created.record));
+        return { value, position: place, nodes: created.nodes, stop: stop ?? noop };
     };
 
     effect(() => {

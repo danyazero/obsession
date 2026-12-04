@@ -5,7 +5,7 @@ import { where } from "./descriptor.ts";
 
 export type Report = (message: string, problems: readonly string[]) => void;
 
-interface ClonedBoundary {
+export interface ClonedBoundary {
     readonly record: BoundaryRecord;
     readonly nodes: Node[];
 }

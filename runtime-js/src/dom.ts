@@ -1,19 +1,19 @@
 import { addEventListener } from "dom-expressions/src/client.js";
 import {safeUrl} from "./escape.ts";
-import {onDispose} from "./scope.ts";
+import {onDispose, type Dispose} from "./scope.ts";
 
 export { delegateEvents, template } from "dom-expressions/src/client.js";
 
-export function listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean) {
+export function listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean): Dispose {
+    const node = element as unknown as Record<string, unknown>;
+    const key = `$$${name}`;
     addEventListener(element, name, handler, delegated);
     return onDispose(() => {
         if (!delegated) {
             element.removeEventListener(name, handler);
-            return;
+        } else if (node[key] === handler) {
+            delete node[key];
         }
-
-        const node = element as unknown as Record<string, unknown>;
-        if (node[`$$${name}`] === handler) delete node[`$$${name}`];
     });
 }
 
