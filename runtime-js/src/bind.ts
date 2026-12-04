@@ -1,16 +1,13 @@
-import {endBatch, signal, startBatch} from "alien-signals";
-import reconcileArrays from "dom-expressions/src/reconcile.js";
 import {check, type Descriptor, kind, type State, where} from "./descriptor.ts";
-import {type BoundaryRecord, index, owner} from "./index.ts";
+import {type BoundaryRecord, index} from "./index.ts";
 import {type Dispose, effect, own} from "./scope.ts";
 import {getters, type Props} from "./state.ts";
 import {data, textBetween} from "./dom.ts";
-import {Keys} from "./escape.ts";
-import type {Signal} from "./signals.ts";
-import {type ListState, listState, ownerOf} from "./list-state.ts";
+import {type ListState, listState} from "./list-state.ts";
 import {Page, type HydrationError} from "./page.ts";
 import {bindShow} from "./regions/show.ts";
 import {bindSlot} from "./regions/slot.ts";
+import {bindList} from "./regions/list.ts";
 
 export type {HydrationError} from "./page.ts";
 
@@ -33,13 +30,6 @@ export interface Item {
     replace(value: unknown): void;
 
     remove(): void;
-}
-
-interface Row {
-    readonly value: Signal<unknown>;
-    readonly position: { index: Signal<number>, first: Signal<boolean>, last: Signal<boolean> } | null;
-    readonly nodes: Node[];
-    readonly stop: Dispose;
 }
 
 export interface Contents {
@@ -125,102 +115,6 @@ export function start(descriptor: Descriptor, fn: UnitFunction, options: StartOp
     };
 }
 
-function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction,
-              source: () => readonly unknown[] | null | undefined, key: (item: any) => unknown, seeds: ((item: Item) => State) | undefined, position: boolean) {
-    let server: Map<string, BoundaryRecord> | null = new Map(boundary.items.map((item) => [item.key!, item]));
-    let nodes = boundary.items.flatMap((item) => page.boundaries.nodes(item));
-    let rows = new Map<string, Row>();
-    let owner: ListState<unknown> | undefined;
-
-    const edit = (current: unknown, change: (items: unknown[], at: number) => void) => {
-        if (owner === undefined) throw new Error("The row cannot change its list, because the list is not a list state");
-
-        const items = [...owner()];
-        const at = items.indexOf(current);
-        if (at < 0) throw new Error("The row cannot change its list, because its item is not in the list");
-
-        change(items, at);
-        owner(items);
-    };
-
-    const make = (k: string, first: unknown, i: number, size: number): Row | null => {
-        const found = server?.get(k);
-        const created = found === undefined
-            ? page.boundaries.clone(boundary, descriptor)
-            : {record: found, nodes: page.boundaries.nodes(found)};
-        if (created === null) return null;
-
-        const value = signal(first);
-        const place = position ? {index: signal(i), first: signal(i === 0), last: signal(i === size - 1)} : null;
-        const item: Item = Object.freeze({
-            value: () => value(),
-            pending: () => false,
-            error: () => null,
-            patch: (changes: object) => edit(value(), (items, at) => {
-                items[at] = {...(items[at] as object), ...changes};
-            }),
-            replace: (next: unknown) => edit(value(), (items, at) => {
-                items[at] =  next;
-            }),
-            remove: () => edit(value(), (items, at) => {
-                items.splice(at, 1);
-            }),
-            ...(place === null ? {} : {index: () => place.index(), first: () => place.first(), last: () => place.last()}),
-        });
-        const stop = own(() => bind(page, created.record, descriptor, fn, item, seeds && (() => seeds(item)), rowOf(created.record)));
-
-        return {value, position: place, nodes: created.nodes, stop};
-    };
-
-    effect(() => {
-        const items = source() ?? [];
-        owner = ownerOf(items);
-        const keys = new Keys();
-        const next = new Map<string, Row>();
-        startBatch();
-        try {
-            items.forEach((value, i) => {
-                const k = keys.next(key(value));
-                let row = rows.get(k);
-                if (row === undefined) {
-                    row = make(k, value, i, items.length) ?? undefined;
-                } else {
-                    row.value(value);
-                    row.position?.index(i);
-                    row.position?.first(i === 0);
-                    row.position?.last(i === items.length - 1);
-                }
-                if (row !== undefined) next.set(k, row);
-            });
-        } finally {
-            endBatch();
-        }
-
-        for (const [k, row] of rows) {
-            if (!next.has(k)) row.stop();
-        }
-        const after = [...next.values()].flatMap((row) => row.nodes);
-        arrange(boundary, nodes, after);
-        server = null;
-        nodes = after;
-        rows = next;
-    });
-}
-
-function rowOf(record: BoundaryRecord) {
-    return record.row ?? owner();
-}
-
-function arrange(boundary: BoundaryRecord, before: Node[], after: Node[]) {
-    if (before.length === 0) {
-        for (const node of after) boundary.close!.parentNode!.insertBefore(node, boundary.close);
-    } else if (after.length === 0) {
-        for (const node of before) node.parentNode?.removeChild(node);
-    } else {
-        reconcileArrays(boundary.close!.parentNode!, before, after);
-    }
-}
-
 function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction, given: Props | null, seeds: (() => State) | undefined, row?: BoundaryRecord) {
     const unit = `The unit ${fn.name || "(anonymous)"} at ${where(record)}`;
     const problems = check(record, descriptor);
@@ -278,7 +172,7 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
                 return;
             }
 
-            list(page, record.children.get(id)!, row, fn, source, key, seeds, position);
+            bindList(page, record.children.get(id)!, row, fn, source, key, seeds, position, bind);
         },
         show(id, condition, whenTrue, trueFn, whenFalse, falseFn) {
             if (descriptor.children[id] !== "s") {
