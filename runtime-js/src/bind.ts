@@ -3,15 +3,18 @@ import reconcileArrays from "dom-expressions/src/reconcile.js";
 import {check, type Descriptor, kind, type State, where} from "./descriptor.ts";
 import {type BoundaryRecord, index, owner} from "./index.ts";
 import {type Dispose, effect, own} from "./scope.ts";
-import {getters, type Props, StateBlock} from "./state.ts";
+import {getters, type Props} from "./state.ts";
 import {data, textBetween} from "./dom.ts";
 import {Keys} from "./escape.ts";
 import type {Signal} from "./signals.ts";
 import {type ListState, listState, ownerOf} from "./list-state.ts";
+import {Page, type HydrationError} from "./page.ts";
+import {bindShow} from "./regions/show.ts";
+import {bindSlot} from "./regions/slot.ts";
+
+export type {HydrationError} from "./page.ts";
 
 export type UnitFunction = (u: Unit, p: Props, s: State) => void;
-
-type Branch = [Descriptor | null, UnitFunction | null];
 
 export type Content =
     | { readonly from: BoundaryRecord; readonly id: number; readonly descriptor: Descriptor; readonly fn: UnitFunction }
@@ -70,11 +73,6 @@ export interface Unit {
     slot(n: number, content: Content | null | undefined): void
 }
 
-export interface HydrationError {
-    readonly message: string;
-    readonly problems: readonly string[];
-}
-
 export interface StartOptions {
     readonly root?: Node;
     readonly onError?: (error: HydrationError) => void;
@@ -127,32 +125,10 @@ export function start(descriptor: Descriptor, fn: UnitFunction, options: StartOp
     };
 }
 
-function show(page: Page, boundary: BoundaryRecord, condition: () => unknown, whenTrue: Branch, whenFalse: Branch) {
-    let active: boolean | undefined;
-    let stop: Dispose | undefined;
-
-    effect(() => {
-        const next = !!condition();
-        if (next == active) return;
-
-        const [descriptor, fn] = next ? whenTrue : whenFalse;
-        const first = active === undefined;
-        active = next;
-        stop?.();
-        stop = undefined;
-
-        if (!first) clear(boundary);
-        if (descriptor === null || fn === null) return;
-
-        const record = first && !empty(boundary) ? boundary : create(page, boundary, descriptor);
-        if (record !== null) stop = own(() => bind(page, record, descriptor, fn, null, undefined))
-    })
-}
-
 function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction,
               source: () => readonly unknown[] | null | undefined, key: (item: any) => unknown, seeds: ((item: Item) => State) | undefined, position: boolean) {
     let server: Map<string, BoundaryRecord> | null = new Map(boundary.items.map((item) => [item.key!, item]));
-    let nodes = boundary.items.flatMap(between);
+    let nodes = boundary.items.flatMap((item) => page.boundaries.nodes(item));
     let rows = new Map<string, Row>();
     let owner: ListState<unknown> | undefined;
 
@@ -169,7 +145,9 @@ function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: 
 
     const make = (k: string, first: unknown, i: number, size: number): Row | null => {
         const found = server?.get(k);
-        const created = found === undefined ? clone(page, boundary, descriptor, "A row of the list") : {record: found, nodes: between(found)};
+        const created = found === undefined
+            ? page.boundaries.clone(boundary, descriptor)
+            : {record: found, nodes: page.boundaries.nodes(found)};
         if (created === null) return null;
 
         const value = signal(first);
@@ -243,76 +221,6 @@ function arrange(boundary: BoundaryRecord, before: Node[], after: Node[]) {
     }
 }
 
-function between(record: BoundaryRecord): Node[] {
-    const nodes: Node[] = [];
-    for (let node: Node | null = record.open; node !== null; node = node.nextSibling) {
-        nodes.push(node);
-        if (node === record.close) break;
-    }
-
-    return nodes;
-}
-
-function create(page: Page, boundary: BoundaryRecord, descriptor: Descriptor) {
-    const created = clone(page, boundary, descriptor, "The component or a branch of the condition");
-    if (created === null) return null;
-
-    for (const node of created.nodes) boundary.close!.parentNode!.insertBefore(node, boundary.close);
-    return created.record;
-}
-
-function clone(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, what: string) {
-    if (descriptor.template === undefined) {
-        page.report(`${what} at ${where(boundary)} stays empty`, ["The descriptor has no template"])
-        return null;
-    }
-
-    const created = descriptor.template();
-    const nodes = Array.isArray(created) ? created : [created];
-    const fragment = boundary.close!.ownerDocument.createDocumentFragment();
-    fragment.append(...nodes);
-    const record = owner();
-    const {problems} = index(fragment, record);
-    if (problems.length > 0) {
-        page.report(`${what} at ${where(boundary)} has problems in its markup`, problems);
-    }
-
-    return {record, nodes};
-}
-
-function slot(page: Page, place: BoundaryRecord | undefined, content: Content) {
-    const boundary = place ?? content.from.children.get(content.id);
-    if (boundary === undefined || boundary.close === null) {
-        page.report(`The slot content with the id ${content.id} at ${where(content.from)} has no place`, [
-            "The wrapper has no empty pair for it, and the server did not write it"
-        ])
-        return;
-    }
-
-    if ("value" in content) {
-        const node = textBetween(boundary.open!, boundary.close);
-        effect(() => data(node, content.value()));
-        return;
-    }
-
-    const record = place === undefined ? boundary : create(page, place, content.descriptor);
-    if (record !== null) bind(page, record, content.descriptor, content.fn, null, undefined);
-}
-
-function clear(boundary: BoundaryRecord) {
-    for (
-        let node = boundary.open!.nextSibling;
-        node !== null && node !== boundary.close;
-        node = boundary.open!.nextSibling
-    ) {
-        node.remove();
-    }
-}
-
-function empty(boundary: BoundaryRecord) {
-    return boundary.open!.nextSibling === boundary.close;
-}
-
 function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction, given: Props | null, seeds: (() => State) | undefined, row?: BoundaryRecord) {
     const unit = `The unit ${fn.name || "(anonymous)"} at ${where(record)}`;
     const problems = check(record, descriptor);
@@ -342,6 +250,9 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
         }
     }
 
+    const bindChild = (child: BoundaryRecord, descriptor: Descriptor, childFn: UnitFunction) =>
+        bind(page, child, descriptor, childFn, null, undefined);
+
     const u: Unit = {
         el: record.el,
         row: row === undefined ? null : {
@@ -356,7 +267,9 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
             }
 
             const boundary = record.children.get(id)!;
-            const target = empty(boundary) ? create(page, boundary, child) : boundary;
+            const target = page.boundaries.empty(boundary)
+                ? page.boundaries.insert(boundary, child)
+                : boundary;
             if (target !== null) bind(page, target, child, fn, props, seeds && (() => seeds));
         },
         list(id, row, fn, source, key, seeds, position = false) {
@@ -373,7 +286,7 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
                 return;
             }
 
-            show(page, record.children.get(id)!, condition, [whenTrue, trueFn], [whenFalse, falseFn]);
+            bindShow(page, record.children.get(id)!, condition, [whenTrue, trueFn], [whenFalse, falseFn], bindChild);
         },
         content(id, descriptor, fn) {
             if (!hasContent(id)) return null;
@@ -392,7 +305,7 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
                 return;
             }
 
-            slot(page, record.slots.get(n), content);
+            bindSlot(page, record.slots.get(n), content, bindChild);
         },
         text(id, value) {
             if (descriptor.children[id] !== "t") {
@@ -420,19 +333,3 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
     }
 }
 
-class Page {
-    readonly state: StateBlock;
-
-    constructor(document: Document, private readonly onError?: (error: HydrationError) => void) {
-        this.state = new StateBlock(document, (message, problems) => this.report(message, problems));
-    }
-
-    report(message: string, problems: readonly string[]) {
-        console.error([message, ...problems].join("\n  "));
-        try {
-            this.onError?.({message, problems});
-        } catch (e) {
-            console.error("The onError handler failed", e);
-        }
-    }
-}

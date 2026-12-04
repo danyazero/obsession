@@ -342,7 +342,7 @@ describe("component that the browser creates", () => {
         run(html, descriptor(0, "s"), U_k3f9a);
         open(true);
 
-        expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("The component or a branch of the condition at <!--$h77c1 id=0--> stays empty")]);
+        expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("A unit at <!--$h77c1 id=0--> stays empty")]);
     });
 });
 
@@ -699,7 +699,7 @@ describe("list", () => {
 
         tasks([{id: 1, title: "a"}]);
 
-        expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("A row of the list at <!--$ id=0--> stays empty")]);
+        expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("A unit at <!--$ id=0--> stays empty")]);
     });
 
     test("a row that is a component gets the slot contents of the caller, on the server and in the browser", () => {
