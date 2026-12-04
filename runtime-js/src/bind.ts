@@ -2,7 +2,7 @@ import {endBatch, signal, startBatch} from "alien-signals";
 import reconcileArrays from "dom-expressions/src/reconcile.js";
 import {check, type Descriptor, kind, type State, where} from "./descriptor.ts";
 import {type BoundaryRecord, index, owner} from "./index.ts";
-import {type Dispose, effect, own} from "./owner.ts";
+import {type Dispose, effect, own} from "./scope.ts";
 import {getters, type Props, StateBlock} from "./state.ts";
 import {data, textBetween} from "./dom.ts";
 import {Keys} from "./escape.ts";

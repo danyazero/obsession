@@ -1,5 +1,5 @@
 export { signal, startBatch, endBatch } from 'alien-signals';
-export { effect } from './owner.ts';
+export { effect } from './scope.ts';
 export { descriptor } from './descriptor.ts';
 export { start } from './bind.ts';
 export { delegateEvents, fragment, listen, property, urlProperty, styleValue, text, template } from './dom.ts';

@@ -1,6 +1,6 @@
 import { endBatch, signal, startBatch } from "alien-signals";
 import { describe, expect, test } from "vitest";
-import { effect, own } from "../src/owner.ts";
+import { effect, own } from "../src/scope.ts";
 import { postStep, preStep, setValue } from "../src/signals.ts";
 
 describe("writes in a value position", () => {

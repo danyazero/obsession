@@ -1,12 +1,12 @@
 import { addEventListener } from "dom-expressions/src/client.js";
 import {safeUrl} from "./escape.ts";
-import {onStop} from "./owner.ts";
+import {onDispose} from "./scope.ts";
 
 export { delegateEvents, template } from "dom-expressions/src/client.js";
 
 export function listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean) {
     addEventListener(element, name, handler, delegated);
-    onStop(() => {
+    return onDispose(() => {
         if (!delegated) {
             element.removeEventListener(name, handler);
             return;

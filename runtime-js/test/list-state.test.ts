@@ -1,5 +1,5 @@
 import {describe, expect, test} from "vitest";
-import {effect, own} from "../src/owner.ts";
+import {effect, own} from "../src/scope.ts";
 import {listState, ownerOf} from "../src/list-state.ts";
 
 describe("list state", () => {

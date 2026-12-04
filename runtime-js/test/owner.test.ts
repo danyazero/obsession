@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { signal } from "alien-signals";
-import { effect, own } from "../src/owner.ts";
+import { effect, own } from "../src/scope.ts";
 
 describe("own", () => {
     test("stops the effects of the scope at the dispose", () => {

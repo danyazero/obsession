@@ -11,7 +11,7 @@ import {
     textBetween,
     urlProperty
 } from "../src/dom.ts";
-import {own} from "../src/owner.ts";
+import {own} from "../src/scope.ts";
 
 function element<T extends Element>(html: string): T {
     document.body.innerHTML = html;
@@ -93,6 +93,21 @@ describe("events", () => {
         div.click();
 
         expect(later).toHaveBeenCalledOnce();
+    });
+
+    test("does not restore a stopped delegated handler after the replacement stops", () => {
+        const div = element<HTMLDivElement>(`<div></div>`);
+        const earlier = vi.fn();
+        const later = vi.fn();
+        const stopEarlier = own(() => listen(div, "click", earlier, true));
+        const stopLater = listen(div, "click", later, true);
+
+        stopEarlier();
+        stopLater();
+        div.click();
+
+        expect(earlier).not.toHaveBeenCalled();
+        expect(later).not.toHaveBeenCalled();
     });
 });
 

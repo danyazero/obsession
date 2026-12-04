@@ -4,10 +4,6 @@ export type Dispose = () => void;
 
 let current: Set<Dispose> | null = null;
 
-export function onStop(cleanup: Dispose) {
-    current?.add(cleanup);
-}
-
 export function own(fn: () => void): Dispose {
     const parent = current;
     const children = new Set<Dispose>();
@@ -21,9 +17,9 @@ export function own(fn: () => void): Dispose {
         stop = effectScope(() => {
             try {
                 fn();
-            } catch (e) {
+            } catch (cause) {
                 failed = true;
-                error = e;
+                error = cause;
             }
         });
     } finally {
@@ -34,21 +30,49 @@ export function own(fn: () => void): Dispose {
     let disposed = false;
     const dispose = () => {
         if (disposed) return;
-
         disposed = true;
         parent?.delete(dispose);
-        stop();
-        for (const child of [...children].reverse()) {
-            child();
+
+        const errors: unknown[] = [];
+        try {
+            stop();
+        } catch (cause) {
+            errors.push(cause);
         }
+        for (const child of [...children].reverse()) {
+            try {
+                child();
+            } catch (cause) {
+                errors.push(cause);
+            }
+        }
+        if (errors.length === 1) throw errors[0];
+        if (errors.length > 1) throw new AggregateError(errors, "Scope cleanup failed");
     };
     parent?.add(dispose);
 
     if (failed) {
-        dispose();
+        try {
+            dispose();
+        } catch (cleanupError) {
+            throw new AggregateError([error, cleanupError], "Scope setup and cleanup failed");
+        }
         throw error;
     }
 
+    return dispose;
+}
+
+export function onDispose(fn: Dispose): Dispose {
+    const parent = current;
+    let disposed = false;
+    const dispose = () => {
+        if (disposed) return;
+        disposed = true;
+        parent?.delete(dispose);
+        fn();
+    };
+    parent?.add(dispose);
     return dispose;
 }
 

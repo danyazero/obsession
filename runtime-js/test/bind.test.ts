@@ -3,7 +3,7 @@ import {signal} from "alien-signals";
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import {type HydrationError, type Item, start, type UnitFunction} from "../src/bind.ts";
 import {type Descriptor, descriptor} from "../src/descriptor.ts";
-import {effect} from "../src/owner.ts";
+import {effect} from "../src/scope.ts";
 import {delegateEvents, fragment, listen, template, text} from "../src/dom.ts";
 import type {Signal} from "../src/signals.ts";
 import {type ListState, listState} from "../src/list-state.ts";

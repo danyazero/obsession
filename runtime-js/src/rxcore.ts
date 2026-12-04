@@ -1,5 +1,5 @@
 import { computed } from "alien-signals";
-import { effect as react, own } from "./owner.ts";
+import { effect as react, own } from "./scope.ts";
 
 export const sharedConfig = {};
 
