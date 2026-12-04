@@ -97,10 +97,6 @@ public class JavaRenderer {
     }
 
     private void list(ListPlan list) {
-        if (list.hasEmpty()) {
-            throw new IllegalArgumentException("The renderer does not print the empty view of a list yet");
-        }
-
         var number = lists++;
         var keys = "keys$" + number;
         var item = new VariableExpression(list.itemName(), VariableKind.LOOP_ITEM, Position.NONE);

@@ -108,10 +108,6 @@ public class JsComponent {
     }
 
     private void list(JsWriter js, UnitName name, ListPlan list) {
-        if (list.hasEmpty()) {
-            throw new IllegalArgumentException();
-        }
-
         var row = name.row(list.id());
         var item = JsNames.local(list.itemName());
         var descriptor = row.descriptor();

@@ -16,8 +16,7 @@ public record ListPlan(
         String itemType,
         ListKey key,
         Set<String> itemReads,
-        UnitPlan row,
-        UnitPlan empty
+        UnitPlan row
 ) implements PlanNode {
 
     public ListPlan {
@@ -25,9 +24,6 @@ public record ListPlan(
 
         if (row.kind() != UnitKind.ITEM) {
             throw new IllegalArgumentException("The row of a list is a unit of kind ITEM, but is is " + row.kind());
-        }
-        if (empty != null && empty.kind() != UnitKind.EMPTY) {
-            throw new IllegalArgumentException("The empty view of a list is a unit of kind EMPTY, but it is " + empty.kind());
         }
     }
 
@@ -37,10 +33,6 @@ public record ListPlan(
 
     public List<ListStage> stages() {
         return source instanceof ListQuery query ? query.stages() : List.of();
-    }
-
-    public boolean hasEmpty() {
-        return empty != null;
     }
 
     public boolean reads(RefFacet facet) {

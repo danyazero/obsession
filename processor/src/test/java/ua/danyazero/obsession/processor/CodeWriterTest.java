@@ -66,23 +66,30 @@ public class CodeWriterTest {
     }
 
     @Test
-    void pageThatTheGeneratorCannotPrintYet_isAWarning_andGetsNoCode() {
+    void listWithAnEmptyView_isAConditionOnTheServerAndInTheBrowser_thatDoesNotSort() {
         var result = Compilation.run(processor, HEADER + """
-                record Item(int id) { }
+                record Item(int id, boolean done) { }
                 @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State ReactiveList<Item> items;
                     public ReactiveView render() {
-                        return div(items.each(Item::id, item -> div(Text.of("x"))).empty(div()));
+                        return div(items.where(it -> !it.done()).sortedBy(Item::id).each(Item::id, item -> div(Text.of("x"))).empty(div(Text.of("No items"))));
                     }
                 }
                 """);
 
         assertEquals(List.of(), result.errors());
-        assertEquals(1, result.warnings().size(), result.warnings().toString());
-        assertTrue(result.warnings().getFirst().startsWith("The page Home has no renderer"), result.warnings().toString());
-        assertTrue(bundles(result).isEmpty(), result.files().toString());
-        assertTrue(result.generatedSource("Home$$Page").isEmpty());
+        assertEquals(List.of(), result.warnings());
+        var home = processor.getLinks().get("Home").idOf("Home");
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("if (Lists.orEmpty(self.items).where(it -> !it.done()).size() == 0) {"), renderer);
+        assertTrue(renderer.contains("for (Item item$ : Lists.orEmpty(self.items).where(it -> !it.done()).sortedBy(it$ -> it$.id())) {"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("u.show(0, () => query($items(), [where((it$) => !it$.done)]).length === 0, D_"
+                + home + "_t0, U_" + home + "_t0, D_" + home + "_f0, U_" + home + "_f0);"), bundle);
+        assertTrue(bundle.contains("const T_" + home + "_f0 = fragment(\"<!--$ id=0--><!--/-->\");"), bundle);
     }
 
     @Test

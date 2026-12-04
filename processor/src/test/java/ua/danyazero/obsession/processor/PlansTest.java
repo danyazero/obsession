@@ -2,9 +2,13 @@ package ua.danyazero.obsession.processor;
 
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.ListKey;
+import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.RefActionKind;
 import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
+import ua.danyazero.obsession.blueprint.expression.ListQuery;
+import ua.danyazero.obsession.blueprint.expression.ListSize;
 import ua.danyazero.obsession.blueprint.expression.RefAction;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.plan.*;
@@ -363,6 +367,57 @@ public class PlansTest {
         var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
 
         assertEquals("Home.Item", assertInstanceOf(ListPlan.class, root.children().getFirst()).itemType());
+    }
+
+    @Test
+    void emptyView_isAConditionOnTheFilteredList_whoseOtherBranchIsTheList() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                record Item(int id, boolean done) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Item> items;
+                    public ReactiveView render() {
+                        return div(items.where(it -> !it.done()).sortedBy(Item::id).each(Item::id, item -> div(Text.of("x"))).empty(div(Text.of("No items"))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var plan = processor.getLinks().get("Home").planOf("Home");
+        var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
+        var show = assertInstanceOf(ShowPlan.class, root.children().getFirst());
+        var size = assertInstanceOf(ListSize.class, assertInstanceOf(BinaryExpression.class, show.condition()).left());
+        var counted = assertInstanceOf(ListQuery.class, size.list());
+
+        assertEquals(1, counted.stages().size());
+        assertInstanceOf(ListStage.Where.class, counted.stages().getFirst());
+        assertInstanceOf(ElementPlan.class, show.whenTrue().roots().getFirst());
+        var list = assertInstanceOf(ListPlan.class, show.whenFalse().roots().getFirst());
+        assertEquals(2, list.stages().size());
+    }
+
+    @Test
+    void emptyViewOfAListWithoutFilters_countsTheListItself() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<String> names;
+                    public ReactiveView render() {
+                        return div(names.reversed().each(name -> div(Text.of(name.get()))).empty(div(Text.of("No names"))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var plan = processor.getLinks().get("Home").planOf("Home");
+        var show = assertInstanceOf(ShowPlan.class, assertInstanceOf(ElementPlan.class, plan.roots().getFirst()).children().getFirst());
+        var size = assertInstanceOf(ListSize.class, assertInstanceOf(BinaryExpression.class, show.condition()).left());
+
+        assertEquals("names", assertInstanceOf(VariableExpression.class, size.list()).name());
     }
 
     @Test

@@ -59,7 +59,6 @@ public final class UnitNames {
         } else {
             unit(name.row(list.id()), list.row(), units);
         }
-        if (list.hasEmpty()) unit(name.empty(list.id()), list.empty(), units);
     }
 
     private static void show(ShowPlan show, UnitName name, List<NamedUnit> units) {

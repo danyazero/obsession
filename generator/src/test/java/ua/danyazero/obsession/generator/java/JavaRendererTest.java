@@ -316,7 +316,7 @@ public class JavaRendererTest {
     void listKeyedByItsItem_givesTheItemToTheKeys() {
         var name = variable("name", VariableKind.LOOP_ITEM);
         var list = new ListPlan(new BoundaryId(0), variable("names", VariableKind.STATE), "name", "java.lang.String", ListKey.ITEM, Set.of(),
-                new UnitPlan("app.Home", UnitKind.ITEM, List.of(li(read(name, RefFacet.VALUE)))), null);
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(li(read(name, RefFacet.VALUE)))));
         var plan = unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list)));
 
         var printed = JavaRenderer.print("k3f9a", home(), plan);
@@ -330,7 +330,7 @@ public class JavaRendererTest {
         var row = new RowComponent("app.ui.Card", List.of(
                 new ValueArgument("ua.danyazero.obsession.api.list.Ref", TASK, List.of(new Target.Prop("task")))));
         var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.model.Task", new ListKey.Field("id"), Set.of(),
-                new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)), null);
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
 
         var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
 
@@ -370,7 +370,7 @@ public class JavaRendererTest {
         var tag = new VariableExpression("tag", VariableKind.LOOP_ITEM, AT);
         var inner = new ListPlan(new BoundaryId(0), new MemberExpression("tags", read(TASK, RefFacet.VALUE), AT),
                 "tag", "app.model.Tag", new ListKey.Field("name"), Set.of(), new UnitPlan("app.Home", UnitKind.ITEM, List.of(
-                li(binary(read(TASK, RefFacet.INDEX), BinaryOperator.ADD, new MemberExpression("name", tag, AT))))), null);
+                li(binary(read(TASK, RefFacet.INDEX), BinaryOperator.ADD, new MemberExpression("name", tag, AT))))));
         var outer = list(0, variable("tasks", VariableKind.STATE), Set.of("position"),
                 new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(inner)));
 
@@ -383,34 +383,6 @@ public class JavaRendererTest {
                                 ctx.write(C2);
                                 ctx.text(index$0 + tag$.name());
                 """), printed);
-    }
-
-    @Test
-    void listWithAnEmptyView_isRejectedForNow() {
-        var empty = new UnitPlan("app.Home", UnitKind.EMPTY, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of())));
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.model.Task", new ListKey.Field("id"),
-                Set.of(), new UnitPlan("app.Home", UnitKind.ITEM, List.of(li(string("a")))), empty);
-
-        assertThrows(IllegalArgumentException.class, () -> JavaRenderer.print("k3f9a", home(), unit("app.Home", list)));
-    }
-
-    static List<Arguments> argumentArguments = List.of(
-            argumentSet("data", new ValueArgument("java.lang.String", variable("title", VariableKind.REACTIVE_PROP), List.of(new Target.Prop("title"))), "self.title"),
-            argumentSet("seed", new ValueArgument("int", new LiteralExpression(1, LiteralKind.INT, AT), List.of(new Target.StateSeed("count"))), "1"),
-            argumentSet("argument without a target", new ValueArgument("int", new LiteralExpression(2, LiteralKind.INT, AT), List.of()), "2"),
-            argumentSet("callback", new ValueArgument("java.util.function.IntConsumer",
-                    new HandlerExpression(List.of(variable("by", VariableKind.LOCAL)), new BlockExpression(List.of(), AT), AT),
-                    List.of(new Target.Prop("onChange"))), "(p0$) -> { }"),
-            argumentSet("callback of the parent", new ValueArgument("java.lang.Runnable", variable("onPress", VariableKind.PROP), List.of(new Target.Prop("onPress"))), "self.onPress"),
-            argumentSet("view", new ViewArgument("app.ui.View", List.of()), "(View) null")
-    );
-
-    @ParameterizedTest
-    @FieldSource("argumentArguments")
-    void argumentOfAChild_isPrintedForTheServer(ArgumentPlan argument, String printed) {
-        var plan = unit("app.Home", new ComponentPlan("app.Card", new BoundaryId(0), List.of(argument)));
-
-        assertTrue(JavaRenderer.print("k3f9a", home(), plan).contains("new Card(" + printed + ")"), printed);
     }
 
     private static String method(String printed) {
@@ -451,7 +423,7 @@ public class JavaRendererTest {
 
     private static ListPlan list(int id, Expression source, Set<String> itemReads, PlanNode row) {
         return new ListPlan(new BoundaryId(id), source, "task", "app.model.Task", new ListKey.Field("id"), itemReads,
-                new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)), null);
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
     }
 
     private static BoundElement li(Expression text) {

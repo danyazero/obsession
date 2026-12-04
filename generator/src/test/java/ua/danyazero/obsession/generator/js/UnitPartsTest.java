@@ -94,7 +94,7 @@ public class UnitPartsTest {
 
     private static ListPlan list(int id) {
         return new ListPlan(new BoundaryId(id), state("tasks"), "task", "app.Task", new ListKey.Field("id"), Set.of(),
-                new UnitPlan("app.Home", UnitKind.ITEM, List.of(bound(0))), null);
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(bound(0))));
     }
 
     private static ShowPlan show(int id) {

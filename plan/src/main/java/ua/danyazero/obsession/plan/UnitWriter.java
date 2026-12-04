@@ -63,6 +63,7 @@ public class UnitWriter {
             case ComponentReference reference -> component(reference);
             case SlotExpression slot -> new SlotPlan(slot.name(), slots++);
             case ConditionExpression condition -> show(condition);
+            case EachNode each -> list(each);
             default -> throw new UnsupportedNodeException(owner, "a branch that is " + branch.getClass().getSimpleName());
         };
     }
@@ -109,13 +110,10 @@ public class UnitWriter {
     private ListPlan list(EachNode each) {
         var id = nextBoundary();
         var row = new UnitPlan(owner, UnitKind.ITEM, List.of(new UnitWriter(owner).row(each.body())));
-        var empty = each.hasEmpty()
-                ? new UnitPlan(owner, UnitKind.EMPTY, new UnitWriter(owner).nodes(List.of(each.empty())))
-                : null;
 
         return new ListPlan(
                 id, each.source(), each.item().name(), each.itemType(),
-                each.key(), each.itemReads(), row, empty
+                each.key(), each.itemReads(), row
         );
     }
 

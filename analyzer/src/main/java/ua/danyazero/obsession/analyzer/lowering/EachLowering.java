@@ -5,7 +5,11 @@ import com.sun.source.util.TreePath;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.ListKey;
+import ua.danyazero.obsession.blueprint.ListStage;
+import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -61,7 +65,7 @@ public class EachLowering {
         if (row.isError()) return Expression.ERROR;
 
         var printedType = itemType == null ? Object.class.getName() : javac.printedName(itemType);
-        return new EachNode(source, item, printedType, row, key.get(), null, javac.positionOf(scope.path()));
+        return new EachNode(source, item, printedType, row, key.get(), javac.positionOf(scope.path()));
     }
 
     Expression empty(MethodInvocationTree tree, Scope scope) {
@@ -83,7 +87,22 @@ public class EachLowering {
         var whenEmpty = views.lower(tree.getArguments().getFirst(), scope);
         if (whenEmpty.isError()) return Expression.ERROR;
 
-        return list.withEmpty(whenEmpty);
+        var position = javac.positionOf(scope.path());
+        return new ConditionExpression(isEmpty(list.source(), position), whenEmpty, list, position);
+    }
+
+    private static Expression isEmpty(Expression source, Position position) {
+        var counted = source;
+        if (source instanceof ListQuery query) {
+            var filters = query.stages().stream().filter(it -> it instanceof ListStage.Where).toList();
+            counted = filters.isEmpty() ? query.root() : new ListQuery(query.root(), filters, query.position());
+        }
+
+        return new BinaryExpression(
+                new ListSize(counted, position), BinaryOperator.EQUAL,
+                new LiteralExpression(0, LiteralKind.INT, position),
+                position
+        );
     }
 
     private Optional<ListKey> eachKeyOf(List<? extends ExpressionTree> arguments, TypeMirror itemType, Scope scope) {

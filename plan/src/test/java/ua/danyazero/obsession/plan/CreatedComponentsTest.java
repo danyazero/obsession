@@ -38,20 +38,18 @@ public class CreatedComponentsTest {
     }
 
     @Test
-    void componentOfARow_ofAnEmptyView_andOfASlotContentInABranch_isCreated() {
+    void componentOfARow_andOfASlotContentInABranch_isCreated() {
         var row = new UnitPlan("app.Home", UnitKind.ITEM, List.of(new RowComponent("app.Row", List.of())));
-        var empty = new UnitPlan("app.Home", UnitKind.EMPTY, List.of(child("app.Empty", 0)));
         var content = new FragmentContent("body", new BoundaryId(1), new UnitPlan("app.Home", UnitKind.SLOT, List.of(child("app.Icon", 0))));
         var plans = Map.of(
                 "app.Home", component("app.Home", div(
-                        new ListPlan(new BoundaryId(0), VALUE, "item", "app.Item", new ListKey.Field("id"), Set.of(), row, empty),
+                        new ListPlan(new BoundaryId(0), VALUE, "item", "app.Item", new ListKey.Field("id"), Set.of(), row),
                         show(1, branch(new ComponentPlan("app.Card", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(content))))), branch()))),
                 "app.Row", component("app.Row", div()),
-                "app.Empty", component("app.Empty", div()),
                 "app.Card", component("app.Card", div()),
                 "app.Icon", component("app.Icon", div()));
 
-        assertEquals(Set.of("app.Row", "app.Empty", "app.Card", "app.Icon"), CreatedComponents.of(plans));
+        assertEquals(Set.of("app.Row", "app.Card", "app.Icon"), CreatedComponents.of(plans));
     }
 
     @Test

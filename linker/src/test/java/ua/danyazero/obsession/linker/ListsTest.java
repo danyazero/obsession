@@ -19,7 +19,7 @@ public class ListsTest {
     @Test
     void rowThatIsAReactiveComponent_staysAReference_andBecomesTheComponentOfTheRow() {
         var result = Linker.link("app.Home", source(
-                component("app.Home", each(ref("app.Task", 5, arg("task", ITEM)), null)),
+                component("app.Home", each(ref("app.Task", 5, arg("task", ITEM)))),
                 stateful("app.Task")));
 
         assertEquals(List.of(), result.problems());
@@ -35,7 +35,7 @@ public class ListsTest {
     @Test
     void rowThatIsAStaticComponent_isPlacedInTheRow_withTheItemInPlaceOfTheProp() {
         var result = Linker.link("app.Home", source(
-                component("app.Home", each(ref("app.Task", 5, arg("task", ITEM)), null)),
+                component("app.Home", each(ref("app.Task", 5, arg("task", ITEM)))),
                 withView("app.Task", li(prop("task")))));
 
         assertEquals(List.of(), result.problems());
@@ -55,25 +55,9 @@ public class ListsTest {
     }
 
     @Test
-    void componentInTheEmptyView_isPartOfTheClosure() {
-        var result = Linker.link("app.Home", source(
-                component("app.Home", each(li(lit("x")), ref("app.Nothing", 7))),
-                stateful("app.Nothing")));
-
-        assertEquals(List.of(), result.problems());
-        assertTrue(result.views().containsKey("app.Nothing"));
-
-        var element = assertInstanceOf(ElementPlan.class, result.planOf("app.Home").roots().getFirst());
-        assertFalse(element.children().isEmpty());
-        var list = assertInstanceOf(ListPlan.class, element.children().getFirst());
-        assertEquals(UnitKind.EMPTY, list.empty().kind());
-        assertInstanceOf(ComponentPlan.class, list.empty().roots().getFirst());
-    }
-
-    @Test
     void rowThatBecomesText_afterPlacing_isAnErrorOfTheBuild() {
         var result = Linker.link("app.Home", source(
-                component("app.Home", each(ref("app.Label", 5), null)),
+                component("app.Home", each(ref("app.Label", 5))),
                 withView("app.Label", text(lit("x")))));
 
         assertEquals(1, result.problems().size());
@@ -81,8 +65,8 @@ public class ListsTest {
         assertTrue(result.plans().isEmpty());
     }
 
-    private static EachNode each(Expression row, Expression empty) {
-        return new EachNode(new VariableExpression("tasks", VariableKind.STATE, at(4)), ITEM, "app.Task", row, new ListKey.Field("id"), empty, at(4));
+    private static EachNode each(Expression row) {
+        return new EachNode(new VariableExpression("tasks", VariableKind.STATE, at(4)), ITEM, "app.Task", row, new ListKey.Field("id"), at(4));
     }
 
     private static ElementNode li(Expression title) {

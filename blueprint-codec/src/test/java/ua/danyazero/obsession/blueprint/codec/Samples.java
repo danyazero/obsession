@@ -96,8 +96,7 @@ final class Samples {
                         AT
                 ),
                 new SlotExpression("content", AT),
-                each(null),
-                each(TEXT),
+                each(),
                 refRead(RefFacet.VALUE),
                 RefAction.patch(ITEM, List.of(new FieldValue("data", ONE)), AT),
                 RefAction.replace(ITEM, recordPatch(), AT),
@@ -132,14 +131,13 @@ final class Samples {
         return new RecordPatch(refRead(RefFacet.VALUE), List.of(new FieldValue("data", ONE)), AT);
     }
 
-    static EachNode each(Expression empty) {
+    static EachNode each() {
         return new EachNode(
                 new VariableExpression("tasks", VariableKind.STATE, AT),
                 new VariableExpression("task", VariableKind.LOOP_ITEM, AT),
                 "app.Task",
                 element(),
                 new ListKey.Field("id"),
-                empty,
                 AT
         );
     }

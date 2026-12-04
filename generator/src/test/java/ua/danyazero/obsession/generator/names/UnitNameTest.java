@@ -23,7 +23,6 @@ public class UnitNameTest {
         var id = new BoundaryId(2);
 
         assertEquals("k3f9a_i2", COMPONENT.row(id).value());
-        assertEquals("k3f9a_e2", COMPONENT.empty(id).value());
         assertEquals("k3f9a_t2", COMPONENT.whenTrue(id).value());
         assertEquals("k3f9a_f2", COMPONENT.whenFalse(id).value());
         assertEquals("k3f9a_s2", COMPONENT.slot(id).value());
@@ -45,11 +44,10 @@ public class UnitNameTest {
     }
 
     @Test
-    void pathThroughARow_anEmptyView_aBranch_orASlotContent_isCreatedPath() {
+    void pathThroughARow_aBranch_orASlotContent_isCreatedPath() {
         assertFalse(COMPONENT.isCreatedPath());
         assertTrue(COMPONENT.slot(new BoundaryId(1)).isCreatedPath());
         assertTrue(COMPONENT.row(new BoundaryId(0)).isCreatedPath());
-        assertTrue(COMPONENT.empty(new BoundaryId(0)).isCreatedPath());
         assertTrue(COMPONENT.whenTrue(new BoundaryId(0)).isCreatedPath());
         assertTrue(COMPONENT.whenFalse(new BoundaryId(12)).slot(new BoundaryId(0)).isCreatedPath());
     }

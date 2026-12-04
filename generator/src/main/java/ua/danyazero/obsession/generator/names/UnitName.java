@@ -9,7 +9,7 @@ public record UnitName(
         String value
 ) {
     private final static Pattern NAME_PATTERN = Pattern.compile("[a-z][a-z0-9]*(_[ietfs][0-9]+)*");
-    private final static Pattern CREATED_PATTERN = Pattern.compile(".*_[ietfs][0-9].*");
+    private final static Pattern CREATED_PATTERN = Pattern.compile(".*_[itfs][0-9].*");
 
     public UnitName {
         if (!NAME_PATTERN.matcher(value).matches()) {
@@ -23,10 +23,6 @@ public record UnitName(
 
     public UnitName row(BoundaryId list) {
         return nested("_i", list);
-    }
-
-    public UnitName empty(BoundaryId list) {
-        return nested("_e", list);
     }
 
     public UnitName whenTrue(BoundaryId condition) {

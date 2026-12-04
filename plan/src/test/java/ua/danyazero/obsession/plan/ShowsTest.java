@@ -125,6 +125,14 @@ public class ShowsTest {
     }
 
     @Test
+    void branchThatIsAList_hasTheListAsItsRoot() {
+        var show = assertInstanceOf(ShowPlan.class, root(plan(div(when(div(), each(div()))))).children().getFirst());
+
+        assertEquals(UnitKind.BRANCH, show.whenFalse().kind());
+        assertInstanceOf(ListPlan.class, show.whenFalse().roots().getFirst());
+    }
+
+    @Test
     void branchThatIsText_isNamedInTheError() {
         var error = assertThrows(UnsupportedNodeException.class, () -> plan(div(when(text(lit("x")), div()))));
 

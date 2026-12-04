@@ -33,13 +33,11 @@ public class ListsTest {
         assertEquals("app.Task", list.itemType());
         assertEquals(new ListKey.Field("id"), list.key());
         assertTrue(list.reactive());
-        assertFalse(list.hasEmpty());
-        assertNull(list.empty());
     }
 
     @Test
     void list_ofAConstantSource_isNotReactive() {
-        var each = new EachNode(prop("tasks"), item("task"), "app.Task", rowWith(), new ListKey.Field("id"), null, AT);
+        var each = new EachNode(prop("tasks"), item("task"), "app.Task", rowWith(), new ListKey.Field("id"), AT);
 
         assertFalse(list(root(plan(div(each))), 0).reactive());
     }
@@ -134,34 +132,6 @@ public class ListsTest {
     }
 
     @Test
-    void emptyView_isAUnitOfItsOwn() {
-        var unit = plan(div(clickable("button"), each(rowWith(), div(clickable("p"), reference("app.A")))));
-
-        var list = list(root(unit), 1);
-        assertTrue(list.hasEmpty());
-        assertEquals(UnitKind.EMPTY, list.empty().kind());
-
-        var empty = root(list.empty());
-        assertEquals(new Address(0), bound(empty.children().getFirst()).address());
-        assertEquals(new BoundaryId(0), component(empty, 1).id());
-    }
-
-    @Test
-    void emptyView_doesNotTakeANumberFromTheUnit() {
-        var unit = plan(div(each(rowWith(), div(reference("app.A"))), reference("app.B")));
-
-        assertEquals(new BoundaryId(0), list(root(unit), 0).id());
-        assertEquals(new BoundaryId(1), component(root(unit), 1).id());
-    }
-
-    @Test
-    void emptyView_canShowTheContentOfTheOwner() {
-        var list = list(root(plan(div(each(rowWith(), new SlotExpression("body", AT))))), 0);
-
-        assertEquals(new SlotPlan("body", 0), list.empty().roots().getFirst());
-    }
-
-    @Test
     void row_thatIsNotAnElementOrAComponent_isNamedInTheError() {
         var error = assertThrows(UnsupportedNodeException.class, () -> plan(div(each(text(lit("x"))))));
 
@@ -170,10 +140,10 @@ public class ListsTest {
     }
 
     @Test
-    void unitOfAnotherKind_cannotBeTheRowOrTheEmptyView() {
+    void unitOfAnotherKind_cannotBeTheRow() {
         var row = new UnitPlan("app.Home", UnitKind.SLOT, List.of());
 
-        assertThrows(IllegalArgumentException.class, () -> new ListPlan(new BoundaryId(0), state("tasks"), "task", "app.Task", new ListKey.Field("id"), Set.of(), row, null));
+        assertThrows(IllegalArgumentException.class, () -> new ListPlan(new BoundaryId(0), state("tasks"), "task", "app.Task", new ListKey.Field("id"), Set.of(), row));
         assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.ITEM, List.of()));
         assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.ITEM,
                 List.of(new StaticText(lit("x")))));

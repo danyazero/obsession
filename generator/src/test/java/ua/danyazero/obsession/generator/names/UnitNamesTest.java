@@ -72,7 +72,7 @@ public class UnitNamesTest {
     }
 
     private static ListPlan list(int id, UnitPlan row, UnitPlan empty) {
-        return new ListPlan(new BoundaryId(id), VALUE, "item", "app.Item", new ListKey.Field("id"), Set.of(), row, empty);
+        return new ListPlan(new BoundaryId(id), VALUE, "item", "app.Item", new ListKey.Field("id"), Set.of(), row);
     }
 
     private static ViewArgument view(ContentPlan content) {

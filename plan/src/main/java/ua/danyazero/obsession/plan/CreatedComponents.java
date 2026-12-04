@@ -31,10 +31,7 @@ public final class CreatedComponents {
                 case ElementPlan element -> nodes(element.children(), created);
                 case ComponentPlan child -> child(child.qualifiedName(), child.arguments(), created);
                 case RowComponent row -> child(row.qualifiedName(), row.arguments(), created);
-                case ListPlan list -> {
-                    unit(list.row(), created);
-                    if (list.hasEmpty()) unit(list.empty(), created);
-                }
+                case ListPlan list -> unit(list.row(), created);
                 case ShowPlan show -> {
                     unit(show.whenTrue(), created);
                     unit(show.whenFalse(), created);

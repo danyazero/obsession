@@ -4,6 +4,5 @@ public enum UnitKind {
     COMPONENT,
     SLOT,
     ITEM,
-    EMPTY,
     BRANCH
 }

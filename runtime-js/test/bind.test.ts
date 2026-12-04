@@ -570,6 +570,27 @@ describe("list", () => {
         return (u: Parameters<UnitFunction>[0]) => u.list(0, D_i, fn, () => tasks(), (task: Task) => task.id, undefined, position);
     }
 
+    test("a list that is a branch of a condition is bound from the server, and comes back when the condition changes", () => {
+        const D_e = descriptor(0, "", template(`<p>none</p>`));
+        const D_f = descriptor(0, "l", fragment(`<!--$ id=0--><!--/-->`));
+        const U_f: UnitFunction = (u) => u.list(0, D_i, U_i, () => tasks(), (task: Task) => task.id);
+        const tasks = signal([{id: 1, title: "a"}]);
+        run(`<!--$k3f9a id=0--><ul><!--$ id=0--><!--$ id=0-->${row("1", "a")}<!--/--><!--/--></ul><!--/-->`, descriptor(0, "s"),
+            (u) => u.show(0, () => tasks().length === 0, D_e, () => {}, D_f, U_f));
+        const before = items();
+
+        tasks([{id: 1, title: "a2"}]);
+        expect(items()).toEqual(before);
+
+        tasks([]);
+        expect(ul().textContent).toBe("none");
+
+        tasks([{id: 2, title: "b"}]);
+        expect(ul().textContent).toBe("b");
+        expect(bound).toEqual(["a", "b"]);
+        expect(errors).toEqual([]);
+    });
+
     test("binds the rows that the server wrote, by their keys, without new nodes", () => {
         const tasks = signal([{id: 1, title: "a"}, {id: 2, title: "b"}]);
         run(html(row("1", "a") + row("2", "b")), descriptor(0, "l"), list(tasks));
