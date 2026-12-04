@@ -39,8 +39,16 @@ interface Row {
     readonly stop: Dispose;
 }
 
+export interface Contents {
+    content(id: number, descriptor: Descriptor, fn: UnitFunction): Content;
+
+    textContent(id: number, value: () => unknown): Content;
+}
+
 export interface Unit {
     readonly el: readonly Element[];
+
+    readonly row: Contents | null
 
     listState<T>(first: readonly T[] | null | undefined): ListState<T>;
 
@@ -188,7 +196,7 @@ function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: 
             }),
             ...(place === null ? {} : {index: () => place.index(), first: () => place.first(), last: () => place.last()}),
         });
-        const stop = own(() => bind(page, created.record, descriptor, fn, item, seeds && (() => seeds(item))));
+        const stop = own(() => bind(page, created.record, descriptor, fn, item, seeds && (() => seeds(item)), rowOf(created.record)));
 
         return {value, position: place, nodes: created.nodes, stop};
     };
@@ -226,6 +234,10 @@ function list(page: Page, boundary: BoundaryRecord, descriptor: Descriptor, fn: 
         nodes = after;
         rows = next;
     });
+}
+
+function rowOf(record: BoundaryRecord) {
+    return record.row ?? owner();
 }
 
 function arrange(boundary: BoundaryRecord, before: Node[], after: Node[]) {
@@ -308,7 +320,7 @@ function empty(boundary: BoundaryRecord) {
     return boundary.open!.nextSibling === boundary.close;
 }
 
-function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction, given: Props | null, seeds: (() => State) | undefined) {
+function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: UnitFunction, given: Props | null, seeds: (() => State) | undefined, row?: BoundaryRecord) {
     const unit = `The unit ${fn.name || "(anonymous)"} at ${where(record)}`;
     const problems = check(record, descriptor);
     if (problems.length > 0) {
@@ -339,6 +351,10 @@ function bind(page: Page, record: BoundaryRecord, descriptor: Descriptor, fn: Un
 
     const u: Unit = {
         el: record.el,
+        row: row === undefined ? null : {
+            content: (id, descriptor, fn) => Object.freeze({from: row, id, descriptor, fn}),
+            textContent: (id, value) => Object.freeze({from: row, id, value}),
+        },
         listState,
         component(id, child, fn, props = {}, seeds) {
             if (descriptor.children[id] !== "c") {

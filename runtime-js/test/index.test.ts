@@ -94,6 +94,27 @@ describe("index of the page", () => {
         expect(child(row, 1).parent).toBe(row);
     });
 
+    test("gives a slot to the row of the caller when the row is a component, and keeps the slots of the component", () => {
+        const { top } = page(`
+      <!--$k3f9a id=0-->
+        <!--$ id=0-->
+          <!--$h77c1 k=a ref=1--><p o:id="0"><!--&k3f9a id=1-->a<!--/--></p><!--$h77c1 id=1--><!--/--><!--/-->
+          <!--$h77c1 k=b ref=2--><p o:id="0"><!--&k3f9a id=1-->b<!--/--></p><!--$h77c1 id=1--><!--/--><!--/-->
+        <!--/-->
+      <!--/-->`);
+
+        const [a, b] = child(top, 0, 0).items;
+
+        expect(child(top, 0, 0).children.size).toBe(0);
+        expect([...a.children.keys()]).toEqual([1]);
+        expect([...a.row!.children.keys()]).toEqual([1]);
+        expect(child(a.row!, 1).open!.nextSibling!.textContent).toBe("a");
+        expect(child(b.row!, 1).open!.nextSibling!.textContent).toBe("b");
+        expect(a.row!.effective).toBe("k3f9a");
+        expect(a.row!.close).toBe(a.close);
+        expect(a.el[0].localName).toBe("p");
+    });
+
     test("keeps a dynamic text as an ordinary boundary", () => {
         const { top } = page(`<!--$k3f9a id=0--><p o:id="0">a<!--$ id=0-->n=1<!--/--></p><!--/-->`);
 

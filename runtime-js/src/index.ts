@@ -17,6 +17,7 @@ export interface BoundaryRecord {
     readonly slots: Map<number, BoundaryRecord>;
     readonly items: BoundaryRecord[];
     readonly errors: string[];
+    row: BoundaryRecord | null;
 }
 
 export interface Index {
@@ -75,7 +76,9 @@ function comment(node: Comment, stack: BoundaryRecord[], problems: string[]) {
             problem(top, "An extra close of a boundary", problems);
             return;
         }
-        stack.pop()!.close = node;
+        const closed = stack.pop()!;
+        closed.close = node;
+        if (closed.row !== null) closed.row.close = node;
         return;
     }
 
@@ -86,6 +89,10 @@ function comment(node: Comment, stack: BoundaryRecord[], problems: string[]) {
     const boundary = record(sigil, hash, effective, id, key, ref, slot, parent, node, []);
     for (const error of errors) {
         problem(boundary, error, problems);
+    }
+
+    if (key !== null && hash !== "") {
+        boundary.row = record(sigil, "", top.effective, null, key, null, null, top, node, []);
     }
 
     if (place) {
@@ -170,6 +177,7 @@ function nearest(stack: BoundaryRecord[], hash: string) {
 
     for (let i = stack.length - 1; i >= 0; i--) {
         if (stack[i].effective === hash) return stack[i];
+        if (stack[i].row?.effective === hash) return stack[i].row;
     }
 
     return null;
@@ -210,5 +218,5 @@ function record(
     open: Comment | null,
     errors: string[]
 ): BoundaryRecord {
-    return { sigil, hash, effective, id, key, ref, slot, parent, open, close: null, el: [], children: new Map(), slots: new Map(), items: [], errors };
+    return { sigil, hash, effective, id, key, ref, slot, parent, open, close: null, el: [], children: new Map(), slots: new Map(), items: [], errors, row: null };
 }

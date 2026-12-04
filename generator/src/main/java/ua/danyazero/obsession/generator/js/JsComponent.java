@@ -85,7 +85,7 @@ public class JsComponent {
                 switch (binding.mode()) {
                     case DIRECT -> js.line(binding.invocation(imports, expressions) + ";");
                     case EFFECT -> js.line(imports.runtime(RuntimeName.EFFECT)
-                            + "(() => " + binding.invocation(imports, expressions) + ");");
+                                           + "(() => " + binding.invocation(imports, expressions) + ");");
                     case ITEM_PATCH -> patch.add(binding);
                 }
             }
@@ -145,29 +145,39 @@ public class JsComponent {
 
     private String rowComponent(JsWriter js, UnitName row, RowComponent component, String item) {
         var props = new ArrayList<Map.Entry<String, Expression>>();
+        var contents = new ArrayList<ContentPlan>();
         for (var argument : component.arguments()) {
-            if (!(argument instanceof ValueArgument value)) {
-                throw new IllegalArgumentException("The row component " + component.qualifiedName() + " gets a view, and a row does not print a view argument yet");
-            }
-            for (var to : value.targets()) {
-                switch (to) {
-                    case Target.Prop(var field) -> props.add(Map.entry(field, value.value()));
-                    case Target.StateSeed ignored -> {
+            switch (argument) {
+                case ValueArgument value -> {
+                    for (var to : value.targets()) {
+                        if (to instanceof Target.Prop(var field)) props.add(Map.entry(field, value.value()));
                     }
                 }
+                case ViewArgument view -> contents.addAll(view.contents());
             }
         }
 
         var target = UnitName.of(hashOf(component.qualifiedName()));
-        var head = "const " + row.function() + " = (u, " + item + ", s) => " + target.function() + "(u, {";
-        if (props.isEmpty()) {
-            js.line(head + "}, s);");
-        } else {
-            js.open(head);
-            for (var prop : props) {
-                prop(js, prop.getKey(), prop.getValue());
-            }
-            js.close("}, s);");
+        var head = "const " + row.function() + " = (u, " + item + ", s) => ";
+        var call = target.function() + "(u, {";
+        if (props.isEmpty() && contents.isEmpty()) {
+            js.line(head + call + "}, s);");
+            return target.descriptor();
+        }
+        if (!contents.isEmpty()) {
+            js.open(head + "{");
+        }
+        var given = contents.stream()
+                .map(it -> it.slot() + ": " + content(js, row, it, "u.row") + ",")
+                .toList();
+        js.open(!contents.isEmpty() ? call : head + call);
+        for (var prop : props) {
+            prop(js, prop.getKey(), prop.getValue());
+        }
+        given.forEach(js::line);
+        js.close("}, s);");
+        if (!contents.isEmpty()) {
+            js.close("};");
         }
 
         return target.descriptor();
@@ -227,14 +237,15 @@ public class JsComponent {
                 case ValueArgument value -> {
                     for (var target : value.targets()) {
                         switch (target) {
-                            case Target.StateSeed(var field) -> seeds.add(field + ": " + expressions.value(value.value()));
+                            case Target.StateSeed(var field) ->
+                                    seeds.add(field + ": " + expressions.value(value.value()));
                             case Target.Prop(var field) -> props.add(Map.entry(field, value.value()));
                         }
                     }
                 }
                 case ViewArgument view -> {
                     for (var content : view.contents()) {
-                        contents.add(content.slot() + ": " + content(js, owner, content) + ",");
+                        contents.add(content.slot() + ": " + content(js, owner, content, "u") + ",");
                     }
                 }
             }
@@ -249,7 +260,7 @@ public class JsComponent {
 
         js.open(head + ", {");
         for (var prop : props) {
-             prop(js, prop.getKey(), prop.getValue());
+            prop(js, prop.getKey(), prop.getValue());
         }
         for (
                 var content : contents) {
@@ -258,15 +269,15 @@ public class JsComponent {
         js.close("}" + tail);
     }
 
-    private String content(JsWriter js, UnitName owner, ContentPlan content) {
+    private String content(JsWriter js, UnitName owner, ContentPlan content, String unit) {
         var id = content.id().value();
 
         return switch (content) {
-            case TextContent text -> "u.textContent(" + id + ", () => " + expressions.value(text.value()) + ")";
+            case TextContent text -> unit + ".textContent(" + id + ", () => " + expressions.value(text.value()) + ")";
             case FragmentContent fragment -> {
                 var name = owner.slot(content.id());
                 closure(js, name, fragment.unit());
-                yield "u.content(" + id + ", " + name.descriptor() + ", " + name.function() + ")";
+                yield unit + ".content(" + id + ", " + name.descriptor() + ", " + name.function() + ")";
             }
         };
     }
@@ -349,8 +360,8 @@ public class JsComponent {
         var mode = !value.isReactive()
                 ? BindingMode.DIRECT
                 : item != null && readsOnly(item, value)
-                        ? BindingMode.ITEM_PATCH
-                        : BindingMode.EFFECT;
+                ? BindingMode.ITEM_PATCH
+                : BindingMode.EFFECT;
         return new Binding(helper, arguments, value, mode);
     }
 

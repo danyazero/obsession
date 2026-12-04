@@ -205,10 +205,6 @@ public class JsComponentTest {
                     unit("app.Home", new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
                             new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of()))),
                             new UnitPlan("app.Home", UnitKind.EMPTY, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of())))))),
-            argumentSet("row component that gets a view", component("app.Home", List.of()),
-                    unit("app.Home", new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
-                            new UnitPlan("app.Home", UnitKind.ITEM, List.of(new RowComponent("app.Row", List.of(
-                                    new ViewArgument("app.View", List.of(new TextContent("body", new BoundaryId(1), string("x")))))))), null))),
             argumentSet("content of a slot", component("app.Home", List.of()),
                     unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                             new ComponentPlan("app.Panel", new BoundaryId(0), List.of(
@@ -469,6 +465,40 @@ public class JsComponentTest {
                     task: () => task$,
                   }, s);
                   u.list(0, D_r0w12, U_k3f9a_i0, () => $tasks(), (task$) => task$, (task$) => ({ clicks: $count(), start: $count() }), true);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void contentOfARowThatIsAComponent_comesFromTheRow_andAFragmentIsAClosureInTheRow() {
+        var task = variable("task", VariableKind.LOOP_ITEM);
+        var body = new FragmentContent("body", new BoundaryId(2), new UnitPlan("app.Home", UnitKind.SLOT, List.of(
+                new BoundElement("b", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(), new MemberExpression("title", task, AT)))));
+        var row = new RowComponent("app.Row", List.of(
+                new ValueArgument("ua.danyazero.obsession.api.list.Ref", task, List.of(new Target.Prop("task"))),
+                new ViewArgument("app.View", List.of(new TextContent("header", new BoundaryId(1), string("x")))),
+                new ViewArgument("app.View", List.of(body))));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)), null);
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Row", "r0w12")).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+                unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const U_k3f9a_i0 = (u, task$, s) => {
+                    const U_k3f9a_i0_s2 = (u) => {
+                      const e0 = u.el[0];
+                      text(e0, task$.title);
+                    };
+                    U_r0w12(u, {
+                      task: () => task$,
+                      header: u.row.textContent(1, () => "x"),
+                      body: u.row.content(2, D_k3f9a_i0_s2, U_k3f9a_i0_s2),
+                    }, s);
+                  };
+                  u.list(0, D_r0w12, U_k3f9a_i0, () => $tasks(), (task$) => task$.id, undefined, true);
                 };
                 """, js.finish());
     }

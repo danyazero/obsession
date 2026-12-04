@@ -681,6 +681,31 @@ describe("list", () => {
         expect(errors.map((it) => it.message)).toEqual([expect.stringContaining("A row of the list at <!--$ id=0--> stays empty")]);
     });
 
+    test("a row that is a component gets the slot contents of the caller, on the server and in the browser", () => {
+        const D_c = descriptor(1, "", template(`<li o:id="0"><!--& s=0--><!--/--><!--& s=1--><!--/--></li>`));
+        const U_c: UnitFunction = (u, p: any) => {
+            u.slot(0, p.title);
+            u.slot(1, p.body);
+        };
+        const D_s = descriptor(1, "", template(`<b o:id="0"></b>`));
+        const U_row: UnitFunction = (u, p) => {
+            const task$ = p as unknown as Item;
+            const U_s: UnitFunction = (u) => effect(() => text(u.el[0], (task$.value() as Task).id));
+            U_c(u, {
+                title: u.row!.textContent(1, () => (task$.value() as Task).title),
+                body: u.row!.content(2, D_s, U_s),
+            }, {});
+        };
+        const tasks = signal([{id: 1, title: "a"}]);
+        run(html(`<!--$h1 k=1--><li o:id="0"><!--&k3f9a id=1-->old<!--/--><!--&k3f9a id=2--><b o:id="0">1</b><!--/--></li><!--/-->`), descriptor(0, "l"),
+            (u) => u.list(0, D_c, U_row, () => tasks(), (task: Task) => task.id, undefined, true));
+
+        tasks([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+
+        expect(errors).toEqual([]);
+        expect(items().map((it) => it.textContent)).toEqual(["a1", "b2"]);
+    });
+
     test("a row that is a component keeps its state from the server, and a new row gets its first state from init", () => {
         const D_c = descriptor(1, "", template(`<li o:id="0"></li>`), (z) => ({clicks: 0, ...z}));
         const seen: unknown[] = [];

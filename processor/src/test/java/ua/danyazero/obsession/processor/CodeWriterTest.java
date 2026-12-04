@@ -324,6 +324,38 @@ public class CodeWriterTest {
     }
 
     @Test
+    void listWithARowComponentThatGetsAContent_writesItInTheRow_andTheRowGivesItInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                record TaskData(int id, String title) { }
+                class Card implements ReactiveComponent {
+                    @State boolean open = true;
+                    Ref<TaskData> task;
+                    ReactiveChild body;
+                    Card(Ref<TaskData> task, ReactiveChild body) { this.task = task; this.body = body; }
+                    public ReactiveView render() { return div(a -> a.onClick(() -> open = !open), open ? body : null); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> new Card(task, div(Text.of(task.get().title())))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var home = processor.getLinks().get("Home").idOf("Home");
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("ctx.openContent(\"" + home + "\", 0);"), renderer);
+        assertTrue(renderer.contains("Card$$Renderer.render(new Card(ctx.ref(task$, index$0, items$0.size()), (ReactiveChild) content0), ctx, Boundary.key(keys$0.next(task$.id())));"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("const T_" + home + "_i0_s0 = template("), bundle);
+        assertTrue(bundle.contains("body: u.row.content(0, D_" + home + "_i0_s0, U_" + home + "_i0_s0),"), bundle);
+    }
+
+    @Test
     void linkWithADynamicHref_isMadeSafeOnTheServer_andInTheBrowser() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/")
