@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { listState, ownerOf } from "../src/list-state.ts";
+import { listState, ownerOf, positionIn } from "../src/list-state.ts";
 import { query, reversed, sortedBy, type Stage, where } from "../src/query.ts";
 
 type Row = { id: number; title?: string | null; score?: number | null; done?: boolean | null; day?: string; time?: string; at?: string | null };
@@ -44,6 +44,14 @@ describe("query", () => {
 
         expect(ownerOf(query(tasks(), [where((row: Row) => row.done)]))).toBe(tasks);
         expect(ownerOf(query(tasks(), []))).toBe(tasks);
+    });
+
+    test("the result of a list state knows the place of each item in the state, through a query of a query", () => {
+        const nums = listState([7, 8, 7]);
+        const shown = query(query(nums(), [reversed]), [where((n: number) => n === 7)]);
+
+        expect(shown).toEqual([7, 7]);
+        expect([0, 1].map((i) => positionIn(shown, i))).toEqual([2, 0]);
     });
 
     test("the result of a plain array has no owner", () => {

@@ -155,6 +155,68 @@ describe("address check", () => {
 
 describe("error policy", () => {
 
+        describe("of equal items", () => {
+            const D_n = descriptor(1, "", template(`<li o:id="0"></li>`));
+            let made: { item: Item, clicks: Signal<number> }[];
+            const U_n: UnitFunction = (u, n$) => {
+                const clicks = signal(0);
+                made.push({item: n$ as unknown as Item, clicks});
+                effect(() => text(u.el[0], `${n$.value()} c=${clicks()}`));
+            };
+            const texts = () => items().map((it) => it.textContent);
+            const show = (nums: () => readonly number[]) =>
+                run(html(""), descriptor(0, "l"), (u) => u.list(0, D_n, U_n, nums, (n: number) => n));
+
+            beforeEach(() => {
+                made = [];
+            });
+
+            test("remove takes out the item of its own row, and the other rows keep their state", () => {
+                const nums = listState([7, 8, 7]);
+                show(() => nums());
+                made[2].clicks(1);
+
+                made[2].item.remove();
+
+                expect(errors).toEqual([]);
+                expect(nums()).toEqual([7, 8]);
+                expect(texts()).toEqual(["7 c=0", "8 c=0"]);
+            });
+
+            test("an equal item that stays keeps the state of its row, when the first of the two goes", () => {
+                const nums = listState([7, 8, 7]);
+                show(() => nums());
+                made[2].clicks(1);
+
+                made[0].item.remove();
+
+                expect(nums()).toEqual([8, 7]);
+                expect(texts()).toEqual(["8 c=0", "7 c=1"]);
+            });
+
+            test("replace changes the item of its own row", () => {
+                const nums = listState([7, 8, 7]);
+                show(() => nums());
+                made[0].clicks(1);
+
+                made[2].item.replace(9);
+
+                expect(nums()).toEqual([7, 8, 9]);
+                expect(texts()).toEqual(["7 c=1", "8 c=0", "9 c=0"]);
+            });
+
+            test("a row of a query changes the item at its own place in the list state", () => {
+                const nums = listState([7, 8, 7]);
+                show(() => query(nums(), [reversed]));
+                made[2].clicks(1);
+
+                made[0].item.remove();
+
+                expect(nums()).toEqual([7, 8]);
+                expect(texts()).toEqual(["8 c=0", "7 c=1"]);
+            });
+        });
+
     test("keeps the parent bound when its function asks for a dynamic text that its descriptor does not have", () => {
         let bound = false;
         const U_k3f9a: UnitFunction = (u) => {

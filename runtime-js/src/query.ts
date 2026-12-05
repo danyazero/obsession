@@ -1,26 +1,31 @@
 import { derive } from "./list-state.ts"
 
-export type Stage = (items: readonly unknown[]) => readonly unknown[];
+export interface Entry {
+    readonly value: unknown;
+    readonly at: number;
+}
+
+export type Stage = (entries: readonly Entry[]) => readonly Entry[];
 
 export function query<T>(items: readonly T[] | null | undefined, stages: readonly Stage[]): readonly T[] {
     const root = items ?? [];
-    let result: readonly unknown[] = root;
+    let entries: readonly Entry[] = root.map((value, at) => ({ value, at }));
     for (const stage of stages) {
-        result = stage(result);
+        entries = stage(entries);
     }
 
-    return derive(Object.freeze([...result]) as readonly T[], root)
+    return derive(Object.freeze(entries.map((entry) => entry.value)) as readonly T[], root, entries.map((entry) => entry.at));
 }
 
 export function where(predicate: (item: any) => unknown): Stage {
-    return items => items.filter(item => predicate(item))
+    return entries => entries.filter(entry => predicate(entry.value))
 }
 
 export function sortedBy(field: string): Stage {
-    return items => [...items].sort((a, b) => compare((a as any)?.[field], (b as any)?.[field]));
+    return entries => [...entries].sort((a, b) => compare((a.value as any)?.[field], (b.value as any)?.[field]));
 }
 
-export const reversed: Stage = items => [...items].reverse();
+export const reversed: Stage = entries => [...entries].reverse();
 
 function compare(a: unknown, b: unknown): number {
     if (a == null || b == null) return a == null ? (b == null ? 0 : 1) : -1;
