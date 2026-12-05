@@ -27,6 +27,9 @@ public class ListActionLoweringTest {
                 @State ReactiveList<TaskData> tasks;
                 @State Resource<TaskData> remote;
                 @State String draft;
+                ReactiveList<TaskData> given;
+
+                T(ReactiveList<TaskData> given) { this.given = given; }
             """;
 
     private final Diagnostics diagnostics = mock(Diagnostics.class);
@@ -47,6 +50,14 @@ public class ListActionLoweringTest {
 
         assertTrue(lower("() -> tasks.reversed().add(new TaskData(0, draft))", true).isError());
         verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_ACTION_SOURCE_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void addToAProp_isReported_becauseOnlyTheOwnerOfTheStateCanChangeIt() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> given.add(new TaskData(0, draft))", true).isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_ACTION_NOT_STATE), any(Object[].class));
     }
 
     @Test

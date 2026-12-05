@@ -83,6 +83,12 @@ public enum ErrorCode {
             "%s cannot be changed. An action is called on the list itself, such as tasks.add(task), because "
             + "where(...), sortedBy(...) and reversed() only describe how the list is shown."),
 
+    VALUE_LIST_ACTION_NOT_STATE(
+            "'%s' is not a @State field of this component, so '%s' cannot change it. Only the component that "
+            + "keeps a list in a @State field can change the list. Make the list a @State field of this "
+            + "component, or change it in the component that keeps it. A row can change its own item with the "
+            + "actions of its Ref: patch, replace and remove."),
+
     VALUE_LIST_SORT_UNSUPPORTED(
             "%s cannot be the order of sortedBy(...). A list is sorted by one component of the record of an "
             + "item, written TaskData::data or t -> t.data(), because the order is read in the browser by the "

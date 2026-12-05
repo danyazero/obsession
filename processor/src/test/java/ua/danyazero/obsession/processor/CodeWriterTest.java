@@ -66,6 +66,28 @@ public class CodeWriterTest {
     }
 
     @Test
+    void listOfAPropThatAHandlerChanges_isAnError_andNotAPageWithoutCode() {
+        var result = Compilation.run(processor, HEADER + """
+                record Comment(int id, String text) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Comment> comments;
+                    public ReactiveView render() { return div(new Composer(comments)); }
+                }
+                class Composer implements ReactiveComponent {
+                    final ReactiveList<Comment> all;
+                    @State int next;
+                    Composer(ReactiveList<Comment> all) { this.all = all; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> all.add(new Comment(next, "x"))), Text.of(next)); }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("'all' is not a @State field of this component, so 'add' cannot change it"), result.errors().toString());
+        assertEquals(List.of(), result.warnings());
+    }
+
+    @Test
     void listWithAnEmptyView_isAConditionOnTheServerAndInTheBrowser_thatDoesNotSort() {
         var result = Compilation.run(processor, HEADER + """
                 record Item(int id, boolean done) { }

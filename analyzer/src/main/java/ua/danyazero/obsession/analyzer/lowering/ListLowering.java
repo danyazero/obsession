@@ -73,8 +73,11 @@ public class ListLowering {
 
         var list = values.lower(select.getExpression(), scope);
         if (list.isError()) return Expression.ERROR;
-        if (!(list instanceof VariableExpression)) {
+        if (!(list instanceof VariableExpression variable)) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_SOURCE_UNSUPPORTED, select.getExpression());
+        }
+        if (variable.kind() != VariableKind.STATE) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_NOT_STATE, select.getExpression(), name);
         }
 
         return switch (action.value()) {
