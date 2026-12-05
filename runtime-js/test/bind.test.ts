@@ -4,7 +4,6 @@ import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import {type HydrationError, type Item, type UnitFunction} from "../src/bind.ts";
 import {start} from "../src/start.ts";
 import {type Descriptor, descriptor} from "../src/descriptor.ts";
-import {effect} from "../src/scope.ts";
 import {delegateEvents, fragment, listen, template, text} from "../src/dom.ts";
 import type {Signal} from "../src/signals.ts";
 import {type ListState, listState} from "../src/list-state.ts";
@@ -65,8 +64,8 @@ describe("binding of the page", () => {
     test("keeps the effects of the units until the page is disposed", () => {
         const count = signal(0);
         let runs = 0;
-        const U_k3f9a: UnitFunction = () => {
-            effect(() => {
+        const U_k3f9a: UnitFunction = (u) => {
+            u.effect(() => {
                 count();
                 runs++;
             });
@@ -154,68 +153,6 @@ describe("address check", () => {
 });
 
 describe("error policy", () => {
-
-        describe("of equal items", () => {
-            const D_n = descriptor(1, "", template(`<li o:id="0"></li>`));
-            let made: { item: Item, clicks: Signal<number> }[];
-            const U_n: UnitFunction = (u, n$) => {
-                const clicks = signal(0);
-                made.push({item: n$ as unknown as Item, clicks});
-                effect(() => text(u.el[0], `${n$.value()} c=${clicks()}`));
-            };
-            const texts = () => items().map((it) => it.textContent);
-            const show = (nums: () => readonly number[]) =>
-                run(html(""), descriptor(0, "l"), (u) => u.list(0, D_n, U_n, nums, (n: number) => n));
-
-            beforeEach(() => {
-                made = [];
-            });
-
-            test("remove takes out the item of its own row, and the other rows keep their state", () => {
-                const nums = listState([7, 8, 7]);
-                show(() => nums());
-                made[2].clicks(1);
-
-                made[2].item.remove();
-
-                expect(errors).toEqual([]);
-                expect(nums()).toEqual([7, 8]);
-                expect(texts()).toEqual(["7 c=0", "8 c=0"]);
-            });
-
-            test("an equal item that stays keeps the state of its row, when the first of the two goes", () => {
-                const nums = listState([7, 8, 7]);
-                show(() => nums());
-                made[2].clicks(1);
-
-                made[0].item.remove();
-
-                expect(nums()).toEqual([8, 7]);
-                expect(texts()).toEqual(["8 c=0", "7 c=1"]);
-            });
-
-            test("replace changes the item of its own row", () => {
-                const nums = listState([7, 8, 7]);
-                show(() => nums());
-                made[0].clicks(1);
-
-                made[2].item.replace(9);
-
-                expect(nums()).toEqual([7, 8, 9]);
-                expect(texts()).toEqual(["7 c=1", "8 c=0", "9 c=0"]);
-            });
-
-            test("a row of a query changes the item at its own place in the list state", () => {
-                const nums = listState([7, 8, 7]);
-                show(() => query(nums(), [reversed]));
-                made[2].clicks(1);
-
-                made[0].item.remove();
-
-                expect(nums()).toEqual([7, 8]);
-                expect(texts()).toEqual(["8 c=0", "7 c=1"]);
-            });
-        });
 
     test("keeps the parent bound when its function asks for a dynamic text that its descriptor does not have", () => {
         let bound = false;
@@ -315,8 +252,8 @@ describe("error policy", () => {
     test("stops the effects of a unit whose function fails", () => {
         const count = signal(0);
         let runs = 0;
-        const U_k3f9a: UnitFunction = () => {
-            effect(() => {
+        const U_k3f9a: UnitFunction = (u) => {
+            u.effect(() => {
                 count();
                 runs++;
             });
@@ -329,6 +266,23 @@ describe("error policy", () => {
         expect(runs).toBe(1);
         expect(errors[0].message).toBe("The unit U_k3f9a at <!--$k3f9a id=0--> stays static, because its function failed");
         expect(errors[0].problems).toEqual(["Error: broken"]);
+    });
+
+    test("stops an effect whose first run fails", () => {
+        const count = signal(0);
+        let runs = 0;
+        const U_k3f9a: UnitFunction = (u) => {
+            u.effect(() => {
+                runs++;
+                if (count() === 0) throw new Error("not ready");
+            });
+        };
+
+        run(`<!--$k3f9a id=0--><!--/-->`, descriptor(0, ""), U_k3f9a);
+        count(1);
+
+        expect(runs).toBe(1);
+        expect(errors[0].problems).toEqual(["Error: not ready"]);
     });
 
     test("keeps all units with state static and reports one error when the state block is not valid", () => {
@@ -419,7 +373,7 @@ describe("slot", () => {
         const D_o1 = descriptor(1, "");
         const U_o1: UnitFunction = (u) => {
             bound = u.el[0];
-            effect(() => { u.el[0].textContent = `n=${count()}`; });
+            u.effect(() => { u.el[0].textContent = `n=${count()}`; });
         };
         const U_k3f9a: UnitFunction = (u) => u.component(0, D_h77c1, U_h77c1, { body: u.content(1, D_o1, U_o1) });
 
@@ -469,7 +423,7 @@ describe("slot", () => {
         const count = signal(0);
         let runs = 0;
         const D_o1 = descriptor(1, "", template(`<b o:id="0">n</b>`));
-        const U_o1: UnitFunction = () => { effect(() => { count(); runs++; }); };
+        const U_o1: UnitFunction = (u) => { u.effect(() => { count(); runs++; }); };
         const D_t = descriptor(0, "", fragment(`<!--& s=0--><!--/-->`));
         const U_h77c1: UnitFunction = (u, p) => u.show(0, () => open(), D_t, (b) => b.slot(0, p.body), null, null);
         const U_k3f9a: UnitFunction = (u) => u.component(0, descriptor(0, "s"), U_h77c1, { body: u.content(1, D_o1, U_o1) });
@@ -536,7 +490,7 @@ describe("condition", () => {
         const D_t = descriptor(1, "", template(`<p o:id="0">yes</p>`));
         const U_t: UnitFunction = (u) => {
             bound.push(u.el[0].localName);
-            effect(() => { open(); runs++; });
+            u.effect(() => { open(); runs++; });
         };
         const D_f = descriptor(0, "", fragment(`no<b>!</b>`));
         const U_f: UnitFunction = () => { bound.push("false"); };
@@ -611,8 +565,8 @@ describe("list", () => {
     let alive: string[];
     const U_i: UnitFunction = (u, task$) => {
         bound.push(task$.value().title);
-        effect(() => text(u.el[0], task$.value().title));
-        effect(() => {
+        u.effect(() => text(u.el[0], task$.value().title));
+        u.effect(() => {
             if (tick() > 0) alive.push(task$.value().title);
         });
     };
@@ -665,6 +619,22 @@ describe("list", () => {
         expect(ul().innerHTML).toBe(`<!--$ id=0-->${row("1", "a")}${row("2", "b")}<!--/-->`);
     });
 
+    test("stops a list whose source fails on its first run", () => {
+        const sourceState = signal(0);
+        let sourceRuns = 0;
+        const source = () => {
+            sourceRuns++;
+            sourceState();
+            throw new Error("source failed");
+        };
+        run(html(""), descriptor(0, "l"), (u) => u.list(0, D_i, U_i, source, (task: Task) => task.id));
+
+        sourceState(1);
+
+        expect(sourceRuns).toBe(1);
+        expect(errors[0].problems).toEqual(["Error: source failed"]);
+    });
+
     test("creates a row from the template for a new key, and removes the row of a removed key with its effects", () => {
         const tasks = signal([{id: 1, title: "a"}, {id: 2, title: "b"}]);
         run(html(row("1", "a") + row("2", "b")), descriptor(0, "l"), list(tasks));
@@ -714,7 +684,7 @@ describe("list", () => {
     test("updates the position facets when the rows move", () => {
         const tasks = signal([{id: 1, title: "a"}, {id: 2, title: "b"}]);
         const U_p: UnitFunction = (u, task$) => {
-            effect(() => text(u.el[0], `${task$.index()} ${task$.first()} ${task$.last()}`));
+            u.effect(() => text(u.el[0], `${task$.index()} ${task$.first()} ${task$.last()}`));
         };
         run(html(row("1", "0 true false") + row("2", "1 false true")), descriptor(0, "l"), list(tasks, true, U_p));
 
@@ -726,7 +696,7 @@ describe("list", () => {
     test("derives the same key as the server for a repeated value", () => {
         const names = signal(["a", "a"]);
         const D_n = descriptor(1, "", template(`<li o:id="0"></li>`));
-        const U_n: UnitFunction = (u, name$) => effect(() => text(u.el[0], name$.value()));
+        const U_n: UnitFunction = (u, name$) => { u.effect(() => text(u.el[0], name$.value())); };
         run(html(row("a", "a") + row("a-1", "a")), descriptor(0, "l"), (u) => u.list(0, D_n, U_n, () => names(), (name) => name));
         const before = items();
 
@@ -774,7 +744,7 @@ describe("list", () => {
         const D_s = descriptor(1, "", template(`<b o:id="0"></b>`));
         const U_row: UnitFunction = (u, p) => {
             const task$ = p as unknown as Item;
-            const U_s: UnitFunction = (u) => effect(() => text(u.el[0], (task$.value() as Task).id));
+            const U_s: UnitFunction = (u) => { u.effect(() => text(u.el[0], (task$.value() as Task).id)); };
             U_c(u, {
                 title: u.row!.textContent(1, () => (task$.value() as Task).title),
                 body: u.row!.content(2, D_s, U_s),
@@ -795,7 +765,7 @@ describe("list", () => {
         const seen: unknown[] = [];
         const U_c: UnitFunction = (u, p: any, s: any) => {
             seen.push([p.task().value().title, p.task().index(), s.clicks]);
-            effect(() => text(u.el[0], p.task().value().title));
+            u.effect(() => text(u.el[0], p.task().value().title));
         };
         const U_row: UnitFunction = (u, task$, s) => U_c(u, {task: () => task$}, s);
         const tasks = signal([{id: 1, title: "a"}]);
@@ -924,11 +894,11 @@ describe("list", () => {
             const D_b = descriptor(2, "", template(`<li o:id="0"><button o:id="1"></button></li>`));
             const clicks: string[] = [];
             const U_b: UnitFunction = (u, task$) => {
-                listen(u.el[0], "click", () => {
+                u.listen(u.el[0], "click", () => {
                     clicks.push("row");
                     task$.patch({title: "x"});
                 }, true);
-                listen(u.el[1], "click", () => task$.remove(), true);
+                u.listen(u.el[1], "click", () => task$.remove(), true);
             };
             const tasks = two();
             delegateEvents(["click"]);
@@ -957,6 +927,68 @@ describe("list", () => {
             run(server, descriptor(0, "l"), list(signal([{id: 1, title: "a"}, {id: 2, title: "b"}]), false, U_a));
 
             expect(() => rows[1].remove()).toThrow("because the list is not a list state");
+        });
+
+        describe("of equal items", () => {
+            const D_n = descriptor(1, "", template(`<li o:id="0"></li>`));
+            let made: { item: Item, clicks: Signal<number> }[];
+            const U_n: UnitFunction = (u, n$) => {
+                const clicks = signal(0);
+                made.push({item: n$ as unknown as Item, clicks});
+                u.effect(() => text(u.el[0], `${n$.value()} c=${clicks()}`));
+            };
+            const texts = () => items().map((it) => it.textContent);
+            const show = (nums: () => readonly number[]) =>
+                run(html(""), descriptor(0, "l"), (u) => u.list(0, D_n, U_n, nums, (n: number) => n));
+
+            beforeEach(() => {
+                made = [];
+            });
+
+            test("remove takes out the item of its own row, and the other rows keep their state", () => {
+                const nums = listState([7, 8, 7]);
+                show(() => nums());
+                made[2].clicks(1);
+
+                made[2].item.remove();
+
+                expect(errors).toEqual([]);
+                expect(nums()).toEqual([7, 8]);
+                expect(texts()).toEqual(["7 c=0", "8 c=0"]);
+            });
+
+            test("an equal item that stays keeps the state of its row, when the first of the two goes", () => {
+                const nums = listState([7, 8, 7]);
+                show(() => nums());
+                made[2].clicks(1);
+
+                made[0].item.remove();
+
+                expect(nums()).toEqual([8, 7]);
+                expect(texts()).toEqual(["8 c=0", "7 c=1"]);
+            });
+
+            test("replace changes the item of its own row", () => {
+                const nums = listState([7, 8, 7]);
+                show(() => nums());
+                made[0].clicks(1);
+
+                made[2].item.replace(9);
+
+                expect(nums()).toEqual([7, 8, 9]);
+                expect(texts()).toEqual(["7 c=1", "8 c=0", "9 c=0"]);
+            });
+
+            test("a row of a query changes the item at its own place in the list state", () => {
+                const nums = listState([7, 8, 7]);
+                show(() => query(nums(), [reversed]));
+                made[2].clicks(1);
+
+                made[0].item.remove();
+
+                expect(nums()).toEqual([7, 8]);
+                expect(texts()).toEqual(["8 c=0", "7 c=1"]);
+            });
         });
     });
 

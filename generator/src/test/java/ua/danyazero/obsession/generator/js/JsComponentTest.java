@@ -41,7 +41,7 @@ public class JsComponentTest {
                 const U_k3f9a = (u, p, s) => {
                   const $count = signal(s.count);
                   const e0 = u.el[0];
-                  listen(e0, "click", () => {
+                  u.listen(e0, "click", () => {
                     startBatch();
                     try {
                       $count($count() + 1);
@@ -49,7 +49,7 @@ public class JsComponentTest {
                       endBatch();
                     }
                   }, true);
-                  effect(() => text(e0, "n=" + $count()));
+                  u.effect(() => text(e0, "n=" + $count()));
                 };
                 """, js.finish());
 
@@ -58,9 +58,7 @@ public class JsComponentTest {
         assertEquals("""
                 import {
                   descriptor,
-                  effect,
                   endBatch,
-                  listen,
                   signal,
                   startBatch,
                   text
@@ -74,16 +72,16 @@ public class JsComponentTest {
                     "text(e0, p.title);"),
             argumentSet("text of a reactive prop is an effect",
                     bound(List.of(), List.of(), variable("title", VariableKind.REACTIVE_PROP)),
-                    "effect(() => text(e0, p.title()));"),
+                    "u.effect(() => text(e0, p.title()));"),
             argumentSet("attribute is a property with its JavaScript name",
                     bound(List.of(attribute("class", "className", variable("kind", VariableKind.STATE), AttributeKind.CLASS)), List.of(), null),
-                    "effect(() => property(e0, \"className\", $kind()));"),
+                    "u.effect(() => property(e0, \"className\", $kind()));"),
             argumentSet("boolean attribute is a property",
                     bound(List.of(attribute("disabled", "disabled", variable("busy", VariableKind.STATE), AttributeKind.BOOLEAN)), List.of(), null),
-                    "effect(() => property(e0, \"disabled\", $busy()));"),
+                    "u.effect(() => property(e0, \"disabled\", $busy()));"),
             argumentSet("URL attribute is a URL property",
                     bound(List.of(attribute("href", "href", variable("link", VariableKind.STATE), AttributeKind.URL)), List.of(), null),
-                    "effect(() => urlProperty(e0, \"href\", $link()));"),
+                    "u.effect(() => urlProperty(e0, \"href\", $link()));"),
             argumentSet("style is a style value",
                     bound(List.of(), List.of(new StyleVariable("--size", variable("size", VariableKind.PROP))), null),
                     "styleValue(e0, \"--size\", p.size);"),
@@ -153,9 +151,9 @@ public class JsComponentTest {
                 const U_k3f9a = (u, p, s) => {
                   const e0 = u.el[0];
                   const e1 = u.el[1];
-                  listen(e0, "input", () => {}, true);
-                  listen(e1, "submit", () => {}, false);
-                  effect(() => property(e0, "value", $draft()));
+                  u.listen(e0, "input", () => {}, true);
+                  u.listen(e1, "submit", () => {}, false);
+                  u.effect(() => property(e0, "value", $draft()));
                   property(e1, "title", p.hint);
                 };
                 """, js.finish());
@@ -314,7 +312,7 @@ public class JsComponentTest {
                   const $open = signal(s.open);
                   const U_k3f9a_t0 = (u) => {
                     const e0 = u.el[0];
-                    listen(e0, "click", () => {
+                    u.listen(e0, "click", () => {
                       startBatch();
                       try {
                         $open(false);
@@ -322,7 +320,7 @@ public class JsComponentTest {
                         endBatch();
                       }
                     }, true);
-                    effect(() => text(e0, p.title()));
+                    u.effect(() => text(e0, p.title()));
                   };
                   u.show(0, () => $open(), D_k3f9a_t0, U_k3f9a_t0, null, null);
                 };
@@ -370,8 +368,8 @@ public class JsComponentTest {
                   const $theme = signal(s.theme);
                   const U_k3f9a_i0 = (u, task$) => {
                     const e0 = u.el[0];
-                    effect(() => property(e0, "className", $theme()));
-                    effect(() => {
+                    u.effect(() => property(e0, "className", $theme()));
+                    u.effect(() => {
                       property(e0, "title", task$.value().note);
                       text(e0, task$.value().title);
                     });
@@ -397,7 +395,7 @@ public class JsComponentTest {
                 const U_k3f9a = (u, p, s) => {
                   const U_k3f9a_i0 = (u, task$) => {
                     const e0 = u.el[0];
-                    effect(() => text(e0, task$.index()));
+                    u.effect(() => text(e0, task$.index()));
                   };
                   u.list(0, D_k3f9a_i0, U_k3f9a_i0, () => p.tasks, (task$) => task$.id, undefined, true);
                 };
@@ -534,7 +532,7 @@ public class JsComponentTest {
                   const $count = signal(s.count);
                   const U_k3f9a_s2 = (u) => {
                     const e0 = u.el[0];
-                    effect(() => text(e0, $count()));
+                    u.effect(() => text(e0, $count()));
                   };
                   u.component(0, D_h77c1, U_h77c1, {
                     title: () => "Hi",

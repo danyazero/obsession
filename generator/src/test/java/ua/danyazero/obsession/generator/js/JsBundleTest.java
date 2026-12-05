@@ -39,8 +39,6 @@ public class JsBundleTest {
                 import {
                   delegateEvents,
                   descriptor,
-                  effect,
-                  listen,
                   property,
                   signal,
                   start,
@@ -53,16 +51,16 @@ public class JsBundleTest {
                 const U_k3f9a = (u, p, s) => {
                   const $count = signal(s.count);
                   const e0 = u.el[0];
-                  listen(e0, "click", () => {}, true);
-                  effect(() => text(e0, "n=" + $count()));
+                  u.listen(e0, "click", () => {}, true);
+                  u.effect(() => text(e0, "n=" + $count()));
                 };
 
                 const U_h77c1 = (u, p, s) => {
                   const e0 = u.el[0];
-                  listen(e0, "input", () => {}, true);
-                  listen(e0, "click", () => {}, true);
-                  listen(e0, "focus", () => {}, false);
-                  effect(() => property(e0, "value", p.label()));
+                  u.listen(e0, "input", () => {}, true);
+                  u.listen(e0, "click", () => {}, true);
+                  u.listen(e0, "focus", () => {}, false);
+                  u.effect(() => property(e0, "value", p.label()));
                 };
 
                 delegateEvents(["click", "input"]);

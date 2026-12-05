@@ -84,8 +84,7 @@ public class JsComponent {
             for (var binding : bindings(element, item)) {
                 switch (binding.mode()) {
                     case DIRECT -> js.line(binding.invocation(imports, expressions) + ";");
-                    case EFFECT -> js.line(imports.runtime(RuntimeName.EFFECT)
-                                           + "(() => " + binding.invocation(imports, expressions) + ");");
+                    case EFFECT -> js.line("u.effect(() => " + binding.invocation(imports, expressions) + ");");
                     case ITEM_PATCH -> patch.add(binding);
                 }
             }
@@ -281,14 +280,13 @@ public class JsComponent {
     private void patch(JsWriter js, List<Binding> bindings) {
         if (bindings.isEmpty()) return;
 
-        var effect = imports.runtime(RuntimeName.EFFECT);
         if (bindings.size() == 1) {
             var binding = bindings.getFirst();
-            js.line(effect + "(() => " + binding.invocation(imports, expressions) + ");");
+            js.line("u.effect(() => " + binding.invocation(imports, expressions) + ");");
             return;
         }
 
-        js.open(effect + "(() => {");
+        js.open("u.effect(() => {");
         for (var binding : bindings) {
             js.line(binding.invocation(imports, expressions) + ";");
         }
@@ -324,7 +322,7 @@ public class JsComponent {
                 delegated.add(event.jsName());
             }
 
-            var before = imports.runtime(RuntimeName.LISTEN) + "(" + element(element) + ", " + JsWriter.string(event.jsName()) + ", ";
+            var before = "u.listen(" + element(element) + ", " + JsWriter.string(event.jsName()) + ", ";
             expressions.handler(js, before, handler, ", " + event.delegated() + ");");
         }
     }

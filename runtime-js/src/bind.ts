@@ -1,8 +1,8 @@
 import {check, type Descriptor, type State, where} from "./descriptor.ts";
 import type {BoundaryRecord} from "./index.ts";
-import {type Dispose, effect, own} from "./scope.ts";
+import {type Dispose, effect, Scope, untracked} from "./scope.ts";
 import {getters, type Props} from "./state.ts";
-import {data, textBetween} from "./dom.ts";
+import {data, listen, textBetween} from "./dom.ts";
 import {type ListState, listState} from "./list-state.ts";
 import type {Page} from "./page.ts";
 import {bindShow} from "./regions/show.ts";
@@ -42,6 +42,10 @@ export interface Unit {
     readonly el: readonly Element[];
 
     readonly row: Contents | null
+
+    effect(fn: () => void): void;
+
+    listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean): void;
 
     listState<T>(first: readonly T[] | null | undefined): ListState<T>;
 
@@ -97,6 +101,7 @@ export class Binder {
             }
         }
 
+        const scope = new Scope();
         const u: Unit = {
             el: record.el,
             row: row === undefined ? null : {
@@ -104,6 +109,12 @@ export class Binder {
                 textContent: (id, value) => Object.freeze({from: row, id, value}),
             },
             listState,
+            effect: (fn) => {
+                scope.add(effect(fn));
+            },
+            listen: (element, name, handler, delegated) => {
+                scope.add(listen(element, name, handler, delegated));
+            },
             component: (id, child, fn, props = {}, seeds) => {
                 if (descriptor.children[id] !== "c") {
                     page.report(`${unit} has no component with the id ${id}`, [`The descriptor has the children '${descriptor.children}'`]);
@@ -114,7 +125,10 @@ export class Binder {
                 const target = page.boundaries.empty(boundary)
                     ? page.boundaries.insert(boundary, child)
                     : boundary;
-                if (target !== null) this.bind(target, child, fn, props, seeds && (() => seeds));
+                if (target !== null) {
+                    const stop = this.bind(target, child, fn, props, seeds && (() => seeds));
+                    if (stop !== undefined) scope.add(stop);
+                }
             },
             list: (id, row, fn, source, key, seeds, position = false) => {
                 if (descriptor.children[id] !== "l") {
@@ -122,7 +136,7 @@ export class Binder {
                     return;
                 }
 
-                bindList(this, record.children.get(id)!, row, fn, source, key, seeds, position);
+                scope.add(bindList(this, record.children.get(id)!, row, fn, source, key, seeds, position));
             },
             show: (id, condition, whenTrue, trueFn, whenFalse, falseFn) => {
                 if (descriptor.children[id] !== "s") {
@@ -130,7 +144,7 @@ export class Binder {
                     return;
                 }
 
-                bindShow(this, record.children.get(id)!, condition, [whenTrue, trueFn], [whenFalse, falseFn]);
+                scope.add(bindShow(this, record.children.get(id)!, condition, [whenTrue, trueFn], [whenFalse, falseFn]));
             },
             content(id, descriptor, fn) {
                 if (!hasContent(id)) return null;
@@ -149,7 +163,8 @@ export class Binder {
                     return;
                 }
 
-                bindSlot(this, record.slots.get(n), content);
+                const stop = bindSlot(this, record.slots.get(n), content);
+                if (stop !== undefined) scope.add(stop);
             },
             text(id, value) {
                 if (descriptor.children[id] !== "t") {
@@ -159,7 +174,7 @@ export class Binder {
 
                 const boundary = record.children.get(id)!;
                 const node = textBetween(boundary.open!, boundary.close!);
-                effect(() => data(node, value()))
+                scope.add(effect(() => data(node, value())));
             }
         };
 
@@ -171,8 +186,14 @@ export class Binder {
         }
 
         try {
-            return own(() => fn(u, props, state));
+            untracked(() => fn(u, props, state));
+            return () => scope.dispose();
         } catch (e) {
+            try {
+                scope.dispose();
+            } catch (cleanupError) {
+                page.report(`${unit} cleanup failed`, [String(cleanupError)]);
+            }
             page.report(`${unit} stays static, because its function failed`, [String(e)]);
             return undefined;
         }

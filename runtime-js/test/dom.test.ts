@@ -11,7 +11,7 @@ import {
     textBetween,
     urlProperty
 } from "../src/dom.ts";
-import {own} from "../src/scope.ts";
+import {Scope} from "../src/scope.ts";
 
 function element<T extends Element>(html: string): T {
     document.body.innerHTML = html;
@@ -70,12 +70,11 @@ describe("events", () => {
         const div = element<HTMLDivElement>(`<div><input></div>`);
         const click = vi.fn();
         const focus = vi.fn();
-        const stop = own(() => {
-            listen(div, "click", click, true);
-            listen(div.firstElementChild!, "focus", focus, false);
-        });
+        const scope = new Scope();
+        scope.add(listen(div, "click", click, true));
+        scope.add(listen(div.firstElementChild!, "focus", focus, false));
 
-        stop();
+        scope.dispose();
         div.click();
         div.firstElementChild!.dispatchEvent(new Event("focus"));
 
@@ -86,10 +85,11 @@ describe("events", () => {
     test("keeps a delegated handler that a later one put in place of the stopped one", () => {
         const div = element<HTMLDivElement>(`<div></div>`);
         const later = vi.fn();
-        const stop = own(() => listen(div, "click", vi.fn(), true));
+        const scope = new Scope();
+        scope.add(listen(div, "click", vi.fn(), true));
         listen(div, "click", later, true);
 
-        stop();
+        scope.dispose();
         div.click();
 
         expect(later).toHaveBeenCalledOnce();
@@ -99,10 +99,11 @@ describe("events", () => {
         const div = element<HTMLDivElement>(`<div></div>`);
         const earlier = vi.fn();
         const later = vi.fn();
-        const stopEarlier = own(() => listen(div, "click", earlier, true));
+        const scope = new Scope();
+        scope.add(listen(div, "click", earlier, true));
         const stopLater = listen(div, "click", later, true);
 
-        stopEarlier();
+        scope.dispose();
         stopLater();
         div.click();
 

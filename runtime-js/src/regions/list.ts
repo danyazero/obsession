@@ -4,7 +4,7 @@ import type { BoundaryRecord } from "../index.ts";
 import { owner } from "../index.ts";
 import type { Descriptor, State } from "../descriptor.ts";
 import type { Binder, Item, UnitFunction } from "../bind.ts";
-import type { Dispose } from "../scope.ts";
+import { Scope, type Dispose } from "../scope.ts";
 import type { Signal } from "../signals.ts";
 import type { Props } from "../state.ts";
 import { Keys } from "../escape.ts";
@@ -31,11 +31,12 @@ export function bindList(
     key: (item: any) => unknown,
     seeds: ((item: Item) => State) | undefined,
     position: boolean,
-): void {
+): Dispose {
     const boundaries = binder.page.boundaries;
     let server: Map<string, BoundaryRecord> | null = new Map(boundary.items.map((item) => [item.key!, item]));
     let nodes = boundary.items.flatMap((item) => boundaries.nodes(item));
     let rows = new Map<string, Row>();
+    const scope = new Scope();
     let shown: readonly unknown[] = [];
     let listOwner: ListState<unknown> | undefined;
     const leaving = new Set<Row>();
@@ -88,51 +89,62 @@ export function bindList(
         });
         const stop = binder.bind(created.record, descriptor, fn, item as unknown as Props,
             seeds === undefined ? undefined : () => seeds(item), rowOf(created.record));
-        row.stop = stop ?? noop;
+        row.stop = stop === undefined ? noop : scope.add(stop);
         return row;
     };
 
-    effect(() => {
-        const items = source() ?? [];
-        listOwner = ownerOf(items);
-        const found = leaving.size === 0 ? rows : without(rows, leaving);
-        leaving.clear();
-        const keys = new Keys();
-        const next = new Map<string, Row>();
-        const old = new Set(rows.values());
-        startBatch();
-        try {
-            items.forEach((value, i) => {
-                const k = keys.next(key(value));
-                let row = found.get(k);
-                if (row === undefined) row = make(k, value, i, items.length) ?? undefined;
-                else {
-                    row.value(value);
-                    row.position?.index(i);
-                    row.position?.first(i === 0);
-                    row.position?.last(i === items.length - 1);
-                }
-                if (row === undefined) return;
-                row.index = i;
-                row.key = key(value);
-                next.set(k, row);
-            });
-        } catch (error) {
-            for (const row of next.values()) if (!old.has(row)) row.stop();
-            throw error;
-        } finally {
-            endBatch();
-        }
+    try {
+        scope.add(effect(() => {
+            const items = source() ?? [];
+            listOwner = ownerOf(items);
+            const found = leaving.size === 0 ? rows : without(rows, leaving);
+            leaving.clear();
+            const keys = new Keys();
+            const next = new Map<string, Row>();
+            const old = new Set(rows.values());
+            startBatch();
+            try {
+                items.forEach((value, i) => {
+                    const k = keys.next(key(value));
+                    let row = found.get(k);
+                    if (row === undefined) row = make(k, value, i, items.length) ?? undefined;
+                    else {
+                        row.value(value);
+                        row.position?.index(i);
+                        row.position?.first(i === 0);
+                        row.position?.last(i === items.length - 1);
+                    }
+                    if (row === undefined) return;
+                    row.index = i;
+                    row.key = key(value);
+                    next.set(k, row);
+                });
+            } catch (error) {
+                for (const row of next.values()) if (!old.has(row)) row.stop();
+                throw error;
+            } finally {
+                endBatch();
+            }
 
-        const kept = new Set(next.values());
-        for (const row of rows.values()) if (!kept.has(row)) row.stop();
-        shown = items;
-        const after = [...next.values()].flatMap((row) => row.nodes);
-        arrange(boundary, nodes, after);
-        server = null;
-        nodes = after;
-        rows = next;
-    });
+            const kept = new Set(next.values());
+            for (const row of rows.values()) if (!kept.has(row)) row.stop();
+            shown = items;
+            const after = [...next.values()].flatMap((row) => row.nodes);
+            arrange(boundary, nodes, after);
+            server = null;
+            nodes = after;
+            rows = next;
+        }));
+    } catch (error) {
+        try {
+            scope.dispose();
+        } catch (cleanupError) {
+            throw new AggregateError([error, cleanupError], "List setup and cleanup failed");
+        }
+        throw error;
+    }
+
+    return () => scope.dispose();
 }
 
 function without(rows: Map<string, Row>, leaving: Set<Row>): Map<string, Row> {

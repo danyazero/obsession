@@ -1,7 +1,7 @@
 import { kind } from "./descriptor.ts";
 import type { Descriptor } from "./descriptor.ts";
 import { index } from "./index.ts";
-import { own, type Dispose } from "./scope.ts";
+import type { Dispose } from "./scope.ts";
 import { Page, type HydrationError } from "./page.ts";
 import { Binder, type UnitFunction } from "./bind.ts";
 
@@ -41,7 +41,7 @@ export function start(descriptor: Descriptor, fn: UnitFunction, options: StartOp
     let stop: Dispose;
     const binder = new Binder(page);
     try {
-        stop = own(() => binder.bind(record, descriptor, fn, null, undefined));
+        stop = binder.bind(record, descriptor, fn, null, undefined) ?? (() => {});
     } catch (error) {
         running.delete(root);
         page.report("The page stays static, because its binding failed", [String(error)]);
