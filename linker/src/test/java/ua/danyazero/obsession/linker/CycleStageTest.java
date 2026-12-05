@@ -71,6 +71,18 @@ public class CycleStageTest {
         assertEquals(List.of(), diagnostics.problems());
     }
 
+    @Test
+    void componentThatUsesTwoCheckedComponents_isNotACycle() {
+        assertTrue(check("app.Page",
+                component("app.Page", ref("app.Composer", 1), ref("app.Avatar", 2), ref("app.Comment", 3)),
+                component("app.Composer", ref("app.TextField", 1)),
+                component("app.Comment", ref("app.Composer", 1), ref("app.Avatar", 2)),
+                component("app.Avatar", ref("app.TextField", 1)),
+                stateful("app.TextField")));
+
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
     private boolean check(String root, Unit... units) {
         return CycleStage.check(ClosureStage.of(root, source(units), new Diagnostics()), diagnostics);
     }

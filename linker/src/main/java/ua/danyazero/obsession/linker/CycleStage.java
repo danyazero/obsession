@@ -52,9 +52,9 @@ public final class CycleStage {
                 visit(target);
                 uses.removeLast();
             }
-            path.removeLast();
-            done.add(name);
         }
+        path.removeLast();
+        done.add(name);
     }
 
     private void report(String name, int start, Frame use) {
