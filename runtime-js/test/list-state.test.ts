@@ -1,6 +1,6 @@
 import {describe, expect, test} from "vitest";
 import {effect, own} from "../src/scope.ts";
-import {listState, ownerOf} from "../src/list-state.ts";
+import {field, listState, ownerOf} from "../src/list-state.ts";
 
 describe("list state", () => {
     test("holds a frozen copy of the first items, and an empty array for no items", () => {
@@ -42,5 +42,32 @@ describe("list state", () => {
         expect(ownerOf(first)).toBe(tasks);
         expect(ownerOf(tasks())).toBe(tasks);
         expect(ownerOf([1, 2])).toBeUndefined();
+    });
+
+    test("a list in a field of an item has an owner, that reads the list of the item and gives the change to the item as a patch", () => {
+        let value: unknown = {id: 1, box: {name: "a", nums: [7, 8]}};
+        const patches: object[] = [];
+        const item = {
+            value: () => value,
+            patch: (changes: object) => {
+                patches.push(changes);
+                value = {...(value as object), ...changes};
+            },
+        };
+
+        const nums = field(item, "box", "nums");
+        const owner = ownerOf(nums)!;
+        owner([8]);
+
+        expect(nums).toEqual([7, 8]);
+        expect(patches).toEqual([{box: {name: "a", nums: [8]}}]);
+        expect(owner()).toEqual([8]);
+    });
+
+    test("a list in a field that has no list is an empty list without an owner", () => {
+        const empty = field({value: () => ({nums: null}), patch: () => {}}, "nums");
+
+        expect(empty).toEqual([]);
+        expect(ownerOf(empty)).toBeUndefined();
     });
 });

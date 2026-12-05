@@ -73,6 +73,10 @@ public class JsExpressionsTest {
             argumentSet("size of a reactive prop that can be null", new ListSize(variable("tasks", VariableKind.REACTIVE_PROP), AT), "(p.tasks() ?? []).length"),
             argumentSet("query of a prop that can be null", new ListQuery(variable("tasks", VariableKind.PROP), List.of(ListStage.REVERSED), AT),
                     "query(p.tasks ?? [], [reversed])"),
+            argumentSet("size of a list in a field of an item", new ListSize(nums(variable("g", VariableKind.LOOP_ITEM)), AT), "field(g$, \"nums\").length"),
+            argumentSet("query of a list in a field of a field of an item",
+                    new ListQuery(new MemberExpression("nums", new MemberExpression("g", read(variable("box", VariableKind.REACTIVE_PROP), RefFacet.VALUE), AT), AT), List.of(ListStage.REVERSED), AT),
+                    "query(field(p.box(), \"g\", \"nums\"), [reversed])"),
             argumentSet("query",
                     new ListQuery(variable("tasks", VariableKind.STATE), List.of(
                             new ListStage.Where(variable("t", VariableKind.LOCAL), new MemberExpression("done", variable("t", VariableKind.LOCAL), AT)),
@@ -102,6 +106,19 @@ public class JsExpressionsTest {
     @FieldSource("valueArguments")
     void value(Expression expression, String expected) {
         assertEquals(expected, expressions.value(expression));
+    }
+
+    static List<Arguments> sourceArguments = List.of(
+            argumentSet("list state", variable("tasks", VariableKind.STATE), "$tasks()"),
+            argumentSet("prop", variable("tasks", VariableKind.PROP), "p.tasks"),
+            argumentSet("list in a field of an item", nums(variable("g", VariableKind.LOOP_ITEM)), "field(g$, \"nums\")"),
+            argumentSet("list in a field of a local", new MemberExpression("nums", variable("g", VariableKind.LOCAL), AT), "g$.nums")
+    );
+
+    @ParameterizedTest
+    @FieldSource("sourceArguments")
+    void source(Expression list, String expected) {
+        assertEquals(expected, expressions.source(list));
     }
 
     static List<Arguments> rejectArguments = List.of(
@@ -251,5 +268,9 @@ public class JsExpressionsTest {
 
     private static RefRead read(Expression ref, RefFacet facet) {
         return new RefRead(ref, facet, AT);
+    }
+
+    private static MemberExpression nums(Expression item) {
+        return new MemberExpression("nums", read(item, RefFacet.VALUE), AT);
     }
 }

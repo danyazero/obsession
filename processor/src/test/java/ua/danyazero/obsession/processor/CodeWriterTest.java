@@ -281,6 +281,39 @@ public class CodeWriterTest {
     }
 
     @Test
+    void listInAFieldOfAnItem_isReadWithField_soThatItsRowsCanChangeIt() throws IOException {
+        var result = Compilation.run(processor, HEADER + """
+                record Group(int id, ReactiveList<Integer> nums) { }
+                class Num implements ReactiveComponent {
+                    @State int clicks;
+                    Ref<Integer> n;
+                    Num(Ref<Integer> n) { this.n = n; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> n.remove()), Text.of(n.get() + clicks)); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Group> groups;
+                    public ReactiveView render() {
+                        return div(groups.each(Group::id, g -> div(g.get().nums().each(n -> new Num(n)), Text.of(g.get().nums().size()))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("() => field(g$, \"nums\"), (n$) => n$, undefined, true);"), bundle);
+        assertTrue(bundle.contains("() => field(g$, \"nums\").length"), bundle);
+
+        var manifest = new Properties();
+        try (var in = CodeWriterTest.class.getClassLoader().getResourceAsStream(CodeWriter.MANIFEST)) {
+            manifest.load(in);
+        }
+        assertTrue(List.of(manifest.getProperty("exports").split(",")).contains("field"), manifest.toString());
+    }
+
+    @Test
     void listWithARowComponent_getsARendererThatCompiles_andABundleWhereTheRowIsTheComponent() {
         var result = Compilation.run(processor, HEADER + """
                 record TaskData(int id, String title) { }

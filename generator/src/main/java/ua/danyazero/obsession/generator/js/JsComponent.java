@@ -129,7 +129,7 @@ public class JsComponent {
         }
 
         js.line("u.list(" + list.id().value() + ", " + descriptor + ", " + row.function()
-                + ", () => " + expressions.value(list.source())
+                + ", () => " + expressions.source(list.source())
                 + ", (" + item + ") => " + item + switch (list.key()) {
                     case ListKey.Field(var field) -> "." + field;
                     case ListKey.Item ignored -> "";

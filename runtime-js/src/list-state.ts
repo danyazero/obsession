@@ -1,14 +1,24 @@
 import {signal} from "alien-signals";
 
-export interface ListState<T> {
+export interface ListOwner<T> {
     (): readonly T[];
 
+    (items: readonly T[]): void;
+}
+
+export interface ListState<T> extends ListOwner<T> {
     (items: readonly T[] | null | undefined): void;
 
     add(item: T): boolean;
 }
 
-const owners = new WeakMap<readonly unknown[], ListState<unknown>>();
+interface Owner {
+    value(): unknown;
+
+    patch(changes: object): void;
+}
+
+const owners = new WeakMap<readonly unknown[], ListOwner<unknown>>();
 const positions = new WeakMap<readonly unknown[], readonly number[]>();
 
 export function listState<T>(first: readonly T[] | null | undefined): ListState<T> {
@@ -29,8 +39,35 @@ export function listState<T>(first: readonly T[] | null | undefined): ListState<
     return state;
 }
 
-export function ownerOf(items: readonly unknown[]): ListState<unknown> | undefined {
+export function ownerOf(items: readonly unknown[]): ListOwner<unknown> | undefined {
     return owners.get(items);
+}
+
+export function field(item: Owner, ...path: [string, ...string[]]): readonly unknown[] {
+    const items = read(item.value(), path);
+    if (items === undefined) return [];
+
+    owners.set(items, function (...args: [] | [readonly unknown[]]) {
+        if (args.length === 0) return read(item.value(), path) ?? [];
+
+        const [name, ...rest] = path;
+        item.patch({[name]: put((item.value() as Record<string, unknown>)[name], rest, args[0])});
+    } as ListOwner<unknown>);
+
+    return items;
+}
+
+function read(value: unknown, path: readonly string[]): readonly unknown[] | undefined {
+    for (const name of path) value = (value as Record<string, unknown> | null | undefined)?.[name];
+
+    return (value ?? undefined) as readonly unknown[] | undefined;
+}
+
+function put(value: unknown, path: readonly string[], items: readonly unknown[]): unknown {
+    if (path.length === 0) return items;
+
+    const [name, ...rest] = path;
+    return {...(value as object), [name]: put((value as Record<string, unknown>)[name], rest, items)};
 }
 
 export function derive<T>(items: readonly T[], from: readonly unknown[], at: readonly number[]): readonly T[] {

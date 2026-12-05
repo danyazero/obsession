@@ -6,7 +6,7 @@ import {start} from "../src/start.ts";
 import {type Descriptor, descriptor} from "../src/descriptor.ts";
 import {delegateEvents, fragment, listen, template, text} from "../src/dom.ts";
 import type {Signal} from "../src/signals.ts";
-import {type ListState, listState} from "../src/list-state.ts";
+import {field, type ListState, listState} from "../src/list-state.ts";
 import {query, reversed} from "../src/query.ts";
 
 let errors: HydrationError[];
@@ -988,6 +988,50 @@ describe("list", () => {
 
                 expect(nums()).toEqual([7, 8]);
                 expect(texts()).toEqual(["8 c=0", "7 c=1"]);
+            });
+        });
+
+        describe("of a list in a field of an item", () => {
+            type Group = { id: number, nums: number[] };
+            const D_n = descriptor(1, "", template(`<li o:id="0"></li>`));
+            const D_g = descriptor(0, "l", template(`<div><!--$ id=0--><!--/--></div>`));
+            let made: { item: Item, clicks: Signal<number> }[];
+            const U_n: UnitFunction = (u, n$) => {
+                const clicks = signal(0);
+                made.push({item: n$ as unknown as Item, clicks});
+                u.effect(() => text(u.el[0], `${n$.value()} c=${clicks()}`));
+            };
+            const U_g: UnitFunction = (u, g$) =>
+                u.list(0, D_n, U_n, () => field(g$ as unknown as Item, "nums"), (n: number) => n);
+            const texts = () => items().map((it) => it.textContent);
+            const show = (groups: ListState<Group>) =>
+                run(html(""), descriptor(0, "l"), (u) => u.list(0, D_g, U_g, () => groups(), (g: Group) => g.id));
+
+            beforeEach(() => {
+                made = [];
+            });
+
+            test("remove takes the item out of the list of its item, and the other rows keep their state", () => {
+                const groups = listState<Group>([{id: 1, nums: [7, 8, 7]}, {id: 2, nums: [5]}]);
+                show(groups);
+                made[2].clicks(1);
+
+                made[0].item.remove();
+
+                expect(errors).toEqual([]);
+                expect(groups()).toEqual([{id: 1, nums: [8, 7]}, {id: 2, nums: [5]}]);
+                expect(texts()).toEqual(["8 c=0", "7 c=1", "5 c=0"]);
+            });
+
+            test("replace changes the item in the list of its own item only", () => {
+                const groups = listState<Group>([{id: 1, nums: [7]}, {id: 2, nums: [7]}]);
+                show(groups);
+
+                made[1].item.replace(9);
+
+                expect(errors).toEqual([]);
+                expect(groups()).toEqual([{id: 1, nums: [7]}, {id: 2, nums: [9]}]);
+                expect(texts()).toEqual(["7 c=0", "9 c=0"]);
             });
         });
     });

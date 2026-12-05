@@ -9,7 +9,7 @@ import type { Signal } from "../signals.ts";
 import type { Props } from "../state.ts";
 import { Keys } from "../escape.ts";
 import { effect } from "../scope.ts";
-import { ownerOf, positionIn, type ListState } from "../list-state.ts";
+import { ownerOf, positionIn, type ListOwner } from "../list-state.ts";
 
 interface Row {
     readonly value: Signal<unknown>;
@@ -38,7 +38,7 @@ export function bindList(
     let rows = new Map<string, Row>();
     const scope = new Scope();
     let shown: readonly unknown[] = [];
-    let listOwner: ListState<unknown> | undefined;
+    let listOwner: ListOwner<unknown> | undefined;
     const leaving = new Set<Row>();
 
     const edit = (row: Row, change: (items: unknown[], at: number) => void) => {
