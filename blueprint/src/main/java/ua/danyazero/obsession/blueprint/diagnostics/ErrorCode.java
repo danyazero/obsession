@@ -103,9 +103,11 @@ public enum ErrorCode {
 
     STMT_HANDLER_SERVER_UNSUPPORTED(
             "'%s' is a server handler, and server handlers are not supported yet. Use a handler without "
-            + "parameters, or with only the event, that changes @State fields. Write the type of the event, "
-            + "such as (Event<HTMLInputElement> e) -> draft = e.target.value, because without it Java cannot "
-            + "tell the event from the parameter of a server handler."),
+            + "parameters, or with only the event, that changes @State fields."),
+
+    STMT_HANDLER_EVENT_OF_ANOTHER_ELEMENT(
+            "'%s' takes the event of another element. A handler takes the event of the element that it is on, "
+            + "for example Event<HTMLInputElement> on input, or no event."),
     
     STMT_HANDLER_REFERENCE_FOREIGN(
             "'%s' is not a method of this component. An event handler may only reference a method declared "

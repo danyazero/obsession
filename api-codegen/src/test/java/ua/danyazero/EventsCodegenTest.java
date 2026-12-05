@@ -25,6 +25,7 @@ public class EventsCodegenTest {
         var source = generated(new EventsReader.Event("onKeyUp", "onkeyup", "keyup", true));
 
         assertTrue(source.contains("public S onKeyUp(BrowserEventHandler<T> handler) { return self(); }"), source);
+        assertTrue(source.contains("public <A> S onKeyUp(UnaryHandler<A> handler) { return self(); }"), source);
     }
 
     @Test

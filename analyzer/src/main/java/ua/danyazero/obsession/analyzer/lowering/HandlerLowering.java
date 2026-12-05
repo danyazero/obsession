@@ -12,6 +12,7 @@ import java.util.List;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
@@ -27,6 +28,8 @@ import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 public class HandlerLowering {
     private static final String SERVER_SIDE = "ua.danyazero.obsession.api.action.ServerSide";
+    private static final String UNARY_HANDLER = "ua.danyazero.obsession.api.action.UnaryHandler";
+    private static final String BROWSER_EVENT_HANDLER = "ua.danyazero.obsession.api.action.BrowserEventHandler";
 
     private final Javac javac;
     private final ValueLowering values;
@@ -64,7 +67,10 @@ public class HandlerLowering {
         var accept = javac.typeOf(attribute).flatMap(javac::singleAbstractMethod);
         if (accept.isEmpty()) return values.lower(tree, scope);
 
-        if (javac.isAssignable(attribute, SERVER_SIDE)) {
+        if (takesTheEventOfAnotherElement(attribute, tree, scope)) {
+            return diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_EVENT_OF_ANOTHER_ELEMENT, tree);
+        }
+        if (isServerHandler(attribute)) {
             return diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED, tree);
         }
 
@@ -147,6 +153,18 @@ public class HandlerLowering {
         }
 
         return true;
+    }
+
+    private boolean isServerHandler(TypeMirror attribute) {
+        return javac.isAssignable(attribute, SERVER_SIDE)
+               || javac.isAssignable(attribute, UNARY_HANDLER) && !javac.isAssignable(attribute, BROWSER_EVENT_HANDLER);
+    }
+
+    private boolean takesTheEventOfAnotherElement(TypeMirror attribute, ExpressionTree tree, Scope scope) {
+        return javac.isAssignable(attribute, UNARY_HANDLER) && !javac.isAssignable(attribute, BROWSER_EVENT_HANDLER)
+               && javac.typeOf(scope.at(tree)) instanceof DeclaredType handler
+               && handler.getTypeArguments().size() == 1
+               && javac.isEvent(handler.getTypeArguments().getFirst());
     }
 
     private static boolean isInherited(ExecutableElement method, Scope scope) {

@@ -26,11 +26,16 @@ class HandlerLoweringTest {
             import ua.danyazero.obsession.api.Load;
             import ua.danyazero.obsession.api.action.*;
             import ua.danyazero.obsession.api.dom.HTMLElement;
+            import ua.danyazero.obsession.api.dom.HTMLInputElement;
+            import ua.danyazero.obsession.api.dom.HTMLButtonElement;
 
             class T {
                 interface Attrs {
                     Attrs onClick(BrowserHandler handler);
                     Attrs onKey(BrowserEventHandler<HTMLElement> handler);
+                    <A> Attrs onKey(UnaryHandler<A> handler);
+                    Attrs onInput(BrowserEventHandler<HTMLInputElement> handler);
+                    <A> Attrs onInput(UnaryHandler<A> handler);
                     <A> Attrs onServer(ServerHandler<A> handler);
                     Attrs onValue(java.util.function.Consumer<String> handler);
                     Attrs plain(String value);
@@ -183,6 +188,39 @@ class HandlerLoweringTest {
     
         assertTrue(result.isError());
         verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void lambda_whoseParameterIsNotTheEvent_isAServerHandler() throws Exception {
+        stubErrors();
+
+        var result = lower("onKey", "(String service) -> count++");
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void referenceToAMethodWhoseParameterIsNotTheEvent_isAServerHandler() throws Exception {
+        stubErrors();
+
+        var result = lower("onKey", "this::save", "void save(String service) { count++; }");
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void handlerOfTheEventOfAnotherElement_isNotAServerHandler() throws Exception {
+        stubErrors();
+
+        var lambda = lower("onInput", "(Event<HTMLButtonElement> e) -> count++");
+        var reference = lower("onInput", "this::type", "void type(Event<HTMLButtonElement> e) { count++; }");
+
+        assertTrue(lambda.isError());
+        assertTrue(reference.isError());
+        verify(diagnostics, times(2)).error(any(), eq(ErrorCode.STMT_HANDLER_EVENT_OF_ANOTHER_ELEMENT), any(Object[].class));
+        verify(diagnostics, never()).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), any(Object[].class));
     }
 
     private Expression lower(String lambda) throws Exception {

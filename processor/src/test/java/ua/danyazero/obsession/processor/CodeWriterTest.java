@@ -88,7 +88,7 @@ public class CodeWriterTest {
     }
 
     @Test
-    void handlerThatNamesTheTypeOfItsEvent_readsTheEventInTheBrowser() {
+    void handlerOfAnEvent_readsTheEventInTheBrowser_withOrWithoutTheTypeOfTheEvent() {
         var result = Compilation.run(processor, HEADER + """
                 import static ua.danyazero.obsession.api.elements.ReactiveElements.input;
                 import ua.danyazero.obsession.api.Event;
@@ -98,8 +98,9 @@ public class CodeWriterTest {
                     @State String draft = "";
                     @State String last = "";
                     public ReactiveView render() {
-                        return div(input(it -> it.onKeyUp((Event<HTMLInputElement> e) -> draft = e.target.value)),
-                                input(it -> it.onClick(this::typed)), Text.of(draft + last));
+                        return div(input(it -> it.onKeyUp(e -> draft = e.target.value)),
+                                input(it -> it.onClick(this::typed)),
+                                input(it -> it.onClick((Event<HTMLInputElement> e) -> last = e.target.value)), Text.of(draft + last));
                     }
                     void typed(Event<HTMLInputElement> e) { last = e.target.value; }
                 }
@@ -110,6 +111,7 @@ public class CodeWriterTest {
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("listen(e0, \"keyup\", (e$) => {\n    startBatch();\n    try {\n      $draft(e$.target.value);"), bundle);
         assertTrue(bundle.contains("listen(e1, \"click\", (e$) => {\n    startBatch();\n    try {\n      $last(e$.target.value);"), bundle);
+        assertTrue(bundle.contains("listen(e2, \"click\", (e$) => {\n    startBatch();\n    try {\n      $last(e$.target.value);"), bundle);
     }
 
     @Test

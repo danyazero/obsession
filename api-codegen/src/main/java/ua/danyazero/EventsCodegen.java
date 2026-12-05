@@ -48,7 +48,7 @@ class EventsCodegen {
     }
 
     private static String serverHandlerTemplate(EventsReader.Event event) {
-        return attributeAnnotation(event) + "\tpublic <A> S " + event.method() + "(ServerHandler<A> handler) { return self(); }\n\n";
+        return attributeAnnotation(event) + "\tpublic <A> S " + event.method() + "(UnaryHandler<A> handler) { return self(); }\n\n";
     }
 
     private static String biServerHandlerTemplate(EventsReader.Event event) {
