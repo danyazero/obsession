@@ -26,6 +26,7 @@ class EventsCodegen {
 
             declared.add(handlerTemplate(event));
             declared.add(browserHandlerTemplate(event));
+            declared.add(browserEventHandlerTemplate(event));
             declared.add(serverHandlerTemplate(event));
             declared.add(biServerHandlerTemplate(event));
             declared.add(triServerHandlerTemplate(event));
@@ -40,6 +41,10 @@ class EventsCodegen {
 
     private static String browserHandlerTemplate(EventsReader.Event event) {
         return attributeAnnotation(event) + "\tpublic S " + event.method() + "(BrowserHandler handler) { return self(); }\n\n";
+    }
+
+    private static String browserEventHandlerTemplate(EventsReader.Event event) {
+        return attributeAnnotation(event) + "\tpublic S " + event.method() + "(BrowserEventHandler<T> handler) { return self(); }\n\n";
     }
 
     private static String serverHandlerTemplate(EventsReader.Event event) {

@@ -12,6 +12,9 @@ public class ReactiveElementAttributes<T extends HTMLElement, S extends Reactive
 	public S onClick(BrowserHandler handler) { return self(); }
 
 	@AttributeDetails(value = "onclick", jsValue = "click", type = AttributeType.EVENT, delegated = true)
+	public S onClick(BrowserEventHandler<T> handler) { return self(); }
+
+	@AttributeDetails(value = "onclick", jsValue = "click", type = AttributeType.EVENT, delegated = true)
 	public <A> S onClick(ServerHandler<A> handler) { return self(); }
 
 	@AttributeDetails(value = "onclick", jsValue = "click", type = AttributeType.EVENT, delegated = true)
@@ -25,6 +28,9 @@ public class ReactiveElementAttributes<T extends HTMLElement, S extends Reactive
 
 	@AttributeDetails(value = "onkeyup", jsValue = "keyup", type = AttributeType.EVENT, delegated = true)
 	public S onKeyUp(BrowserHandler handler) { return self(); }
+
+	@AttributeDetails(value = "onkeyup", jsValue = "keyup", type = AttributeType.EVENT, delegated = true)
+	public S onKeyUp(BrowserEventHandler<T> handler) { return self(); }
 
 	@AttributeDetails(value = "onkeyup", jsValue = "keyup", type = AttributeType.EVENT, delegated = true)
 	public <A> S onKeyUp(ServerHandler<A> handler) { return self(); }

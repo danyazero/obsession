@@ -88,6 +88,31 @@ public class CodeWriterTest {
     }
 
     @Test
+    void handlerThatNamesTheTypeOfItsEvent_readsTheEventInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                import static ua.danyazero.obsession.api.elements.ReactiveElements.input;
+                import ua.danyazero.obsession.api.Event;
+                import ua.danyazero.obsession.api.dom.HTMLInputElement;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State String draft = "";
+                    @State String last = "";
+                    public ReactiveView render() {
+                        return div(input(it -> it.onKeyUp((Event<HTMLInputElement> e) -> draft = e.target.value)),
+                                input(it -> it.onClick(this::typed)), Text.of(draft + last));
+                    }
+                    void typed(Event<HTMLInputElement> e) { last = e.target.value; }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("listen(e0, \"keyup\", (e$) => {\n    startBatch();\n    try {\n      $draft(e$.target.value);"), bundle);
+        assertTrue(bundle.contains("listen(e1, \"click\", (e$) => {\n    startBatch();\n    try {\n      $last(e$.target.value);"), bundle);
+    }
+
+    @Test
     void listWithAnEmptyView_isAConditionOnTheServerAndInTheBrowser_thatDoesNotSort() {
         var result = Compilation.run(processor, HEADER + """
                 record Item(int id, boolean done) { }

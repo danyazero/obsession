@@ -16,8 +16,15 @@ public class EventsCodegenTest {
         var source = generated(new EventsReader.Event("onClick", "onclick", "click", true));
 
         var annotation = "@AttributeDetails(value = \"onclick\", jsValue = \"click\", type = AttributeType.EVENT, delegated = true)";
-        assertEquals(5, source.split("@AttributeDetails", -1).length - 1);
-        assertEquals(5, source.split(Pattern.quote(annotation), -1).length - 1);
+        assertEquals(6, source.split("@AttributeDetails", -1).length - 1);
+        assertEquals(6, source.split(Pattern.quote(annotation), -1).length - 1);
+    }
+
+    @Test
+    void event_takesAHandlerOfTheEventOfItsElement() {
+        var source = generated(new EventsReader.Event("onKeyUp", "onkeyup", "keyup", true));
+
+        assertTrue(source.contains("public S onKeyUp(BrowserEventHandler<T> handler) { return self(); }"), source);
     }
 
     @Test
