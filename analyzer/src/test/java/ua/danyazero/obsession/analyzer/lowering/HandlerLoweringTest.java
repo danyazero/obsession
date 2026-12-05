@@ -10,6 +10,10 @@ import ua.danyazero.obsession.blueprint.expression.BlockExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.UnaryExpression;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.VariableKind;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -28,6 +32,7 @@ class HandlerLoweringTest {
                     Attrs onClick(BrowserHandler handler);
                     Attrs onKey(BrowserEventHandler<HTMLElement> handler);
                     <A> Attrs onServer(ServerHandler<A> handler);
+                    Attrs onValue(java.util.function.Consumer<String> handler);
                     Attrs plain(String value);
                 }
 
@@ -53,6 +58,14 @@ class HandlerLoweringTest {
         var handler = assertInstanceOf(HandlerExpression.class, lower("onKey", "e -> count++"));
 
         assertEquals(1, handler.parameters().size());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void lambda_ofAFunctionThatIsNotAServerHandler_keepsItsParameter_asALocalValue() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onValue", "text -> count++"));
+
+        assertEquals(List.of(VariableKind.LOCAL), handler.parameters().stream().map(VariableExpression::kind).toList());
         verifyNoInteractions(diagnostics);
     }
 

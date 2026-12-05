@@ -113,6 +113,34 @@ public class CodeWriterTest {
     }
 
     @Test
+    void callbackWithAValue_isAFunctionInTheBrowser_thatTheChildCallsWithItsValue() {
+        var result = Compilation.run(processor, HEADER + """
+                import java.util.function.Consumer;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State String last = "";
+                    public ReactiveView render() { return div(new Composer(text -> last = text), Text.of(last)); }
+                }
+                class Composer implements ReactiveComponent {
+                    final Consumer<String> onSend;
+                    @State String draft = "hi";
+                    Composer(Consumer<String> onSend) { this.onSend = onSend; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> onSend.accept(draft + "!")), Text.of(draft)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("Composer$$Renderer.render(new Composer((p0$) -> { }), ctx, Boundary.id(0));"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("onSend: (text$) => {"), bundle);
+        assertTrue(bundle.contains("$last(text$);"), bundle);
+        assertTrue(bundle.contains("p.onSend($draft() + \"!\");"), bundle);
+    }
+
+    @Test
     void listWithAnEmptyView_isAConditionOnTheServerAndInTheBrowser_thatDoesNotSort() {
         var result = Compilation.run(processor, HEADER + """
                 record Item(int id, boolean done) { }

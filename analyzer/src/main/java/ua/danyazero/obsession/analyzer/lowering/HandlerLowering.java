@@ -12,7 +12,6 @@ import java.util.List;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
@@ -27,6 +26,7 @@ import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 public class HandlerLowering {
+    private static final String SERVER_SIDE = "ua.danyazero.obsession.api.action.ServerSide";
 
     private final Javac javac;
     private final ValueLowering values;
@@ -61,19 +61,15 @@ public class HandlerLowering {
         TypeMirror attribute,
         Scope scope
     ) {
-        var parameterType = javac.typeOf(attribute);
-        var accept = parameterType.flatMap(javac::singleAbstractMethod);
+        var accept = javac.typeOf(attribute).flatMap(javac::singleAbstractMethod);
         if (accept.isEmpty()) return values.lower(tree, scope);
 
-        var parameters = accept.get().getParameters();
-        var isEvent = isEvent(parameters);
-            
-        if (isServerHandler(parameters, isEvent)) {
+        if (javac.isAssignable(attribute, SERVER_SIDE)) {
             return diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED, tree);
         }
 
         return switch (tree) {
-            case LambdaExpressionTree lambda -> lambda(lambda, scope, isEvent);
+            case LambdaExpressionTree lambda -> lambda(lambda, scope);
             case MemberReferenceTree ref -> inlineHandler(ref, scope);
             default -> values.lower(tree, scope);
         };
@@ -99,18 +95,14 @@ public class HandlerLowering {
         );
     }
 
-    private Expression lambda(
-        LambdaExpressionTree lambda,
-        Scope scope,
-        boolean isEvent
-    ) {
+    private Expression lambda(LambdaExpressionTree lambda, Scope scope) {
         var lambdaScope = scope.at(lambda).insideHandler();
         var parameters = new ArrayList<VariableExpression>();
-        if (isEvent) {
-            if (!(values.lower(lambda.getParameters().getFirst(), lambdaScope) instanceof VariableExpression event)) {
+        for (var parameter : lambda.getParameters()) {
+            if (!(values.lower(parameter, lambdaScope) instanceof VariableExpression variable)) {
                 return Expression.ERROR;
             }
-            parameters.add(event);
+            parameters.add(variable);
         }
         var body = statements.lower(lambda.getBody(), lambdaScope);
 
@@ -171,15 +163,4 @@ public class HandlerLowering {
                 .count() > 1;
     }
 
-    private boolean isEvent(List<? extends VariableElement> parameters) {
-        return !parameters.isEmpty() && javac.isEvent(parameters.getFirst().asType());
-    }
-    
-    private static boolean isServerHandler(
-        List<? extends VariableElement> parameters,
-        boolean isEvent
-    ) {
-        return parameters.size() > (isEvent ? 1 : 0);
-    }
-    
 }
