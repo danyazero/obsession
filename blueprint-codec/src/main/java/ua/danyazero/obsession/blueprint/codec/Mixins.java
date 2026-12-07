@@ -38,6 +38,7 @@ final class Mixins {
             @Type(value = ComponentReference.class, name = "ref"),
             @Type(value = SlotExpression.class, name = "slot"),
             @Type(value = EachNode.class, name = "each"),
+            @Type(value = LetExpression.class, name = "let"),
             @Type(value = RefRead.class, name = "read"),
             @Type(value = RefAction.class, name = "action"),
             @Type(value = RecordPatch.class, name = "patch"),

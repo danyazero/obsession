@@ -1,10 +1,9 @@
 package ua.danyazero.obsession.linker;
 
-import com.sun.source.tree.MemberSelectTree;
-import com.sun.source.tree.MethodInvocationTree;
 import ua.danyazero.obsession.blueprint.Argument;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.ListStage;
+import ua.danyazero.obsession.blueprint.LocalBinding;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
@@ -34,6 +33,7 @@ public class ExpressionMapper {
             case ElementNode it -> elementNode(f, it);
             case ComponentReference it -> reference(f, it);
             case EachNode it -> each(f, it);
+            case LetExpression it -> let(f, it);
             case RefRead it -> refRead(f, it);
             case RefAction it -> refAction(f, it);
             case RecordPatch it -> recordPatch(f, it);
@@ -114,6 +114,14 @@ public class ExpressionMapper {
                 node.itemType(), f.apply(node.body()), node.key(),
                 node.position()
         );
+    }
+
+    private static LetExpression let(Function<Expression, Expression> f, LetExpression let) {
+        var bindings = let.bindings().stream()
+                .map(it -> new LocalBinding(it.name(), f.apply(it.value()), it.position()))
+                .toList();
+
+        return new LetExpression(bindings, f.apply(let.body()), let.position());
     }
 
     private static JavaDouble javaDouble(Function<Expression, Expression> f, JavaDouble it) {

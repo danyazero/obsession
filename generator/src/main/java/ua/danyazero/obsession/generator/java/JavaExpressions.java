@@ -51,6 +51,7 @@ public class JavaExpressions {
             case StyleVariable it -> throw markup(it);
             case EventAttribute it -> throw markup(it);
             case EachNode it -> throw markup(it);
+            case LetExpression it -> throw markup(it);
             case ComponentReference it -> throw markup(it);
             case SlotExpression it -> throw markup(it);
             case BlockExpression it -> throw markup(it);
@@ -79,6 +80,7 @@ public class JavaExpressions {
             case LOCAL -> variable.name();
             case LOOP_ITEM -> variable.name() + "$";
             case EVENT -> throw handlerOnly(variable);
+            case DERIVED -> throw new IllegalArgumentException("The renderer cannot read the local variable '" + variable.name() + "' of render() yet");
         };
     }
 

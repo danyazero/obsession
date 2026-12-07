@@ -10,11 +10,17 @@ public record VariableExpression(
         VariableKind kind,
         Position position
 ) implements Expression {
+
+    public static String localRef(String name) {
+        return "local:" + name;
+    }
+
     @Override
     public Set<String> reactiveRefs() {
         return switch (kind) {
             case STATE -> Set.of("state:" + name);
             case REACTIVE_PROP -> Set.of("prop:" + name);
+            case DERIVED -> Set.of(localRef(name));
             default -> Set.of();
         };
     }

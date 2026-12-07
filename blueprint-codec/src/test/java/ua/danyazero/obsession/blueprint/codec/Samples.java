@@ -97,6 +97,11 @@ final class Samples {
                 ),
                 new SlotExpression("content", AT),
                 each(),
+                new LetExpression(
+                        List.of(new LocalBinding("open", listQuery(), AT)),
+                        new TextNode(new VariableExpression("open", VariableKind.DERIVED, AT), AT),
+                        AT
+                ),
                 refRead(RefFacet.VALUE),
                 RefAction.patch(ITEM, List.of(new FieldValue("data", ONE)), AT),
                 RefAction.replace(ITEM, recordPatch(), AT),

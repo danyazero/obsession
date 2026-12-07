@@ -54,6 +54,7 @@ public class JsExpressions {
             case StyleVariable it -> throw markup(it);
             case EventAttribute it -> throw markup(it);
             case EachNode it -> throw markup(it);
+            case LetExpression it -> throw markup(it);
             case ComponentReference it -> throw markup(it);
             case SlotExpression it -> throw markup(it);
             case ErrorExpression ignored -> throw new IllegalArgumentException("The input has an error expression, but the linker must not give one to the generator");
@@ -121,6 +122,7 @@ public class JsExpressions {
             case REACTIVE_PROP -> "p." + variable.name() + "()";
             case PROP -> "p." + variable.name();
             case LOCAL, EVENT, LOOP_ITEM -> JsNames.local(variable.name());
+            case DERIVED -> throw new IllegalArgumentException("The printer cannot read the local variable '" + variable.name() + "' of render() yet");
             case FIELD -> throw new IllegalArgumentException("The browser cannot read the field '" + variable.name() + "', because it is not state and not a prop");
         };
     }

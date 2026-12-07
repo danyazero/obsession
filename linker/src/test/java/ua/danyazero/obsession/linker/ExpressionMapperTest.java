@@ -41,6 +41,15 @@ public class ExpressionMapperTest {
     }
 
     @Test
+    void let_keepsItsNamesAndPositions_andMapsTheInitializersAndTheBody() {
+        var let = new LetExpression(List.of(new LocalBinding("open", ONE, at(2))), ONE, at(5));
+
+        assertEquals(
+                new LetExpression(List.of(new LocalBinding("open", TWO, at(2))), TWO, at(5)),
+                ExpressionMapper.map(let, it -> it == ONE ? TWO : it));
+    }
+
+    @Test
     void refRead_keepsItsFacetAndPosition_andMapsItsRef() {
         var read = new RefRead(ONE, RefFacet.PENDING, at(5));
 
