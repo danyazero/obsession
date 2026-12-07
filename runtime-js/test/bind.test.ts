@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import {signal} from "alien-signals";
+import {computed, signal} from "alien-signals";
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import {type HydrationError, type Item, type UnitFunction} from "../src/bind.ts";
 import {start} from "../src/start.ts";
@@ -46,6 +46,25 @@ describe("binding of the page", () => {
         });
 
         expect(tasks!()).toEqual([1]);
+    });
+
+    test("gives a unit a computed value that the unit owns", () => {
+        const source = signal(2);
+        let runs = 0;
+        const inner = computed(() => {
+            runs++;
+            return source();
+        });
+        let double: (() => number) | undefined;
+        const stop = run(`<!--$k3f9a id=0--><!--/-->`, descriptor(0, ""), (u) => {
+            double = u.computed(() => inner() * 2);
+        });
+
+        expect(double!()).toBe(4);
+        stop();
+        inner();
+
+        expect(runs).toBe(2);
     });
 
     test("gives the root unit its elements, its state and its props", () => {

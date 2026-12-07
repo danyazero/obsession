@@ -1,6 +1,6 @@
 import {check, type Descriptor, type State, where} from "./descriptor.ts";
 import type {BoundaryRecord} from "./index.ts";
-import {type Dispose, effect, Scope, untracked} from "./scope.ts";
+import {computed, type Dispose, effect, Scope, untracked} from "./scope.ts";
 import {getters, type Props} from "./state.ts";
 import {data, listen, textBetween} from "./dom.ts";
 import {type ListState, listState} from "./list-state.ts";
@@ -44,6 +44,8 @@ export interface Unit {
     readonly row: Contents | null
 
     effect(fn: () => void): void;
+
+    computed<T>(fn: () => T): () => T;
 
     listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean): void;
 
@@ -112,6 +114,7 @@ export class Binder {
             effect: (fn) => {
                 scope.add(effect(fn));
             },
+            computed: (fn) => computed(scope, fn),
             listen: (element, name, handler, delegated) => {
                 scope.add(listen(element, name, handler, delegated));
             },

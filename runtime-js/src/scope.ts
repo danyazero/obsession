@@ -1,4 +1,4 @@
-import { effect as react, effectScope, setActiveSub } from "alien-signals";
+import { computed as memo, effect as react, effectScope, setActiveSub } from "alien-signals";
 
 export type Dispose = () => void;
 
@@ -132,6 +132,32 @@ export function effect(fn: () => void): Dispose {
     }
 
     return stop;
+}
+
+export function computed<T>(owner: Scope, fn: () => T): () => T {
+    const node = memo(() => fn());
+    let holder: Dispose | undefined;
+    let disposed = false;
+
+    owner.add(() => {
+        disposed = true;
+        holder?.();
+    });
+
+    return () => {
+        if (holder === undefined && !disposed) {
+            const previous = setActiveSub(undefined);
+            try {
+                holder = effectScope(() => {
+                    node();
+                });
+            } finally {
+                setActiveSub(previous);
+            }
+        }
+
+        return node();
+    };
 }
 
 export function untracked<T>(fn: () => T): T {
