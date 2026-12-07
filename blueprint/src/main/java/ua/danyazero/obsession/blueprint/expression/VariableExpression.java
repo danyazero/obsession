@@ -11,8 +11,10 @@ public record VariableExpression(
         Position position
 ) implements Expression {
 
+    public static final String LOCAL_REF = "local:";
+
     public static String localRef(String name) {
-        return "local:" + name;
+        return LOCAL_REF + name;
     }
 
     @Override

@@ -12,6 +12,7 @@ import java.util.Optional;
 public class UnitWriter {
 
     private final String owner;
+    private final List<LocalPlan> locals = new ArrayList<>();
     private int addresses;
     private int boundaries;
     private int slots;
@@ -22,6 +23,10 @@ public class UnitWriter {
 
     static UnitWriter of(String owner) {
         return new UnitWriter(owner);
+    }
+
+    UnitPlan unit(UnitKind kind, List<PlanNode> roots) {
+        return new UnitPlan(owner, kind, locals, roots);
     }
 
     List<PlanNode> nodes(List<Expression> siblings) {
@@ -41,6 +46,7 @@ public class UnitWriter {
             case ComponentReference reference -> component(reference);
             case EachNode each -> list(each);
             case ConditionExpression condition -> show(condition);
+            case LetExpression let -> node(declare(let));
             default -> throw new UnsupportedNodeException(owner, expression.getClass().getSimpleName());
         };
     }
@@ -52,9 +58,10 @@ public class UnitWriter {
     }
 
     private UnitPlan branch(Expression branch) {
-        var roots = isNull(branch) ? List.<PlanNode>of() : List.of(new UnitWriter(owner).branchRoot(branch));
+        var writer = new UnitWriter(owner);
+        var roots = isNull(branch) ? List.<PlanNode>of() : List.of(writer.branchRoot(branch));
 
-        return new UnitPlan(owner, UnitKind.BRANCH, roots);
+        return writer.unit(UnitKind.BRANCH, roots);
     }
 
     private PlanNode branchRoot(Expression branch) {
@@ -64,6 +71,7 @@ public class UnitWriter {
             case SlotExpression slot -> new SlotPlan(slot.name(), slots++);
             case ConditionExpression condition -> show(condition);
             case EachNode each -> list(each);
+            case LetExpression let -> branchRoot(declare(let));
             default -> throw new UnsupportedNodeException(owner, "a branch that is " + branch.getClass().getSimpleName());
         };
     }
@@ -109,7 +117,8 @@ public class UnitWriter {
 
     private ListPlan list(EachNode each) {
         var id = nextBoundary();
-        var row = new UnitPlan(owner, UnitKind.ITEM, List.of(new UnitWriter(owner).row(each.body())));
+        var writer = new UnitWriter(owner);
+        var row = writer.unit(UnitKind.ITEM, List.of(writer.row(each.body())));
 
         return new ListPlan(
                 id, each.source(), each.item().name(), each.itemType(),
@@ -124,10 +133,8 @@ public class UnitWriter {
             return new TextContent(slot, id, text.value());
         }
 
-        var unit = new UnitPlan(
-                owner, UnitKind.SLOT,
-                new UnitWriter(owner).nodes(List.of(value))
-        );
+        var writer = new UnitWriter(owner);
+        var unit = writer.unit(UnitKind.SLOT, writer.nodes(List.of(value)));
 
         return new FragmentContent(slot, id, unit);
     }
@@ -150,8 +157,17 @@ public class UnitWriter {
         return switch (body) {
             case ElementNode element -> element(element);
             case ComponentReference reference -> new RowComponent(reference.qualifiedName(), arguments(reference));
+            case LetExpression let -> row(declare(let));
             default -> throw new UnsupportedNodeException(owner, "a row that is " + body.getClass().getSimpleName());
         };
+    }
+
+    private Expression declare(LetExpression let) {
+        for (var binding : let.bindings()) {
+            locals.add(new LocalPlan(binding.name(), binding.value()));
+        }
+
+        return let.body();
     }
 
     private static Optional<Expression> boundText(ElementNode element) {
@@ -192,6 +208,7 @@ public class UnitWriter {
         return value instanceof ElementNode
                || value instanceof TextNode
                || value instanceof ComponentReference
+               || value instanceof LetExpression let && isView(let.body())
                || value instanceof ConditionExpression condition
                   && (isView(condition.left()) || isView(condition.right()));
     }

@@ -10,9 +10,9 @@ public final class PlanBuilder {
     private PlanBuilder() { }
 
     public static UnitPlan componentPlan(String qualifiedName, Expression view) {
-        var nodes = UnitWriter.of(qualifiedName).nodes(List.of(view));
+        var writer = UnitWriter.of(qualifiedName);
 
-        return new UnitPlan(qualifiedName, UnitKind.COMPONENT, nodes);
+        return writer.unit(UnitKind.COMPONENT, writer.nodes(List.of(view)));
     }
 
 }
