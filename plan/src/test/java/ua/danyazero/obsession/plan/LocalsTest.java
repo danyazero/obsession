@@ -15,12 +15,16 @@ import static ua.danyazero.obsession.plan.Views.*;
 
 public class LocalsTest {
 
+    private static final String TASKS = "ua.danyazero.obsession.api.list.ReactiveList<app.Task>";
+
     @Test
     void localsOfRender_areInTheUnitOfTheComponent_inTheOrderOfTheDeclarations() {
         var count = new ListSize(derived("open"), AT);
-        var unit = plan(let(List.of(binding("open", state("tasks")), binding("count", count)), div(text(derived("count")))));
+        var unit = plan(new LetExpression(
+                List.of(new LocalBinding("open", TASKS, state("tasks"), AT), new LocalBinding("count", "int", count, AT)),
+                div(text(derived("count"))), AT));
 
-        assertEquals(List.of(new LocalPlan("open", state("tasks")), new LocalPlan("count", count)), unit.locals());
+        assertEquals(List.of(new LocalPlan("open", TASKS, state("tasks")), new LocalPlan("count", "int", count)), unit.locals());
         assertEquals("div", root(unit).tag());
     }
 
@@ -99,7 +103,7 @@ public class LocalsTest {
     }
 
     private static LocalBinding binding(String name, Expression value) {
-        return new LocalBinding(name, value, AT);
+        return new LocalBinding(name, "java.lang.Object", value, AT);
     }
 
     private static LetExpression let(List<LocalBinding> bindings, Expression body) {

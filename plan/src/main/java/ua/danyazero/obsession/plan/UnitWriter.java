@@ -164,7 +164,7 @@ public class UnitWriter {
 
     private Expression declare(LetExpression let) {
         for (var binding : let.bindings()) {
-            locals.add(new LocalPlan(binding.name(), binding.value()));
+            locals.add(new LocalPlan(binding.name(), binding.type(), binding.value()));
         }
 
         return let.body();

@@ -98,7 +98,7 @@ final class Samples {
                 new SlotExpression("content", AT),
                 each(),
                 new LetExpression(
-                        List.of(new LocalBinding("open", listQuery(), AT)),
+                        List.of(new LocalBinding("open", "ua.danyazero.obsession.api.list.ReactiveList<app.Task>", listQuery(), AT)),
                         new TextNode(new VariableExpression("open", VariableKind.DERIVED, AT), AT),
                         AT
                 ),

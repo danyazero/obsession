@@ -41,11 +41,11 @@ public class ExpressionMapperTest {
     }
 
     @Test
-    void let_keepsItsNamesAndPositions_andMapsTheInitializersAndTheBody() {
-        var let = new LetExpression(List.of(new LocalBinding("open", ONE, at(2))), ONE, at(5));
+    void let_keepsItsNamesTypesAndPositions_andMapsTheInitializersAndTheBody() {
+        var let = new LetExpression(List.of(new LocalBinding("open", "int", ONE, at(2))), ONE, at(5));
 
         assertEquals(
-                new LetExpression(List.of(new LocalBinding("open", TWO, at(2))), TWO, at(5)),
+                new LetExpression(List.of(new LocalBinding("open", "int", TWO, at(2))), TWO, at(5)),
                 ExpressionMapper.map(let, it -> it == ONE ? TWO : it));
     }
 
