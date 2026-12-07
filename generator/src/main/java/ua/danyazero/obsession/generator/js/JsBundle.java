@@ -17,9 +17,9 @@ public class JsBundle {
     private JsBundle() { }
 
     public static String print(Component root, List<Component> components, RuntimeManifest manifest) {
+        var body = new JsWriter();
         var imports = new Imports(manifest);
         var printer = new JsComponent(imports, hashesOf(components));
-        var body = new JsWriter();
         var created = CreatedComponents.of(plansOf(components));
 
         var hashes = new HashSet<String>();

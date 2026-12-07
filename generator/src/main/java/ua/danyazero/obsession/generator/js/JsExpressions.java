@@ -122,7 +122,7 @@ public class JsExpressions {
             case REACTIVE_PROP -> "p." + variable.name() + "()";
             case PROP -> "p." + variable.name();
             case LOCAL, EVENT, LOOP_ITEM -> JsNames.local(variable.name());
-            case DERIVED -> throw new IllegalArgumentException("The printer cannot read the local variable '" + variable.name() + "' of render() yet");
+            case DERIVED -> JsNames.derived(variable.name()) + "()";
             case FIELD -> throw new IllegalArgumentException("The browser cannot read the field '" + variable.name() + "', because it is not state and not a prop");
         };
     }
@@ -261,7 +261,7 @@ public class JsExpressions {
 
     private String listSize(ListSize size) {
         var list = size.list();
-        if (list instanceof ListQuery || is(list, VariableKind.STATE)) {
+        if (isNeverNull(list)) {
             return value(list) + ".length";
         }
         return field(list)
@@ -269,8 +269,8 @@ public class JsExpressions {
                 .orElseGet(() -> "(" + value(list) + " ?? []).length");
     }
 
-    private String list(Expression list) {
-        if (is(list, VariableKind.STATE)) return value(list);
+    public String list(Expression list) {
+        if (isNeverNull(list)) return value(list);
 
         return field(list).orElseGet(() -> value(list) + " ?? []");
     }
@@ -355,6 +355,10 @@ public class JsExpressions {
 
     private static boolean isStep(UnaryOperator operator) {
         return operator != UnaryOperator.NOT && operator != UnaryOperator.NEGATE;
+    }
+
+    private boolean isNeverNull(Expression list) {
+        return list instanceof ListQuery || is(list, VariableKind.STATE) || is(list, VariableKind.DERIVED);
     }
 
     private static boolean isIncrement(UnaryOperator operator) {

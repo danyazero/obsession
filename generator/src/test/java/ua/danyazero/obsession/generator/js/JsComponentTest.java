@@ -20,6 +20,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 public class JsComponentTest {
 
     private static final Position AT = Position.NONE;
+    private static final String TASKS = "ua.danyazero.obsession.api.list.ReactiveList<app.Task>";
 
     @Test
     void counter_printsItsDescriptor_itsSignal_itsEvent_andAnEffectForItsText() {
@@ -615,6 +616,114 @@ public class JsComponentTest {
                 const D_h77c1 = descriptor(1, "", T_h77c1);
                 const D_k3f9a = descriptor(1, "");
                 """, js.finish());
+    }
+
+    @Test
+    void localsOfRender_areComputedValues_beforeTheElements_andAReadIsACall() {
+        var tasks = variable("tasks", VariableKind.STATE);
+        var t = variable("t", VariableKind.LOCAL);
+        var open = new ListQuery(tasks, List.of(
+                new ListStage.Where(t, new UnaryExpression(UnaryOperator.NOT, new MemberExpression("done", t, AT), AT)),
+                new ListStage.SortedBy("title")), AT);
+        var count = new ListSize(variable("open", VariableKind.DERIVED), AT);
+        var task = variable("task", VariableKind.LOOP_ITEM);
+        var row = new ElementNode("li", TagKind.NORMAL, List.of(), List.of(), List.of(),
+                List.of(new TextNode(new MemberExpression("title", new RefRead(task, RefFacet.VALUE, AT), AT), AT)), AT);
+        var view = new LetExpression(List.of(local("open", TASKS, open), local("count", "int", count)),
+                new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(
+                        new TextNode(binary(variable("count", VariableKind.DERIVED), BinaryOperator.ADD, string(" open")), AT),
+                        new EachNode(variable("open", VariableKind.DERIVED), task, "app.Task", row, new ListKey.Field("id"), AT)), AT), AT);
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of()).function(js, component("app.Home", List.of(new StateField("tasks", TASKS, null))),
+                UnitName.of("k3f9a"), PlanBuilder.componentPlan("app.Home", view));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const $tasks = u.listState(s.tasks);
+                  const open$ = u.computed(() => query($tasks(), [where((t$) => !t$.done), sortedBy("title")]));
+                  const count$ = u.computed(() => open$().length);
+                  u.text(0, () => count$() + " open");
+                  const U_k3f9a_i1 = (u, task$) => {
+                    const e0 = u.el[0];
+                    u.effect(() => text(e0, task$.value().title));
+                  };
+                  u.list(1, D_k3f9a_i1, U_k3f9a_i1, () => open$(), (task$) => task$.id);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void localOfARow_isInTheClosureOfTheRow_andABindingThatReadsOnlyTheItemThroughItIsAPatch() {
+        var task = variable("task", VariableKind.LOOP_ITEM);
+        var done = new MemberExpression("done", new RefRead(task, RefFacet.VALUE, AT), AT);
+        var li = new BoundElement("li", TagKind.NORMAL, new Address(0),
+                List.of(attribute("class", "className", variable("done", VariableKind.DERIVED), AttributeKind.CLASS)),
+                List.of(), List.of(), List.of(), null);
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of("value"),
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(new LocalPlan("done", "boolean", done)), List.of(li)));
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+                unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const U_k3f9a_i0 = (u, task$) => {
+                    const done$ = u.computed(() => task$.value().done);
+                    const e0 = u.el[0];
+                    u.effect(() => property(e0, "className", done$()));
+                  };
+                  u.list(0, D_k3f9a_i0, U_k3f9a_i0, () => $tasks(), (task$) => task$.id);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void localOfAListType_isNeverNull_andALocalThatReadsNoReactiveValueIsADirectBinding() {
+        var span = new BoundElement("span", TagKind.NORMAL, new Address(0),
+                List.of(attribute("title", "title", variable("label", VariableKind.DERIVED), AttributeKind.VALUE)),
+                List.of(), List.of(), List.of(), new ListSize(variable("items", VariableKind.DERIVED), AT));
+        var unit = new UnitPlan("app.Home", UnitKind.COMPONENT,
+                List.of(new LocalPlan("items", TASKS, variable("tasks", VariableKind.REACTIVE_PROP)),
+                        new LocalPlan("label", "java.lang.String", variable("title", VariableKind.PROP))),
+                List.of(span));
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit);
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const items$ = u.computed(() => p.tasks() ?? []);
+                  const label$ = u.computed(() => p.title);
+                  const e0 = u.el[0];
+                  property(e0, "title", label$());
+                  u.effect(() => text(e0, items$().length));
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void syntheticLocal_keepsItsName() {
+        var span = new BoundElement("span", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
+                new ListSize(variable("q$0", VariableKind.DERIVED), AT));
+        var unit = new UnitPlan("app.Home", UnitKind.COMPONENT,
+                List.of(new LocalPlan("q$0", TASKS, variable("tasks", VariableKind.STATE))), List.of(span));
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit);
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const q$0 = u.computed(() => $tasks());
+                  const e0 = u.el[0];
+                  u.effect(() => text(e0, q$0().length));
+                };
+                """, js.finish());
+    }
+
+    private static LocalBinding local(String name, String type, Expression value) {
+        return new LocalBinding(name, type, value, AT);
     }
 
     private static UnitPlan branch(PlanNode... roots) {

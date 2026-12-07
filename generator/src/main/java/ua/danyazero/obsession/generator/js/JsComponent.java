@@ -53,6 +53,7 @@ public class JsComponent {
             throw new IllegalArgumentException("The plan of " + unit.owner() + " is not the plan of " + component.qualifiedName());
         }
 
+        var locals = Locals.of(unit);
         var parts = UnitParts.of(unit);
         var head = "const " + name.function() + " = (u, p, s) => {";
         if (component.state().isEmpty() && parts.isEmpty()) {
@@ -64,7 +65,9 @@ public class JsComponent {
         for (var field : component.state()) {
             state(js, field);
         }
-        body(js, name, unit, parts, null);
+        locals(js, unit);
+        elements(js, parts, null, locals);
+        boundaries(js, name, parts, locals);
         js.close("};");
     }
 
@@ -72,7 +75,7 @@ public class JsComponent {
         return List.copyOf(delegated);
     }
 
-    private void body(JsWriter js, UnitName name, UnitPlan unit, UnitParts parts, String item) {
+    private void elements(JsWriter js, UnitParts parts, String item, Locals locals) {
         for (var element : parts.elements()) {
             js.line("const " + element(element) + " = u.el[" + element.address().value() + "];");
         }
@@ -81,8 +84,8 @@ public class JsComponent {
         }
         var patch = new ArrayList<Binding>();
         for (var element : parts.elements()) {
-            for (var binding : bindings(element, item)) {
-                switch (binding.mode()) {
+            for (var binding : bindings(element)) {
+                switch (mode(binding.value(), item, locals)) {
                     case DIRECT -> js.line(binding.invocation(imports, expressions) + ";");
                     case EFFECT -> js.line("u.effect(() => " + binding.invocation(imports, expressions) + ");");
                     case ITEM_PATCH -> patch.add(binding);
@@ -90,13 +93,16 @@ public class JsComponent {
             }
         }
         patch(js, patch);
+    }
+
+    private void boundaries(JsWriter js, UnitName name, UnitParts parts, Locals locals) {
         for (var boundary : parts.boundaries()) {
             switch (boundary) {
                 case BoundaryText text ->
                         js.line("u.text(" + text.id().value() + ", () => " + expressions.value(text.value()) + ");");
-                case ComponentPlan child -> component(js, name, child);
-                case ShowPlan show -> show(js, name, show);
-                case ListPlan list -> list(js, name, list);
+                case ComponentPlan child -> component(js, name, child, locals);
+                case ShowPlan show -> show(js, name, show, locals);
+                case ListPlan list -> list(js, name, list, locals);
                 default ->
                         throw new IllegalArgumentException("The component function cannot print the boundary " + boundary);
             }
@@ -106,14 +112,20 @@ public class JsComponent {
         }
     }
 
-    private void list(JsWriter js, UnitName name, ListPlan list) {
+    private void locals(JsWriter js, UnitPlan unit) {
+        for (var local : unit.locals()) {
+            local(js, local);
+        }
+    }
+
+    private void list(JsWriter js, UnitName name, ListPlan list, Locals locals) {
         var row = name.row(list.id());
         var item = JsNames.local(list.itemName());
         var descriptor = row.descriptor();
         var position = list.tracksPosition();
         var seeds = "undefined";
         if (list.row().roots().getFirst() instanceof RowComponent component) {
-            descriptor = rowComponent(js, row, component, item);
+            descriptor = rowComponent(js, row, list, locals);
             seeds = rowSeeds(component, item);
             position = true;
         } else {
@@ -123,7 +135,9 @@ public class JsComponent {
                 js.line(head + "};");
             } else {
                 js.open(head);
-                body(js, row, list.row(), parts, list.itemName());
+                locals(js, list.row());
+                elements(js, parts, list.itemName(), locals);
+                boundaries(js, row, parts, locals);
                 js.close("};");
             }
         }
@@ -138,10 +152,17 @@ public class JsComponent {
         );
     }
 
-    private String rowComponent(JsWriter js, UnitName row, RowComponent component, String item) {
+    private String rowComponent(JsWriter js, UnitName row, ListPlan list, Locals locals) {
+        if (!list.row().locals().isEmpty()) {
+            throw new IllegalArgumentException("A row that is a component cannot declare local variables, but the row of " + list.row().owner() + " declares " + list.row().locals());
+        }
+        if (!(list.row().roots().getFirst() instanceof RowComponent(var name, var arguments))) {
+            throw new IllegalArgumentException("The row of " + list.row().owner() + " is not a component");
+        }
+        var item = JsNames.local(list.itemName());
         var props = new ArrayList<Map.Entry<String, Expression>>();
         var contents = new ArrayList<ContentPlan>();
-        for (var argument : component.arguments()) {
+        for (var argument : arguments) {
             switch (argument) {
                 case ValueArgument value -> {
                     for (var to : value.targets()) {
@@ -152,7 +173,7 @@ public class JsComponent {
             }
         }
 
-        var target = UnitName.of(hashOf(component.qualifiedName()));
+        var target = UnitName.of(hashOf(name));
         var head = "const " + row.function() + " = (u, " + item + ", s) => ";
         var call = target.function() + "(u, {";
         if (props.isEmpty() && contents.isEmpty()) {
@@ -163,7 +184,7 @@ public class JsComponent {
             js.open(head + "{");
         }
         var given = contents.stream()
-                .map(it -> it.slot() + ": " + content(js, row, it, "u.row") + ",")
+                .map(it -> it.slot() + ": u.row." + content(js, row, it, locals) + ",")
                 .toList();
         js.open(!contents.isEmpty() ? call : head + call);
         for (var prop : props) {
@@ -193,33 +214,35 @@ public class JsComponent {
         return seeds.isEmpty() ? "undefined" : "(" + item + ") => ({ " + String.join(", ", seeds) + " })";
     }
 
-    private void show(JsWriter js, UnitName name, ShowPlan show) {
-        var whenTrue = branch(js, name.whenTrue(show.id()), show.whenTrue());
-        var whenFalse = branch(js, name.whenFalse(show.id()), show.whenFalse());
+    private void show(JsWriter js, UnitName name, ShowPlan show, Locals locals) {
+        var whenTrue = branch(js, name.whenTrue(show.id()), show.whenTrue(), locals);
+        var whenFalse = branch(js, name.whenFalse(show.id()), show.whenFalse(), locals);
 
         js.line("u.show(" + show.id().value() + ", () => " + expressions.value(show.condition()) + ", " + whenTrue + ", " + whenFalse + ");");
     }
 
-    private String branch(JsWriter js, UnitName name, UnitPlan branch) {
+    private String branch(JsWriter js, UnitName name, UnitPlan branch, Locals locals) {
         if (branch.roots().isEmpty()) return "null, null";
 
-        closure(js, name, branch);
+        closure(js, name, branch, locals);
         return name.descriptor() + ", " + name.function();
     }
 
-    private void closure(JsWriter js, UnitName name, UnitPlan unit) {
+    private void closure(JsWriter js, UnitName name, UnitPlan unit, Locals locals) {
         var parts = UnitParts.of(unit);
         var head = "const " + name.function() + " = (u) => {";
         if (parts.isEmpty()) {
             js.line(head + "};");
         } else {
             js.open(head);
-            body(js, name, unit, parts, null);
+            locals(js, unit);
+            elements(js, parts, null, locals);
+            boundaries(js, name, parts, locals);
             js.close("};");
         }
     }
 
-    private void component(JsWriter js, UnitName owner, ComponentPlan child) {
+    private void component(JsWriter js, UnitName owner, ComponentPlan child, Locals locals) {
         var name = UnitName.of(hashOf(child.qualifiedName()));
         var head = "u.component(" + child.id().value() + ", " + name.descriptor() + ", " + name.function();
 
@@ -240,7 +263,7 @@ public class JsComponent {
                 }
                 case ViewArgument view -> {
                     for (var content : view.contents()) {
-                        contents.add(content.slot() + ": " + content(js, owner, content, "u") + ",");
+                        contents.add(content.slot() + ": u." + content(js, owner, content, locals) + ",");
                     }
                 }
             }
@@ -264,15 +287,15 @@ public class JsComponent {
         js.close("}" + tail);
     }
 
-    private String content(JsWriter js, UnitName owner, ContentPlan content, String unit) {
+    private String content(JsWriter js, UnitName owner, ContentPlan content, Locals locals) {
         var id = content.id().value();
 
         return switch (content) {
-            case TextContent text -> unit + ".textContent(" + id + ", () => " + expressions.value(text.value()) + ")";
+            case TextContent text -> "textContent(" + id + ", () => " + expressions.value(text.value()) + ")";
             case FragmentContent fragment -> {
                 var name = owner.slot(content.id());
-                closure(js, name, fragment.unit());
-                yield unit + ".content(" + id + ", " + name.descriptor() + ", " + name.function() + ")";
+                closure(js, name, fragment.unit(), locals);
+                yield "content(" + id + ", " + name.descriptor() + ", " + name.function() + ")";
             }
         };
     }
@@ -303,10 +326,16 @@ public class JsComponent {
         }
     }
 
+    private void local(JsWriter js, LocalPlan local) {
+        var value = isList(local.type()) ? expressions.list(local.value()) : expressions.value(local.value());
+
+        js.line("const " + JsNames.derived(local.name()) + " = u.computed(() => " + value + ");");
+    }
+
     private void state(JsWriter js, StateField field) {
 
         var first = "s." + field.name();
-        var signal = isList(field)
+        var signal = isList(field.type())
                 ? "u.listState(" + first + ")"
                 : imports.runtime(RuntimeName.SIGNAL) + "(" + first + ")";
 
@@ -327,36 +356,35 @@ public class JsComponent {
         }
     }
 
-    private List<Binding> bindings(BoundElement element, String item) {
+    private List<Binding> bindings(BoundElement element) {
         var bindings = new ArrayList<Binding>();
         var e = element(element);
         for (var attribute : element.attributes()) {
             if (!Constant.is(attribute.value())) {
                 var runtimeName = attribute.kind() == AttributeKind.URL ? RuntimeName.URL_PROPERTY : RuntimeName.PROPERTY;
-                bindings.add(binding(runtimeName, e + ", " + JsWriter.string(attribute.jsName()) + ", ", attribute.value(), item));
+                bindings.add(new Binding(runtimeName, e + ", " + JsWriter.string(attribute.jsName()) + ", ", attribute.value()));
             }
         }
 
         for (var style : element.styles()) {
             if (!Constant.is(style.value())) {
-                bindings.add(binding(RuntimeName.STYLE_VALUE, e + ", " + JsWriter.string(style.name()) + ", ", style.value(), item));
+                bindings.add(new Binding(RuntimeName.STYLE_VALUE, e + ", " + JsWriter.string(style.name()) + ", ", style.value()));
             }
         }
 
         if (element.hasText()) {
-            bindings.add(binding(RuntimeName.TEXT, e + ", ", element.text(), item));
+            bindings.add(new Binding(RuntimeName.TEXT, e + ", ", element.text()));
         }
 
         return bindings;
     }
 
-    private Binding binding(RuntimeName helper, String arguments, Expression value, String item) {
-        var mode = !value.isReactive()
-                ? BindingMode.DIRECT
-                : item != null && readsOnly(item, value)
-                ? BindingMode.ITEM_PATCH
-                : BindingMode.EFFECT;
-        return new Binding(helper, arguments, value, mode);
+    private BindingMode mode(Expression value, String item, Locals locals) {
+        var refs = locals.dependenciesOf(value);
+        if (refs.isEmpty()) return BindingMode.DIRECT;
+        if (item != null && readsOnly(item, refs)) return BindingMode.ITEM_PATCH;
+
+        return BindingMode.EFFECT;
     }
 
     private String initial(StateField field) {
@@ -385,15 +413,13 @@ public class JsComponent {
         return JsNames.element(element.address());
     }
 
-    private static boolean readsOnly(String item, Expression value) {
+    private static boolean readsOnly(String item, Set<String> refs) {
         var facets = RefRead.itemRef(item) + "#";
 
-        return value.reactiveRefs().stream()
-                .allMatch(it -> it.startsWith(facets));
+        return refs.stream().allMatch(it -> it.startsWith(facets));
     }
 
-    private boolean isList(StateField field) {
-        var type = field.type();
+    private static boolean isList(String type) {
         var generic = type.indexOf('<');
 
         return (generic < 0 ? type : type.substring(0, generic)).equals(REACTIVE_LIST);

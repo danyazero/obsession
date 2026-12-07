@@ -5,8 +5,7 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 record Binding(
         RuntimeName helper,
         String arguments,
-        Expression value,
-        BindingMode mode
+        Expression value
 ) {
 
     String invocation(Imports imports, JsExpressions expressions) {

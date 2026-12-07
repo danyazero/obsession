@@ -28,6 +28,13 @@ public class JsNamesTest {
     }
 
     @Test
+    void localVariableOfRender_hasTheMarkOfALocal_andASyntheticOneKeepsItsName() {
+        assertEquals("open$", JsNames.derived("open"));
+        assertEquals("q$0", JsNames.derived("q$0"));
+        assertThrows(IllegalArgumentException.class, () -> JsNames.derived("q-$0"));
+    }
+
+    @Test
     void textThatIsNotAJavaName_isRejected() {
         for (var name : new String[] {"", "1a", "a-b", "a b"}) {
             assertThrows(IllegalArgumentException.class, () -> JsNames.local(name), name);
