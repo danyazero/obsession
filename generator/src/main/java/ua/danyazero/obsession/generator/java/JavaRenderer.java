@@ -40,12 +40,12 @@ public class JavaRenderer {
         }
 
         var renderer = new JavaRenderer(hash, ClassName.renderer(component.qualifiedName()));
-        renderer.render(component, MarkupBuilder.build(plan));
+        renderer.render(component, plan);
 
         return renderer.java.finish();
     }
 
-    private void render(ComponentBlueprint component, Markup markup) {
+    private void render(ComponentBlueprint component, UnitPlan plan) {
         java.open("public static void render("
                   + java.type(component.qualifiedName()) + " self, "
                   + java.type(RUNTIME + "RenderContext") + " ctx, "
@@ -54,11 +54,19 @@ public class JavaRenderer {
         );
 
         open(component);
-        for (var op : markup.ops()) {
-            op(op);
-        }
+        ops(plan);
         java.line("ctx.close();");
         java.close("}");
+    }
+
+    private void ops(UnitPlan unit) {
+        for (var local : unit.locals()) {
+            var value = local.isList() ? expressions.list(local.value()) : expressions.print(local.value());
+            java.line(java.type(local.type()) + " " + JavaExpressions.derived(local.name()) + " = " + value + ";");
+        }
+        for (var op : MarkupBuilder.build(unit).ops()) {
+            op(op);
+        }
     }
 
     private void open(ComponentBlueprint component) {
@@ -119,13 +127,14 @@ public class JavaRenderer {
         java.open("for (" + java.type(list.itemType()) + " " + expressions.print(item) + " : " + source + ") {");
         var boundary = java.type(RUNTIME + "Boundary") + ".key(" + keys + ".next(" + expressions.print(key) + "))";
         if (component != null) {
+            if (!list.row().locals().isEmpty()) {
+                throw new IllegalArgumentException("A row that is a component cannot declare local variables, but the row of " + list.row().owner() + " declares " + list.row().locals());
+            }
             var ref = "ctx.ref(" + expressions.print(item) + ", " + index + ", " + items + ".size())";
             rowComponent(component, item, ref, boundary);
         } else {
             java.line("ctx.open(" + boundary + ");");
-            for (var op : MarkupBuilder.build(list.row()).ops()) {
-                op(op);
-            }
+            ops(list.row());
             java.line("ctx.close();");
         }
 
@@ -138,14 +147,10 @@ public class JavaRenderer {
 
     private void show(ShowPlan show) {
         java.open("if (" + expressions.print(show.condition()) + ") {");
-        for (var op : MarkupBuilder.build(show.whenTrue()).ops()) {
-            op(op);
-        }
+        ops(show.whenTrue());
         if (!show.whenFalse().roots().isEmpty()) {
             java.reopen("} else {");
-            for (var op : MarkupBuilder.build(show.whenFalse()).ops()) {
-                op(op);
-            }
+            ops(show.whenFalse());
         }
         java.close("}");
     }
@@ -195,11 +200,7 @@ public class JavaRenderer {
 
         switch (content) {
             case TextContent text -> java.line("ctx.text(" + expressions.print(text.value()) + ");");
-            case FragmentContent fragment -> {
-                for (var op : MarkupBuilder.build(fragment.unit()).ops()) {
-                    op(op);
-                }
-            }
+            case FragmentContent fragment -> ops(fragment.unit());
         }
         java.line("ctx.close();");
         java.close("};");

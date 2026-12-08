@@ -19,6 +19,7 @@ public class JavaRendererTest {
     private static final Position AT = Position.NONE;
 
     private static final VariableExpression TASK = new VariableExpression("task", VariableKind.LOOP_ITEM, AT);
+    private static final String TASKS = "ua.danyazero.obsession.api.list.ReactiveList<app.model.Task>";
 
     @Test
     void counter_writesItsBoundary_itsState_andItsMarkup() {
@@ -395,6 +396,88 @@ public class JavaRendererTest {
                 .filter(line -> line.startsWith("        ") && !line.contains("ctx.open(") && !line.contains("ctx.close()"))
                 .toList();
         return String.join("\n", lines) + "\n";
+    }
+
+    @Test
+    void localsOfRender_areDeclaredWithTheirTypes_afterTheOpenOfTheComponent_andAReadIsTheName() {
+        var t = variable("t", VariableKind.LOCAL);
+        var open = new ListQuery(variable("tasks", VariableKind.STATE), List.of(
+                new ListStage.Where(t, new UnaryExpression(UnaryOperator.NOT, new MemberExpression("done", t, AT), AT)),
+                new ListStage.SortedBy("title")), AT);
+        var size = new ListSize(variable("open", VariableKind.DERIVED), AT);
+        var row = new ElementNode("li", TagKind.NORMAL, List.of(), List.of(), List.of(),
+                List.of(new TextNode(new MemberExpression("title", read(TASK, RefFacet.VALUE), AT), AT)), AT);
+        var view = new LetExpression(List.of(local("open", TASKS, open), local("count", "long", size)),
+                new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(
+                        new TextNode(binary(variable("count", VariableKind.DERIVED), BinaryOperator.ADD, string(" open")), AT),
+                        new EachNode(variable("open", VariableKind.DERIVED), TASK, "app.model.Task", row, new ListKey.Field("id"), AT)), AT), AT);
+
+        var printed = JavaRenderer.print("k3f9a", home(), PlanBuilder.componentPlan("app.Home", view));
+
+        assertEquals("""
+                    public static void render(Home self, RenderContext ctx, Boundary at) throws IOException {
+                        ctx.open(at, "k3f9a", s -> { });
+                        ReactiveList<Task> open$ = Lists.orEmpty(self.tasks).where(t -> !t.done()).sortedBy(it$ -> it$.title());
+                        long count$ = open$.size();
+                        ctx.write(C0);
+                        ctx.text(count$ + " open");
+                        ctx.write(C1);
+                        var keys$0 = ctx.keys();
+                        for (Task task$ : open$) {
+                            ctx.open(Boundary.key(keys$0.next(task$.id())));
+                            ctx.write(C2);
+                            ctx.text(task$.title());
+                            ctx.write(C3);
+                            ctx.close();
+                        }
+                        ctx.write(C4);
+                        ctx.close();
+                    }
+                """, method(printed));
+    }
+
+    @Test
+    void localsOfABranchAndOfARow_areDeclaredAtTheStartOfTheirMarkup() {
+        var done = new MemberExpression("done", read(TASK, RefFacet.VALUE), AT);
+        var row = new UnitPlan("app.Home", UnitKind.ITEM, List.of(new LocalPlan("done", "boolean", done)),
+                List.of(li(variable("done", VariableKind.DERIVED))));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.model.Task", new ListKey.Field("id"), Set.of("value"), row);
+        var branch = new UnitPlan("app.Home", UnitKind.BRANCH, List.of(new LocalPlan("label", "java.lang.String", variable("title", VariableKind.STATE))),
+                List.of(new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
+        var show = new ShowPlan(new BoundaryId(0), variable("open", VariableKind.STATE), branch, new UnitPlan("app.Home", UnitKind.BRANCH, List.of()));
+
+        var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(show))));
+
+        assertTrue(printed.contains("""
+                        if (self.open) {
+                            String label$ = self.title;
+                            ctx.write(C1);
+                            var keys$0 = ctx.keys();
+                            for (Task task$ : Lists.orEmpty(self.tasks)) {
+                                ctx.open(Boundary.key(keys$0.next(task$.id())));
+                                boolean done$ = task$.done();
+                                ctx.write(C2);
+                                ctx.text(done$);
+                """), printed);
+    }
+
+    @Test
+    void localOfAListType_isNeverNull_andASyntheticLocalKeepsItsName() {
+        var plan = new UnitPlan("app.Home", UnitKind.COMPONENT,
+                List.of(new LocalPlan("q$0", TASKS, variable("tasks", VariableKind.REACTIVE_PROP))),
+                List.of(li(new ListSize(variable("q$0", VariableKind.DERIVED), AT))));
+
+        var printed = JavaRenderer.print("k3f9a", home(), plan);
+
+        assertTrue(printed.contains("""
+                        ReactiveList<Task> q$0 = Lists.orEmpty(self.tasks);
+                        ctx.write(C0);
+                        ctx.text(q$0.size());
+                """), printed);
+    }
+
+    private static LocalBinding local(String name, String type, Expression value) {
+        return new LocalBinding(name, type, value, AT);
     }
 
     private static String calls(String printed) {

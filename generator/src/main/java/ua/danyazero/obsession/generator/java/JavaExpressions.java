@@ -61,9 +61,13 @@ public class JavaExpressions {
     }
 
     public String list(Expression list) {
-        if (list instanceof ListQuery) return print(list);
+        if (list instanceof ListQuery || isDerived(list)) return print(list);
 
         return java.type("ua.danyazero.obsession.runtime.Lists") + ".orEmpty(" + print(list) + ")";
+    }
+
+    public static String derived(String name) {
+        return name.indexOf('$') < 0 ? name + "$" : name;
     }
 
     public void count(VariableExpression item, String index, String items) {
@@ -80,7 +84,7 @@ public class JavaExpressions {
             case LOCAL -> variable.name();
             case LOOP_ITEM -> variable.name() + "$";
             case EVENT -> throw handlerOnly(variable);
-            case DERIVED -> throw new IllegalArgumentException("The renderer cannot read the local variable '" + variable.name() + "' of render() yet");
+            case DERIVED -> derived(variable.name());
         };
     }
 
@@ -210,6 +214,10 @@ public class JavaExpressions {
         }
 
         return counter;
+    }
+
+    private static boolean isDerived(Expression list) {
+        return list instanceof VariableExpression variable && variable.kind() == VariableKind.DERIVED;
     }
 
     private static IllegalArgumentException handlerOnly(Expression expression) {
