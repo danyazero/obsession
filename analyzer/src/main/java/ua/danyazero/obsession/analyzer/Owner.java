@@ -18,6 +18,7 @@ public class Owner {
     private final Map<String, Integer> shownSlots = new HashMap<>();
     private final Map<VariableElement, Expression> constants = new HashMap<>();
     private final Set<VariableElement> derived = new HashSet<>();
+    private int synthetics;
 
     public Owner(String qualifiedName, boolean isReactive) {
         this.qualifiedName = qualifiedName;
@@ -42,6 +43,10 @@ public class Owner {
         }
 
         return Optional.ofNullable(constants.get(local));
+    }
+
+    public String nextSyntheticName() {
+        return "s$" + synthetics++;
     }
 
     public String getQualifiedName() {

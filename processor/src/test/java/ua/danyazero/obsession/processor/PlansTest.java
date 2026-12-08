@@ -370,7 +370,7 @@ public class PlansTest {
     }
 
     @Test
-    void emptyView_isAConditionOnTheFilteredList_whoseOtherBranchIsTheList() {
+    void emptyViewOfAQuery_isAConditionOnASyntheticLocal_thatTheListReadsToo() {
         var result = Compilation.run(processor, HEADER + """
                 import ua.danyazero.obsession.api.list.*;
                 record Item(int id, boolean done) { }
@@ -386,27 +386,29 @@ public class PlansTest {
         assertEquals(List.of(), result.errors());
 
         var plan = processor.getLinks().get("Home").planOf("Home");
+        assertEquals(1, plan.locals().size());
+        var local = plan.locals().getFirst();
+        assertEquals("s$0", local.name());
+        assertEquals(2, assertInstanceOf(ListQuery.class, local.value()).stages().size());
+
         var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
         var show = assertInstanceOf(ShowPlan.class, root.children().getFirst());
         var size = assertInstanceOf(ListSize.class, assertInstanceOf(BinaryExpression.class, show.condition()).left());
-        var counted = assertInstanceOf(ListQuery.class, size.list());
-
-        assertEquals(1, counted.stages().size());
-        assertInstanceOf(ListStage.Where.class, counted.stages().getFirst());
+        assertEquals(new VariableExpression("s$0", VariableKind.DERIVED, size.list().position()), size.list());
         assertInstanceOf(ElementPlan.class, show.whenTrue().roots().getFirst());
         var list = assertInstanceOf(ListPlan.class, show.whenFalse().roots().getFirst());
-        assertEquals(2, list.stages().size());
+        assertEquals(size.list(), list.source());
     }
 
     @Test
-    void emptyViewOfAListWithoutFilters_countsTheListItself() {
+    void emptyViewOfAListThatIsNotAQuery_countsTheListItself_withoutALocal() {
         var result = Compilation.run(processor, HEADER + """
                 import ua.danyazero.obsession.api.list.*;
                 @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
                     @State ReactiveList<String> names;
                     public ReactiveView render() {
-                        return div(names.reversed().each(name -> div(Text.of(name.get()))).empty(div(Text.of("No names"))));
+                        return div(names.each(name -> div(Text.of(name.get()))).empty(div(Text.of("No names"))));
                     }
                 }
                 """);
@@ -417,7 +419,30 @@ public class PlansTest {
         var show = assertInstanceOf(ShowPlan.class, assertInstanceOf(ElementPlan.class, plan.roots().getFirst()).children().getFirst());
         var size = assertInstanceOf(ListSize.class, assertInstanceOf(BinaryExpression.class, show.condition()).left());
 
+        assertEquals(List.of(), plan.locals());
         assertEquals("names", assertInstanceOf(VariableExpression.class, size.list()).name());
+    }
+
+    @Test
+    void emptyViewsOfAComponent_getSyntheticNames_inTheOrderOfTheSource() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                record Item(int id, boolean done) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Item> items;
+                    public ReactiveView render() {
+                        return div(
+                                items.reversed().each(Item::id, item -> div(Text.of("x"))).empty(div(Text.of("No items"))),
+                                items.where(it -> !it.done()).each(Item::id, item -> div(Text.of("x"))).empty(div(Text.of("No items"))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var plan = processor.getLinks().get("Home").planOf("Home");
+        assertEquals(List.of("s$0", "s$1"), plan.locals().stream().map(LocalPlan::name).toList());
     }
 
     @Test

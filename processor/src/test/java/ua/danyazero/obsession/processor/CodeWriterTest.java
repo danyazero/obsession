@@ -197,7 +197,7 @@ public class CodeWriterTest {
     }
 
     @Test
-    void listWithAnEmptyView_isAConditionOnTheServerAndInTheBrowser_thatDoesNotSort() {
+    void listWithAnEmptyView_calculatesItsQueryOneTime_onTheServerAndInTheBrowser() {
         var result = Compilation.run(processor, HEADER + """
                 record Item(int id, boolean done) { }
                 @ua.danyazero.obsession.api.Page(path = "/")
@@ -214,13 +214,48 @@ public class CodeWriterTest {
         var home = processor.getLinks().get("Home").idOf("Home");
 
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
-        assertTrue(renderer.contains("if (Lists.orEmpty(self.items).where(it -> !it.done()).size() == 0) {"), renderer);
-        assertTrue(renderer.contains("for (Item item$ : Lists.orEmpty(self.items).where(it -> !it.done()).sortedBy(it$ -> it$.id())) {"), renderer);
+        assertTrue(renderer.contains("ReactiveList<Item> s$0 = Lists.orEmpty(self.items).where(it -> !it.done()).sortedBy(it$ -> it$.id());"), renderer);
+        assertTrue(renderer.contains("if (s$0.size() == 0) {"), renderer);
+        assertTrue(renderer.contains("for (Item item$ : s$0) {"), renderer);
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
-        assertTrue(bundle.contains("u.show(0, () => query($items(), [where((it$) => !it$.done)]).length === 0, D_"
+        assertTrue(bundle.contains("const s$0 = u.computed(() => query($items(), [where((it$) => !it$.done), sortedBy(\"id\")]));"), bundle);
+        assertTrue(bundle.contains("u.list(0, D_" + home + "_f0_i0, U_" + home + "_f0_i0, () => s$0(), (item$) => item$.id);"), bundle);
+        assertTrue(bundle.contains("u.show(0, () => s$0().length === 0, D_"
                 + home + "_t0, U_" + home + "_t0, D_" + home + "_f0, U_" + home + "_f0);"), bundle);
-        assertTrue(bundle.contains("const T_" + home + "_f0 = fragment(\"<!--$ id=0--><!--/-->\");"), bundle);
+    }
+
+    @Test
+    void emptyViewInARow_keepsItsQueryInTheRow_whereItReadsTheItem() {
+        var result = Compilation.run(processor, HEADER + """
+                record Sub(int id, boolean done) { }
+                record Task(int id, ReactiveList<Sub> subs) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Task> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(Task::id, t -> div(
+                                t.get().subs().where(s -> !s.done()).each(Sub::id, s -> div(Text.of("x"))).empty(div(Text.of("Done"))))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var home = processor.getLinks().get("Home").idOf("Home");
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("""
+                            ctx.open(Boundary.key(keys$0.next(t$.id())));
+                            ReactiveList<Sub> s$0 = Lists.orEmpty(t$.subs()).where(s -> !s.done());
+                """), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("""
+                  const U_%s_i0 = (u, t$) => {
+                    const s$0 = u.computed(() => query(field(t$, "subs"), [where((s$) => !s$.done)]));
+                """.formatted(home)), bundle);
+        assertTrue(bundle.contains("u.show(0, () => s$0().length === 0, D_" + home + "_i0_t0"), bundle);
     }
 
     @Test

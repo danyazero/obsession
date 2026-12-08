@@ -7,8 +7,8 @@ import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.ListKey;
-import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.LocalBinding;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -21,6 +21,8 @@ import java.util.List;
 import java.util.Optional;
 
 public class EachLowering {
+
+    private static final String REACTIVE_LIST = "ua.danyazero.obsession.api.list.ReactiveList";
 
     private final Javac javac;
     private final ViewLowering views;
@@ -88,18 +90,21 @@ public class EachLowering {
         if (whenEmpty.isError()) return Expression.ERROR;
 
         var position = javac.positionOf(scope.path());
-        return new ConditionExpression(isEmpty(list.source(), position), whenEmpty, list, position);
-    }
-
-    private static Expression isEmpty(Expression source, Position position) {
-        var counted = source;
-        if (source instanceof ListQuery query) {
-            var filters = query.stages().stream().filter(it -> it instanceof ListStage.Where).toList();
-            counted = filters.isEmpty() ? query.root() : new ListQuery(query.root(), filters, query.position());
+        if (!(list.source() instanceof ListQuery query)) {
+            return new ConditionExpression(isEmpty(list.source(), position), whenEmpty, list, position);
         }
 
+        var name = scope.owner().nextSyntheticName();
+        var read = new VariableExpression(name, VariableKind.DERIVED, position);
+        var shown = new EachNode(read, list.item(), list.itemType(), list.body(), list.key(), list.position());
+        var binding = new LocalBinding(name, REACTIVE_LIST + "<" + list.itemType() + ">", query, position);
+
+        return new LetExpression(List.of(binding), new ConditionExpression(isEmpty(read, position), whenEmpty, shown, position), position);
+    }
+
+    private static Expression isEmpty(Expression list, Position position) {
         return new BinaryExpression(
-                new ListSize(counted, position), BinaryOperator.EQUAL,
+                new ListSize(list, position), BinaryOperator.EQUAL,
                 new LiteralExpression(0, LiteralKind.INT, position),
                 position
         );
