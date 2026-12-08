@@ -255,6 +255,23 @@ public class CodeWriterTest {
     }
 
     @Test
+    void localThatIsAView_isReportedOneTime_whereItIsDeclared_andNotWhereTheViewShowsIt() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() {
+                        var v = div(Text.of(count));
+                        return div(v, count > 0 ? v : null);
+                    }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("The local variable 'v' has the type"), result.errors().toString());
+    }
+
+    @Test
     void listActionOnALocal_isAnError_becauseTheLocalIsNotAState() {
         var result = Compilation.run(processor, HEADER + """
                 record Task(int id, String title, boolean done) { }

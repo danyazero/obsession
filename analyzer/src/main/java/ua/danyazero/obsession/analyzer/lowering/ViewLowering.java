@@ -62,6 +62,11 @@ public class ViewLowering {
     private Expression identifier(IdentifierTree identifier, Scope scope) {
         var at = scope.at(identifier);
 
+        if (javac.elementOf(at) instanceof VariableElement local && local.getKind() == ElementKind.LOCAL_VARIABLE) {
+            var read = values.lower(identifier, scope);
+            return read.isError() ? read : unsupportedView(at);
+        }
+
         if (
                 javac.elementOf(at) instanceof VariableElement field
                 && isOwnElementField(field, scope)
