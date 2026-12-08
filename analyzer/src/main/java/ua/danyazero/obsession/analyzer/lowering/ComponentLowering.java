@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
+import java.util.ArrayList;
 import java.util.List;
 import javax.lang.model.element.*;
 import javax.lang.model.type.DeclaredType;
@@ -20,6 +21,7 @@ import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.blueprint.StateField;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.LetExpression;
 
 public class ComponentLowering {
 
@@ -29,6 +31,7 @@ public class ComponentLowering {
     private final Javac javac;
     private final ViewLowering views;
     private final ValueLowering values;
+    private final LocalLowering locals;
     private final Styles styles;
     private final Constructors constructors;
     private final Diagnostics diagnostics;
@@ -47,11 +50,7 @@ public class ComponentLowering {
         this.styles = styles;
         this.constructors = constructors;
         this.diagnostics = diagnostics;
-    }
-
-    public boolean isComponent(TypeElement type) {
-        return javac.isAssignable(type.asType(), REACTIVE_COMPONENT)
-            || javac.isAssignable(type.asType(), STATIC_COMPONENT);
+        this.locals = new LocalLowering(javac, values, diagnostics);
     }
 
     public ComponentBlueprint lower(TypeElement type) {
@@ -75,6 +74,11 @@ public class ComponentLowering {
         );
     }
 
+    public boolean isComponent(TypeElement type) {
+        return javac.isAssignable(type.asType(), REACTIVE_COMPONENT)
+            || javac.isAssignable(type.asType(), STATIC_COMPONENT);
+    }
+
     private PageConfig pageOf(TypeElement type) {
         var page = type.getAnnotation(Page.class);
         if (page == null) return null;
@@ -87,13 +91,6 @@ public class ComponentLowering {
         }
 
         return new PageConfig(page.path(), page.title(), page.lang(), headOf(type, page));
-    }
-
-    private boolean hasShellConstructor(TypeElement type) {
-        if (type.getModifiers().contains(Modifier.ABSTRACT)) return false;
-
-        return ElementFilter.constructorsIn(type.getEnclosedElements()).stream()
-                .anyMatch(it -> it.getParameters().isEmpty() && !it.getModifiers().contains(Modifier.PRIVATE));
     }
 
     private static String headOf(TypeElement type, Page page) {
@@ -110,38 +107,6 @@ public class ComponentLowering {
             }
 
             throw new IllegalArgumentException("Cannot read the head of @Page on " + type.getQualifiedName() + ". Expected a class, but got: " + e.getTypeMirror());
-        }
-    }
-
-    private void reportPrivateFields(TypeElement type) {
-        for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
-            var name = field.getSimpleName().toString();
-            if (field.getModifiers().contains(Modifier.PRIVATE) && isReadByRenderer(type, field)) {
-                diagnostics.error(javac.pathOf(field), ErrorCode.COMPONENT_FIELD_PRIVATE, name);
-            }
-        }
-    }
-
-    private void reportConstructorBodies(TypeElement type) {
-        var path = javac.pathOf(type);
-        if (!(path.getLeaf() instanceof ClassTree component)) throw new IllegalArgumentException();
-
-        for (var member : component.getMembers()) {
-            var at = new TreePath(path, member);
-            if (member instanceof BlockTree block && !block.isStatic()) {
-                diagnostics.error(at, ErrorCode.COMPONENT_CONSTRUCTOR_BODY);
-            } else if (
-                    member instanceof MethodTree method
-                    && javac.elementOf(at) instanceof ExecutableElement constructor
-                    && constructor.getKind() == ElementKind.CONSTRUCTOR
-            ) {
-                var body = new TreePath(at, method.getBody());
-                for (var statement : method.getBody().getStatements()) {
-                    if (!bindsParameters(statement, constructor)) {
-                        diagnostics.error(new TreePath(body, statement), ErrorCode.COMPONENT_CONSTRUCTOR_BODY);
-                    }
-                }
-            }
         }
     }
 
@@ -186,9 +151,8 @@ public class ComponentLowering {
         var body = javac.bodyOf(declaration);
 
         var scope = new Scope(unit, new TreePath(declaration, body));
-        var view =returnedView(body, scope);
+        var view = viewOf(type, body, scope);
         if (!view.isError()) reportUnusedContent(type, unit, scope);
-
 
         return view;
     }
@@ -201,28 +165,24 @@ public class ComponentLowering {
         );
     }
 
-    private void reportUnusedContent(TypeElement type, Owner unit, Scope scope) {
-        for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
-            var name = field.getSimpleName().toString();
-            if (
-                    !field.getModifiers().contains(Modifier.STATIC)
-                    && javac.isElement(field.asType())
-                    && constructors.propOf(type, name).isPresent()
-                    && !unit.showsSlot(name)
-            ) {
-                diagnostics.warning(scope.path(), ErrorCode.VIEW_SLOT_UNUSED, name);
-            }
-        }
-    }
-
-    private Expression returnedView(BlockTree body, Scope scope) {
+    private Expression viewOf(TypeElement type, BlockTree body, Scope scope) {
         var statements = body.getStatements();
-        if (statements.size() == 1
-            && statements.getFirst() instanceof ReturnTree returned
-            && returned.getExpression() != null)
-            return views.lower(returned.getExpression(), scope.at(returned));
+        var declarations = new ArrayList<VariableTree>();
+        for (var statement : statements.subList(0, statements.size() - 1)) {
+            if (!(statement instanceof VariableTree declaration)) {
+                return diagnostics.error(scope.advance(statement), ErrorCode.VIEW_SHAPE, statement.getKind());
+            }
+            declarations.add(declaration);
+        }
+        if (!(statements.getLast() instanceof ReturnTree returned)) {
+            return diagnostics.error(scope.advance(statements.getLast()), ErrorCode.VIEW_SHAPE, statements.getLast().getKind());
+        }
 
-        return diagnostics.error(scope.path(), ErrorCode.VIEW_SHAPE, shapeOf(statements));
+        var bindings = locals.lower(type, declarations, scope);
+        var view = views.lower(returned.getExpression(), scope.at(returned));
+        if (view.isError() || bindings.isEmpty()) return view;
+
+        return new LetExpression(bindings, view, bindings.getFirst().position());
     }
 
     private static ExecutableElement renderOf(TypeElement type) {
@@ -233,12 +193,11 @@ public class ComponentLowering {
                 .orElseThrow(() -> new IllegalStateException("A component has no render() method: " + type.getQualifiedName()));
     }
 
-    private static Object shapeOf(List<? extends StatementTree> statements) {
-        for (StatementTree statement : statements) {
-            if (!(statement instanceof ReturnTree)) return statement.getKind();
-        }
+    private boolean hasShellConstructor(TypeElement type) {
+        if (type.getModifiers().contains(Modifier.ABSTRACT)) return false;
 
-        return statements.size() + " return statements";
+        return ElementFilter.constructorsIn(type.getEnclosedElements()).stream()
+                .anyMatch(it -> it.getParameters().isEmpty() && !it.getModifiers().contains(Modifier.PRIVATE));
     }
 
     private boolean bindsParameters(StatementTree statement, ExecutableElement constructor) {
@@ -274,5 +233,51 @@ public class ComponentLowering {
         if (javac.isAssignable(type.asType(), STATIC_COMPONENT)) return false;
 
         throw new IllegalStateException("Not a component: " + type.getQualifiedName());
+    }
+
+    private void reportConstructorBodies(TypeElement type) {
+        var path = javac.pathOf(type);
+        if (!(path.getLeaf() instanceof ClassTree component)) throw new IllegalArgumentException();
+
+        for (var member : component.getMembers()) {
+            var at = new TreePath(path, member);
+            if (member instanceof BlockTree block && !block.isStatic()) {
+                diagnostics.error(at, ErrorCode.COMPONENT_CONSTRUCTOR_BODY);
+            } else if (
+                    member instanceof MethodTree method
+                    && javac.elementOf(at) instanceof ExecutableElement constructor
+                    && constructor.getKind() == ElementKind.CONSTRUCTOR
+            ) {
+                var body = new TreePath(at, method.getBody());
+                for (var statement : method.getBody().getStatements()) {
+                    if (!bindsParameters(statement, constructor)) {
+                        diagnostics.error(new TreePath(body, statement), ErrorCode.COMPONENT_CONSTRUCTOR_BODY);
+                    }
+                }
+            }
+        }
+    }
+
+    private void reportUnusedContent(TypeElement type, Owner unit, Scope scope) {
+        for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
+            var name = field.getSimpleName().toString();
+            if (
+                    !field.getModifiers().contains(Modifier.STATIC)
+                    && javac.isElement(field.asType())
+                    && constructors.propOf(type, name).isPresent()
+                    && !unit.showsSlot(name)
+            ) {
+                diagnostics.warning(scope.path(), ErrorCode.VIEW_SLOT_UNUSED, name);
+            }
+        }
+    }
+
+    private void reportPrivateFields(TypeElement type) {
+        for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
+            var name = field.getSimpleName().toString();
+            if (field.getModifiers().contains(Modifier.PRIVATE) && isReadByRenderer(type, field)) {
+                diagnostics.error(javac.pathOf(field), ErrorCode.COMPONENT_FIELD_PRIVATE, name);
+            }
+        }
     }
 }

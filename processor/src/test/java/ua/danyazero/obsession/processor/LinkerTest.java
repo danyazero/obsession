@@ -53,7 +53,7 @@ public class LinkerTest {
 
     private static final String BROKEN = """
             class Broken implements ReactiveComponent {
-                public ReactiveView render() { int x = 1; return div(Text.of(x)); }
+                public ReactiveView render() { System.out.println(); return div(Text.of("x")); }
             }
             """;
 

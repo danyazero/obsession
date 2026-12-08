@@ -175,9 +175,15 @@ public enum ErrorCode {
             + "without a class body."),
 
     VIEW_SHAPE(
-            "A view must be a single return of a view, or an if/else whose branches each return one. It is "
-            + "compiled to HTML and JavaScript rather than executed, so local variables and other statements "
-            + "cannot be part of it. Found %s."),
+            "render() may contain local variable declarations and one return of a view at the end. It is "
+            + "compiled to HTML and JavaScript rather than executed, so other statements cannot be part of it. "
+            + "Found %s."),
+
+    VIEW_LOCAL_NO_INITIALIZER(
+            "The local variable '%s' has no value. Give it a value where you declare it."),
+
+    VIEW_LOCAL_FIELD_NAME(
+            "The local variable '%s' has the name of a field. Give it a different name."),
 
     VIEW_EACH_UNSUPPORTED(
             "This call of '%s' is not written in a form the compiler can read. A list is shown in place: "

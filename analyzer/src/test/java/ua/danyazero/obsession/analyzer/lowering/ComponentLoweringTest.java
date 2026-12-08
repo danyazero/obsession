@@ -14,12 +14,14 @@ import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.LetExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
 
 import javax.lang.model.element.TypeElement;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -196,21 +198,92 @@ class ComponentLoweringTest {
     }
 
     @Test
-    void localVariableBeforeReturn_isViewShapeError() throws Exception {
+    void statementThatIsNotADeclaration_isViewShapeError() throws Exception {
         stubErrors();
 
         var blueprint = lower("""
                 class T implements StaticComponent {
                     public StaticView render() {
-                        int x = 1;
+                        var x = 1;
+                        System.out.println(x);
                         return null;
                     }
                 }
                 """);
 
         assertTrue(blueprint.view().isError());
-        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_SHAPE), eq(Tree.Kind.VARIABLE));
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_SHAPE), eq(Tree.Kind.EXPRESSION_STATEMENT));
         verifyNoInteractions(views);
+    }
+
+    @Test
+    void localThatReadsState_isALocalVariableOfTheView_withItsType() throws Exception {
+        var blueprint = lower("""
+                class T implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() {
+                        final long total = count + 1;
+                        return null;
+                    }
+                }
+                """);
+
+        var let = assertInstanceOf(LetExpression.class, blueprint.view());
+        assertSame(view, let.body());
+        assertEquals(1, let.bindings().size());
+        var total = let.bindings().getFirst();
+        assertEquals("total", total.name());
+        assertEquals("long", total.type());
+        assertEquals(Set.of("state:count"), total.value().reactiveRefs());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void localWithAConstantValue_isNotALocalVariableOfTheView() throws Exception {
+        var blueprint = lower("""
+                class T implements StaticComponent {
+                    public StaticView render() {
+                        var title = "Tasks";
+                        return null;
+                    }
+                }
+                """);
+
+        assertSame(view, blueprint.view());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void localWithoutAValue_isReported() throws Exception {
+        stubErrors();
+
+        lower("""
+                class T implements StaticComponent {
+                    public StaticView render() {
+                        int x;
+                        return null;
+                    }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_LOCAL_NO_INITIALIZER), eq("x"));
+    }
+
+    @Test
+    void localWithTheNameOfAField_isReported() throws Exception {
+        stubErrors();
+
+        lower("""
+                class T implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() {
+                        var count = this.count + 1;
+                        return null;
+                    }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_LOCAL_FIELD_NAME), eq("count"));
     }
 
     @Test

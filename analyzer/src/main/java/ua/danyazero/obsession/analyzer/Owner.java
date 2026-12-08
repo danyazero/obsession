@@ -1,12 +1,20 @@
 package ua.danyazero.obsession.analyzer;
 
+import ua.danyazero.obsession.blueprint.expression.Expression;
+
+import javax.lang.model.element.VariableElement;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 public class Owner {
     private final String qualifiedName;
     private final boolean isReactive;
     private final Map<String, Integer> shownSlots = new HashMap<>();
+    private final Map<VariableElement, Expression> constants = new HashMap<>();
+    private final Set<VariableElement> derived = new HashSet<>();
 
     public Owner(String qualifiedName, boolean isReactive) {
         this.qualifiedName = qualifiedName;
@@ -17,12 +25,28 @@ public class Owner {
         return shownSlots.merge(name, 1, Integer::sum);
     }
 
-    public boolean showsSlot(String name) {
-        return shownSlots.containsKey(name);
+    public void declareConstant(VariableElement local, Expression value) {
+        constants.put(local, value);
+    }
+
+    public void declareDerived(VariableElement local) {
+        derived.add(local);
+    }
+
+    public Optional<Expression> constantOf(VariableElement local) {
+        return Optional.ofNullable(constants.get(local));
     }
 
     public String getQualifiedName() {
         return qualifiedName;
+    }
+
+    public boolean showsSlot(String name) {
+        return shownSlots.containsKey(name);
+    }
+
+    public boolean isDerived(VariableElement local) {
+        return derived.contains(local);
     }
 
     public boolean isReactive() {
