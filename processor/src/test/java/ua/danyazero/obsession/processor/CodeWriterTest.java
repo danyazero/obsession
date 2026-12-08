@@ -186,6 +186,47 @@ public class CodeWriterTest {
     }
 
     @Test
+    void namesOfTheGeneratedCode_areNeverTheNameOfALocal() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.Ref;
+                record Task(int id, String title, boolean done) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Task> tasks;
+                    @State int n;
+                    public ReactiveView render() {
+                        var it = n + 1;
+                        var p0 = tasks.sortedBy(Task::title);
+                        return div(Text.of(it), p0.each(Task::id, Row::new), new Composer(e -> n = it));
+                    }
+                }
+                class Row implements ReactiveComponent {
+                    final Ref<Task> task;
+                    Row(Ref<Task> task) { this.task = task; }
+                    public ReactiveView render() { return div(Text.of(task.get().title())); }
+                }
+                class Composer implements ReactiveComponent {
+                    @State int count;
+                    final java.util.function.IntConsumer onSend;
+                    Composer(java.util.function.IntConsumer onSend) { this.onSend = onSend; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> onSend.accept(count)), Text.of(count)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("int it$ = self.n + 1;"), renderer);
+        assertTrue(renderer.contains("ReactiveList<Task> p0$ = Lists.orEmpty(self.tasks).sortedBy($it -> $it.title());"), renderer);
+        assertTrue(renderer.contains("for (Task s$0 : p0$) {"), renderer);
+        assertTrue(renderer.contains("new Composer(($p0) -> { })"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("const it$ = u.computed(() => $n() + 1);"), bundle);
+        assertTrue(bundle.contains("(u, s$0) => {"), bundle);
+    }
+
+    @Test
     void listActionOnALocal_isAnError_becauseTheLocalIsNotAState() {
         var result = Compilation.run(processor, HEADER + """
                 record Task(int id, String title, boolean done) { }
@@ -250,7 +291,7 @@ public class CodeWriterTest {
         assertEquals(List.of(), result.errors());
         assertEquals(List.of(), result.warnings());
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
-        assertTrue(renderer.contains("Composer$$Renderer.render(new Composer((p0$) -> { }), ctx, Boundary.id(0));"), renderer);
+        assertTrue(renderer.contains("Composer$$Renderer.render(new Composer(($p0) -> { }), ctx, Boundary.id(0));"), renderer);
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("onSend: (text$) => {"), bundle);
@@ -276,7 +317,7 @@ public class CodeWriterTest {
         var home = processor.getLinks().get("Home").idOf("Home");
 
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
-        assertTrue(renderer.contains("ReactiveList<Item> s$0 = Lists.orEmpty(self.items).where(it -> !it.done()).sortedBy(it$ -> it$.id());"), renderer);
+        assertTrue(renderer.contains("ReactiveList<Item> s$0 = Lists.orEmpty(self.items).where(it -> !it.done()).sortedBy($it -> $it.id());"), renderer);
         assertTrue(renderer.contains("if (s$0.size() == 0) {"), renderer);
         assertTrue(renderer.contains("for (Item item$ : s$0) {"), renderer);
 

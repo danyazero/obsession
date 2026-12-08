@@ -122,7 +122,7 @@ public class JsExpressions {
             case REACTIVE_PROP -> "p." + variable.name() + "()";
             case PROP -> "p." + variable.name();
             case LOCAL, EVENT, LOOP_ITEM -> JsNames.local(variable.name());
-            case DERIVED -> JsNames.derived(variable.name()) + "()";
+            case DERIVED -> JsNames.local(variable.name()) + "()";
             case FIELD -> throw new IllegalArgumentException("The browser cannot read the field '" + variable.name() + "', because it is not state and not a prop");
         };
     }

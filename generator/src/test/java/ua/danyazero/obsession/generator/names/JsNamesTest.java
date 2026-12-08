@@ -28,10 +28,10 @@ public class JsNamesTest {
     }
 
     @Test
-    void localVariableOfRender_hasTheMarkOfALocal_andASyntheticOneKeepsItsName() {
-        assertEquals("open$", JsNames.derived("open"));
-        assertEquals("q$0", JsNames.derived("q$0"));
-        assertThrows(IllegalArgumentException.class, () -> JsNames.derived("q-$0"));
+    void syntheticName_keepsItsName_becauseItCannotBeTheNameOfADeveloper() {
+        assertEquals("s$0", JsNames.local("s$0"));
+        assertThrows(IllegalArgumentException.class, () -> JsNames.local("s-$0"));
+        assertThrows(IllegalArgumentException.class, () -> JsNames.local("s$"));
     }
 
     @Test

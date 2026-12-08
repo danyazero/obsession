@@ -295,7 +295,7 @@ public class PlansTest {
         var list = assertInstanceOf(ListPlan.class, root.children().getFirst());
 
         assertEquals(new ListKey.Field("id"), list.key());
-        assertEquals("it", list.itemName());
+        assertEquals("s$0", list.itemName());
         assertEquals("TaskData", list.itemType());
         assertEquals("Task", assertInstanceOf(RowComponent.class, list.row().roots().getFirst()).qualifiedName());
     }

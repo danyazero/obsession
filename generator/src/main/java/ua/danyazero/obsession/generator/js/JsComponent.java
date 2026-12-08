@@ -328,7 +328,7 @@ public class JsComponent {
     private void local(JsWriter js, LocalPlan local) {
         var value = local.isList() ? expressions.list(local.value()) : expressions.value(local.value());
 
-        js.line("const " + JsNames.derived(local.name()) + " = u.computed(() => " + value + ");");
+        js.line("const " + JsNames.local(local.name()) + " = u.computed(() => " + value + ");");
     }
 
     private void state(JsWriter js, StateField field) {

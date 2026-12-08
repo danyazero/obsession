@@ -66,7 +66,7 @@ public class JavaExpressions {
         return java.type("ua.danyazero.obsession.runtime.Lists") + ".orEmpty(" + print(list) + ")";
     }
 
-    public static String derived(String name) {
+    public static String name(String name) {
         return name.indexOf('$') < 0 ? name + "$" : name;
     }
 
@@ -82,9 +82,9 @@ public class JavaExpressions {
         return switch (variable.kind()) {
             case STATE, PROP, REACTIVE_PROP, FIELD -> "self." + variable.name();
             case LOCAL -> variable.name();
-            case LOOP_ITEM -> variable.name() + "$";
+            case LOOP_ITEM -> name(variable.name());
             case EVENT -> throw handlerOnly(variable);
-            case DERIVED -> derived(variable.name());
+            case DERIVED -> name(variable.name());
         };
     }
 
@@ -148,7 +148,7 @@ public class JavaExpressions {
             switch (stage) {
                 case ListStage.Where where -> out.append(".where(").append(where.item().name())
                             .append(" -> ").append(print(where.predicate())).append(")");
-                case ListStage.SortedBy sorted -> out.append(".sortedBy(it$ -> it$.")
+                case ListStage.SortedBy sorted -> out.append(".sortedBy($it -> $it.")
                         .append(sorted.field()).append("())");
                 case ListStage.Reversed ignored -> out.append(".reversed()");
             }
@@ -192,7 +192,7 @@ public class JavaExpressions {
 
     private String handler(HandlerExpression handler) {
         return IntStream.range(0, handler.parameters().size())
-                .mapToObj(i -> "p" + i + "$")
+                .mapToObj(i -> "$p" + i)
                 .collect(Collectors.joining(", ", "(", ") -> { }"));
     }
 

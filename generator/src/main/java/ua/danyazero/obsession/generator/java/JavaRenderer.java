@@ -62,7 +62,7 @@ public class JavaRenderer {
     private void ops(UnitPlan unit) {
         for (var local : unit.locals()) {
             var value = local.isList() ? expressions.list(local.value()) : expressions.print(local.value());
-            java.line(java.type(local.type()) + " " + JavaExpressions.derived(local.name()) + " = " + value + ";");
+            java.line(java.type(local.type()) + " " + JavaExpressions.name(local.name()) + " = " + value + ";");
         }
         for (var op : MarkupBuilder.build(unit).ops()) {
             op(op);

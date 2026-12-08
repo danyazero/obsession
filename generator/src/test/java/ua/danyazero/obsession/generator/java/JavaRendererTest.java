@@ -417,7 +417,7 @@ public class JavaRendererTest {
         assertEquals("""
                     public static void render(Home self, RenderContext ctx, Boundary at) throws IOException {
                         ctx.open(at, "k3f9a", s -> { });
-                        ReactiveList<Task> open$ = Lists.orEmpty(self.tasks).where(t -> !t.done()).sortedBy(it$ -> it$.title());
+                        ReactiveList<Task> open$ = Lists.orEmpty(self.tasks).where(t -> !t.done()).sortedBy($it -> $it.title());
                         long count$ = open$.size();
                         ctx.write(C0);
                         ctx.text(count$ + " open");

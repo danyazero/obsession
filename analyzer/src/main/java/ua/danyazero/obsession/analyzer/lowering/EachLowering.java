@@ -137,7 +137,8 @@ public class EachLowering {
 
     private VariableExpression item(ExpressionTree factory, Scope factoryScope) {
         if (!(factory instanceof LambdaExpressionTree lambda)) {
-            return new VariableExpression("it", VariableKind.LOOP_ITEM, javac.positionOf(factoryScope.path()));
+            var name = factoryScope.owner().nextSyntheticName();
+            return new VariableExpression(name, VariableKind.LOOP_ITEM, javac.positionOf(factoryScope.path()));
         }
         var parameter = lambda.getParameters().getFirst();
 

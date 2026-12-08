@@ -2,7 +2,11 @@ package ua.danyazero.obsession.generator.names;
 
 import ua.danyazero.obsession.plan.Address;
 
+import java.util.regex.Pattern;
+
 public final class JsNames {
+
+    private static final Pattern SYNTHETIC = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*\\$[0-9]+");
 
     private JsNames() { }
 
@@ -11,16 +15,9 @@ public final class JsNames {
     }
 
     public static String local(String name) {
+        if (SYNTHETIC.matcher(name).matches()) return name;
+
         return requireJava(name) + "$";
-    }
-
-    public static String derived(String name) {
-        if (name.indexOf('$') < 0) return local(name);
-        if (!isIdentifier(name)) {
-            throw new IllegalArgumentException("A synthetic name is a java name with '$', but it is '" + name + "'");
-        }
-
-        return name;
     }
 
     public static String element(Address address) {
