@@ -22,12 +22,7 @@ public class JsBundle {
         var printer = new JsComponent(imports, hashesOf(components));
         var created = CreatedComponents.of(plansOf(components));
 
-        var hashes = new HashSet<String>();
         for (var component : components) {
-            if (!hashes.add(component.hash())) {
-                throw new IllegalArgumentException("The closure has the hash " + component.hash() + " more than one time");
-            }
-
             var createdComponent = created.contains(component.blueprint().qualifiedName());
             for (var unit : UnitNames.of(component.hash(), component.plan())) {
                 printer.descriptor(body, component.blueprint(), unit.name(), unit.plan(), createdComponent || unit.name().isCreatedPath());
@@ -74,7 +69,10 @@ public class JsBundle {
             if (!seen.add(component.hash())) {
                 throw new IllegalArgumentException("The closure has the hash " + component.hash() + " more than one time");
             }
-            hashes.put(component.blueprint().qualifiedName(), component.hash());
+            var name = component.blueprint().qualifiedName();
+            if (hashes.put(name, component.hash()) != null) {
+                throw new IllegalArgumentException("The closure has the component " + name + " more than one time");
+            }
         }
 
         return hashes;

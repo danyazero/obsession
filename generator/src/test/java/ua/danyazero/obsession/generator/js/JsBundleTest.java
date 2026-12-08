@@ -151,8 +151,17 @@ public class JsBundleTest {
     }
 
     @Test
-    void closureThatTheBundleCannotStart_isRejected() {
-        assertThrows(IllegalArgumentException.class, () -> JsBundle.print(HOME,  List.of(HOME, new Component("k3f9a", LOGO.blueprint(), LOGO.plan())), RuntimeFixture.MANIFEST));
+    void closureThatHasAHashMoreThanOneTime_isRejected() {
+        var error = assertThrows(IllegalArgumentException.class, () -> JsBundle.print(HOME,  List.of(HOME, new Component("k3f9a", LOGO.blueprint(), LOGO.plan())), RuntimeFixture.MANIFEST));
+
+        assertEquals("The closure has the hash k3f9a more than one time", error.getMessage());
+    }
+
+    @Test
+    void closureThatHasAComponentMoreThanOneTime_isRejected() {
+        var error = assertThrows(IllegalArgumentException.class, () -> JsBundle.print(HOME,  List.of(HOME, new Component("b4d2e", HOME.blueprint(), HOME.plan())), RuntimeFixture.MANIFEST));
+
+        assertEquals("The closure has the component app.Home more than one time", error.getMessage());
     }
 
     private static ComponentBlueprint component(String name, List<StateField> state) {
