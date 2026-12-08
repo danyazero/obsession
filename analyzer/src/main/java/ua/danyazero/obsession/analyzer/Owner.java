@@ -1,6 +1,9 @@
 package ua.danyazero.obsession.analyzer;
 
+import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 import javax.lang.model.element.VariableElement;
 import java.util.HashMap;
@@ -33,7 +36,11 @@ public class Owner {
         derived.add(local);
     }
 
-    public Optional<Expression> constantOf(VariableElement local) {
+    public Optional<Expression> readOf(VariableElement local, Position at) {
+        if (derived.contains(local)) {
+            return Optional.of(new VariableExpression(local.getSimpleName().toString(), VariableKind.DERIVED, at));
+        }
+
         return Optional.ofNullable(constants.get(local));
     }
 
@@ -43,10 +50,6 @@ public class Owner {
 
     public boolean showsSlot(String name) {
         return shownSlots.containsKey(name);
-    }
-
-    public boolean isDerived(VariableElement local) {
-        return derived.contains(local);
     }
 
     public boolean isReactive() {

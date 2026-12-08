@@ -88,6 +88,60 @@ public class CodeWriterTest {
     }
 
     @Test
+    void localsOfRender_areCalculatedOneTime_onTheServerAndInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                record Task(int id, String title, boolean done) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Task> tasks;
+                    public ReactiveView render() {
+                        var open = tasks.where(t -> !t.done());
+                        var count = open.size();
+                        return div(Text.of(count + " open"), open.each(Task::id, task -> div(Text.of(task.get().title()))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("""
+                        ReactiveList<Task> open$ = Lists.orEmpty(self.tasks).where(t -> !t.done());
+                        int count$ = open$.size();
+                """), renderer);
+        assertTrue(renderer.contains("ctx.text(count$ + \" open\");"), renderer);
+        assertTrue(renderer.contains("for (Task task$ : open$) {"), renderer);
+
+        var hash = processor.getLinks().get("Home").idOf("Home");
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("""
+                  const open$ = u.computed(() => query($tasks(), [where((t$) => !t$.done)]));
+                  const count$ = u.computed(() => open$().length);
+                  u.text(0, () => count$() + " open");
+                """), bundle);
+        assertTrue(bundle.contains("u.list(1, D_" + hash + "_i1, U_" + hash + "_i1, () => open$(), (task$) => task$.id);"), bundle);
+    }
+
+    @Test
+    void listActionOnALocal_isAnError_becauseTheLocalIsNotAState() {
+        var result = Compilation.run(processor, HEADER + """
+                record Task(int id, String title, boolean done) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Task> tasks;
+                    public ReactiveView render() {
+                        var open = tasks.where(t -> !t.done());
+                        return div(it -> it.onClick(() -> open.add(new Task(1, "x", false))), Text.of(open.size()));
+                    }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("'open' is not a @State field of this component, so 'add' cannot change it"), result.errors().toString());
+    }
+
+    @Test
     void handlerOfAnEvent_readsTheEventInTheBrowser_withOrWithoutTheTypeOfTheEvent() {
         var result = Compilation.run(processor, HEADER + """
                 import static ua.danyazero.obsession.api.elements.ReactiveElements.input;

@@ -55,10 +55,8 @@ public class VariableLowering {
     }
 
     public Expression lowerVariable(VariableElement variable, Scope scope) {
-        if (scope.owner().isDerived(variable))
-            return new VariableExpression(variable.getSimpleName().toString(), VariableKind.DERIVED, javac.positionOf(scope.path()));
-        var constant = scope.owner().constantOf(variable);
-        if (constant.isPresent()) return constant.get();
+        var local = scope.owner().readOf(variable, javac.positionOf(scope.path()));
+        if (local.isPresent()) return local.get();
         if (isEnumConstant(variable)) return enumConstant(variable, scope);
         if (isConstantField(variable)) return literals.lower(variable.getConstantValue(), scope);
         if (isStaticField(variable))

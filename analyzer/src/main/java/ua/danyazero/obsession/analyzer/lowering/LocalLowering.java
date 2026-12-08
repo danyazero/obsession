@@ -8,8 +8,10 @@ import ua.danyazero.obsession.blueprint.LocalBinding;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 
+import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +39,11 @@ class LocalLowering {
             if (isFieldName(component, name)) {
                 diagnostics.error(at.path(), ErrorCode.VIEW_LOCAL_FIELD_NAME, name);
             }
+            if (!isValueType(local.asType())) {
+                var error = diagnostics.error(at.path(), ErrorCode.VIEW_LOCAL_TYPE, name, javac.printedName(local.asType()));
+                scope.owner().declareConstant(local, error);
+                continue;
+            }
 
             var value = valueOf(declaration, at);
             if (!value.isReactive()) {
@@ -57,6 +64,14 @@ class LocalLowering {
         }
 
         return values.lower(initializer, at.at(initializer));
+    }
+
+    private boolean isValueType(TypeMirror type) {
+        return javac.isPrimitiveOrString(type)
+               || javac.isReactiveList(type)
+               || javac.typeOf(type)
+                       .map(it -> it.getKind() == ElementKind.ENUM || it.getKind() == ElementKind.RECORD)
+                       .orElse(false);
     }
 
     private static boolean isFieldName(TypeElement component, String name) {

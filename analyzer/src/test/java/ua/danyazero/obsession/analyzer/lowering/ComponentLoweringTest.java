@@ -21,7 +21,6 @@ import ua.danyazero.obsession.blueprint.expression.TagKind;
 import javax.lang.model.element.TypeElement;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -217,11 +216,12 @@ class ComponentLoweringTest {
     }
 
     @Test
-    void localThatReadsState_isALocalVariableOfTheView_withItsType() throws Exception {
+    void localThatTheViewNeverReads_staysALocalVariableOfTheView_withoutAWarning() throws Exception {
         var blueprint = lower("""
                 class T implements ReactiveComponent {
                     @State int count;
                     public ReactiveView render() {
+                        var title = "Tasks";
                         final long total = count + 1;
                         return null;
                     }
@@ -230,27 +230,58 @@ class ComponentLoweringTest {
 
         var let = assertInstanceOf(LetExpression.class, blueprint.view());
         assertSame(view, let.body());
-        assertEquals(1, let.bindings().size());
-        var total = let.bindings().getFirst();
-        assertEquals("total", total.name());
-        assertEquals("long", total.type());
-        assertEquals(Set.of("state:count"), total.value().reactiveRefs());
+        assertEquals(List.of("total"), let.bindings().stream().map(LocalBinding::name).toList());
         verifyNoInteractions(diagnostics);
     }
 
     @Test
-    void localWithAConstantValue_isNotALocalVariableOfTheView() throws Exception {
-        var blueprint = lower("""
-                class T implements StaticComponent {
-                    public StaticView render() {
-                        var title = "Tasks";
+    void localOfAValueType_isAccepted() throws Exception {
+        stubErrors();
+
+        lower("""
+                class T implements ReactiveComponent {
+                    @State int count;
+                    @State Status status;
+                    @State Task task;
+                    @State ua.danyazero.obsession.api.list.ReactiveList<Task> tasks;
+                    public ReactiveView render() {
+                        int a = count;
+                        Integer b = count;
+                        String c = "n=" + count;
+                        var d = status;
+                        var e = task;
+                        var f = tasks;
                         return null;
                     }
                 }
+                enum Status { OPEN }
+                record Task(String title) { }
                 """);
 
-        assertSame(view, blueprint.view());
-        verifyNoInteractions(diagnostics);
+        verify(diagnostics, never()).error(any(), eq(ErrorCode.VIEW_LOCAL_TYPE), any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Runnable x = () -> { };|java.lang.Runnable",
+            "Object x = count;|java.lang.Object",
+            "java.util.List<Integer> x = java.util.List.of(count);|java.util.List<java.lang.Integer>"
+    })
+    void localThatIsNotAValue_isReported(String declaration) throws Exception {
+        stubErrors();
+        var parts = declaration.split("\\|");
+
+        lower("""
+                class T implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() {
+                        %s
+                        return null;
+                    }
+                }
+                """.formatted(parts[0]));
+
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_LOCAL_TYPE), eq("x"), eq(parts[1]));
     }
 
     @Test

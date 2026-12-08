@@ -96,7 +96,7 @@ class LoweringsTest {
     }
 
     @Test
-    void readOfALocal_isADerivedRead_andAConstantIsPutInItsPlace() throws Exception {
+    void readOfALocal_isADerivedRead_withTheTypeOfTheLocal_andAConstantIsPutInItsPlace() throws Exception {
         var fx = JavacFixture.compile("""
                 import static ua.danyazero.obsession.api.elements.ReactiveElements.div;
                 import ua.danyazero.obsession.api.State;
@@ -109,7 +109,7 @@ class LoweringsTest {
                     public ReactiveView render() {
                         var title = "Done";
                         var next = done + 1;
-                        var twice = next * 2;
+                        final Integer twice = next * 2;
                         return div(Text.of(title), Text.of(twice));
                     }
                 }
@@ -119,6 +119,7 @@ class LoweringsTest {
 
         var let = assertInstanceOf(LetExpression.class, blueprint.view());
         assertEquals(List.of("next", "twice"), let.bindings().stream().map(LocalBinding::name).toList());
+        assertEquals(List.of("int", "java.lang.Integer"), let.bindings().stream().map(LocalBinding::type).toList());
         assertEquals(Set.of("local:next"), let.bindings().get(1).value().reactiveRefs());
         var div = assertInstanceOf(ElementNode.class, let.body());
         var title = assertInstanceOf(TextNode.class, div.children().get(0));

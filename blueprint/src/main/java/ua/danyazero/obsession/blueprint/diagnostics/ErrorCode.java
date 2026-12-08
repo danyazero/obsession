@@ -185,6 +185,11 @@ public enum ErrorCode {
     VIEW_LOCAL_FIELD_NAME(
             "The local variable '%s' has the name of a field. Give it a different name."),
 
+    VIEW_LOCAL_TYPE(
+            "The local variable '%s' has the type %s. A local variable of render() can keep only a value: a "
+            + "primitive, a String, an enum, a record, or a ReactiveList. Put a handler in a method and use "
+            + "this::name."),
+
     VIEW_EACH_UNSUPPORTED(
             "This call of '%s' is not written in a form the compiler can read. A list is shown in place: "
             + "write list.each(TaskData::id, task -> new Task(task)), and put .empty(view) right after it."),
