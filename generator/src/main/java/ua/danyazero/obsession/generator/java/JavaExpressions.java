@@ -81,8 +81,7 @@ public class JavaExpressions {
     private String variable(VariableExpression variable) {
         return switch (variable.kind()) {
             case STATE, PROP, REACTIVE_PROP, FIELD -> "self." + variable.name();
-            case LOCAL -> variable.name();
-            case LOOP_ITEM -> name(variable.name());
+            case LOCAL, LOOP_ITEM -> name(variable.name());
             case EVENT -> throw handlerOnly(variable);
             case DERIVED -> name(variable.name());
         };
@@ -146,7 +145,7 @@ public class JavaExpressions {
         var out = new StringBuilder(list(query.root()));
         for (var stage : query.stages()) {
             switch (stage) {
-                case ListStage.Where where -> out.append(".where(").append(where.item().name())
+                case ListStage.Where where -> out.append(".where(").append(name(where.item().name()))
                             .append(" -> ").append(print(where.predicate())).append(")");
                 case ListStage.SortedBy sorted -> out.append(".sortedBy($it -> $it.")
                         .append(sorted.field()).append("())");

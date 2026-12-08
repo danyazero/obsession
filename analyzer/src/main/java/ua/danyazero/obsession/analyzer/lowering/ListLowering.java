@@ -125,7 +125,7 @@ public class ListLowering {
         }
 
         var position = javac.positionOf(at.path());
-        var item = new VariableExpression("it", VariableKind.LOCAL, position);
+        var item = new VariableExpression(scope.owner().nextSyntheticName(), VariableKind.LOCAL, position);
 
         return Optional.of(
                 new ListStage.Where(item, new MemberExpression(field.get(), item, position))

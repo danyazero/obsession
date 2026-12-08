@@ -25,7 +25,7 @@ public class JavaExpressionsTest {
             argumentSet("prop", variable("title", VariableKind.PROP), "self.title"),
             argumentSet("reactive prop", variable("title", VariableKind.REACTIVE_PROP), "self.title"),
             argumentSet("field", variable("limit", VariableKind.FIELD), "self.limit"),
-            argumentSet("local", variable("total", VariableKind.LOCAL), "total"),
+            argumentSet("local", variable("total", VariableKind.LOCAL), "total$"),
             argumentSet("loop item", variable("task", VariableKind.LOOP_ITEM), "task$"),
 
             argumentSet("null", literal(null, LiteralKind.NULL), "null"),
@@ -59,7 +59,7 @@ public class JavaExpressionsTest {
                             new ListStage.Where(variable("t", VariableKind.LOCAL), new MemberExpression("done", variable("t", VariableKind.LOCAL), AT)),
                             new ListStage.SortedBy("title"),
                             ListStage.REVERSED), AT),
-                    "Lists.orEmpty(self.tasks).where(t -> t.done()).sortedBy($it -> $it.title()).reversed()"),
+                    "Lists.orEmpty(self.tasks).where(t$ -> t$.done()).sortedBy($it -> $it.title()).reversed()"),
 
             argumentSet("value of a loop item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task$"),
             argumentSet("value of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.VALUE), "self.task.get()"),

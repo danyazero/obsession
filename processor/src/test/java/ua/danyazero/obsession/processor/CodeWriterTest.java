@@ -107,7 +107,7 @@ public class CodeWriterTest {
 
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
         assertTrue(renderer.contains("""
-                        ReactiveList<Task> open$ = Lists.orEmpty(self.tasks).where(t -> !t.done());
+                        ReactiveList<Task> open$ = Lists.orEmpty(self.tasks).where(t$ -> !t$.done());
                         int count$ = open$.size();
                 """), renderer);
         assertTrue(renderer.contains("ctx.text(count$ + \" open\");"), renderer);
@@ -227,6 +227,34 @@ public class CodeWriterTest {
     }
 
     @Test
+    void itemOfAWhere_isNeverANameOfTheRenderer_orOfALocal() {
+        var result = Compilation.run(processor, HEADER + """
+                record Task(int id, String title, boolean done) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Task> tasks;
+                    @State int n;
+                    public ReactiveView render() {
+                        var it = n + 1;
+                        return div(
+                                Text.of(it),
+                                Text.of(tasks.where(Task::done).size()),
+                                Text.of(tasks.where(self -> self.done()).size()),
+                                tasks.where(ctx -> !ctx.done()).each(Task::id, t -> div(Text.of(t.get().title()))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("int it$ = self.n + 1;"), renderer);
+        assertTrue(renderer.contains(".where(s$0 -> s$0.done())"), renderer);
+        assertTrue(renderer.contains(".where(self$ -> self$.done())"), renderer);
+        assertTrue(renderer.contains(".where(ctx$ -> !ctx$.done())"), renderer);
+    }
+
+    @Test
     void listActionOnALocal_isAnError_becauseTheLocalIsNotAState() {
         var result = Compilation.run(processor, HEADER + """
                 record Task(int id, String title, boolean done) { }
@@ -317,7 +345,7 @@ public class CodeWriterTest {
         var home = processor.getLinks().get("Home").idOf("Home");
 
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
-        assertTrue(renderer.contains("ReactiveList<Item> s$0 = Lists.orEmpty(self.items).where(it -> !it.done()).sortedBy($it -> $it.id());"), renderer);
+        assertTrue(renderer.contains("ReactiveList<Item> s$0 = Lists.orEmpty(self.items).where(it$ -> !it$.done()).sortedBy($it -> $it.id());"), renderer);
         assertTrue(renderer.contains("if (s$0.size() == 0) {"), renderer);
         assertTrue(renderer.contains("for (Item item$ : s$0) {"), renderer);
 
@@ -350,7 +378,7 @@ public class CodeWriterTest {
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
         assertTrue(renderer.contains("""
                             ctx.open(Boundary.key(keys$0.next(t$.id())));
-                            ReactiveList<Sub> s$0 = Lists.orEmpty(t$.subs()).where(s -> !s.done());
+                            ReactiveList<Sub> s$0 = Lists.orEmpty(t$.subs()).where(s$ -> !s$.done());
                 """), renderer);
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
@@ -464,7 +492,7 @@ public class CodeWriterTest {
         assertEquals(List.of(), result.warnings());
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
-        assertTrue(bundle.contains("() => query($tasks(), [where((it$) => it$.done), sortedBy(\"title\"), reversed])"), bundle);
+        assertTrue(bundle.contains("() => query($tasks(), [where((s$0) => s$0.done), sortedBy(\"title\"), reversed])"), bundle);
 
         var manifest = new Properties();
         try (var in = CodeWriterTest.class.getClassLoader().getResourceAsStream(CodeWriter.MANIFEST)) {
