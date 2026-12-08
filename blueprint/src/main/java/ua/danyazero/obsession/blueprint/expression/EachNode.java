@@ -26,12 +26,12 @@ public record EachNode(
     }
 
     private String ownItem() {
-        return RefRead.itemRef(item.name()) + "#";
+        return item.ref() + "#";
     }
 
     @Override
     public Set<String> reactiveRefs() {
-        var ownItem = RefRead.itemRef(item.name()) + "#";
+        var ownItem = ownItem();
 
         return Stream.of(source, body)
                 .flatMap(it -> it.reactiveRefs().stream())

@@ -3,7 +3,6 @@ package ua.danyazero.obsession.generator.js;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
-import ua.danyazero.obsession.blueprint.expression.RefRead;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.generator.names.JsNames;
 import ua.danyazero.obsession.generator.names.UnitName;
@@ -414,7 +413,7 @@ public class JsComponent {
     }
 
     private static boolean readsOnly(String item, Set<String> refs) {
-        var facets = RefRead.itemRef(item) + "#";
+        var facets = VariableExpression.itemRef(item) + "#";
 
         return refs.stream().allMatch(it -> it.startsWith(facets));
     }

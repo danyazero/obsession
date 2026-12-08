@@ -17,13 +17,27 @@ public record VariableExpression(
         return LOCAL_REF + name;
     }
 
+    public static String itemRef(String name) {
+        return "item:" + name;
+    }
+
+    public String ref() {
+        return switch (kind) {
+            case STATE -> "state:" + name;
+            case PROP, REACTIVE_PROP -> "prop:" + name;
+            case FIELD -> "field:" + name;
+            case LOCAL -> "parameter:" + name;
+            case EVENT -> "event:" + name;
+            case LOOP_ITEM -> itemRef(name);
+            case DERIVED -> localRef(name);
+        };
+    }
+
     @Override
     public Set<String> reactiveRefs() {
         return switch (kind) {
-            case STATE -> Set.of("state:" + name);
-            case REACTIVE_PROP -> Set.of("prop:" + name);
-            case DERIVED -> Set.of(localRef(name));
-            default -> Set.of();
+            case STATE, REACTIVE_PROP, DERIVED -> Set.of(ref());
+            case PROP, FIELD, LOCAL, EVENT, LOOP_ITEM -> Set.of();
         };
     }
 }

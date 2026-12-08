@@ -3,8 +3,11 @@ package ua.danyazero.obsession.linker.inline;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
+import ua.danyazero.obsession.blueprint.expression.EachNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LetExpression;
+import ua.danyazero.obsession.blueprint.expression.ListQuery;
 import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.linker.Children;
@@ -14,7 +17,6 @@ import ua.danyazero.obsession.linker.closure.Closure;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static ua.danyazero.obsession.linker.Units.*;
 
@@ -60,7 +62,7 @@ public class InlineStage {
     private Expression boundary(Unit unit) {
         trail.enter(unit.qualifiedName());
         try {
-            return expand(viewOf(unit), null, localNamesOf(viewOf(unit)));
+            return expand(viewOf(unit), null, namesOf(viewOf(unit)));
         } finally {
             trail.leave();
         }
@@ -71,9 +73,12 @@ public class InlineStage {
         return switch (node) {
             case ComponentReference reference -> place(reference, args, names);
             case VariableExpression variable when args != null && isProp(variable) -> substitute(variable, args);
-            case VariableExpression variable when args != null && variable.kind() == VariableKind.DERIVED -> local(variable, args);
+            case VariableExpression variable when args != null && isVariableOfTheView(variable) -> renamed(variable, args);
             case SlotExpression slot when args != null -> args.getOrDefault(slot.name(), slot);
             case LetExpression let when args != null -> let(let, args, names);
+            case EachNode each when args != null -> each(each, args, names);
+            case ListQuery query when args != null -> query(query, args, names);
+            case HandlerExpression handler when args != null -> handler(handler, args, names);
             default -> ExpressionMapper.map(node, child -> expand(child, args, names));
         };
     }
@@ -97,6 +102,46 @@ public class InlineStage {
         return bindings.isEmpty() ? body : new LetExpression(bindings, body, let.position());
     }
 
+    private Expression each(EachNode each, Map<String, Expression> args, Set<String> names) {
+        var source = expand(each.source(), args, names);
+        var scope = new HashMap<>(args);
+        var item = introduce(each.item(), scope, names);
+
+        return new EachNode(source, item, each.itemType(), expand(each.body(), scope, names), each.key(), each.position());
+    }
+
+    private Expression query(ListQuery query, Map<String, Expression> args, Set<String> names) {
+        var root = expand(query.root(), args, names);
+        var stages = new ArrayList<ListStage>();
+        for (var stage : query.stages()) {
+            if (stage instanceof ListStage.Where(VariableExpression item, Expression predicate)) {
+                var scope = new HashMap<>(args);
+                var renamed = introduce(item, scope, names);
+                stages.add(new ListStage.Where(renamed, expand(predicate, scope, names)));
+            } else {
+                stages.add(stage);
+            }
+        }
+
+        return new ListQuery(root, stages, query.position());
+    }
+
+    private Expression handler(HandlerExpression handler, Map<String, Expression> args, Set<String> names) {
+        var scope = new HashMap<>(args);
+        var parameters = handler.parameters().stream()
+                .map(it -> introduce(it, scope, names))
+                .toList();
+
+        return new HandlerExpression(parameters, expand(handler.body(), scope, names), handler.position());
+    }
+
+    private static VariableExpression introduce(VariableExpression variable, Map<String, Expression> scope, Set<String> names) {
+        var renamed = new VariableExpression(freeName(variable.name(), names), variable.kind(), variable.position());
+        scope.put(variable.ref(), renamed);
+
+        return renamed;
+    }
+
     private Expression substitute(VariableExpression read, Map<String, Expression> args) {
         var value = args.get(read.name());
         if (value == null) {
@@ -111,11 +156,12 @@ public class InlineStage {
         return value.parenthesized();
     }
 
-    private static Expression local(VariableExpression read, Map<String, Expression> args) {
-        var value = args.getOrDefault(VariableExpression.localRef(read.name()), read);
+    private static Expression renamed(VariableExpression read, Map<String, Expression> args) {
+        var value = args.get(read.ref());
+        if (value == null) return read;
 
-        return value instanceof VariableExpression renamed && renamed.kind() == VariableKind.DERIVED
-                ? new VariableExpression(renamed.name(), VariableKind.DERIVED, read.position())
+        return value instanceof VariableExpression renamed && renamed.kind() == read.kind()
+                ? new VariableExpression(renamed.name(), renamed.kind(), read.position())
                 : value;
     }
 
@@ -145,20 +191,6 @@ public class InlineStage {
         }
     }
 
-    private void checkContent(ComponentReference reference, Set<String> given, Unit target) {
-        var reported = new HashSet<String>();
-
-        for (var slot : Slots.in(viewOf(target))) {
-            if (given.contains(slot.name()) || !reported.add(slot.name())) continue;
-
-            diagnostics.error(
-                    ErrorCode.LINK_SLOT_CONTENT_MISSING,
-                    List.of(reference.qualifiedName(), slot.name()),
-                    trail.framesAt(reference.position())
-            );
-        }
-    }
-
     private static Map<String, Expression> propsOf(ComponentReference reference) {
         var props = new HashMap<String, Expression>();
         for (var argument : reference.arguments()) {
@@ -170,24 +202,16 @@ public class InlineStage {
         return props;
     }
 
-    private static void reportFields(Unit unit, List<VariableExpression> reads, Diagnostics diagnostics) {
-        for (var read : reads) {
-            diagnostics.error(
-                    ErrorCode.LINK_FIELD_WITHOUT_STATE,
-                    List.of(unit.qualifiedName(), read.name()),
-                    List.of(frameOf(unit, read.position()))
-            );
-        }
-    }
-
-    private static Set<String> localNamesOf(Expression view) {
+    private static Set<String> namesOf(Expression view) {
         var names = new HashSet<String>();
         var pending = new ArrayDeque<Expression>();
         pending.push(view);
         while (!pending.isEmpty()) {
             var node = pending.pop();
-            if (node instanceof LetExpression let) {
-                let.bindings().forEach(it -> names.add(it.name()));
+            switch (node) {
+                case LetExpression let -> let.bindings().forEach(it -> names.add(it.name()));
+                case VariableExpression variable when isVariableOfTheView(variable) -> names.add(variable.name());
+                default -> { }
             }
             Children.of(node).forEach(pending::push);
         }
@@ -205,8 +229,38 @@ public class InlineStage {
         }
     }
 
+    private static boolean isVariableOfTheView(VariableExpression variable) {
+        return switch (variable.kind()) {
+            case DERIVED, LOOP_ITEM, LOCAL, EVENT -> true;
+            case STATE, PROP, REACTIVE_PROP, FIELD -> false;
+        };
+    }
+
     private boolean isProp(VariableExpression variable) {
         return variable.kind() == VariableKind.PROP || variable.kind() == VariableKind.REACTIVE_PROP;
     }
 
+    private void checkContent(ComponentReference reference, Set<String> given, Unit target) {
+        var reported = new HashSet<String>();
+
+        for (var slot : Slots.in(viewOf(target))) {
+            if (given.contains(slot.name()) || !reported.add(slot.name())) continue;
+
+            diagnostics.error(
+                    ErrorCode.LINK_SLOT_CONTENT_MISSING,
+                    List.of(reference.qualifiedName(), slot.name()),
+                    trail.framesAt(reference.position())
+            );
+        }
+    }
+
+    private static void reportFields(Unit unit, List<VariableExpression> reads, Diagnostics diagnostics) {
+        for (var read : reads) {
+            diagnostics.error(
+                    ErrorCode.LINK_FIELD_WITHOUT_STATE,
+                    List.of(unit.qualifiedName(), read.name()),
+                    List.of(frameOf(unit, read.position()))
+            );
+        }
+    }
 }

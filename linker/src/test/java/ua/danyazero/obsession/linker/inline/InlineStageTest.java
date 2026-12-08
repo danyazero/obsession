@@ -7,7 +7,9 @@ import org.junit.jupiter.params.provider.FieldSource;
 import ua.danyazero.obsession.blueprint.Argument;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.ListKey;
+import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.LocalBinding;
+import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -478,6 +480,74 @@ public class InlineStageTest {
 
         assertEquals(let(div(let(div(div(text(derived("open1", 7)))), local("open1", TITLE))), local("open", TASKS)),
                 inlined.viewOf("app.A"));
+    }
+
+    @Test
+    void rowOfAPlacedComponent_whoseItemHasANameOfALocal_getsANewNameForTheItem_andTheArgumentReadsTheLocal() {
+        var inlined = inline("app.Home",
+                withView("app.Home", let(div(ref("app.Rows", 5, arg("extra", derived("item", 5)))), local("item", TITLE))),
+                withView("app.Rows", row("item", text(new BinaryExpression(item("item", 9), BinaryOperator.ADD, prop("extra"), at(9))))));
+
+        assertEquals(let(div(row("item1", text(new BinaryExpression(item("item1", 9), BinaryOperator.ADD, derived("item", 5), at(9))))),
+                        local("item", TITLE)),
+                inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void localOfAComponentPlacedInARow_whoseNameIsTheItemOfTheRow_getsANewName() {
+        var inlined = inline("app.Home",
+                withView("app.Home", row("t", ref("app.Badge", 5, arg("label", valueOf("t", 5))))),
+                withView("app.Badge", let(div(text(derived("t", 9))), local("t", prop("label")))));
+
+        assertEquals(row("t", let(div(text(derived("t1", 9))), local("t1", valueOf("t", 5)))), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void rowInsideARowWithTheSameItemName_getsANewName_andTheArgumentReadsTheOuterItem() {
+        var inlined = inline("app.Home",
+                withView("app.Home", row("item", ref("app.Rows", 5, arg("extra", item("item", 5))))),
+                withView("app.Rows", row("item", text(new BinaryExpression(item("item", 9), BinaryOperator.ADD, prop("extra"), at(9))))));
+
+        assertEquals(row("item", row("item1", text(new BinaryExpression(item("item1", 9), BinaryOperator.ADD, item("item", 5), at(9))))),
+                inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void itemOfAWhereAndParameterOfAHandler_getANewName_andTheArgumentReadsTheOuterItem() {
+        var where = new ListQuery(TASKS, List.of(new ListStage.Where(parameter("t", 9),
+                new BinaryExpression(parameter("t", 9), BinaryOperator.EQUAL, prop("extra"), at(9)))), at(9));
+        var handler = new HandlerExpression(List.of(parameter("t", 8)),
+                new BinaryExpression(parameter("t", 8), BinaryOperator.EQUAL, prop("extra"), at(8)), at(8));
+        var inlined = inline("app.Home",
+                withView("app.Home", row("t", ref("app.Badge", 5, arg("extra", item("t", 5))))),
+                withView("app.Badge", div(text(new ListSize(where, at(9))), ref("app.Counter", 8, arg("onPress", handler)))),
+                stateful("app.Counter", text(lit("x"))));
+
+        var renamedWhere = new ListQuery(TASKS, List.of(new ListStage.Where(parameter("t1", 9),
+                new BinaryExpression(parameter("t1", 9), BinaryOperator.EQUAL, item("t", 5), at(9)))), at(9));
+        var renamedHandler = new HandlerExpression(List.of(parameter("t2", 8)),
+                new BinaryExpression(parameter("t2", 8), BinaryOperator.EQUAL, item("t", 5), at(8)), at(8));
+        assertEquals(row("t", div(text(new ListSize(renamedWhere, at(9))), ref("app.Counter", 8, arg("onPress", renamedHandler)))),
+                inlined.viewOf("app.Home"));
+    }
+
+    private static EachNode row(String item, Expression body) {
+        return new EachNode(TASKS, item(item, 1), "app.Task", body, new ListKey.Field("id"), at(1));
+    }
+
+    private static VariableExpression item(String name, int line) {
+        return new VariableExpression(name, VariableKind.LOOP_ITEM, at(line));
+    }
+
+    private static RefRead valueOf(String item, int line) {
+        return new RefRead(item(item, line), RefFacet.VALUE, at(line));
+    }
+
+    private static VariableExpression parameter(String name, int line) {
+        return new VariableExpression(name, VariableKind.LOCAL, at(line));
     }
 
     private static LetExpression let(Expression body, LocalBinding... bindings) {

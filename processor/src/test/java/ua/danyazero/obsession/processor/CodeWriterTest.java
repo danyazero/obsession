@@ -124,6 +124,68 @@ public class CodeWriterTest {
     }
 
     @Test
+    void rowOfAPlacedComponent_getsANewNameForItsItem_whenTheParentHasALocalWithThisName() {
+        var result = Compilation.run(processor, HEADER + """
+                record Task(int id, String title, boolean done) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Task> tasks;
+                    @State int n;
+                    public ReactiveView render() {
+                        var item = n + 1;
+                        return div(new Rows(tasks, item));
+                    }
+                }
+                class Rows implements ReactiveComponent {
+                    final ReactiveList<Task> all;
+                    final int extra;
+                    Rows(ReactiveList<Task> all, int extra) { this.all = all; this.extra = extra; }
+                    public ReactiveView render() { return div(all.each(Task::id, item -> div(Text.of(item.get().title() + extra)))); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("int item$ = self.n + 1;"), renderer);
+        assertTrue(renderer.contains("for (Task item1$ : Lists.orEmpty(self.tasks)) {"), renderer);
+        assertTrue(renderer.contains("ctx.text(item1$.title() + item$);"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("(u, item1$) => {"), bundle);
+        assertTrue(bundle.contains("text(e0, item1$.value().title + item$())"), bundle);
+    }
+
+    @Test
+    void localOfAComponentPlacedInARow_getsANewName_whenTheRowHasAnItemWithThisName() {
+        var result = Compilation.run(processor, HEADER + """
+                record Task(int id, String title, boolean done) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Task> tasks;
+                    public ReactiveView render() { return div(tasks.each(Task::id, t -> div(new Badge(t.get().title())))); }
+                }
+                class Badge implements ReactiveComponent {
+                    final String label;
+                    Badge(String label) { this.label = label; }
+                    public ReactiveView render() {
+                        var t = label + "?";
+                        return div(Text.of(t));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("String t1$ = t$.title() + \"?\";"), renderer);
+        assertTrue(renderer.contains("ctx.text(t1$);"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("const t1$ = u.computed(() => t$.value().title + \"?\");"), bundle);
+    }
+
+    @Test
     void listActionOnALocal_isAnError_becauseTheLocalIsNotAState() {
         var result = Compilation.run(processor, HEADER + """
                 record Task(int id, String title, boolean done) { }

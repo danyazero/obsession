@@ -14,10 +14,6 @@ public record RefRead(
         Position position
 ) implements Expression {
 
-    public static String itemRef(String item) {
-        return "item:" + item;
-    }
-
     @Override
     public Set<String> reactiveRefs() {
         return owner()
@@ -27,7 +23,7 @@ public record RefRead(
 
     private Stream<String> owner() {
         if (ref instanceof VariableExpression variable && variable.kind() == VariableKind.LOOP_ITEM) {
-            return Stream.of(itemRef(variable.name()));
+            return Stream.of(variable.ref());
         }
 
         return ref.reactiveRefs().stream();
