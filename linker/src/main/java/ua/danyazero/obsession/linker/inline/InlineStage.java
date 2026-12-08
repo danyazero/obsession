@@ -4,8 +4,10 @@ import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.LetExpression;
 import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.linker.Children;
 import ua.danyazero.obsession.linker.ExpressionMapper;
 import ua.danyazero.obsession.linker.Units;
 import ua.danyazero.obsession.linker.closure.Closure;
@@ -58,20 +60,41 @@ public class InlineStage {
     private Expression boundary(Unit unit) {
         trail.enter(unit.qualifiedName());
         try {
-            return expand(viewOf(unit), null);
+            return expand(viewOf(unit), null, localNamesOf(viewOf(unit)));
         } finally {
             trail.leave();
         }
     }
 
-    private Expression expand(Expression node, Map<String, Expression> args) {
+    private Expression expand(Expression node, Map<String, Expression> args, Set<String> names) {
 
         return switch (node) {
-            case ComponentReference reference -> place(reference, args);
+            case ComponentReference reference -> place(reference, args, names);
             case VariableExpression variable when args != null && isProp(variable) -> substitute(variable, args);
+            case VariableExpression variable when args != null && variable.kind() == VariableKind.DERIVED -> local(variable, args);
             case SlotExpression slot when args != null -> args.getOrDefault(slot.name(), slot);
-            default -> ExpressionMapper.map(node, child -> expand(child, args));
+            case LetExpression let when args != null -> let(let, args, names);
+            default -> ExpressionMapper.map(node, child -> expand(child, args, names));
         };
+    }
+
+    private Expression let(LetExpression let, Map<String, Expression> args, Set<String> names) {
+        var scope = new HashMap<>(args);
+        var bindings = new ArrayList<LocalBinding>();
+        for (var binding : let.bindings()) {
+            var value = expand(binding.value(), scope, names);
+            var ref = VariableExpression.localRef(binding.name());
+            if (!value.isReactive()) {
+                scope.put(ref, value.parenthesized());
+                continue;
+            }
+            var name = freeName(binding.name(), names);
+            scope.put(ref, new VariableExpression(name, VariableKind.DERIVED, binding.position()));
+            bindings.add(new LocalBinding(name, binding.type(), value, binding.position()));
+        }
+        var body = expand(let.body(), scope, names);
+
+        return bindings.isEmpty() ? body : new LetExpression(bindings, body, let.position());
     }
 
     private Expression substitute(VariableExpression read, Map<String, Expression> args) {
@@ -88,9 +111,17 @@ public class InlineStage {
         return value.parenthesized();
     }
 
-    private Expression place(ComponentReference reference, Map<String, Expression> args) {
+    private static Expression local(VariableExpression read, Map<String, Expression> args) {
+        var value = args.getOrDefault(VariableExpression.localRef(read.name()), read);
+
+        return value instanceof VariableExpression renamed && renamed.kind() == VariableKind.DERIVED
+                ? new VariableExpression(renamed.name(), VariableKind.DERIVED, read.position())
+                : value;
+    }
+
+    private Expression place(ComponentReference reference, Map<String, Expression> args, Set<String> names) {
         var arguments = reference.arguments().stream()
-                .map(it -> new Argument(it.type(), expand(it.value(), args), it.targets()))
+                .map(it -> new Argument(it.type(), expand(it.value(), args, names), it.targets()))
                 .toList();
         var kept = new ComponentReference(reference.qualifiedName(), arguments, reference.position());
 
@@ -108,7 +139,7 @@ public class InlineStage {
 
         trail.enter(reference.qualifiedName(), reference.position());
         try {
-            return expand(viewOf(target), props);
+            return expand(viewOf(target), props, names);
         } finally {
             trail.leave();
         }
@@ -146,6 +177,31 @@ public class InlineStage {
                     List.of(unit.qualifiedName(), read.name()),
                     List.of(frameOf(unit, read.position()))
             );
+        }
+    }
+
+    private static Set<String> localNamesOf(Expression view) {
+        var names = new HashSet<String>();
+        var pending = new ArrayDeque<Expression>();
+        pending.push(view);
+        while (!pending.isEmpty()) {
+            var node = pending.pop();
+            if (node instanceof LetExpression let) {
+                let.bindings().forEach(it -> names.add(it.name()));
+            }
+            Children.of(node).forEach(pending::push);
+        }
+
+        return names;
+    }
+
+    private static String freeName(String name, Set<String> names) {
+        if (names.add(name)) return name;
+
+        var synthetic = name.lastIndexOf('$');
+        var stem = synthetic < 0 ? name : name.substring(0, synthetic + 1);
+        for (var n = synthetic < 0 ? 1 : 0; ; n++) {
+            if (names.add(stem + n)) return stem + n;
         }
     }
 

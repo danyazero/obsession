@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.FieldSource;
 import ua.danyazero.obsession.blueprint.Argument;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.ListKey;
+import ua.danyazero.obsession.blueprint.LocalBinding;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -27,6 +28,7 @@ public class InlineStageTest {
 
     private static final VariableExpression TASKS = new VariableExpression("tasks", VariableKind.STATE, at(1));
     private static final VariableExpression TASK = new VariableExpression("task", VariableKind.LOOP_ITEM, at(1));
+    private static final VariableExpression TITLE = new VariableExpression("title", VariableKind.STATE, at(1));
 
     private final Diagnostics diagnostics = new Diagnostics();
 
@@ -403,6 +405,91 @@ public class InlineStageTest {
         assertEquals(List.of("app.Home"), List.copyOf(inlined.views().keySet()));
         assertEquals(div(div(read)), inlined.viewOf("app.Home"));
         assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void localOfAPlacedComponent_staysInThePlaceOfTheComponent_andReadsTheArgument() {
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Badge", 5, arg("label", TITLE))),
+                withView("app.Badge", let(div(text(derived("upper", 9))), local("upper", prop("label")))));
+
+        assertEquals(div(let(div(text(derived("upper", 9))), local("upper", TITLE))), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void localWithANameOfTheReceivingView_getsTheFirstFreeNumber_andItsReadsGetTheNewName() {
+        var inlined = inline("app.Home",
+                withView("app.Home", let(div(ref("app.Badge", 5, arg("label", TITLE))), local("open", TASKS), local("open1", TASKS))),
+                withView("app.Badge", let(div(text(derived("open", 9))), local("open", prop("label")))));
+
+        assertEquals(let(div(let(div(text(derived("open2", 9))), local("open2", TITLE))), local("open", TASKS), local("open1", TASKS)),
+                inlined.viewOf("app.Home"));
+    }
+
+    @Test
+    void syntheticLocal_getsTheNextFreeNumber() {
+        var inlined = inline("app.Home",
+                withView("app.Home", let(div(ref("app.Badge", 5, arg("label", TITLE))), local("q$0", TASKS), local("q$1", TASKS))),
+                withView("app.Badge", let(div(text(derived("q$0", 9))), local("q$0", prop("label")))));
+
+        assertEquals(let(div(let(div(text(derived("q$2", 9))), local("q$2", TITLE))), local("q$0", TASKS), local("q$1", TASKS)),
+                inlined.viewOf("app.Home"));
+    }
+
+    @Test
+    void sameComponentUsedTwice_givesANewNameToTheLocalOfTheSecondPlace() {
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Badge", 5, arg("label", TITLE)), ref("app.Badge", 6, arg("label", TASKS))),
+                withView("app.Badge", let(div(text(derived("open", 9))), local("open", prop("label")))));
+
+        assertEquals(div(
+                let(div(text(derived("open", 9))), local("open", TITLE)),
+                let(div(text(derived("open1", 9))), local("open1", TASKS))), inlined.viewOf("app.Home"));
+    }
+
+    @Test
+    void localThatBecameAConstant_isPutInPlaceOfItsReads_andALetWithoutLocalsBecomesItsBody() {
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Badge", 5, arg("label", lit("hi")))),
+                withView("app.Badge", let(div(text(derived("upper", 9))), local("upper", prop("label")))));
+
+        assertEquals(div(div(text(lit("hi")))), inlined.viewOf("app.Home"));
+    }
+
+    @Test
+    void localThatReadsAConstantLocal_readsItsValue() {
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Badge", 5, arg("label", lit("hi")))),
+                withView("app.Badge", let(div(text(derived("both", 9))),
+                        local("upper", prop("label")),
+                        local("both", new BinaryExpression(derived("upper", 8), BinaryOperator.ADD, TITLE, at(8))))));
+
+        assertEquals(div(let(div(text(derived("both", 9))),
+                local("both", new BinaryExpression(lit("hi"), BinaryOperator.ADD, TITLE, at(8))))), inlined.viewOf("app.Home"));
+    }
+
+    @Test
+    void localPassedToAPlacedChild_isReadByItsNewName() {
+        var inlined = inline("app.A",
+                withView("app.A", let(div(ref("app.B", 1, arg("label", TITLE))), local("open", TASKS))),
+                withView("app.B", let(div(ref("app.C", 2, arg("value", derived("open", 7)))), local("open", prop("label")))),
+                component("app.C", text(prop("value"))));
+
+        assertEquals(let(div(let(div(div(text(derived("open1", 7)))), local("open1", TITLE))), local("open", TASKS)),
+                inlined.viewOf("app.A"));
+    }
+
+    private static LetExpression let(Expression body, LocalBinding... bindings) {
+        return new LetExpression(List.of(bindings), body, at(1));
+    }
+
+    private static LocalBinding local(String name, Expression value) {
+        return new LocalBinding(name, "java.lang.String", value, at(1));
+    }
+
+    private static VariableExpression derived(String name, int line) {
+        return new VariableExpression(name, VariableKind.DERIVED, at(line));
     }
 
     private List<List<String>> args() {
