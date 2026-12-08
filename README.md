@@ -54,7 +54,7 @@ public class Counter implements ReactiveComponent {
 ## Build a todo app
 
 This section builds a small todo app step by step. Each step adds one idea. At the end you have
-the full app in four short classes.
+a todo app in four short classes.
 
 ### 1. Add Obsession to a Spring Boot application
 
@@ -69,8 +69,8 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.danyazero.obsession:obsession-spring-boot-starter:v0.2.0'
-    annotationProcessor 'com.github.danyazero.obsession:processor:v0.2.0'
+    implementation 'com.github.danyazero.obsession:obsession-spring-boot-starter:v0.2.1'
+    annotationProcessor 'com.github.danyazero.obsession:processor:v0.2.1'
 }
 ```
 
@@ -235,35 +235,38 @@ public ReactiveView render() {
 
 You use a component as you use any Java object: you call its constructor.
 
-### 6. Count and filter the tasks
+### 6. Filter the tasks
 
-The page can read the list in `render()`. `count(...)` gives the number of open tasks, and
-`where(...)` shows only some of them. `empty(...)` gives the view for an empty list:
+The page can read the list in `render()`. `where(...)` shows only some of the tasks, and
+`empty(...)` gives the view for an empty list:
 
 ```java
-@State boolean hideDone;
+@State boolean showAll = true;
 
 @Override
 public ReactiveView render() {
+    var shown = tasks.where(t -> showAll || !t.done());
+
     return main(
             h1(Text.of("Todo")),
             new NewTask(title -> tasks.add(new Task(nextId++, title, false))),
+            button(it -> it.onClick(() -> showAll = !showAll),
+                    Text.of(showAll ? "All" : "Active")),
             ul(
-                    tasks.where(t -> !hideDone || !t.done())
-                            .each(Task::id, TaskRow::new)
+                    shown.each(Task::id, TaskRow::new)
                             .empty(p(Text.of("Nothing to do.")))
             ),
-            footer(
-                    span(Text.of(tasks.count(t -> !t.done()) + " left")),
-                    button(it -> it.onClick(() -> hideDone = !hideDone),
-                            Text.of(hideDone ? "Show done" : "Hide done"))
-            )
+            footer(Text.of(shown.size() + " shown"))
     );
 }
 ```
 
-When you click a checkbox, the counter changes. When you click "Hide done", the done tasks go
-away. You did not tell the page what to update: it knows which values each part of the view reads.
+`shown` is a local variable of `render()`. The list and the footer read the same `shown`, so the
+page filters the tasks one time. A local variable can keep a primitive, a `String`, an enum, a
+record or a `ReactiveList`, but not an element or a handler.
+
+When you click "All", the done tasks go away, and the counter changes with the list. You did not
+tell the page what to update: it knows which values each part of the view reads.
 
 `where(...)` only changes what you see. The list still has all the tasks, and each row still
 changes its own task. To change the order, use `sortedBy(Task::title)` or `reversed()` in the
@@ -298,88 +301,6 @@ return li(it -> it.style(ROW),
 cannot misspell a property or a value. A style can read the state: `when(...)` adds the
 declarations only while the task is done. The styles of one component do not leak into other
 components.
-
-### The full app
-
-```java
-@Page(path = "/", title = "Todo")
-public class TodoPage implements ReactiveComponent {
-
-    @State ReactiveList<Task> tasks = ReactiveList.of(
-            new Task(1, "Read the README", true),
-            new Task(2, "Build a todo app", false)
-    );
-    @State int nextId = 3;
-    @State boolean hideDone;
-
-    @Override
-    public ReactiveView render() {
-        return main(it -> it.style(PAGE),
-                h1(Text.of("Todo")),
-                new NewTask(title -> tasks.add(new Task(nextId++, title, false))),
-                ul(it -> it.style(LIST),
-                        tasks.where(t -> !hideDone || !t.done())
-                                .each(Task::id, TaskRow::new)
-                                .empty(p(Text.of("Nothing to do.")))
-                ),
-                footer(it -> it.style(FOOTER),
-                        span(Text.of(tasks.count(t -> !t.done()) + " left")),
-                        button(it -> it.onClick(() -> hideDone = !hideDone),
-                                Text.of(hideDone ? "Show done" : "Hide done"))
-                )
-        );
-    }
-
-    final Style PAGE = s -> s
-            .maxWidth(px(480))
-            .margin(px(40), Auto.AUTO)
-            .fontFamily(GenericFamily.SANS_SERIF);
-
-    final Style LIST = s -> s
-            .padding(px(0));
-
-    final Style FOOTER = s -> s
-            .display(Display.FLEX)
-            .justifyContent(JustifyContent.SPACE_BETWEEN);
-}
-```
-
-```java
-public class TaskRow implements ReactiveComponent {
-
-    Ref<Task> task;
-
-    public TaskRow(Ref<Task> task) {
-        this.task = task;
-    }
-
-    @Override
-    public ReactiveView render() {
-        return li(it -> it.style(ROW),
-                input(it -> it
-                        .type("checkbox")
-                        .checked(task.get().done())
-                        .onClick(() -> task.set(Task::done, !task.get().done()))),
-                span(it -> it.style(TITLE), Text.of(task.get().title())),
-                button(it -> it.onClick(() -> task.remove()), Text.of("Delete"))
-        );
-    }
-
-    final Style ROW = s -> s
-            .display(Display.FLEX)
-            .alignItems(AlignItems.CENTER)
-            .gap(px(8));
-
-    final Style TITLE = s -> s
-            .flexGrow(1)
-            .when(task.get().done(), st -> st
-                    .textDecoration(TextDecoration.LINE_THROUGH)
-                    .opacity(0.5));
-}
-```
-
-`NewTask` and `Task` are the same as in steps 5 and 3. For a larger version of this app, see
-[obsession-todo](https://github.com/danyazero/obsession-todo).
 
 ## How it works
 
