@@ -13,6 +13,8 @@ import ua.danyazero.obsession.blueprint.expression.BlockExpression;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.IfStatement;
+import ua.danyazero.obsession.blueprint.expression.MemberExpression;
+import ua.danyazero.obsession.blueprint.expression.TryStatement;
 import ua.danyazero.obsession.blueprint.expression.ReturnStatement;
 import ua.danyazero.obsession.blueprint.expression.UnaryExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
@@ -93,7 +95,7 @@ class StatementLoweringTest {
 
     @Test
     void localWithoutAValue_isDeclared_withNoValue() throws Exception {
-        var block = assertInstanceOf(BlockExpression.class, lower("() -> { String text; text = \"a\"; }"));
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { String label; label = \"a\"; }"));
 
         var local = assertInstanceOf(LocalDeclaration.class, block.statements().getFirst());
         assertEquals("java.lang.String", local.type());
@@ -202,11 +204,119 @@ class StatementLoweringTest {
         assertTrue(lower("() -> { if (Math.abs(count) > 1) count = 0; }").isError());
     }
 
+    @Test
+    void tryCatch_keepsTheBodyAndTheClause() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class,
+                lower("() -> { try { count++; } catch (IllegalStateException failure) { count = 0; } }"));
+
+        var attempt = assertInstanceOf(TryStatement.class, block.statements().getFirst());
+        assertInstanceOf(UnaryExpression.class, attempt.body().statements().getFirst());
+        var clause = attempt.catches().getFirst();
+        assertEquals(List.of("java.lang.IllegalStateException"), clause.types());
+        assertEquals("failure", clause.variable().name());
+        assertEquals(VariableKind.LOCAL, clause.variable().kind());
+        assertInstanceOf(AssignmentExpression.class, clause.body().statements().getFirst());
+        assertNull(attempt.finallyBlock());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void multiCatch_keepsEveryTypeInTheOrderOfTheSource() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class,
+                lower("() -> { try { count++; } catch (IllegalStateException | IllegalArgumentException failure) { } }"));
+
+        var attempt = assertInstanceOf(TryStatement.class, block.statements().getFirst());
+        assertEquals(List.of("java.lang.IllegalStateException", "java.lang.IllegalArgumentException"),
+                attempt.catches().getFirst().types());
+    }
+
+    @Test
+    void caughtType_isTheBinaryName() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class,
+                lower("() -> { try { count++; } catch (Invalid failure) { } catch (RuntimeException failure) { } }"));
+
+        var attempt = assertInstanceOf(TryStatement.class, block.statements().getFirst());
+        assertEquals(List.of(List.of("T$Invalid"), List.of("java.lang.RuntimeException")),
+                attempt.catches().stream().map(it -> it.types()).toList());
+    }
+
+    @Test
+    void tryFinally_withoutACatch_keepsTheFinallyBlock() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { try { count++; } finally { other = 0; } }"));
+
+        var attempt = assertInstanceOf(TryStatement.class, block.statements().getFirst());
+        assertTrue(attempt.catches().isEmpty());
+        assertInstanceOf(AssignmentExpression.class, attempt.finallyBlock().statements().getFirst());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void messageAndDetails_ofTheParameter_areFieldsOfTheError() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower(
+                "() -> { try { count++; } catch (Invalid failure) { text = failure.getMessage(); text = failure.details(); } }"));
+
+        var clause = assertInstanceOf(TryStatement.class, block.statements().getFirst()).catches().getFirst();
+        var members = clause.body().statements().stream()
+                .map(it -> assertInstanceOf(MemberExpression.class, ((AssignmentExpression) it).expression()))
+                .toList();
+        assertEquals(List.of("message", "details"), members.stream().map(MemberExpression::member).toList());
+        assertEquals(clause.variable().name(), ((VariableExpression) members.getFirst().of()).name());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void otherUseOfTheParameter_isReported() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> { try { } catch (Invalid failure) { text = failure.toString(); } }").isError());
+        assertTrue(lower("() -> { try { } catch (Invalid failure) { failure = null; } }").isError());
+        assertTrue(lower("() -> { try { } catch (Invalid failure) { boolean same = failure == null; } }").isError());
+        verify(diagnostics, times(3)).error(any(), eq(ErrorCode.STMT_CATCH_PARAMETER_USE), eq("failure"));
+    }
+
+    @Test
+    void details_ofAnExceptionWithoutErrorDetails_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("() -> { try { } catch (Plain failure) { text = failure.details(); } }");
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_CATCH_PARAMETER_USE), eq("failure"));
+    }
+
+    @Test
+    void tryWithResources_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("() -> { try (java.io.StringReader reader = new java.io.StringReader(\"\")) { count++; } }");
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_UNSUPPORTED), eq("a try with resources"));
+    }
+
+    @Test
+    void tryWithAFailedPart_isError() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> { try { while (count > 0) { } } finally { } }").isError());
+        assertTrue(lower("() -> { try { } catch (Invalid failure) { while (count > 0) { } } }").isError());
+        assertTrue(lower("() -> { try { } finally { while (count > 0) { } } }").isError());
+        assertTrue(lower("() -> { try { } catch (Invalid other) { } }").isError());
+    }
+
     private Expression lower(String lambdaSource) throws Exception {
         var fx = JavacFixture.compile("""
                 class T {
+                    static class Invalid extends RuntimeException implements ua.danyazero.obsession.api.action.ErrorDetails<String> {
+                        public String details() { return ""; }
+                    }
+                    static class Plain extends RuntimeException {
+                        public String details() { return ""; }
+                    }
+
                     int count;
                     int other;
+                    String text;
                     Runnable x = %s;
                 }
                 """.formatted(lambdaSource));

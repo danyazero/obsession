@@ -23,6 +23,8 @@ import java.util.Optional;
 import static ua.danyazero.obsession.analyzer.lowering.VariableLowering.isInlinedConstant;
 
 public class ValueLowering {
+    private static final String ERROR_DETAILS = "ua.danyazero.obsession.api.action.ErrorDetails";
+
     private final Javac javac;
     private final RefLowering refs;
     private final ListLowering lists;
@@ -88,6 +90,10 @@ public class ValueLowering {
     }
 
     private Expression lowerIdentifier(IdentifierTree identifier, Scope scope) {
+        if (isCatchParameter(scope)) {
+            return diagnostics.error(scope.path(), ErrorCode.STMT_CATCH_PARAMETER_USE, identifier.getName().toString());
+        }
+
         return refs.isRef(scope)
                 ? diagnostics.error(scope.path(), ErrorCode.VALUE_REF_BARE, javac.nameOf(scope))
                 : variables.lower(identifier, scope);
@@ -102,6 +108,9 @@ public class ValueLowering {
                 invocation.getMethodSelect() instanceof MemberSelectTree select
                 && javac.elementOf(scope) instanceof ExecutableElement method
         ) {
+            var receiver = scope.at(select).at(select.getExpression());
+            if (isCatchParameter(receiver)) return readCatchParameter(select, receiver, scope);
+
             var listStep = method.getAnnotation(ListStep.class);
             if (listStep != null) return lists.step(invocation, select, listStep, scope);
 
@@ -119,6 +128,20 @@ public class ValueLowering {
         }
 
         return diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, invocation);
+    }
+
+    private Expression readCatchParameter(MemberSelectTree select, Scope receiver, Scope scope) {
+        var member = switch (select.getIdentifier().toString()) {
+            case "getMessage" -> "message";
+            case "details" -> javac.isAssignable(javac.typeOf(receiver), ERROR_DETAILS) ? "details" : null;
+            default -> null;
+        };
+        if (member == null) {
+            return diagnostics.error(scope.path(), ErrorCode.STMT_CATCH_PARAMETER_USE, javac.nameOf(receiver).toString());
+        }
+
+        var parameter = variables.lower(select.getExpression(), receiver);
+        return new MemberExpression(member, parameter, javac.positionOf(scope.path()));
     }
 
     private Expression listOf(MethodInvocationTree invocation, Scope scope) {
@@ -318,6 +341,11 @@ public class ValueLowering {
             case LESS_THAN_EQUAL -> BinaryOperator.LESS_EQUAL;
             default -> null;
         });
+    }
+
+    private boolean isCatchParameter(Scope scope) {
+        return javac.elementOf(scope) instanceof VariableElement variable
+               && variable.getKind() == ElementKind.EXCEPTION_PARAMETER;
     }
 
     private boolean isCallbackMethod(ExecutableElement method) {

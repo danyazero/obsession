@@ -1,17 +1,24 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
 import com.sun.source.tree.BlockTree;
+import com.sun.source.tree.CatchTree;
 import com.sun.source.tree.ExpressionStatementTree;
 import com.sun.source.tree.IfTree;
 import com.sun.source.tree.ParenthesizedTree;
 import com.sun.source.tree.ReturnTree;
 import com.sun.source.tree.StatementTree;
 import com.sun.source.tree.Tree;
+import com.sun.source.tree.TryTree;
 import com.sun.source.tree.VariableTree;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.type.UnionType;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.blueprint.CatchClause;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
@@ -19,6 +26,7 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.IfStatement;
 import ua.danyazero.obsession.blueprint.expression.LocalDeclaration;
 import ua.danyazero.obsession.blueprint.expression.ReturnStatement;
+import ua.danyazero.obsession.blueprint.expression.TryStatement;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 public class StatementLowering {
@@ -49,6 +57,7 @@ public class StatementLowering {
             case VariableTree local -> local(local, scope);
             case IfTree condition -> condition(condition, scope);
             case ReturnTree ignored -> new ReturnStatement(javac.positionOf(scope.advance(statement)));
+            case TryTree attempt -> attempt(attempt, scope);
             default -> diagnostics.error(scope.advance(statement), ErrorCode.STMT_UNSUPPORTED, statement.getKind());
         };
     }
@@ -78,6 +87,49 @@ public class StatementLowering {
 
     private Expression branch(StatementTree statement, Scope scope) {
         return statement instanceof BlockTree block ? block(block, scope) : lowerStatement(statement, scope);
+    }
+
+    private Expression attempt(TryTree tree, Scope scope) {
+        var at = scope.at(tree);
+        if (!tree.getResources().isEmpty()) {
+            return diagnostics.error(at.path(), ErrorCode.STMT_UNSUPPORTED, "a try with resources");
+        }
+
+        var body = block(tree.getBlock(), at);
+        var hasError = false;
+        var catches = new ArrayList<CatchClause>();
+        for (var clause : tree.getCatches()) {
+            var lowered = catchClause(clause, at);
+            if (lowered.isEmpty()) hasError = true;
+            lowered.ifPresent(catches::add);
+        }
+        var finallyBlock = tree.getFinallyBlock() == null ? null : block(tree.getFinallyBlock(), at);
+        if (hasError || !(body instanceof BlockExpression attemptBlock)) return Expression.ERROR;
+
+        var position = javac.positionOf(at.path());
+        if (finallyBlock == null) return new TryStatement(attemptBlock, catches, null, position);
+
+        return finallyBlock instanceof BlockExpression finished
+            ? new TryStatement(attemptBlock, catches, finished, position)
+            : Expression.ERROR;
+    }
+
+    private Optional<CatchClause> catchClause(CatchTree tree, Scope scope) {
+        var at = scope.at(tree);
+        var parameter = values.lower(tree.getParameter(), at);
+        var body = block(tree.getBlock(), at);
+        if (!(parameter instanceof VariableExpression variable) || !(body instanceof BlockExpression clauseBody)) {
+            return Optional.empty();
+        }
+
+        var types = typesOf(javac.typeOf(at.at(tree.getParameter())));
+        return Optional.of(new CatchClause(types, variable, clauseBody, javac.positionOf(at.path())));
+    }
+
+    private List<String> typesOf(TypeMirror caught) {
+        if (caught instanceof UnionType union) return union.getAlternatives().stream().map(javac::binaryName).toList();
+
+        return List.of(javac.binaryName(caught));
     }
 
     private Expression block(BlockTree block, Scope scope) {

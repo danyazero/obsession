@@ -104,6 +104,10 @@ public enum ErrorCode {
     STMT_LOCAL_FIELD_NAME(
             "The local variable '%s' of a handler has the name of a field. Give it a different name."),
 
+    STMT_CATCH_PARAMETER_USE(
+            "The parameter '%s' of a catch clause permits only getMessage() and details(). details() needs an "
+            + "exception that implements ErrorDetails. Do not assign the parameter or give it to a method."),
+
     STMT_HANDLER_SERVER_UNSUPPORTED(
             "'%s' is a server handler, and server handlers are not supported yet. Use a handler without "
             + "parameters, or with only the event, that changes @State fields."),

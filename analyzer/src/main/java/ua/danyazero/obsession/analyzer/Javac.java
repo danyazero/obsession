@@ -142,6 +142,12 @@ public class Javac {
         return isAssignable(type, "ua.danyazero.obsession.api.component.Component");
     }
 
+    public String binaryName(TypeMirror type) {
+        return typeOf(type)
+                .map(it -> elements.getBinaryName(it).toString())
+                .orElseThrow(() -> new IllegalArgumentException("The type " + type + " is not a class"));
+    }
+
     public boolean isAssignable(TypeMirror type, String supertypeName) {
         return typeOf(supertypeName)
                 .filter(it -> types.isAssignable(types.erasure(type), types.erasure(it.asType())))
