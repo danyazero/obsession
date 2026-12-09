@@ -245,6 +245,149 @@ public class JsExpressionsTest {
         assertEquals("onSave: () => {},\n", js.finish());
     }
 
+    @Test
+    void localsAndConditions_arePrintedAsInJava() {
+        var js = new JsWriter();
+        var step = variable("step", VariableKind.LOCAL);
+        var count = variable("count", VariableKind.STATE);
+        var handler = new HandlerExpression(List.of(), new BlockExpression(List.of(
+                new LocalDeclaration(step, "int", literal(2, LiteralKind.INT), AT),
+                new LocalDeclaration(variable("label", VariableKind.LOCAL), "java.lang.String", null, AT),
+                new IfStatement(compare(count, BinaryOperator.GREATER, 10), new ReturnStatement(AT),
+                        new IfStatement(compare(count, BinaryOperator.LESS, 0),
+                                new BlockExpression(List.of(assign(count, literal(0, LiteralKind.INT))), AT),
+                                assign(count, step), AT), AT),
+                new IfStatement(compare(count, BinaryOperator.EQUAL, 5), step(UnaryOperator.POSTFIX_INCREMENT, count), null, AT)), AT), AT);
+
+        expressions.handler(js, "onClick: ", handler, ",");
+
+        assertEquals("""
+                onClick: () => {
+                  startBatch();
+                  try {
+                    let step$ = 2;
+                    let label$;
+                    if ($count() > 10) {
+                      return;
+                    } else if ($count() < 0) {
+                      $count(0);
+                    } else {
+                      $count(step$);
+                    }
+                    if ($count() === 5) {
+                      $count($count() + 1);
+                    }
+                  } finally {
+                    endBatch();
+                  }
+                },
+                """, js.finish());
+    }
+
+    @Test
+    void tryWithOneClause_catchesItsTypes_andRethrowsTheRest() {
+        var js = new JsWriter();
+        var count = variable("count", VariableKind.STATE);
+        var failure = variable("failure", VariableKind.LOCAL);
+        var handler = new HandlerExpression(List.of(), new TryStatement(
+                block(step(UnaryOperator.POSTFIX_INCREMENT, count)),
+                List.of(new CatchClause(List.of("app.Invalid", "java.lang.IllegalStateException"), failure,
+                        block(assign(variable("text", VariableKind.STATE), new MemberExpression("message", failure, AT))), AT)),
+                block(assign(count, literal(0, LiteralKind.INT))), AT), AT);
+
+        expressions.handler(js, "onClick: ", handler, ",");
+
+        assertEquals("""
+                onClick: () => {
+                  startBatch();
+                  try {
+                    try {
+                      $count($count() + 1);
+                    } catch (failure$) {
+                      if (!caught(failure$, ["app.Invalid", "java.lang.IllegalStateException"])) throw failure$;
+                      $text(failure$.message);
+                    } finally {
+                      $count(0);
+                    }
+                  } finally {
+                    endBatch();
+                  }
+                },
+                """, js.finish());
+    }
+
+    @Test
+    void tryWithMoreClauses_triesThemInTheOrderOfTheSource() {
+        var js = new JsWriter();
+        var count = variable("count", VariableKind.STATE);
+        var handler = new HandlerExpression(List.of(), new TryStatement(
+                block(step(UnaryOperator.POSTFIX_INCREMENT, count)),
+                List.of(new CatchClause(List.of("app.Invalid"), variable("invalid", VariableKind.LOCAL),
+                                block(assign(count, literal(1, LiteralKind.INT))), AT),
+                        new CatchClause(List.of("java.lang.Exception"), variable("failure", VariableKind.LOCAL),
+                                block(assign(count, literal(2, LiteralKind.INT))), AT)),
+                null, AT), AT);
+
+        expressions.handler(js, "onClick: ", handler, ",");
+
+        assertEquals("""
+                onClick: () => {
+                  startBatch();
+                  try {
+                    try {
+                      $count($count() + 1);
+                    } catch (error) {
+                      if (caught(error, ["app.Invalid"])) {
+                        const invalid$ = error;
+                        $count(1);
+                      } else if (caught(error, ["java.lang.Exception"])) {
+                        const failure$ = error;
+                        $count(2);
+                      } else {
+                        throw error;
+                      }
+                    }
+                  } finally {
+                    endBatch();
+                  }
+                },
+                """, js.finish());
+    }
+
+    @Test
+    void tryWithoutAClause_hasOnlyTheFinallyBlock() {
+        var js = new JsWriter();
+        var count = variable("count", VariableKind.STATE);
+        var handler = new HandlerExpression(List.of(), new TryStatement(
+                block(step(UnaryOperator.POSTFIX_INCREMENT, count)), List.of(),
+                block(assign(count, literal(0, LiteralKind.INT))), AT), AT);
+
+        expressions.handler(js, "onClick: ", handler, ",");
+
+        assertEquals("""
+                onClick: () => {
+                  startBatch();
+                  try {
+                    try {
+                      $count($count() + 1);
+                    } finally {
+                      $count(0);
+                    }
+                  } finally {
+                    endBatch();
+                  }
+                },
+                """, js.finish());
+    }
+
+    private static BlockExpression block(Expression... statements) {
+        return new BlockExpression(List.of(statements), AT);
+    }
+
+    private static BinaryExpression compare(Expression left, BinaryOperator operator, int right) {
+        return new BinaryExpression(left, operator, literal(right, LiteralKind.INT), AT);
+    }
+
     private static AssignmentExpression assign(Expression over, Expression value) {
         return new AssignmentExpression(over, value, AT);
     }

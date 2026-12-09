@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.generator.js;
 
+import ua.danyazero.obsession.blueprint.CatchClause;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.RefFacet;
@@ -89,16 +90,83 @@ public class JsExpressions {
         js.line(runtime(RuntimeName.START_BATCH) + "();");
         js.open("try {");
         for (var statement : statements) {
-            if (statement instanceof CallbackCall call && call.callback() instanceof HandlerExpression calee) {
-                handler(js, "(", calee, ")" + arguments(call) + ";");
-            } else {
-                js.line(statement(statement));
-            }
+            line(js, statement);
         }
         js.next("} finally {");
         js.line(runtime(RuntimeName.END_BATCH) + "();");
         js.close("}");
         js.close("}" + after);
+    }
+
+    private void lines(JsWriter js, Expression body) {
+        var statements = new ArrayList<Expression>();
+        statements(body, statements);
+        for (var statement : statements) {
+            line(js, statement);
+        }
+    }
+
+    private void line(JsWriter js, Expression statement) {
+        switch (statement) {
+            case CallbackCall call when call.callback() instanceof HandlerExpression callee ->
+                    handler(js, "(", callee, ")" + arguments(call) + ";");
+            case LocalDeclaration local -> js.line("let " + value(local.variable())
+                    + (local.value() == null ? "" : " = " + value(local.value())) + ";");
+            case IfStatement condition -> ifStatement(js, condition);
+            case ReturnStatement ignored -> js.line("return;");
+            case TryStatement attempt -> tryStatement(js, attempt);
+            default -> js.line(statement(statement));
+        }
+    }
+
+    private void ifStatement(JsWriter js, IfStatement condition) {
+        js.open("if (" + value(condition.condition()) + ") {");
+        lines(js, condition.then());
+        var otherwise = condition.otherwise();
+        while (otherwise instanceof IfStatement next) {
+            js.next("} else if (" + value(next.condition()) + ") {");
+            lines(js, next.then());
+            otherwise = next.otherwise();
+        }
+        if (otherwise != null) {
+            js.next("} else {");
+            lines(js, otherwise);
+        }
+        js.close("}");
+    }
+
+    private void tryStatement(JsWriter js, TryStatement attempt) {
+        js.open("try {");
+        lines(js, attempt.body());
+        if (attempt.catches().size() == 1) {
+            var clause = attempt.catches().getFirst();
+            var name = value(clause.variable());
+            js.next("} catch (" + name + ") {");
+            js.line("if (!" + caught(name, clause) + ") throw " + name + ";");
+            lines(js, clause.body());
+        } else if (!attempt.catches().isEmpty()) {
+            js.next("} catch (error) {");
+            for (var clause : attempt.catches()) {
+                var test = "if (" + caught("error", clause) + ") {";
+                if (clause == attempt.catches().getFirst()) js.open(test); else js.next("} else " + test);
+                js.line("const " + value(clause.variable()) + " = error;");
+                lines(js, clause.body());
+            }
+            js.next("} else {");
+            js.line("throw error;");
+            js.close("}");
+        }
+        if (attempt.finallyBlock() != null) {
+            js.next("} finally {");
+            lines(js, attempt.finallyBlock());
+        }
+        js.close("}");
+    }
+
+    private String caught(String error, CatchClause clause) {
+        return runtime(RuntimeName.CAUGHT) + "(" + error + ", " + clause.types().stream()
+                .map(JsWriter::string)
+                .collect(Collectors.joining(", ", "[", "]")) + ")";
     }
 
     public String source(Expression list) {
