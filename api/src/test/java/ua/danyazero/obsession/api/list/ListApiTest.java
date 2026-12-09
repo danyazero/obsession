@@ -58,8 +58,6 @@ public class ListApiTest {
                     TaskData changed = task.edit().with(TaskData::status, Status.DONE).value();
                     task.update(changed);
                     task.remove();
-                    boolean busy = task.isPending();
-                    String error = task.error();
                     int place = task.index();
                     boolean edge = task.isFirst() || task.isLast();
                 }"""));

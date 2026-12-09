@@ -7,11 +7,5 @@ import java.lang.annotation.Target;
 
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.CLASS)
-public @interface ListActions {
-
-    Kind value();
-
-    enum Kind {
-        ADD
-    }
+public @interface ListAddition {
 }

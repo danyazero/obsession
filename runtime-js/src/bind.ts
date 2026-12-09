@@ -19,8 +19,6 @@ export type Content =
 
 export interface Item {
     readonly value: () => unknown;
-    readonly pending: () => boolean;
-    readonly error: () => unknown;
     readonly index?: () => number;
     readonly first?: () => boolean;
     readonly last?: () => boolean;

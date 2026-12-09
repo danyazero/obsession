@@ -5,7 +5,7 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.list.EditStep;
-import ua.danyazero.obsession.api.list.ListActions;
+import ua.danyazero.obsession.api.list.ListAddition;
 import ua.danyazero.obsession.api.list.ListReads;
 import ua.danyazero.obsession.api.list.ListStep;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
@@ -108,8 +108,7 @@ public class ValueLowering {
             var listReads = method.getAnnotation(ListReads.class);
             if (listReads != null) return lists.read(invocation, select, listReads, scope);
 
-            var listActions = method.getAnnotation(ListActions.class);
-            if (listActions != null) return lists.action(invocation, select, listActions, scope);
+            if (method.getAnnotation(ListAddition.class) != null) return lists.add(invocation, select, scope);
 
             var editStep = method.getAnnotation(EditStep.class);
             if (editStep != null) return refs.edit(invocation, select, editStep, scope);

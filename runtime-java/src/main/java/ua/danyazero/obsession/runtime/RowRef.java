@@ -43,16 +43,6 @@ final class RowRef<T> implements Ref<T> {
     }
 
     @Override
-    public boolean isPending() {
-        return false;
-    }
-
-    @Override
-    public String error() {
-        return null;
-    }
-
-    @Override
     public int index() {
         return index;
     }

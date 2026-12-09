@@ -69,8 +69,6 @@ export function bindList(
         const row: Row = { value: signal(first), position: place, nodes: created.nodes, stop: noop, index: i, key: key(first) };
         const item: Item = Object.freeze({
             value: () => row.value(),
-            pending: () => false,
-            error: () => null,
             patch: (changes: object) => edit(row, (items, at) => {
                 put(row, items, at, { ...(items[at] as object), ...changes });
             }),

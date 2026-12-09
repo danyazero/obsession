@@ -51,9 +51,9 @@ public class ExpressionMapperTest {
 
     @Test
     void refRead_keepsItsFacetAndPosition_andMapsItsRef() {
-        var read = new RefRead(ONE, RefFacet.PENDING, at(5));
+        var read = new RefRead(ONE, RefFacet.INDEX, at(5));
 
-        assertEquals(new RefRead(TWO, RefFacet.PENDING, at(5)), ExpressionMapper.map(read, it -> it == ONE ? TWO : it));
+        assertEquals(new RefRead(TWO, RefFacet.INDEX, at(5)), ExpressionMapper.map(read, it -> it == ONE ? TWO : it));
     }
 
     @Test

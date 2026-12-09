@@ -2,8 +2,6 @@ package ua.danyazero.obsession.blueprint;
 
 public enum RefFacet {
     VALUE("value"),
-    PENDING("pending"),
-    ERROR("error"),
     INDEX("position"),
     FIRST("position"),
     LAST("position");

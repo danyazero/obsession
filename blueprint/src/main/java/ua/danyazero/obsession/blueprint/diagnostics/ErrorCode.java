@@ -30,8 +30,8 @@ public enum ErrorCode {
             + "parent's value, take a callback prop that assigns the parent's own @State."),
 
     VALUE_REF_BARE(
-            "'%s' is a Ref, and a Ref is not a value by itself. Read it with get(), isPending(), error(), "
-            + "index(), isFirst() or isLast(), or pass it to a component whose constructor takes a Ref."),
+            "'%s' is a Ref, and a Ref is not a value by itself. Read it with get(), index(), isFirst() "
+            + "or isLast(), or pass it to a component whose constructor takes a Ref."),
 
     VALUE_REF_SOURCE_UNSUPPORTED(
             "%s cannot be used as a Ref here. A Ref is named where it was given: the parameter of each(...), "

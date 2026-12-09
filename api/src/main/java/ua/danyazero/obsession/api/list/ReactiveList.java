@@ -41,7 +41,7 @@ public interface ReactiveList<T> extends List<T> {
     int count(Predicate<? super T> predicate);
 
     @Override
-    @ListActions(ListActions.Kind.ADD)
+    @ListAddition
     boolean add(T value);
 
     ReactiveEach<T> each(Function<? super T, ?> key, Function<? super Ref<T>, ? extends Element> factory);

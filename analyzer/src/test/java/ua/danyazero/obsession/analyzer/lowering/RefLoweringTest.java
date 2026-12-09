@@ -36,8 +36,6 @@ public class RefLoweringTest {
     void everyRead_becomesARefReadOfItsFacet() throws Exception {
         var reads = Map.of(
                 "task.get()", RefFacet.VALUE,
-                "task.isPending()", RefFacet.PENDING,
-                "task.error()", RefFacet.ERROR,
                 "task.index()", RefFacet.INDEX,
                 "task.isFirst()", RefFacet.FIRST,
                 "task.isLast()", RefFacet.LAST
@@ -53,12 +51,12 @@ public class RefLoweringTest {
 
     @Test
     void readOfAField_readsTheProp_andDependsOnItsFacet() throws Exception {
-        var node = assertInstanceOf(RefRead.class, lower("this.task.isPending()"));
+        var node = assertInstanceOf(RefRead.class, lower("this.task.get()"));
 
         var ref = assertInstanceOf(VariableExpression.class, node.ref());
         assertEquals("task", ref.name());
         assertEquals(VariableKind.REACTIVE_PROP, ref.kind());
-        assertEquals(Set.of("prop:task#pending"), node.reactiveRefs());
+        assertEquals(Set.of("prop:task#value"), node.reactiveRefs());
     }
 
     @Test
@@ -91,7 +89,7 @@ public class RefLoweringTest {
     void readOfARefThatIsNotNamed_isReported() throws Exception {
         stubErrors();
 
-        assertSame(Expression.ERROR, lower("other().isPending()"));
+        assertSame(Expression.ERROR, lower("other().get()"));
         verify(diagnostics).error(any(), eq(ErrorCode.VALUE_REF_SOURCE_UNSUPPORTED), any(Object[].class));
     }
 

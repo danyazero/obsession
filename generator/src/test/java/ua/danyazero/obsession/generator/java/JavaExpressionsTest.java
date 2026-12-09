@@ -64,8 +64,6 @@ public class JavaExpressionsTest {
             argumentSet("value of a loop item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task$"),
             argumentSet("value of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.VALUE), "self.task.get()"),
             argumentSet("index of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.INDEX), "self.task.index()"),
-            argumentSet("pending on the server", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.PENDING), "false"),
-            argumentSet("error on the server", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.ERROR), "null"),
 
             argumentSet("callback", new HandlerExpression(List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)), new BlockExpression(List.of(), AT), AT), "($p0, $p1) -> { }"),
             argumentSet("callback without parameters", new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), "() -> { }")

@@ -141,7 +141,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":24,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":25,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "state":[],"props":[],"constructors":[],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
@@ -207,7 +207,7 @@ class BlueprintCodecTest {
 
     @Test
     void decode_rejectsOtherFormat_andNamesTheBuilder() {
-        var json = good().replace("\"format\":24", "\"format\":99");
+        var json = good().replace("\"format\":25", "\"format\":99");
 
         var thrown = assertThrows(BlueprintFormatException.class,
                 () -> BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)));
@@ -331,10 +331,10 @@ class BlueprintCodecTest {
 
     @Test
     void refRead_isWrittenWithItsRefAndItsFacet() {
-        var json = BlueprintCodec.dump(Samples.unitWith(Samples.refRead(RefFacet.PENDING)));
+        var json = BlueprintCodec.dump(Samples.unitWith(Samples.refRead(RefFacet.INDEX)));
 
         assertTrue(json.contains("\"view\":{\"t\":\"read\",\"ref\":{\"t\":\"var\",\"name\":\"task\""), json);
-        assertTrue(json.contains("\"facet\":\"PENDING\""), json);
+        assertTrue(json.contains("\"facet\":\"INDEX\""), json);
     }
 
     @Test

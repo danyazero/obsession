@@ -169,8 +169,6 @@ public class JavaExpressions {
 
         return switch (read.facet()) {
             case VALUE -> ref + ".get()";
-            case PENDING -> "false";
-            case ERROR -> "null";
             case INDEX -> ref + ".index()";
             case FIRST -> ref + ".isFirst()";
             case LAST -> ref + ".isLast()";
@@ -180,8 +178,6 @@ public class JavaExpressions {
     private String itemRead(VariableExpression item, RefFacet facet) {
         return switch (facet) {
             case VALUE -> variable(item);
-            case PENDING -> "false";
-            case ERROR -> "null";
             case INDEX -> counter(item).index();
             case FIRST -> "(" + counter(item).index() + " == 0)";
             case LAST -> "(" + counter(item).index() + " == " + counter(item).items() + ".size() - 1)";

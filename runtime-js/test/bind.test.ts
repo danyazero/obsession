@@ -693,11 +693,11 @@ describe("list", () => {
     test("has no position facets when the list does not ask for them", () => {
         const seen: unknown[] = [];
         run(html(row("1", "a")), descriptor(0, "l"), list(signal([{id: 1, title: "a"}]), false, (u, task$) => {
-            seen.push(task$.index, task$.first, task$.last, task$.pending(), task$.error());
+            seen.push(task$.index, task$.first, task$.last);
         }));
 
         expect(errors).toEqual([]);
-        expect(seen).toEqual([undefined, undefined, undefined, false, null]);
+        expect(seen).toEqual([undefined, undefined, undefined]);
     });
 
     test("updates the position facets when the rows move", () => {

@@ -4,7 +4,6 @@ import com.sun.source.tree.*;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.api.list.ListActions;
 import ua.danyazero.obsession.api.list.ListReads;
 import ua.danyazero.obsession.api.list.ListStep;
 import ua.danyazero.obsession.blueprint.*;
@@ -61,7 +60,7 @@ public class ListLowering {
         };
     }
 
-    Expression action(MethodInvocationTree invocation, MemberSelectTree select, ListActions action, Scope scope) {
+    Expression add(MethodInvocationTree invocation, MemberSelectTree select, Scope scope) {
         var name = select.getIdentifier();
         if (!scope.owner().isReactive()) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_STATIC, name, scope.owner().getQualifiedName());
@@ -80,13 +79,7 @@ public class ListLowering {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_NOT_STATE, select.getExpression(), name);
         }
 
-        return switch (action.value()) {
-            case ADD -> add(list, invocation.getArguments().getFirst(), scope);
-        };
-    }
-
-    private Expression add(Expression list, ExpressionTree valueTree, Scope scope) {
-        var value = values.lower(valueTree, scope);
+        var value = values.lower(invocation.getArguments().getFirst(), scope);
         if (value.isError()) return Expression.ERROR;
 
         return new ListAdd(list, value, javac.positionOf(scope.path()));

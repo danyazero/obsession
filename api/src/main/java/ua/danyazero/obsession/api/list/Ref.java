@@ -22,12 +22,6 @@ public interface Ref<T> {
     @RefActions(RefActionKind.REMOVE)
     void remove();
 
-    @RefReads(RefFacet.PENDING)
-    boolean isPending();
-
-    @RefReads(RefFacet.ERROR)
-    String error();
-
     @RefReads(RefFacet.INDEX)
     int index();
 

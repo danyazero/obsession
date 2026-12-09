@@ -240,8 +240,6 @@ public class JsExpressions {
         var ref = value(read.ref());
         return switch (read.facet()) {
             case VALUE -> ref + ".value()";
-            case PENDING -> ref + ".pending()";
-            case ERROR -> ref + ".error()";
             case INDEX -> ref + ".index()";
             case FIRST -> ref + ".first()";
             case LAST -> ref + ".last()";

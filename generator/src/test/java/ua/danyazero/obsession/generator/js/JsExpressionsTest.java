@@ -62,8 +62,6 @@ public class JsExpressionsTest {
                     "{ ...task$, done: true }"),
 
             argumentSet("value of an item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task$.value()"),
-            argumentSet("pending of an item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.PENDING), "task$.pending()"),
-            argumentSet("error of an item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.ERROR), "task$.error()"),
             argumentSet("index of an item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.INDEX), "task$.index()"),
             argumentSet("first of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.FIRST), "p.task.first()"),
             argumentSet("last of an item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.LAST), "task$.last()"),

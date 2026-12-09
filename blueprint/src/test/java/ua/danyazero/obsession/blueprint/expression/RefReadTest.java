@@ -20,8 +20,6 @@ public class RefReadTest {
     @Test
     void readOfALoopItem_dependsOnTheFacetOfTheItem() {
         assertEquals(Set.of("item:task#value"), read(ITEM, RefFacet.VALUE).reactiveRefs());
-        assertEquals(Set.of("item:task#pending"), read(ITEM, RefFacet.PENDING).reactiveRefs());
-        assertEquals(Set.of("item:task#error"), read(ITEM, RefFacet.ERROR).reactiveRefs());
     }
 
     @Test

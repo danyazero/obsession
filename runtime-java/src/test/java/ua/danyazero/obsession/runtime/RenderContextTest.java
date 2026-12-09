@@ -158,8 +158,6 @@ public class RenderContextTest {
         assertEquals(1, ref.index());
         assertFalse(ref.isFirst());
         assertFalse(ref.isLast());
-        assertFalse(ref.isPending());
-        assertNull(ref.error());
         assertTrue(ctx.ref("b", 0, 3).isFirst());
         assertTrue(ctx.ref("c", 2, 3).isLast());
         assertThrows(UnsupportedOperationException.class, ref::remove);

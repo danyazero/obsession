@@ -151,13 +151,12 @@ public class ListsTest {
 
     @Test
     void list_knowsWhichFacetsOfTheItemItsRowReads() {
-        var row = rowWith(text(read(item("task"), RefFacet.VALUE)), text(read(item("task"), RefFacet.PENDING)));
+        var row = rowWith(text(read(item("task"), RefFacet.VALUE)));
         var list = list(root(plan(div(each(row)))), 0);
 
-        assertEquals(Set.of("value", "pending"), list.itemReads());
+        assertEquals(Set.of("value"), list.itemReads());
         assertTrue(list.reads(RefFacet.VALUE));
-        assertTrue(list.reads(RefFacet.PENDING));
-        assertFalse(list.reads(RefFacet.ERROR));
+        assertFalse(list.reads(RefFacet.INDEX));
         assertFalse(list.tracksPosition());
     }
 
@@ -173,10 +172,10 @@ public class ListsTest {
     @Test
     void list_countsAReadInsideACondition_andInAnAttribute() {
         var hidden = element("b", List.of(attribute("hidden", read(item("task"), RefFacet.LAST))), List.of(), List.of());
-        var row = rowWith(when(div(text(read(item("task"), RefFacet.ERROR))), nothing()), hidden);
+        var row = rowWith(when(div(text(read(item("task"), RefFacet.VALUE))), nothing()), hidden);
         var list = list(root(plan(div(each(row)))), 0);
 
-        assertEquals(Set.of("error", "position"), list.itemReads());
+        assertEquals(Set.of("value", "position"), list.itemReads());
     }
 
     @Test
