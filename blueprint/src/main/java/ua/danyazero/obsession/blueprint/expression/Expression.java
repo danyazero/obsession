@@ -5,7 +5,7 @@ import java.util.Set;
 import ua.danyazero.obsession.blueprint.Position;
 
 public sealed interface Expression
-        permits AssignmentExpression, Attribute, BinaryExpression, BlockExpression, CallbackCall, ComponentReference, ConditionExpression, EachNode, ElementNode, EnumConstantExpression, ErrorExpression, EventAttribute, HandlerExpression, JavaDouble, LetExpression, ListAdd, ListQuery, ListSize, ListValue, LiteralExpression, MemberExpression, ParenthesisExpression, RecordPatch, RecordValue, RefAction, RefRead, SlotExpression, StyleVariable, TextNode, TruncatingDivide, UnaryExpression, VariableExpression {
+        permits AssignmentExpression, Attribute, BinaryExpression, BlockExpression, CallbackCall, ComponentReference, ConditionExpression, EachNode, ElementNode, EnumConstantExpression, ErrorExpression, EventAttribute, HandlerExpression, IfStatement, JavaDouble, LetExpression, ListAdd, ListQuery, ListSize, ListValue, LiteralExpression, LocalDeclaration, MemberExpression, ParenthesisExpression, RecordPatch, RecordValue, RefAction, RefRead, ReturnStatement, SlotExpression, StyleVariable, TextNode, TruncatingDivide, TryStatement, UnaryExpression, VariableExpression {
 
     ErrorExpression ERROR = new ErrorExpression();
 

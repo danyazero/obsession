@@ -112,7 +112,19 @@ final class Samples {
                 new RecordValue("app.Task", List.of(new FieldValue("data", ONE)), AT),
                 new ListValue(List.of(ONE), AT),
                 new ListAdd(new VariableExpression("tasks", VariableKind.STATE, AT), ONE, AT),
-                new CallbackCall(new VariableExpression("onPress", VariableKind.PROP, AT), List.of(ONE), AT)
+                new CallbackCall(new VariableExpression("onPress", VariableKind.PROP, AT), List.of(ONE), AT),
+                new LocalDeclaration(new VariableExpression("saved", VariableKind.LOCAL, AT), "app.Task", null, AT),
+                new IfStatement(COUNT, new BlockExpression(List.of(new ReturnStatement(AT)), AT), ONE, AT),
+                new ReturnStatement(AT),
+                new TryStatement(
+                        new BlockExpression(List.of(ONE), AT),
+                        List.of(new CatchClause(
+                                List.of("app.ValidationException", "java.io.IOException"),
+                                new VariableExpression("e", VariableKind.LOCAL, AT),
+                                new BlockExpression(List.of(ONE), AT),
+                                AT)),
+                        new BlockExpression(List.of(ONE), AT),
+                        AT)
         );
     }
 

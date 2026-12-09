@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.linker;
 
 import ua.danyazero.obsession.blueprint.Argument;
+import ua.danyazero.obsession.blueprint.CatchClause;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.LocalBinding;
@@ -43,12 +44,41 @@ public class ExpressionMapper {
             case ListValue it -> listValue(f, it);
             case ListAdd it -> listAdd(f, it);
             case CallbackCall it -> callbackCall(f, it);
+            case LocalDeclaration it -> local(f, it);
+            case IfStatement it -> ifStatement(f, it);
+            case TryStatement it -> tryStatement(f, it);
+            case ReturnStatement ignored -> node;
             case LiteralExpression ignored -> node;
             case VariableExpression ignored -> node;
             case EnumConstantExpression ignored -> node;
             case SlotExpression ignored -> node;
             case ErrorExpression ignored -> node;
         };
+    }
+
+    private static LocalDeclaration local(Function<Expression, Expression> f, LocalDeclaration it) {
+        return new LocalDeclaration(
+                (VariableExpression) f.apply(it.variable()), it.type(), orNull(it.value(), f), it.position());
+    }
+
+    private static IfStatement ifStatement(Function<Expression, Expression> f, IfStatement it) {
+        return new IfStatement(f.apply(it.condition()), f.apply(it.then()), orNull(it.otherwise(), f), it.position());
+    }
+
+    private static TryStatement tryStatement(Function<Expression, Expression> f, TryStatement it) {
+        var catches = it.catches().stream()
+                .map(clause -> new CatchClause(
+                        clause.types(), (VariableExpression) f.apply(clause.variable()),
+                        (BlockExpression) f.apply(clause.body()), clause.position()))
+                .toList();
+
+        return new TryStatement(
+                (BlockExpression) f.apply(it.body()), catches,
+                (BlockExpression) orNull(it.finallyBlock(), f), it.position());
+    }
+
+    private static Expression orNull(Expression node, Function<Expression, Expression> f) {
+        return node == null ? null : f.apply(node);
     }
 
     private static Expression listValue(Function<Expression, Expression> f, ListValue listValue) {

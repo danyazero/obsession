@@ -46,6 +46,10 @@ public class JsExpressions {
             case ListAdd listAdd -> listAdd(listAdd);
             case HandlerExpression it -> throw lines(it);
             case BlockExpression it -> throw lines(it);
+            case LocalDeclaration it -> throw statementOnly(it);
+            case IfStatement it -> throw statementOnly(it);
+            case ReturnStatement it -> throw statementOnly(it);
+            case TryStatement it -> throw statementOnly(it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -364,6 +368,10 @@ public class JsExpressions {
 
     private static IllegalArgumentException lines(Expression expression) {
         return new IllegalArgumentException(expression.getClass().getSimpleName() + " has more than one line, and the printer writes it with handler(...): " + expression);
+    }
+
+    private static IllegalArgumentException statementOnly(Expression expression) {
+        return new IllegalArgumentException(expression.getClass().getSimpleName() + " is a statement, and it has no value: " + expression);
     }
 
     private static IllegalArgumentException markup(Expression expression) {

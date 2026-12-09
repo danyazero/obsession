@@ -113,6 +113,37 @@ public class ExpressionMapperTest {
     }
 
     @Test
+    void localDeclaration_keepsItsTypeAndAMissingValue_andMapsTheValue() {
+        var saved = new VariableExpression("saved", VariableKind.LOCAL, at(1));
+
+        assertEquals(new LocalDeclaration(saved, "int", TWO, at(5)),
+                ExpressionMapper.map(new LocalDeclaration(saved, "int", ONE, at(5)), it -> it == ONE ? TWO : it));
+        assertEquals(new LocalDeclaration(saved, "int", null, at(5)),
+                ExpressionMapper.map(new LocalDeclaration(saved, "int", null, at(5)), it -> it == ONE ? TWO : it));
+    }
+
+    @Test
+    void ifStatement_mapsEveryPart_andKeepsAMissingElse() {
+        assertEquals(new IfStatement(TWO, TWO, TWO, at(5)),
+                ExpressionMapper.map(new IfStatement(ONE, ONE, ONE, at(5)), it -> it == ONE ? TWO : it));
+        assertEquals(new IfStatement(TWO, TWO, null, at(5)),
+                ExpressionMapper.map(new IfStatement(ONE, ONE, null, at(5)), it -> it == ONE ? TWO : it));
+    }
+
+    @Test
+    void tryStatement_keepsTheCaughtTypes_andMapsEveryBlock() {
+        var e = new VariableExpression("e", VariableKind.LOCAL, at(1));
+        var types = List.of("java.lang.Exception");
+        var before = new BlockExpression(List.of(ONE), at(2));
+        var after = new BlockExpression(List.of(TWO), at(2));
+        var statement = new TryStatement(before, List.of(new CatchClause(types, e, before, at(3))), before, at(5));
+
+        assertEquals(
+                new TryStatement(after, List.of(new CatchClause(types, e, after, at(3))), after, at(5)),
+                ExpressionMapper.map(statement, it -> it == before ? after : it));
+    }
+
+    @Test
     void callbackCall_mapsItsCallbackAndItsArguments() {
         assertEquals(new CallbackCall(TWO, List.of(TWO, TWO), at(5)),
                 ExpressionMapper.map(new CallbackCall(ONE, List.of(ONE, TWO), at(5)), it -> it == ONE ? TWO : it));

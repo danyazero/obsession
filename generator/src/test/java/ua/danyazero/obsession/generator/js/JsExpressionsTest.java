@@ -128,7 +128,9 @@ public class JsExpressionsTest {
             argumentSet("text node", new TextNode(literal("a", LiteralKind.STRING), AT)),
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
-            argumentSet("call of a handler as a value", new CallbackCall(new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), List.of(), AT))
+            argumentSet("call of a handler as a value", new CallbackCall(new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), List.of(), AT)),
+            argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), "app.Task", null, AT)),
+            argumentSet("return", new ReturnStatement(AT))
     );
 
     @ParameterizedTest

@@ -43,6 +43,10 @@ public class JavaExpressions {
             case RecordPatch it -> throw handlerOnly(it);
             case RecordValue it -> throw handlerOnly(it);
             case ListValue it -> listValue(it);
+            case LocalDeclaration it -> throw handlerOnly(it);
+            case IfStatement it -> throw handlerOnly(it);
+            case ReturnStatement it -> throw handlerOnly(it);
+            case TryStatement it -> throw handlerOnly(it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
