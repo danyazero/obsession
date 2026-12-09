@@ -320,16 +320,16 @@ public class PlansTest {
     }
 
     @Test
-    void resourceFilledByALoader_isPlannedAsAList() {
+    void listFilledByALoader_isPlannedAsAList() {
         var result = Compilation.run(processor, HEADER + """
                 import ua.danyazero.obsession.api.list.*;
                 record TaskData(int id, String data) { }
                 interface TaskService { java.util.List<TaskData> getTasks(); }
                 @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
-                    @State Resource<TaskData> tasks;
+                    @State ReactiveList<TaskData> tasks;
                     @ua.danyazero.obsession.api.Load
-                    void load(TaskService service) { tasks = Resource.of(service::getTasks, TaskData::id); }
+                    void load(TaskService service) { tasks = ReactiveList.copyOf(service.getTasks()); }
                     public ReactiveView render() {
                         return div(tasks.each(TaskData::id, task -> div(Text.of(task.get().data()))));
                     }

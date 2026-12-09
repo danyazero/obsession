@@ -40,7 +40,6 @@ public class JavaExpressions {
             case AssignmentExpression it -> throw handlerOnly(it);
             case RefAction it -> throw handlerOnly(it);
             case ListAdd it -> throw handlerOnly(it);
-            case ListReload it -> throw handlerOnly(it);
             case RecordPatch it -> throw handlerOnly(it);
             case RecordValue it -> throw handlerOnly(it);
             case ListValue it -> listValue(it);

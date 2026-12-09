@@ -94,7 +94,6 @@ public class JsExpressionsTest {
             argumentSet("replace of an item", RefAction.replace(variable("task", VariableKind.LOOP_ITEM), variable("draft", VariableKind.STATE), AT), "task$.replace($draft())"),
             argumentSet("remove of an item", RefAction.remove(variable("task", VariableKind.LOOP_ITEM), AT), "task$.remove()"),
             argumentSet("add to a list", new ListAdd(variable("tasks", VariableKind.STATE), literal("a", LiteralKind.STRING), AT), "$tasks.add(\"a\")"),
-            argumentSet("reload of a list", new ListReload(variable("tasks", VariableKind.STATE), AT), "$tasks.reload()"),
 
             argumentSet("call of a callback", new CallbackCall(variable("onPress", VariableKind.PROP), List.of(), AT), "p.onPress()"),
             argumentSet("call of a callback with arguments",

@@ -42,7 +42,6 @@ public class ExpressionMapper {
             case RecordValue it -> recordValue(f, it);
             case ListValue it -> listValue(f, it);
             case ListAdd it -> listAdd(f, it);
-            case ListReload it -> listReload(f, it);
             case CallbackCall it -> callbackCall(f, it);
             case LiteralExpression ignored -> node;
             case VariableExpression ignored -> node;
@@ -58,10 +57,6 @@ public class ExpressionMapper {
 
     private static Expression callbackCall(Function<Expression, Expression> f, CallbackCall call) {
         return new CallbackCall(f.apply(call.callback()), all(call.arguments(), Expression.class, f), call.position());
-    }
-
-    private static ListReload listReload(Function<Expression, Expression> f, ListReload listReload) {
-        return new ListReload(f.apply(listReload.list()), listReload.position());
     }
 
     private static ListAdd listAdd(Function<Expression, Expression> f, ListAdd listAdd) {

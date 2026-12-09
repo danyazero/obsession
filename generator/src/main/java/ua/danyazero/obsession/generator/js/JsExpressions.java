@@ -44,7 +44,6 @@ public class JsExpressions {
             case AssignmentExpression assignment -> assignment(assignment);
             case RefAction action -> refAction(action);
             case ListAdd listAdd -> listAdd(listAdd);
-            case ListReload listReload -> listReload(listReload);
             case HandlerExpression it -> throw lines(it);
             case BlockExpression it -> throw lines(it);
 
@@ -201,10 +200,6 @@ public class JsExpressions {
 
     private String listAdd(ListAdd add) {
         return stateList(add.list()) + ".add(" + value(add.value()) + ")";
-    }
-
-    private String listReload(ListReload reload) {
-        return stateList(reload.list()) + ".reload()";
     }
 
     private String stateList(Expression list) {

@@ -82,7 +82,6 @@ public class ListLowering {
 
         return switch (action.value()) {
             case ADD -> add(list, invocation.getArguments().getFirst(), scope);
-            case RELOAD -> new ListReload(list, javac.positionOf(scope.path()));
         };
     }
 
