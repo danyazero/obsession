@@ -10,7 +10,11 @@ import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
+import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.IfStatement;
+import ua.danyazero.obsession.blueprint.expression.ReturnStatement;
+import ua.danyazero.obsession.blueprint.expression.UnaryExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.LocalDeclaration;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
@@ -61,7 +65,7 @@ class StatementLoweringTest {
     void everyUnsupportedStatement_isReported() throws Exception {
         stubErrors();
 
-        var result = lower("() -> { return; return; }");
+        var result = lower("() -> { while (count > 0) { } do { } while (count > 0); }");
 
         assertTrue(result.isError());
         verify(diagnostics, times(2)).error(any(), eq(ErrorCode.STMT_UNSUPPORTED), any(Object[].class));
@@ -127,6 +131,75 @@ class StatementLoweringTest {
         var result = lower("() -> { int step = Math.abs(count); }");
 
         assertTrue(result.isError());
+    }
+
+    @Test
+    void ifWithoutElse_hasNoOtherwise() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { if (count > 1) { count = 0; } }"));
+
+        var statement = assertInstanceOf(IfStatement.class, block.statements().getFirst());
+        assertInstanceOf(BinaryExpression.class, statement.condition());
+        var then = assertInstanceOf(BlockExpression.class, statement.then());
+        assertInstanceOf(AssignmentExpression.class, then.statements().getFirst());
+        assertNull(statement.otherwise());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void ifElse_withoutBlocks_keepsEachStatement() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { if (count > 1) count = 0; else count++; }"));
+
+        var statement = assertInstanceOf(IfStatement.class, block.statements().getFirst());
+        assertInstanceOf(AssignmentExpression.class, statement.then());
+        assertInstanceOf(UnaryExpression.class, statement.otherwise());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void elseIf_isAnIfInTheOtherwise() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class,
+                lower("() -> { if (count > 1) { count = 0; } else if (count < 0) { count = 1; } else { count++; } }"));
+
+        var statement = assertInstanceOf(IfStatement.class, block.statements().getFirst());
+        var nested = assertInstanceOf(IfStatement.class, statement.otherwise());
+        assertInstanceOf(BlockExpression.class, nested.otherwise());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void conditionReadsALocal() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { boolean big = count > 1; if (big) count = 0; }"));
+
+        var statement = assertInstanceOf(IfStatement.class, block.statements().get(1));
+        assertEquals(new VariableExpression("big", VariableKind.LOCAL, statement.condition().position()), statement.condition());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void returnInABranch_isAReturnStatement() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { if (count > 1) return; count++; }"));
+
+        var statement = assertInstanceOf(IfStatement.class, block.statements().getFirst());
+        assertInstanceOf(ReturnStatement.class, statement.then());
+        assertInstanceOf(UnaryExpression.class, block.statements().get(1));
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void returnAtTheEnd_isAReturnStatement() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { count++; return; }"));
+
+        assertInstanceOf(ReturnStatement.class, block.statements().get(1));
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void ifWithAFailedBranch_isError() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> { if (count > 1) { count = 0; } else { while (count > 0) { } } }").isError());
+        assertTrue(lower("() -> { if (count > 1) { while (count > 0) { } } }").isError());
+        assertTrue(lower("() -> { if (Math.abs(count) > 1) count = 0; }").isError());
     }
 
     private Expression lower(String lambdaSource) throws Exception {

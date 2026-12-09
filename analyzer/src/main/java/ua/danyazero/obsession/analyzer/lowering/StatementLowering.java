@@ -2,6 +2,9 @@ package ua.danyazero.obsession.analyzer.lowering;
 
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.ExpressionStatementTree;
+import com.sun.source.tree.IfTree;
+import com.sun.source.tree.ParenthesizedTree;
+import com.sun.source.tree.ReturnTree;
 import com.sun.source.tree.StatementTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.VariableTree;
@@ -13,7 +16,9 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.IfStatement;
 import ua.danyazero.obsession.blueprint.expression.LocalDeclaration;
+import ua.danyazero.obsession.blueprint.expression.ReturnStatement;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 public class StatementLowering {
@@ -42,6 +47,8 @@ public class StatementLowering {
         return switch (statement) {
             case ExpressionStatementTree expression -> values.lower(expression.getExpression(), scope.at(expression));
             case VariableTree local -> local(local, scope);
+            case IfTree condition -> condition(condition, scope);
+            case ReturnTree ignored -> new ReturnStatement(javac.positionOf(scope.advance(statement)));
             default -> diagnostics.error(scope.advance(statement), ErrorCode.STMT_UNSUPPORTED, statement.getKind());
         };
     }
@@ -56,6 +63,23 @@ public class StatementLowering {
         return new LocalDeclaration(variable, javac.printedName(javac.typeOf(at)), value, javac.positionOf(at.path()));
     }
 
+    private Expression condition(IfTree tree, Scope scope) {
+        var at = scope.at(tree);
+        var conditionTree = tree.getCondition() instanceof ParenthesizedTree parenthesized
+                ? parenthesized.getExpression()
+                : tree.getCondition();
+        var condition = values.lower(conditionTree, at);
+        var then = branch(tree.getThenStatement(), at);
+        var otherwise = tree.getElseStatement() == null ? null : branch(tree.getElseStatement(), at);
+        if (condition.isError() || then.isError() || otherwise != null && otherwise.isError()) return Expression.ERROR;
+
+        return new IfStatement(condition, then, otherwise, javac.positionOf(at.path()));
+    }
+
+    private Expression branch(StatementTree statement, Scope scope) {
+        return statement instanceof BlockTree block ? block(block, scope) : lowerStatement(statement, scope);
+    }
+
     private Expression block(BlockTree block, Scope scope) {
         var blockScope = scope.at(block);
         var lowered = new ArrayList<Expression>();
@@ -67,8 +91,8 @@ public class StatementLowering {
             lowered.add(loweredStatement);
         }
 
-        return hasError 
-            ? Expression.ERROR 
+        return hasError
+            ? Expression.ERROR
             : new BlockExpression(lowered, lowered.isEmpty() ? Position.NONE : lowered.getFirst().position());
     }
 

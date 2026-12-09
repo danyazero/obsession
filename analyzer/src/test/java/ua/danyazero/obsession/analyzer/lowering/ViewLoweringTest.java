@@ -316,7 +316,7 @@ class ViewLoweringTest {
     
         var result = lowerChild(HEADER + """
                 class T {
-                    Object x = f(new Button(() -> { return; }));
+                    Object x = f(new Button(() -> { while (true) { } }));
                     static Object f(Object... children) { return null; }
                 }
                 """);

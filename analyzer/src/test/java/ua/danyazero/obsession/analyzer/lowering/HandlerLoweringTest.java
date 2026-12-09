@@ -117,7 +117,7 @@ class HandlerLoweringTest {
     void lambda_unsupportedStatement_isReported_andHandlerIsError() throws Exception {
         stubErrors();
 
-        var result = lower("() -> { return; }");
+        var result = lower("() -> { while (count > 0) { } }");
 
         assertTrue(result.isError());
         verify(diagnostics).error(any(), eq(ErrorCode.STMT_UNSUPPORTED), any(Object[].class));
@@ -127,7 +127,7 @@ class HandlerLoweringTest {
     void lambda_oneBadStatementAmongGood_failsWholeHandler() throws Exception {
         stubErrors();
 
-        var result = lower("() -> { count++; return; }");
+        var result = lower("() -> { count++; while (count > 0) { } }");
 
         assertTrue(result.isError());
     }
