@@ -27,7 +27,7 @@ public final class Lowerings {
         var constructors = new Constructors(javac, lookup);
         var variables = new VariableLowering(javac, literals, constructors, diagnostics);
         var values = new ValueLowering(javac, variables, literals, diagnostics);
-        var statements = new StatementLowering(values, diagnostics);
+        var statements = new StatementLowering(javac, values, diagnostics);
         var handlers = new HandlerLowering(javac, values, variables, statements, diagnostics);
         var styles = new Styles(javac, values, diagnostics);
         var attributes = new AttributesLowering(new AttributeLowering(javac, values, handlers, diagnostics), styles, diagnostics);

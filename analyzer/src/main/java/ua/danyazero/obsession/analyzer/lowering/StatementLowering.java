@@ -4,23 +4,30 @@ import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.ExpressionStatementTree;
 import com.sun.source.tree.StatementTree;
 import com.sun.source.tree.Tree;
+import com.sun.source.tree.VariableTree;
 import java.util.ArrayList;
+import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.LocalDeclaration;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 public class StatementLowering {
 
+    private final Javac javac;
     private final ValueLowering values;
     private final Diagnostics diagnostics;
 
     public StatementLowering(
+        Javac javac,
         ValueLowering values,
         Diagnostics diagnostics
     ) {
+        this.javac = javac;
         this.values = values;
         this.diagnostics = diagnostics;
     }
@@ -34,8 +41,19 @@ public class StatementLowering {
     private Expression lowerStatement(StatementTree statement, Scope scope) {
         return switch (statement) {
             case ExpressionStatementTree expression -> values.lower(expression.getExpression(), scope.at(expression));
+            case VariableTree local -> local(local, scope);
             default -> diagnostics.error(scope.advance(statement), ErrorCode.STMT_UNSUPPORTED, statement.getKind());
         };
+    }
+
+    private Expression local(VariableTree tree, Scope scope) {
+        var at = scope.at(tree);
+        var initializer = tree.getInitializer();
+        var value = initializer == null ? null : values.lower(initializer, at);
+        if (value != null && value.isError()) return Expression.ERROR;
+        if (!(values.lower(tree, scope) instanceof VariableExpression variable)) return Expression.ERROR;
+
+        return new LocalDeclaration(variable, javac.printedName(javac.typeOf(at)), value, javac.positionOf(at.path()));
     }
 
     private Expression block(BlockTree block, Scope scope) {

@@ -101,6 +101,9 @@ public enum ErrorCode {
     STMT_UNSUPPORTED("An event handler cannot contain %s. It may contain local variable declarations, "
             + "method calls, assignments, compound assignments, ++/--, if/else, try/catch/finally and return."),
 
+    STMT_LOCAL_FIELD_NAME(
+            "The local variable '%s' of a handler has the name of a field. Give it a different name."),
+
     STMT_HANDLER_SERVER_UNSUPPORTED(
             "'%s' is a server handler, and server handlers are not supported yet. Use a handler without "
             + "parameters, or with only the event, that changes @State fields."),

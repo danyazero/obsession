@@ -512,7 +512,7 @@ class ViewLoweringTest {
         var values = new ValueLowering(javac, new VariableLowering(javac, literals, new Constructors(javac), diagnostics), literals, diagnostics);
         var constructors = new Constructors(javac);
         var variables = new VariableLowering(javac, literals, constructors, diagnostics);
-        var statements = new StatementLowering(values, diagnostics);
+        var statements = new StatementLowering(javac, values, diagnostics);
         var handlers = new HandlerLowering(javac, values, variables, statements, diagnostics);
 
         return new ViewLowering(javac, values, attributes, handlers, constructors, diagnostics);

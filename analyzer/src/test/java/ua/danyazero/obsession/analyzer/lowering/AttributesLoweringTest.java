@@ -199,7 +199,7 @@ class AttributesLoweringTest {
         var literals = new LiteralLowering(fx.javac, diagnostics);
         var variables = new VariableLowering(fx.javac, literals, new Constructors(fx.javac), diagnostics);
         var values = new ValueLowering(fx.javac, variables, literals, diagnostics);
-        var statements = new StatementLowering(values, diagnostics);
+        var statements = new StatementLowering(fx.javac, values, diagnostics);
         var handlers = new HandlerLowering(fx.javac, values, variables, statements, diagnostics);
         var attribute = new AttributeLowering(fx.javac, values, handlers, diagnostics);
         styles = new Styles(fx.javac, values, diagnostics);

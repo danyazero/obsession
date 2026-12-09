@@ -3,12 +3,18 @@ package ua.danyazero.obsession.analyzer.lowering;
 import com.sun.source.tree.LambdaExpressionTree;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
+import ua.danyazero.obsession.blueprint.expression.LocalDeclaration;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.VariableKind;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -70,21 +76,75 @@ class StatementLoweringTest {
         assertTrue(result.isError());
     }
 
+    @Test
+    void localWithAValue_isDeclared_withItsTypeAndValue() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { int step = 2; }"));
+
+        var local = assertInstanceOf(LocalDeclaration.class, block.statements().getFirst());
+        assertEquals(new VariableExpression("step", VariableKind.LOCAL, local.variable().position()), local.variable());
+        assertEquals("int", local.type());
+        assertInstanceOf(LiteralExpression.class, local.value());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void localWithoutAValue_isDeclared_withNoValue() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { String text; text = \"a\"; }"));
+
+        var local = assertInstanceOf(LocalDeclaration.class, block.statements().getFirst());
+        assertEquals("java.lang.String", local.type());
+        assertNull(local.value());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void localIsReadAndAssigned_asALocalVariable() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { int step = 2; step = step + 1; count = step; }"));
+
+        var increment = assertInstanceOf(AssignmentExpression.class, block.statements().get(1));
+        var read = assertInstanceOf(AssignmentExpression.class, block.statements().get(2));
+        assertEquals(List.of("step", "step"), List.of(
+                ((VariableExpression) increment.over()).name(),
+                ((VariableExpression) read.expression()).name()));
+        assertEquals(VariableKind.LOCAL, ((VariableExpression) read.expression()).kind());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void localWithTheNameOfAField_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("() -> { int other = 1; }");
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_LOCAL_FIELD_NAME), eq("other"));
+    }
+
+    @Test
+    void localWithAValueThatFails_isError() throws Exception {
+        stubErrors();
+
+        var result = lower("() -> { int step = Math.abs(count); }");
+
+        assertTrue(result.isError());
+    }
+
     private Expression lower(String lambdaSource) throws Exception {
         var fx = JavacFixture.compile("""
                 class T {
                     int count;
+                    int other;
                     Runnable x = %s;
                 }
                 """.formatted(lambdaSource));
-        var scope = fx.scopeOfInitializer("x");
+        var scope = fx.scopeOfInitializer("x").insideHandler();
         var lambda = (LambdaExpressionTree) scope.path().getLeaf();
 
         var literals = new LiteralLowering(fx.javac, diagnostics);
         var constructors = new Constructors(fx.javac);
         var values = new ValueLowering(fx.javac, new VariableLowering(fx.javac, literals, constructors, diagnostics), literals, diagnostics);
 
-        return new StatementLowering(values, diagnostics).lower(lambda.getBody(), scope);
+        return new StatementLowering(fx.javac, values, diagnostics).lower(lambda.getBody(), scope);
     }
 
     private void stubErrors() {

@@ -85,7 +85,7 @@ public class ListActionLoweringTest {
 
         var values = values(fx);
         var variables = new VariableLowering(fx.javac, new LiteralLowering(fx.javac, diagnostics), new Constructors(fx.javac), diagnostics);
-        var handlers = new HandlerLowering(fx.javac, values, variables, new StatementLowering(values, diagnostics), diagnostics);
+        var handlers = new HandlerLowering(fx.javac, values, variables, new StatementLowering(fx.javac, values, diagnostics), diagnostics);
 
         return handlers.lower(invocation.getArguments().getFirst(), fx.javac.methodOf(scope), scope);
     }

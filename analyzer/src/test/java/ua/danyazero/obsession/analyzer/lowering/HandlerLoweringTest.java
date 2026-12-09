@@ -9,6 +9,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
+import ua.danyazero.obsession.blueprint.expression.LocalDeclaration;
 import ua.danyazero.obsession.blueprint.expression.UnaryExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -71,6 +72,26 @@ class HandlerLoweringTest {
         var handler = assertInstanceOf(HandlerExpression.class, lower("onValue", "text -> count++"));
 
         assertEquals(List.of(VariableKind.LOCAL), handler.parameters().stream().map(VariableExpression::kind).toList());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void lambdaParameter_withTheNameOfAField_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("onValue", "other -> count++");
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_LOCAL_FIELD_NAME), eq("other"));
+    }
+
+    @Test
+    void memberReference_localsOfTheMethod_areDeclaredAndRead() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class,
+                lower("onClick", "this::add", "void add() { int step = 2; count += step; }"));
+
+        var block = assertInstanceOf(BlockExpression.class, handler.body());
+        assertInstanceOf(LocalDeclaration.class, block.statements().getFirst());
         verifyNoInteractions(diagnostics);
     }
 
@@ -238,7 +259,7 @@ class HandlerLoweringTest {
 
         var literals = new LiteralLowering(fx.javac, diagnostics);
         var values = new ValueLowering(fx.javac, new VariableLowering(fx.javac, literals, new Constructors(fx.javac), diagnostics), literals, diagnostics);
-        var statements = new StatementLowering(values, diagnostics);
+        var statements = new StatementLowering(fx.javac, values, diagnostics);
         var variables = new VariableLowering(fx.javac, literals, new Constructors(fx.javac), diagnostics);
         var handlers = new HandlerLowering(fx.javac, values, variables, statements, diagnostics);
 

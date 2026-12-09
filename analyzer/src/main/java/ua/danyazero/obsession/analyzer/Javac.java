@@ -218,6 +218,11 @@ public class Javac {
         }
     }
     
+    public static boolean hasField(TypeElement owner, String name) {
+        return ElementFilter.fieldsIn(owner.getEnclosedElements()).stream()
+                .anyMatch(it -> it.getSimpleName().contentEquals(name));
+    }
+
     public static boolean isThis(Tree tree) {
         return tree instanceof IdentifierTree identifier && identifier.getName().contentEquals("this");
     }

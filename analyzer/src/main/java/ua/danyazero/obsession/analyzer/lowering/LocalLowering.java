@@ -12,7 +12,6 @@ import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeMirror;
-import javax.lang.model.util.ElementFilter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,7 +35,7 @@ class LocalLowering {
             if (!(javac.elementOf(at) instanceof VariableElement local)) {
                 throw new IllegalStateException("The declaration of '" + name + "' did not resolve to a variable at " + javac.positionOf(at.path()));
             }
-            if (isFieldName(component, name)) {
+            if (Javac.hasField(component, name)) {
                 diagnostics.error(at.path(), ErrorCode.VIEW_LOCAL_FIELD_NAME, name);
             }
             if (!isValueType(local.asType())) {
@@ -72,10 +71,5 @@ class LocalLowering {
                || javac.typeOf(type)
                        .map(it -> it.getKind() == ElementKind.ENUM || it.getKind() == ElementKind.RECORD)
                        .orElse(false);
-    }
-
-    private static boolean isFieldName(TypeElement component, String name) {
-        return ElementFilter.fieldsIn(component.getEnclosedElements()).stream()
-                .anyMatch(it -> it.getSimpleName().contentEquals(name));
     }
 }
