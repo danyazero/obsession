@@ -204,6 +204,96 @@ class ComponentLoweringTest {
     }
 
     @Test
+    void loaderThatTheRendererCanCall_isNotReported() throws Exception {
+        lower("""
+                import ua.danyazero.obsession.api.Load;
+
+                class T implements StaticComponent {
+                    @State int count;
+                    int total;
+                    @Load void load(java.time.Clock clock) { count = 1; total += 2; count++; }
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void loaderThatReturnsAValue_orIsStatic_private_orOverloaded_isReported() throws Exception {
+        lower("""
+                import ua.danyazero.obsession.api.Load;
+
+                class T implements StaticComponent {
+                    @Load int counted() { return 1; }
+                    @Load static void shared() { }
+                    @Load private void hidden() { }
+                    @Load void twice() { }
+                    void twice(int times) { }
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_LOADER_NOT_VOID), eq("counted"));
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_LOADER_STATIC), eq("shared"));
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_LOADER_PRIVATE), eq("hidden"));
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_LOADER_OVERLOADED), eq("twice"));
+    }
+
+    @Test
+    void loaderOfASuperclass_isReported() throws Exception {
+        lower("""
+                import ua.danyazero.obsession.api.Load;
+
+                class T extends Middle implements StaticComponent {
+                    public StaticView render() { return null; }
+                }
+
+                class Middle extends Base { }
+
+                class Base {
+                    @Load void fetch() { }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_LOADER_INHERITED), eq("fetch"), eq("Base"));
+    }
+
+    @Test
+    void loaderThatAssignsAProp_isReported_butAnotherMethodIsNot() throws Exception {
+        lower("""
+                import ua.danyazero.obsession.api.Load;
+
+                class T implements StaticComponent {
+                    String label;
+                    @State int count;
+                    T(String label) { this.label = label; }
+                    @Load void load() { label = "a"; this.label += "b"; count = 1; }
+                    void rename() { label = "c"; }
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics, times(2)).error(any(), eq(ErrorCode.COMPONENT_LOADER_PROP_ASSIGNED), eq("load"), eq("label"));
+        verify(diagnostics, never()).error(any(), eq(ErrorCode.COMPONENT_LOADER_PROP_ASSIGNED), eq("load"), eq("count"));
+    }
+
+    @Test
+    void loaderThatCallsOrReferencesALoader_isReported() throws Exception {
+        lower("""
+                import ua.danyazero.obsession.api.Load;
+
+                class T implements StaticComponent {
+                    @Load void load() { }
+                    @Load void again() { this.load(); Runnable later = this::load; later.run(); }
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics, times(2)).error(any(), eq(ErrorCode.VALUE_LOADER_CALLED), eq("load"));
+    }
+
+    @Test
     void componentWithoutLoaders_hasAnEmptyList() throws Exception {
         var blueprint = lower("""
                 class T implements StaticComponent {

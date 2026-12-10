@@ -12,12 +12,10 @@ import com.sun.source.util.TreePath;
 import ua.danyazero.obsession.analyzer.*;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles;
-import ua.danyazero.obsession.api.Load;
 import ua.danyazero.obsession.api.Page;
 import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
-import ua.danyazero.obsession.blueprint.Loader;
 import ua.danyazero.obsession.blueprint.PageConfig;
 import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.blueprint.StateField;
@@ -34,6 +32,7 @@ public class ComponentLowering {
     private final ViewLowering views;
     private final ValueLowering values;
     private final LocalLowering locals;
+    private final LoaderLowering loaders;
     private final Styles styles;
     private final Constructors constructors;
     private final Diagnostics diagnostics;
@@ -53,6 +52,7 @@ public class ComponentLowering {
         this.constructors = constructors;
         this.diagnostics = diagnostics;
         this.locals = new LocalLowering(javac, values, diagnostics);
+        this.loaders = new LoaderLowering(javac, constructors, diagnostics);
     }
 
     public ComponentBlueprint lower(TypeElement type) {
@@ -71,7 +71,7 @@ public class ComponentLowering {
             stateOf(type, unit),
             propsOf(type),
             constructors.of(type),
-            loadersOf(type),
+            loaders.lower(type),
             styles.rulesOf(unit.getQualifiedName()),
             view
         );
@@ -146,21 +146,6 @@ public class ComponentLowering {
 
     private List<PropField> propsOf(TypeElement type) {
         return List.copyOf(constructors.propsOf(type).values());
-    }
-
-    private List<Loader> loadersOf(TypeElement type) {
-        return ElementFilter.methodsIn(type.getEnclosedElements()).stream()
-            .filter(it -> it.getAnnotation(Load.class) != null)
-            .map(this::loader)
-            .toList();
-    }
-
-    private Loader loader(ExecutableElement method) {
-        var dependencies = method.getParameters().stream()
-            .map(it -> javac.erasedName(it.asType()))
-            .toList();
-
-        return new Loader(method.getSimpleName().toString(), dependencies);
     }
 
     private Expression viewOf(TypeElement type, Owner unit) {

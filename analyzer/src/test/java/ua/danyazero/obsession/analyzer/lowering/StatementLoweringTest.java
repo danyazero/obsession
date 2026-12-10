@@ -356,6 +356,15 @@ class StatementLoweringTest {
     }
 
     @Test
+    void callOfALoader_inAHandlerOrOutside_isReported() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> { load(); }").isError());
+        assertTrue(lower("() -> this.load()", false).isError());
+        verify(diagnostics, times(2)).error(any(), eq(ErrorCode.VALUE_LOADER_CALLED), eq("load"));
+    }
+
+    @Test
     void returnWithoutAValue_hasNoValue() throws Exception {
         var block = assertInstanceOf(BlockExpression.class, lower("() -> { count++; return; }"));
 
@@ -410,6 +419,7 @@ class StatementLoweringTest {
                     void ping() { pong(); }
                     void pong() { ping(); }
                     int total() { return count; }
+                    @ua.danyazero.obsession.api.Load void load() { count = 0; }
                     void broken() { while (count > 0) { } }
                     static void nothing() { }
 

@@ -37,6 +37,9 @@ class HelperLowering {
     Expression lower(MethodInvocationTree call, Scope scope) {
         var method = javac.methodOf(scope);
         var name = method.getSimpleName().toString();
+        if (LoaderLowering.isLoader(method)) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_LOADER_CALLED, name);
+        }
         if (!scope.inHandler()) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_HELPER_CALL_OUTSIDE_HANDLER, name);
         }

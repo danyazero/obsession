@@ -51,6 +51,10 @@ public enum ErrorCode {
             "'%s' calls a method of the component, and only an event handler can call one. An event handler "
             + "inlines the body of the method. render() and other values contain only expressions."),
 
+    VALUE_LOADER_CALLED(
+            "'%s' is a loader, and only the renderer calls a loader: one time, before it reads a field. Put the "
+            + "shared code into a method without @Load and call that method."),
+
     VALUE_REF_ACTION_STATIC(
             "'%s' cannot be called in '%s'. A static component is rendered once on the server, so its Ref can "
             + "only be read. Make the component a ReactiveComponent to change the item."),
@@ -243,6 +247,30 @@ public enum ErrorCode {
             "The initializer of @State field '%s' reads the field '%s'. When the browser creates the component, "
             + "it computes the first state from the initializers alone, before any field has a value. Use a "
             + "literal or a constant, or take the value as a constructor parameter."),
+
+    COMPONENT_LOADER_NOT_VOID(
+            "Loader '%s' returns a value. The renderer calls a loader for the state that it writes, and does not "
+            + "use a value. Make the method void and assign the data to a field."),
+
+    COMPONENT_LOADER_STATIC(
+            "Loader '%s' is static. The renderer calls a loader on the instance of the component that it renders. "
+            + "Remove 'static'."),
+
+    COMPONENT_LOADER_PRIVATE(
+            "Loader '%s' is private. The renderer is a generated class in the package of the component, and it "
+            + "calls the loader directly, without reflection. Remove 'private'."),
+
+    COMPONENT_LOADER_OVERLOADED(
+            "Loader '%s' is overloaded. The renderer calls a loader by its name, and the name must identify one "
+            + "method. Give each method its own name."),
+
+    COMPONENT_LOADER_INHERITED(
+            "Loader '%1$s' is declared in '%2$s', not in this component. The renderer calls only the loaders that "
+            + "the component declares. Move '%1$s' into the component."),
+
+    COMPONENT_LOADER_PROP_ASSIGNED(
+            "Loader '%1$s' assigns the prop '%2$s'. A prop belongs to the parent that gives it. Assign a @State "
+            + "field, or a field that is not a prop."),
 
     COMPONENT_CONSTRUCTOR_BODY(
             "A constructor of a component may only assign a parameter to a field, as this.field = parameter, "
