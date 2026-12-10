@@ -10,6 +10,8 @@ import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
+import ua.danyazero.obsession.blueprint.expression.CallbackCall;
+import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.IfStatement;
@@ -304,7 +306,77 @@ class StatementLoweringTest {
         assertTrue(lower("() -> { try { } catch (Invalid other) { } }").isError());
     }
 
+    @Test
+    void helperCall_isTheBodyOfTheMethod_calledWithTheArguments() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { add(2); this.add(3); }"));
+
+        for (var statement : block.statements()) {
+            var call = assertInstanceOf(CallbackCall.class, statement);
+            var helper = assertInstanceOf(HandlerExpression.class, call.callback());
+            assertEquals(List.of("by"), helper.parameters().stream().map(VariableExpression::name).toList());
+            assertEquals(VariableKind.LOCAL, helper.parameters().getFirst().kind());
+            assertInstanceOf(AssignmentExpression.class, ((BlockExpression) helper.body()).statements().getFirst());
+            assertInstanceOf(LiteralExpression.class, call.arguments().getFirst());
+        }
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void helperThatCallsAHelper_isInlinedInside_andKeepsItsReturn() throws Exception {
+        var reset = (HandlerExpression) assertInstanceOf(CallbackCall.class, lower("() -> reset()")).callback();
+        var statements = ((BlockExpression) reset.body()).statements();
+        assertInstanceOf(HandlerExpression.class, assertInstanceOf(CallbackCall.class, statements.getFirst()).callback());
+        assertInstanceOf(ReturnStatement.class, assertInstanceOf(IfStatement.class, statements.get(1)).then());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void helperThatCallsItself_isReported() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> { loop(); }").isError());
+        assertTrue(lower("() -> { ping(); }").isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HELPER_RECURSION), eq("loop"));
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HELPER_RECURSION), eq("ping"));
+    }
+
+    @Test
+    void helperThatReturnsAValue_isReported() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> { total(); }").isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HELPER_NOT_VOID), eq("total"));
+    }
+
+    @Test
+    void helperCallOutsideAHandler_isReported() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> reset()", false).isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_HELPER_CALL_OUTSIDE_HANDLER), eq("reset"));
+    }
+
+    @Test
+    void helperWithAFailedStatement_isError() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> { broken(); }").isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void staticMethod_isNotAHelper() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> { nothing(); }").isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class));
+    }
+
     private Expression lower(String lambdaSource) throws Exception {
+        return lower(lambdaSource, true);
+    }
+
+    private Expression lower(String lambdaSource, boolean inHandler) throws Exception {
         var fx = JavacFixture.compile("""
                 class T {
                     static class Invalid extends RuntimeException implements ua.danyazero.obsession.api.action.ErrorDetails<String> {
@@ -317,10 +389,21 @@ class StatementLoweringTest {
                     int count;
                     int other;
                     String text;
+
+                    void add(int by) { count += by; }
+                    void reset() { add(-count); if (count > 0) return; other = 0; }
+                    void loop() { loop(); }
+                    void ping() { pong(); }
+                    void pong() { ping(); }
+                    int total() { return count; }
+                    void broken() { while (count > 0) { } }
+                    static void nothing() { }
+
                     Runnable x = %s;
                 }
                 """.formatted(lambdaSource));
-        var scope = fx.scopeOfInitializer("x").insideHandler();
+        var initializer = fx.scopeOfInitializer("x");
+        var scope = inHandler ? initializer.insideHandler() : initializer;
         var lambda = (LambdaExpressionTree) scope.path().getLeaf();
 
         var literals = new LiteralLowering(fx.javac, diagnostics);

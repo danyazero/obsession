@@ -47,6 +47,10 @@ public enum ErrorCode {
             + "compiled into the page and runs again whenever a value changes, so a call there would repeat. "
             + "Call it from onClick(...) or another handler."),
 
+    VALUE_HELPER_CALL_OUTSIDE_HANDLER(
+            "'%s' calls a method of the component, and only an event handler can call one. An event handler "
+            + "inlines the body of the method. render() and other values contain only expressions."),
+
     VALUE_REF_ACTION_STATIC(
             "'%s' cannot be called in '%s'. A static component is rendered once on the server, so its Ref can "
             + "only be read. Make the component a ReactiveComponent to change the item."),
@@ -107,6 +111,14 @@ public enum ErrorCode {
     STMT_CATCH_PARAMETER_USE(
             "The parameter '%s' of a catch clause permits only getMessage() and details(). details() needs an "
             + "exception that implements ErrorDetails. Do not assign the parameter or give it to a method."),
+
+    STMT_HELPER_NOT_VOID(
+            "The method '%s' returns a value. A handler calls a method of the component only as a statement, "
+            + "and the method must be void."),
+
+    STMT_HELPER_RECURSION(
+            "The method '%s' calls itself, also through other methods. A handler inlines each method of the "
+            + "component that it calls, so the calls cannot make a cycle."),
 
     STMT_HANDLER_SERVER_UNSUPPORTED(
             "'%s' is a server handler, and server handlers are not supported yet. Use a handler without "

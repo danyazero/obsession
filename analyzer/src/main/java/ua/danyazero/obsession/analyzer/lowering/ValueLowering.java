@@ -28,6 +28,7 @@ public class ValueLowering {
     private final Javac javac;
     private final RefLowering refs;
     private final ListLowering lists;
+    private final HelperLowering helpers;
     private final VariableLowering variables;
     private final LiteralLowering literals;
     private final Diagnostics diagnostics;
@@ -39,6 +40,7 @@ public class ValueLowering {
         this.diagnostics = diagnostics;
         this.lists = new ListLowering(javac, this, diagnostics);
         this.refs = new RefLowering(javac, this, variables, diagnostics);
+        this.helpers = new HelperLowering(javac, this, diagnostics);
     }
 
     public Expression lower(Tree tree, Scope scope) {
@@ -102,6 +104,10 @@ public class ValueLowering {
     private Expression lowerInvocation(MethodInvocationTree invocation, Scope scope) {
         if (javac.elementOf(scope) instanceof ExecutableElement method && javac.isListOf(method)) {
             return listOf(invocation, scope);
+        }
+
+        if (helpers.isHelperCall(invocation, scope)) {
+            return helpers.lower(invocation, scope);
         }
 
         if (
