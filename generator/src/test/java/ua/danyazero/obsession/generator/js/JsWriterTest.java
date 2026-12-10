@@ -104,6 +104,36 @@ public class JsWriterTest {
     }
 
     @Test
+    void dedent_endsABlock_andTheTextStartsTheLineOfItsEnd() {
+        var js = new JsWriter()
+                .open("if (a$) {")
+                .line("b();")
+                .dedent()
+                .write("} else if (c$")
+                .open(") {")
+                .line("d();")
+                .close("}");
+
+        assertEquals("""
+                if (a$) {
+                  b();
+                } else if (c$) {
+                  d();
+                }
+                """, js.finish());
+    }
+
+    @Test
+    void dedentWithoutOpen_isRejected() {
+        assertThrows(IllegalStateException.class, () -> new JsWriter().dedent());
+    }
+
+    @Test
+    void text_isWhatIsWritten_withoutALineBreakAtTheEnd() {
+        assertEquals("a$ + 1", new JsWriter().write("a$").write(" + 1").text());
+    }
+
+    @Test
     void closeWithoutOpen_isRejected() {
         assertThrows(IllegalStateException.class, () -> new JsWriter().close("}"));
     }

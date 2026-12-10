@@ -86,6 +86,19 @@ public final class JsWriter {
         return line(tail);
     }
 
+    public JsWriter dedent() {
+        if (depth == 0) {
+            throw new IllegalStateException("There is no open block to end");
+        }
+        depth--;
+
+        return this;
+    }
+
+    public String text() {
+        return out.toString();
+    }
+
     public int line() {
         return line;
     }
