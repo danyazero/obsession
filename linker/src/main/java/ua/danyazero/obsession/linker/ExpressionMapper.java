@@ -47,13 +47,17 @@ public class ExpressionMapper {
             case LocalDeclaration it -> local(f, it);
             case IfStatement it -> ifStatement(f, it);
             case TryStatement it -> tryStatement(f, it);
-            case ReturnStatement ignored -> node;
+            case ReturnStatement it -> returnStatement(f, it);
             case LiteralExpression ignored -> node;
             case VariableExpression ignored -> node;
             case EnumConstantExpression ignored -> node;
             case SlotExpression ignored -> node;
             case ErrorExpression ignored -> node;
         };
+    }
+
+    private static ReturnStatement returnStatement(Function<Expression, Expression> f, ReturnStatement returnStatement) {
+        return new ReturnStatement(orNull(returnStatement.value(), f), returnStatement.position());
     }
 
     private static LocalDeclaration local(Function<Expression, Expression> f, LocalDeclaration it) {

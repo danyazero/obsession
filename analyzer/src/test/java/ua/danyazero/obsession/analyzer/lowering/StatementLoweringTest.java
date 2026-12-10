@@ -341,11 +341,25 @@ class StatementLoweringTest {
     }
 
     @Test
-    void helperThatReturnsAValue_isReported() throws Exception {
-        stubErrors();
+    void helperThatReturnsAValue_isInlinedAsAValue_andReturnsIt() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { int sum = total() + 1; other = this.total(); total(); }"));
 
-        assertTrue(lower("() -> { total(); }").isError());
-        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HELPER_NOT_VOID), eq("total"));
+        var local = assertInstanceOf(LocalDeclaration.class, block.statements().get(0));
+        var call = assertInstanceOf(CallbackCall.class, assertInstanceOf(BinaryExpression.class, local.value()).left());
+        var total = assertInstanceOf(HandlerExpression.class, call.callback());
+        var returned = assertInstanceOf(ReturnStatement.class, ((BlockExpression) total.body()).statements().getFirst());
+        assertInstanceOf(VariableExpression.class, returned.value());
+        var assignment = assertInstanceOf(AssignmentExpression.class, block.statements().get(1));
+        assertInstanceOf(HandlerExpression.class, assertInstanceOf(CallbackCall.class, assignment.expression()).callback());
+        assertInstanceOf(HandlerExpression.class, assertInstanceOf(CallbackCall.class, block.statements().get(2)).callback());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void returnWithoutAValue_hasNoValue() throws Exception {
+        var block = assertInstanceOf(BlockExpression.class, lower("() -> { count++; return; }"));
+
+        assertNull(assertInstanceOf(ReturnStatement.class, block.statements().get(1)).value());
     }
 
     @Test

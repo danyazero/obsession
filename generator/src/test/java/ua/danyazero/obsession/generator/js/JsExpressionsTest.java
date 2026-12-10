@@ -128,7 +128,6 @@ public class JsExpressionsTest {
             argumentSet("text node", new TextNode(literal("a", LiteralKind.STRING), AT)),
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
-            argumentSet("call of a handler as a value", new CallbackCall(new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), List.of(), AT)),
             argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), "app.Task", null, AT)),
             argumentSet("return", new ReturnStatement(AT))
     );
@@ -222,13 +221,42 @@ public class JsExpressionsTest {
                   startBatch();
                   try {
                     ((by$) => {
-                      startBatch();
-                      try {
-                        $count(by$);
-                      } finally {
-                        endBatch();
-                      }
+                      $count(by$);
                     })(1);
+                  } finally {
+                    endBatch();
+                  }
+                },
+                """, js.finish());
+    }
+
+    @Test
+    void helperThatReturnsAValue_isAnArrowFunctionCalledInPlace() {
+        var js = new JsWriter();
+        var sum = variable("sum", VariableKind.LOCAL);
+        var total = new HandlerExpression(List.of(), new BlockExpression(List.of(
+                new LocalDeclaration(sum, "int", variable("count", VariableKind.STATE), AT),
+                new IfStatement(compare(sum, BinaryOperator.GREATER, 10), new ReturnStatement(literal(10, LiteralKind.INT), AT), null, AT),
+                new ReturnStatement(sum, AT)), AT), AT);
+        var empty = new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT);
+        var handler = new HandlerExpression(List.of(), new BlockExpression(List.of(
+                new LocalDeclaration(variable("t", VariableKind.LOCAL), "int", new CallbackCall(total, List.of(), AT), AT),
+                new CallbackCall(empty, List.of(), AT)), AT), AT);
+
+        expressions.handler(js, "onClick: ", handler, ",");
+
+        assertEquals("""
+                onClick: () => {
+                  startBatch();
+                  try {
+                    let t$ = (() => {
+                      let sum$ = $count();
+                      if (sum$ > 10) {
+                        return 10;
+                      }
+                      return sum$;
+                    })();
+                    (() => {})();
                   } finally {
                     endBatch();
                   }

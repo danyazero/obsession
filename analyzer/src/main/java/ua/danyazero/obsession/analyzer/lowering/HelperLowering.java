@@ -10,7 +10,6 @@ import java.util.Deque;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.type.TypeKind;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
@@ -40,9 +39,6 @@ class HelperLowering {
         var name = method.getSimpleName().toString();
         if (!scope.inHandler()) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_HELPER_CALL_OUTSIDE_HANDLER, name);
-        }
-        if (method.getReturnType().getKind() != TypeKind.VOID) {
-            return diagnostics.error(scope.path(), ErrorCode.STMT_HELPER_NOT_VOID, name);
         }
         if (inside.contains(method)) {
             return diagnostics.error(scope.path(), ErrorCode.STMT_HELPER_RECURSION, name);

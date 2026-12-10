@@ -112,10 +112,6 @@ public enum ErrorCode {
             "The parameter '%s' of a catch clause permits only getMessage() and details(). details() needs an "
             + "exception that implements ErrorDetails. Do not assign the parameter or give it to a method."),
 
-    STMT_HELPER_NOT_VOID(
-            "The method '%s' returns a value. A handler calls a method of the component only as a statement, "
-            + "and the method must be void."),
-
     STMT_HELPER_RECURSION(
             "The method '%s' calls itself, also through other methods. A handler inlines each method of the "
             + "component that it calls, so the calls cannot make a cycle."),

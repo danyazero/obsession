@@ -56,10 +56,18 @@ public class StatementLowering {
             case ExpressionStatementTree expression -> values.lower(expression.getExpression(), scope.at(expression));
             case VariableTree local -> local(local, scope);
             case IfTree condition -> condition(condition, scope);
-            case ReturnTree ignored -> new ReturnStatement(javac.positionOf(scope.advance(statement)));
+            case ReturnTree returned -> returned(returned, scope);
             case TryTree attempt -> attempt(attempt, scope);
             default -> diagnostics.error(scope.advance(statement), ErrorCode.STMT_UNSUPPORTED, statement.getKind());
         };
+    }
+
+    private Expression returned(ReturnTree tree, Scope scope) {
+        var at = scope.at(tree);
+        var value = tree.getExpression() == null ? null : values.lower(tree.getExpression(), at);
+        if (value != null && value.isError()) return Expression.ERROR;
+
+        return new ReturnStatement(value, javac.positionOf(at.path()));
     }
 
     private Expression local(VariableTree tree, Scope scope) {

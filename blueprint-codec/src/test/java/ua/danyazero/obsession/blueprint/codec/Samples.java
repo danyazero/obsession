@@ -116,6 +116,7 @@ final class Samples {
                 new LocalDeclaration(new VariableExpression("saved", VariableKind.LOCAL, AT), "app.Task", null, AT),
                 new IfStatement(COUNT, new BlockExpression(List.of(new ReturnStatement(AT)), AT), ONE, AT),
                 new ReturnStatement(AT),
+                new ReturnStatement(ONE, AT),
                 new TryStatement(
                         new BlockExpression(List.of(ONE), AT),
                         List.of(new CatchClause(

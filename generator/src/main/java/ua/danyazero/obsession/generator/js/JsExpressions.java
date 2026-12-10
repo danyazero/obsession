@@ -39,9 +39,7 @@ public class JsExpressions {
     }
 
     public void handler(JsWriter js, String before, HandlerExpression handler, String after) {
-        var head = before + handler.parameters().stream()
-                .map(it -> JsNames.local(it.name()))
-                .collect(Collectors.joining(", ", "(", ") => {"));
+        var head = before + parameters(handler) + " => {";
 
         var statements = new ArrayList<Expression>();
         statements(handler.body(), statements);
@@ -129,11 +127,6 @@ public class JsExpressions {
 
     private void line(JsWriter js, Expression statement) {
         switch (statement) {
-            case CallbackCall call when call.callback() instanceof HandlerExpression callee -> {
-                var arguments = new JsWriter();
-                arguments(arguments, call);
-                handler(js, "(", callee, ")" + arguments.text() + ";");
-            }
             case LocalDeclaration local -> {
                 js.write("let " + value(local.variable()));
                 if (local.value() != null) {
@@ -143,7 +136,14 @@ public class JsExpressions {
                 js.line(";");
             }
             case IfStatement condition -> ifStatement(js, condition);
-            case ReturnStatement ignored -> js.line("return;");
+            case ReturnStatement returned -> {
+                js.write("return");
+                if (returned.value() != null) {
+                    js.write(" ");
+                    value(js, returned.value());
+                }
+                js.line(";");
+            }
             case TryStatement attempt -> tryStatement(js, attempt);
             default -> {
                 statement(js, statement);
@@ -215,8 +215,28 @@ public class JsExpressions {
             arguments(js, call);
             return;
         }
+        if (call.callback() instanceof HandlerExpression helper) {
+            inlined(js, helper, call);
+            return;
+        }
 
         throw new IllegalArgumentException("Only a callback prop or a handler can be called, but the call is " + call);
+    }
+
+    private void inlined(JsWriter js, HandlerExpression helper, CallbackCall call) {
+        var statements = new ArrayList<Expression>();
+        statements(helper.body(), statements);
+        var head = "(" + parameters(helper) + " => {";
+        if (statements.isEmpty()) {
+            js.write(head + "})");
+        } else {
+            js.open(head);
+            for (var statement : statements) {
+                line(js, statement);
+            }
+            js.dedent().write("})");
+        }
+        arguments(js, call);
     }
 
     private String variable(VariableExpression variable) {
@@ -483,6 +503,12 @@ public class JsExpressions {
         } else {
             out.add(body);
         }
+    }
+
+    private static String parameters(HandlerExpression handler) {
+        return handler.parameters().stream()
+                .map(it -> JsNames.local(it.name()))
+                .collect(Collectors.joining(", ", "(", ")"));
     }
 
     private void arguments(JsWriter js, CallbackCall call) {
