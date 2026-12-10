@@ -741,7 +741,7 @@ public class JsComponentTest {
 
     private static ComponentBlueprint component(String name, List<StateField> state) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, state, List.of(), List.of(), List.of(), null);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, state, List.of(), List.of(), List.of(), List.of(), null);
     }
 
     private static UnitPlan unit(String owner, PlanNode root) {

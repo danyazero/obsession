@@ -12,7 +12,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class cssStylesheetTest {
+class CssStylesheetTest {
 
     private static final RuleScope HOVER = new RuleScope.Pseudo(":hover", 70);
     private static final RuleScope FOCUS = new RuleScope.Pseudo(":focus", 50);
@@ -66,6 +66,6 @@ class cssStylesheetTest {
 
     private static ComponentBlueprint component(String name, CssRule... rules) {
         return new ComponentBlueprint(name, name.substring(name.lastIndexOf('.') + 1), name + ".java", false, null,
-                List.of(), List.of(), List.of(), List.of(rules), null);
+                List.of(), List.of(), List.of(), List.of(), List.of(rules), null);
     }
 }

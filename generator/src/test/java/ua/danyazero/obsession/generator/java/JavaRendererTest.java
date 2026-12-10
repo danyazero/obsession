@@ -493,7 +493,7 @@ public class JavaRendererTest {
 
     private static ComponentBlueprint component(String name, PageConfig page, List<StateField> state, List<PropField> props) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), page, state, props, List.of(), List.of(), null);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), page, state, props, List.of(), List.of(), List.of(), null);
     }
 
     private static StateField state(String name) {

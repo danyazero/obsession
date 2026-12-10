@@ -183,6 +183,38 @@ class ComponentLoweringTest {
     }
 
     @Test
+    void loaders_keepTheirNames_andTheErasedTypesOfTheDependencies_inTheOrderOfDeclaration() throws Exception {
+        var blueprint = lower("""
+                import ua.danyazero.obsession.api.Load;
+
+                class T implements StaticComponent {
+                    interface Service<V> { }
+                    @State int count;
+                    @Load void first(Service<String> service, java.time.Clock clock) { count = 1; }
+                    void notALoader(Service<String> service) { }
+                    @Load void second() { count++; }
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        assertEquals(List.of(
+                        new Loader("first", List.of("T.Service", "java.time.Clock")),
+                        new Loader("second", List.of())),
+                blueprint.loaders());
+    }
+
+    @Test
+    void componentWithoutLoaders_hasAnEmptyList() throws Exception {
+        var blueprint = lower("""
+                class T implements StaticComponent {
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        assertEquals(List.of(), blueprint.loaders());
+    }
+
+    @Test
     void singleReturn_isLoweredIntoView() throws Exception {
         when(views.lower(any(Tree.class), any(Scope.class))).thenReturn(view);
 

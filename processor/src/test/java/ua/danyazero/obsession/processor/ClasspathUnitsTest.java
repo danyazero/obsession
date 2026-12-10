@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class ClasspathUnitsTest {
 
     private static final ComponentUnit BADGE = new ComponentUnit(new ComponentBlueprint(
-            "lib.ui.Badge", "Badge", "Badge.java", false, null, List.of(), List.of(), List.of(), List.of(),
+            "lib.ui.Badge", "Badge", "Badge.java", false, null, List.of(), List.of(), List.of(), List.of(), List.of(),
             new ElementNode("p", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(), new Position(3, 5))));
 
     @TempDir

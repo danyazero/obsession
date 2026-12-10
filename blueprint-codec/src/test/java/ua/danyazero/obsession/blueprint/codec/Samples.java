@@ -176,6 +176,7 @@ final class Samples {
                 List.of(new StateField("count", "int", ONE), new StateField("later", "int", null)),
                 List.of(new PropField("label", "String", false), new PropField("onDone", "Runnable", true)),
                 CONSTRUCTORS,
+                List.of(new Loader("load", List.of("app.TaskService", "app.Clock"))),
                 List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1),
                         new CssRule("c2", new RuleScope.Pseudo(":hover", 1), "color", "blue", 1),
                         new CssRule("c3", new RuleScope.Grouped("CARD", "hover", 2), "color", "green", 1)),

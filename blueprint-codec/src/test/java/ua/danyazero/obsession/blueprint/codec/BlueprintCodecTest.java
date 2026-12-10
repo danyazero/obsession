@@ -137,13 +137,14 @@ class BlueprintCodecTest {
     void encode_producesTheDocumentedFormat() {
         var position = Samples.AT;
         var unit = new ComponentUnit(new ComponentBlueprint("app.Hello", "Hello", "Hello.java", false, null,
-                List.of(), List.of(), List.of(), List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1)),
+                List.of(), List.of(), List.of(), List.of(new Loader("load", List.of("app.TaskService"))),
+                List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1)),
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":26,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":27,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
-                "state":[],"props":[],"constructors":[],\
+                "state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
                 "view":{"t":"text","value":{"t":"lit","value":"hi","kind":"STRING","position":{"line":3,"column":7}},\
                 "position":{"line":3,"column":7}}}}}
@@ -207,7 +208,7 @@ class BlueprintCodecTest {
 
     @Test
     void decode_rejectsOtherFormat_andNamesTheBuilder() {
-        var json = good().replace("\"format\":26", "\"format\":99");
+        var json = good().replace("\"format\":" + BlueprintCodec.FORMAT, "\"format\":99");
 
         var thrown = assertThrows(BlueprintFormatException.class,
                 () -> BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)));

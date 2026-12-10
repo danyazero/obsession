@@ -13,6 +13,7 @@ public record ComponentBlueprint(
     List<StateField> state,
     List<PropField> props,
     List<ConstructorBinding> constructors,
+    List<Loader> loaders,
     List<CssRule> rules,
     Expression view
 ) {

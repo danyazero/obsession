@@ -53,14 +53,14 @@ public final class Blueprints {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
         return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", true, null,
-                List.of(new StateField("count", "int", null)), List.of(), List.of(), List.of(), div(children)));
+                List.of(new StateField("count", "int", null)), List.of(), List.of(), List.of(), List.of(), div(children)));
     }
 
     public static ComponentUnit withView(String name, Expression view) {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
         return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java",
-                false, null, List.of(), List.of(), List.of(), List.of(), view));
+                false, null, List.of(), List.of(), List.of(), List.of(), List.of(), view));
     }
 
     public static Source source(Unit... units) {
