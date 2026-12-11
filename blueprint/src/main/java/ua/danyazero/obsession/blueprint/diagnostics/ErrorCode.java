@@ -359,6 +359,11 @@ public enum ErrorCode {
             "Component '%s' uses %s in its view, and the render plan does not support it yet. "
             + "Remove it from the view until it is supported."),
 
+    LINK_LOADER_IN_CREATED_UNIT(
+            "Component '%s' has a loader, and it is a row of a list or in a branch of a condition, also through "
+            + "other components. The browser creates such a component, and a loader runs only on the server. "
+            + "Move the loader to the page, and give the data to the component as a prop."),
+
     LINK_FIELD_WITHOUT_STATE(
             "Component '%s' reads the field '%s' in its view, and the field has no @State. A view may read "
             + "only @State fields, props, and constants. Add @State to the field."),

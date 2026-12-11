@@ -41,7 +41,7 @@ public class InlineStage {
             var reads = Units.fieldReadsOf(viewOf(unit));
             reportFields(unit, reads, diagnostics);
 
-            if (!hasState(unit) && reads.isEmpty()) {
+            if (!hasState(unit) && !hasLoaders(unit) && reads.isEmpty()) {
                 inlinable.add(unit.qualifiedName());
             }
         }

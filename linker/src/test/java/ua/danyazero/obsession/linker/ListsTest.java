@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.diagnostics.Problem;
 import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.plan.*;
 
@@ -63,6 +65,17 @@ public class ListsTest {
         assertEquals(1, result.problems().size());
         assertEquals("a row that is TextNode", result.problems().getFirst().args().get(1));
         assertTrue(result.plans().isEmpty());
+    }
+
+    @Test
+    void rowThatIsAComponentWithALoader_isReported() {
+        var result = Linker.link("app.Home", source(
+                component("app.Home", each(ref("app.Task", 5, arg("task", ITEM)))),
+                loading("app.Task")));
+
+        assertEquals(List.of(ErrorCode.LINK_LOADER_IN_CREATED_UNIT),
+                result.problems().stream().map(Problem::code).toList());
+        assertEquals(List.of("app.Task"), result.problems().getFirst().args());
     }
 
     private static EachNode each(Expression row) {

@@ -34,6 +34,12 @@ public class Units {
         };
     }
 
+    public static boolean hasLoaders(Unit unit) {
+        return switch (unit) {
+            case ComponentUnit component -> !component.blueprint().loaders().isEmpty();
+        };
+    }
+
     public static List<VariableExpression> fieldReadsOf(Expression expression) {
         var reads = new ArrayList<VariableExpression>();
         var pending = new ArrayDeque<Expression>();

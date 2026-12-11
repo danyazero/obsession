@@ -1,9 +1,11 @@
 package ua.danyazero.obsession.linker;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.diagnostics.Problem;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.plan.ElementPlan;
 import ua.danyazero.obsession.plan.StaticText;
 import ua.danyazero.obsession.plan.UnitKind;
@@ -54,6 +56,34 @@ public class LinkerTest {
         var page = assertInstanceOf(ElementPlan.class, home.roots().getFirst());
         var badge = assertInstanceOf(ElementPlan.class, page.children().getFirst());
         assertEquals(new StaticText(lit("hi")), badge.children().getFirst());
+    }
+
+    @Test
+    void componentWithALoader_isNotInlined_andGetsAViewOfItsOwn() {
+        var result = Linker.link("app.Home", source(
+                component("app.Home", ref("app.Tasks", 5)),
+                loading("app.Tasks", text(lit("t")))));
+
+        assertEquals(List.of(), result.problems());
+        assertEquals(List.of("app.Home", "app.Tasks"), List.copyOf(result.views().keySet()));
+        assertNotNull(result.planOf("app.Tasks"));
+    }
+
+    @Test
+    void componentWithALoader_thatTheBrowserCreates_isReported_alsoThroughAnotherComponent() {
+        var condition = new ConditionExpression(new VariableExpression("open", VariableKind.STATE, at(4)),
+                ref("app.Panel", 5), ref("app.Tasks", 6), at(4));
+        var result = Linker.link("app.Home", source(
+                stateful("app.Home", condition),
+                stateful("app.Panel", ref("app.Badge", 2)),
+                component("app.Badge", ref("app.Stats", 3)),
+                loading("app.Stats"),
+                loading("app.Tasks")));
+
+        assertEquals(List.of(ErrorCode.LINK_LOADER_IN_CREATED_UNIT, ErrorCode.LINK_LOADER_IN_CREATED_UNIT),
+                result.problems().stream().map(Problem::code).toList());
+        assertEquals(List.of(List.of("app.Stats"), List.of("app.Tasks")),
+                result.problems().stream().map(Problem::args).toList());
     }
 
     @Test

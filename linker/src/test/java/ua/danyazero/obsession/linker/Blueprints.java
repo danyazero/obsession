@@ -63,6 +63,13 @@ public final class Blueprints {
                 false, null, List.of(), List.of(), List.of(), List.of(), List.of(), view));
     }
 
+    public static ComponentUnit loading(String name, Expression... children) {
+        var simple = name.substring(name.lastIndexOf('.') + 1);
+
+        return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", false, null, List.of(),
+                List.of(), List.of(), List.of(new Loader("load", List.of("app.TaskService"))), List.of(), div(children)));
+    }
+
     public static Source source(Unit... units) {
         var source = new Source();
         for (var unit : units) source.found.put(unit.qualifiedName(), unit);

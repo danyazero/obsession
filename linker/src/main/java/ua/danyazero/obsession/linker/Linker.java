@@ -3,11 +3,13 @@ package ua.danyazero.obsession.linker;
 import ua.danyazero.obsession.blueprint.UnitLookup;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.linker.closure.Closure;
 import ua.danyazero.obsession.linker.closure.ClosureStage;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
 import ua.danyazero.obsession.linker.id.IdStage;
 import ua.danyazero.obsession.linker.inline.InlineStage;
 import ua.danyazero.obsession.linker.inline.Inlined;
+import ua.danyazero.obsession.plan.CreatedComponents;
 import ua.danyazero.obsession.plan.PlanBuilder;
 import ua.danyazero.obsession.plan.UnitPlan;
 import ua.danyazero.obsession.plan.UnsupportedNodeException;
@@ -30,6 +32,7 @@ public final class Linker {
         var plans = diagnostics.hasErrors()
                 ? Map.<String, UnitPlan>of()
                 : plansOf(inlined.views(), diagnostics);
+        reportLoadersInCreatedUnits(closure, plans, diagnostics);
 
         return new LinkResult(
                 root, closure.units(), ids.byName(),
@@ -54,5 +57,13 @@ public final class Linker {
         return diagnostics.hasErrors()
                 ? Map.of()
                 : plans;
+    }
+
+    private static void reportLoadersInCreatedUnits(Closure closure, Map<String, UnitPlan> plans, Diagnostics diagnostics) {
+        for (var name : CreatedComponents.of(plans)) {
+            if (Units.hasLoaders(closure.units().get(name))) {
+                diagnostics.error(ErrorCode.LINK_LOADER_IN_CREATED_UNIT, List.of(name), List.of());
+            }
+        }
     }
 }
