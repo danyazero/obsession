@@ -58,6 +58,26 @@ public class JavaRendererTest {
     }
 
     @Test
+    void loaders_areCalledInTheirOrder_withTheirDependencies_beforeTheStateIsRead() {
+        var component = new ComponentBlueprint("app.Tasks", "Tasks", "Tasks.java", false, null, List.of(state("count")), List.of(), List.of(),
+                List.of(new Loader("load", List.of("app.service.TaskService", "java.time.Clock")), new Loader("count", List.of())),
+                List.of(), null);
+        var plan = unit("app.Tasks", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
+
+        assertEquals("""
+                    public static void render(Tasks self, RenderContext ctx, Boundary at) throws IOException {
+                        self.load(ctx.dependency(TaskService.class), ctx.dependency(Clock.class));
+                        self.count();
+                        ctx.open(at, "a1b2c", s -> {
+                            s.state("count", self.count);
+                        });
+                        ctx.write(C0);
+                        ctx.close();
+                    }
+                """, method(JavaRenderer.print("a1b2c", component, plan)));
+    }
+
+    @Test
     void componentWithoutState_writesAnEmptyStateWriter() {
         var component = component("app.Logo", null, List.of(), List.of(new PropField("title", "java.lang.String", false)));
         var plan = unit("app.Logo", new PlainElement("img", TagKind.VOID, List.of(attribute("alt", string("Logo"), AttributeKind.VALUE)), List.of(), List.of()));

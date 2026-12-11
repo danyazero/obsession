@@ -627,6 +627,27 @@ public class CodeWriterTest {
     }
 
     @Test
+    void loaderOfAChild_isCalledByItsRenderer_withADependencyFromTheContext() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    public ReactiveView render() { return div(new Tasks()); }
+                }
+                class Tasks implements ReactiveComponent {
+                    @State int total;
+                    @ua.danyazero.obsession.api.Load void load(java.time.Clock clock) { total = clock.instant().getNano(); }
+                    public ReactiveView render() { return div(Text.of(total)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertTrue(result.generatedSource("Home$$Renderer").orElseThrow()
+                .contains("Tasks$$Renderer.render(new Tasks(), ctx, Boundary.id(0));"));
+        assertTrue(result.generatedSource("Tasks$$Renderer").orElseThrow()
+                .contains("self.load(ctx.dependency(Clock.class));\n        ctx.open(at, "));
+    }
+
+    @Test
     void childComponentWithState_getsARendererOfItsOwn_andIsBoundByItsParent() throws IOException {
         var result = Compilation.run(processor, HEADER + CHILD);
 

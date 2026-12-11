@@ -53,6 +53,7 @@ public class JavaRenderer {
                   + java.type("java.io.IOException") + " {"
         );
 
+        loaders(component);
         open(component);
         ops(plan);
         java.line("ctx.close();");
@@ -66,6 +67,15 @@ public class JavaRenderer {
         }
         for (var op : MarkupBuilder.build(unit).ops()) {
             op(op);
+        }
+    }
+
+    private void loaders(ComponentBlueprint component) {
+        for (var loader : component.loaders()) {
+            var dependencies = loader.dependencies().stream()
+                    .map(it -> "ctx.dependency(" + java.type(it) + ".class)")
+                    .collect(Collectors.joining(", "));
+            java.line("self." + loader.name() + "(" + dependencies + ");");
         }
     }
 
