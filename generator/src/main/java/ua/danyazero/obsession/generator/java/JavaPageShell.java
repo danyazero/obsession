@@ -41,10 +41,11 @@ public class JavaPageShell {
       java.open("public void render("
               + java.type("java.io.OutputStream") + " out, "
               + "String assets, "
-              + java.type(RUNTIME + "StateCodec") + " codec) throws "
+              + java.type(RUNTIME + "StateCodec") + " codec, "
+              + java.type(RUNTIME + "Dependencies") + " dependencies) throws "
               + java.type("java.io.IOException") + " {"
       );
-      java.line("render(new " + java.type(page.qualifiedName()) + "(), out, assets, codec);");
+      java.line("render(new " + java.type(page.qualifiedName()) + "(), out, assets, codec, dependencies);");
       java.close("}");
       java.newLine();
     }
@@ -55,10 +56,11 @@ public class JavaPageShell {
                 + java.type(page.qualifiedName()) + " self, "
                 + java.type("java.io.OutputStream") + " out, "
                 + "String assets, "
-                + java.type(RUNTIME + "StateCodec") + " codec) throws "
+                + java.type(RUNTIME + "StateCodec") + " codec, "
+                + java.type(RUNTIME + "Dependencies") + " dependencies) throws "
                 + java.type("java.io.IOException") + " {"
         );
-        java.line("var ctx = new " + context + "(out);");
+        java.line("var ctx = new " + context + "(out, dependencies);");
         write(documentStart(page) + customHead(page, head) + "<link rel=\"modulepreload\"");
         url("href", files.bundle());
         write("><link rel=\"modulepreload\"");

@@ -5,5 +5,5 @@ import java.io.OutputStream;
 
 public interface PageShell {
 
-    void render(OutputStream out, String assets, StateCodec codec) throws IOException;
+    void render(OutputStream out, String assets, StateCodec codec, Dependencies dependencies) throws IOException;
 }

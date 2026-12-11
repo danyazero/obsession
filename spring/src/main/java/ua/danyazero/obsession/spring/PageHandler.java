@@ -7,6 +7,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.servlet.function.HandlerFunction;
 import org.springframework.web.servlet.function.ServerRequest;
 import org.springframework.web.servlet.function.ServerResponse;
+import ua.danyazero.obsession.runtime.Dependencies;
 import ua.danyazero.obsession.runtime.PageShell;
 import ua.danyazero.obsession.runtime.StateCodec;
 
@@ -20,10 +21,12 @@ final class PageHandler implements HandlerFunction<ServerResponse> {
 
     private final PageShell shell;
     private final StateCodec codec;
+    private final Dependencies dependencies;
 
-    PageHandler(PageShell shell, StateCodec codec) {
+    PageHandler(PageShell shell, StateCodec codec, Dependencies dependencies) {
         this.shell = shell;
         this.codec = codec;
+        this.dependencies = dependencies;
     }
 
     @Override
@@ -34,7 +37,7 @@ final class PageHandler implements HandlerFunction<ServerResponse> {
                 .contentType(HTML)
                 .cacheControl(CacheControl.noCache())
                 .build((req, res) -> {
-                    shell.render(res.getOutputStream(), assets, codec);
+                    shell.render(res.getOutputStream(), assets, codec, dependencies);
                     return null;
                 });
     }

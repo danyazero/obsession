@@ -16,7 +16,12 @@ public class StateBlockTest {
     private static final StateCodec CODEC = StateBlockTest::json;
 
     private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-    private final RenderContext ctx = new RenderContext(bytes);
+    private final RenderContext ctx = new RenderContext(bytes, new Dependencies() {
+        @Override
+        public <T> T get(Class<T> type) {
+            return null;
+        }
+    });
 
     @Test
     void withoutRecords_thereIsNoBlock() throws IOException {

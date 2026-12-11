@@ -15,11 +15,13 @@ public final class RenderContext {
     private static final byte[] STATE_CLOSE = Html.bytes("</script>");
 
     private final Utf8 out;
+    private final Dependencies dependencies;
     private final List<StateRecord> states = new ArrayList<>();
     private int depth;
     
-    public RenderContext(OutputStream out) {
+    public RenderContext(OutputStream out, Dependencies dependencies) {
         this.out = new Utf8(out);
+        this.dependencies = dependencies;
     }
     
     public void write(byte[] constant) throws IOException {
@@ -112,6 +114,15 @@ public final class RenderContext {
 
     public List<StateRecord> states() {
         return Collections.unmodifiableList(states);
+    }
+
+    public <T> T dependency(Class<T> type) {
+        var dependency = dependencies.get(type);
+        if (dependency == null) {
+            throw new IllegalStateException("A loader needs a dependency of type " + type.getName() + ", and the application does not give one");
+        }
+
+        return dependency;
     }
 
     public Keys keys() {

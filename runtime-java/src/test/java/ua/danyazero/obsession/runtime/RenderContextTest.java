@@ -13,7 +13,31 @@ import static org.junit.jupiter.api.Assertions.*;
 public class RenderContextTest {
 
     private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-    private final RenderContext ctx = new RenderContext(bytes);
+    private final RenderContext ctx = new RenderContext(bytes, new Dependencies() {
+        @Override
+        public <T> T get(Class<T> type) {
+            return null;
+        }
+    });
+
+    @Test
+    void dependency_isWhatTheApplicationGives_forItsType() {
+        var context = new RenderContext(bytes, new Dependencies() {
+            @Override
+            public <T> T get(Class<T> type) {
+                return type == String.class ? type.cast("service") : null;
+            }
+        });
+
+        assertEquals("service", context.dependency(String.class));
+    }
+
+    @Test
+    void dependencyThatTheApplicationDoesNotGive_isAnError_thatNamesTheType() {
+        var thrown = assertThrows(IllegalStateException.class, () -> ctx.dependency(Integer.class));
+
+        assertTrue(thrown.getMessage().contains("java.lang.Integer"), thrown.getMessage());
+    }
 
     @Test
     void constantAndText_goToTheStreamInOrder() throws IOException {

@@ -24,6 +24,7 @@ public class JavaPageShellTest {
                 import java.io.IOException;
                 import java.io.OutputStream;
                 import ua.danyazero.obsession.runtime.Boundary;
+                import ua.danyazero.obsession.runtime.Dependencies;
                 import ua.danyazero.obsession.runtime.Html;
                 import ua.danyazero.obsession.runtime.PageShell;
                 import ua.danyazero.obsession.runtime.RenderContext;
@@ -40,12 +41,12 @@ public class JavaPageShellTest {
                     public Home$$Page() { }
                 
                     @Override
-                    public void render(OutputStream out, String assets, StateCodec codec) throws IOException {
-                        render(new Home(), out, assets, codec);
+                    public void render(OutputStream out, String assets, StateCodec codec, Dependencies dependencies) throws IOException {
+                        render(new Home(), out, assets, codec, dependencies);
                     }
                 
-                    public static void render(Home self, OutputStream out, String assets, StateCodec codec) throws IOException {
-                        var ctx = new RenderContext(out);
+                    public static void render(Home self, OutputStream out, String assets, StateCodec codec, Dependencies dependencies) throws IOException {
+                        var ctx = new RenderContext(out, dependencies);
                         ctx.write(C0);
                         ctx.attribute("href", assets + "k3f9a.1a2b3c4d.js");
                         ctx.write(C1);
