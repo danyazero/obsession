@@ -13,11 +13,14 @@ import java.util.function.Consumer;
 public final class RenderContext {
     private static final byte[] STATE_OPEN = Html.bytes("<script type=\"application/json\" id=\"o:state\">");
     private static final byte[] STATE_CLOSE = Html.bytes("</script>");
+    private static final byte[] BOUNDARY_CLOSE = Html.bytes("<!--/-->");
 
     private final Utf8 out;
     private final Dependencies dependencies;
     private final List<StateRecord> states = new ArrayList<>();
     private int depth;
+    private Closing top;
+    private Closing safe;
     
     public RenderContext(OutputStream out, Dependencies dependencies) {
         this.out = new Utf8(out);
@@ -82,8 +85,7 @@ public final class RenderContext {
         out.append("<!--$");
         place(at);
         out.append("-->");
-        depth++;
-        safePoint();
+        opened();
     }
 
     public void open(Boundary at, String hash, Consumer<State> writer) throws IOException {
@@ -99,34 +101,61 @@ public final class RenderContext {
             out.append(" ref=").append(Integer.toString(ref));
         }
         out.append("-->");
-        depth++;
-        safePoint();
+        opened();
     }
 
     public void openContent(String hash, int id) throws IOException {
         safePoint();
         out.append("<!--&").append(hash).append(" id=").append(Integer.toString(id)).append("-->");
-        depth++;
-        safePoint();
+        opened();
     }
 
     public void close() throws IOException {
-        if (depth == 0) {
-            throw new IllegalStateException("There is no open boundary to close");
+        if (top == null || !top.boundary()) {
+            throw new IllegalStateException(top == null
+                    ? "There is no open boundary to close"
+                    : "A boundary closes, but a pushed closing text is on the top of the stack");
         }
-        out.append("<!--/-->");
+        out.write(BOUNDARY_CLOSE);
+        top = top.below();
         depth--;
         safePoint();
     }
 
+    public void push(byte[] closing) {
+        top = new Closing(closing, false, top);
+    }
+
+    public void pop() {
+        if (top == null || top.boundary()) {
+            throw new IllegalStateException(top == null
+                    ? "There is no pushed closing text to pop"
+                    : "A pushed closing text pops, but an open boundary is on the top of the stack");
+        }
+        top = top.below();
+    }
+
     public void flush() throws IOException {
+        safePoint();
         out.flush();
     }
 
     public void end() throws IOException {
-        if (depth != 0) {
-            throw new IllegalStateException("The document ends after the last boundary, but " + depth + " boundaries are open");
+        if (top != null) {
+            throw new IllegalStateException(top.boundary()
+                    ? "The document ends after the last boundary, but " + depth + " boundaries are open"
+                    : "The document ends, but a pushed closing text is not popped");
         }
+        safePoint();
+    }
+
+    void unwind() throws IOException {
+        out.discard();
+        for (var closing = safe; closing != null; closing = closing.below()) {
+            out.write(closing.text());
+        }
+        top = null;
+        depth = 0;
         safePoint();
     }
 
@@ -155,8 +184,15 @@ public final class RenderContext {
         return depth;
     }
 
+    private void opened() throws IOException {
+        top = new Closing(BOUNDARY_CLOSE, true, top);
+        depth++;
+        safePoint();
+    }
+
     private void safePoint() throws IOException {
         out.handOver();
+        safe = top;
     }
 
     private static Map<String, Object> parts(StateRecord record) {

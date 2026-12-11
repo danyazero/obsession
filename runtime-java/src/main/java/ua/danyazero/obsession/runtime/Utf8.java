@@ -30,6 +30,11 @@ final class Utf8 implements Appendable {
         size = 0;
     }
 
+    void discard() {
+        size = 0;
+        high = 0;
+    }
+
     void flush() throws IOException {
         handOver();
         out.flush();
