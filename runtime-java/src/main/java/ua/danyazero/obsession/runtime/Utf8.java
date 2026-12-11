@@ -2,27 +2,46 @@ package ua.danyazero.obsession.runtime;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.Arrays;
 
 final class Utf8 implements Appendable {
+    private static final int CAPACITY = 8192;
+
     private final OutputStream out;
+    private byte[] buffer = new byte[CAPACITY];
+    private int size;
     private char high;
 
     Utf8(OutputStream out) {
         this.out = out;
     }
 
-    void write(byte[] bytes) throws IOException {
+    void write(byte[] bytes) {
         lone();
-        out.write(bytes);
+        reserve(bytes.length);
+        System.arraycopy(bytes, 0, buffer, size, bytes.length);
+        size += bytes.length;
+    }
+
+    void handOver() throws IOException {
+        if (size == 0) return;
+
+        out.write(buffer, 0, size);
+        size = 0;
+    }
+
+    void flush() throws IOException {
+        handOver();
+        out.flush();
     }
 
     @Override
-    public Appendable append(CharSequence text) throws IOException {
+    public Appendable append(CharSequence text) {
         return append(text, 0, text.length());
     }
 
     @Override
-    public Appendable append(CharSequence text, int start, int end) throws IOException {
+    public Appendable append(CharSequence text, int start, int end) {
         for (int i = start; i < end; i++) {
             append(text.charAt(i));
         }
@@ -31,7 +50,7 @@ final class Utf8 implements Appendable {
     }
 
     @Override
-    public Appendable append(char c) throws IOException {
+    public Appendable append(char c) {
         if (high != 0) {
             if (Character.isLowSurrogate(c)) {
                 codePoint(Character.toCodePoint(high, c));
@@ -42,35 +61,41 @@ final class Utf8 implements Appendable {
         }
 
         if (Character.isHighSurrogate(c)) high = c;
-        else if (Character.isLowSurrogate(c)) out.write('?');
+        else if (Character.isLowSurrogate(c)) codePoint('?');
         else codePoint(c);
 
         return this;
     }
 
-    private void codePoint(int codePoint) throws IOException {
+    private void codePoint(int codePoint) {
+        reserve(4);
         if (codePoint < 0x80) {
-            out.write(codePoint);
+            buffer[size++] = (byte) codePoint;
         } else if (codePoint < 0x800) {
-            out.write(0xC0 | codePoint >> 6);
-            out.write(0x80 | codePoint & 0x3F);
+            buffer[size++] = (byte) (0xC0 | codePoint >> 6);
+            buffer[size++] = (byte) (0x80 | codePoint & 0x3F);
         } else if (codePoint < 0x10000) {
-            out.write(0xE0 | codePoint >> 12);
-            out.write(0x80 | codePoint >> 6 & 0x3F);
-            out.write(0x80 | codePoint & 0x3F);
+            buffer[size++] = (byte) (0xE0 | codePoint >> 12);
+            buffer[size++] = (byte) (0x80 | codePoint >> 6 & 0x3F);
+            buffer[size++] = (byte) (0x80 | codePoint & 0x3F);
         } else {
-            out.write(0xF0 | codePoint >> 18);
-            out.write(0x80 | codePoint >> 12 & 0x3F);
-            out.write(0x80 | codePoint >> 6 & 0x3F);
-            out.write(0x80 | codePoint & 0x3F);
+            buffer[size++] = (byte) (0xF0 | codePoint >> 18);
+            buffer[size++] = (byte) (0x80 | codePoint >> 12 & 0x3F);
+            buffer[size++] = (byte) (0x80 | codePoint >> 6 & 0x3F);
+            buffer[size++] = (byte) (0x80 | codePoint & 0x3F);
         }
-
     }
 
-    private void lone() throws IOException {
+    private void lone() {
         if (high == 0) return;
 
-        out.write('?');
         high = 0;
+        codePoint('?');
+    }
+
+    private void reserve(int bytes) {
+        if (size + bytes <= buffer.length) return;
+
+        buffer = Arrays.copyOf(buffer, Math.max(buffer.length * 2, size + bytes));
     }
 }

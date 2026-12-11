@@ -70,7 +70,7 @@ public class JavaPageShell {
             url("href", files.stylesheet());
         }
         write("></head><body>");
-        java.line("out.flush();");
+        java.line("ctx.flush();");
 
         java.line(java.type(ClassName.renderer(page.qualifiedName()).qualifiedName()) + ".render(self, ctx, " + java.type(RUNTIME + "Boundary") + ".id(0));");
         java.line("ctx.stateBlock(codec);");
@@ -78,6 +78,7 @@ public class JavaPageShell {
         write("<script type=\"module\"");
         url("src", files.bundle());
         write("></script></body></html>");
+        java.line("ctx.end();");
 
         java.close("}");
     }

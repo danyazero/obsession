@@ -52,12 +52,13 @@ public class JavaPageShellTest {
                         ctx.write(C1);
                         ctx.attribute("href", assets + "runtime.4f2a9c1e.js");
                         ctx.write(C2);
-                        out.flush();
+                        ctx.flush();
                         Home$$Renderer.render(self, ctx, Boundary.id(0));
                         ctx.stateBlock(codec);
                         ctx.write(C3);
                         ctx.attribute("src", assets + "k3f9a.1a2b3c4d.js");
                         ctx.write(C4);
+                        ctx.end();
                     }
                 }
                 """, JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en", null)), FILES));
@@ -74,7 +75,7 @@ public class JavaPageShellTest {
                         ctx.write(C2);
                         ctx.attribute("href", assets + "k3f9a.9e8d7c6b.css");
                         ctx.write(C3);
-                        out.flush();
+                        ctx.flush();
                 """), printed);
         assertTrue(printed.contains("C2 = Html.bytes(\"><link rel=\\\"stylesheet\\\"\");"), printed);
     }

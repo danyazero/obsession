@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.util.ArrayList;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +63,7 @@ public class RenderContextTest {
     @Test
     void text_isUtf8_includingASurrogatePair() throws IOException {
         ctx.text("їжак 😀");
+        ctx.end();
 
         assertArrayEquals("їжак 😀".getBytes(StandardCharsets.UTF_8), bytes.toByteArray());
     }
@@ -69,6 +72,7 @@ public class RenderContextTest {
     void loneSurrogate_isAQuestionMark_likeStringGetBytes() throws IOException {
         var text = "a\uD83Db\uDE00";
         ctx.text(text);
+        ctx.end();
 
         assertArrayEquals(text.getBytes(StandardCharsets.UTF_8), bytes.toByteArray());
     }
@@ -203,7 +207,111 @@ public class RenderContextTest {
         assertEquals(List.of(new StateRecord(0, Map.of(), Map.of("label", "a"))), ctx.states());
     }
 
-    private String html() {
+    @Test
+    void markup_goesToTheStream_onlyAtASafePoint() throws IOException {
+        var stream = new Recording();
+        var context = new RenderContext(stream, NO_DEPENDENCIES);
+
+        context.write(Html.bytes("<main>"));
+        assertEquals(List.of(), stream.writes);
+
+        context.open(Boundary.id(0), "k3f9a", s -> { });
+        context.write(Html.bytes("<p>"));
+        context.text("a");
+        context.write(Html.bytes("</p>"));
+        assertEquals(List.of("<main>", "<!--$k3f9a id=0-->"), stream.writes);
+
+        context.close();
+        context.write(Html.bytes("</main>"));
+        context.end();
+        assertEquals(List.of("<main>", "<!--$k3f9a id=0-->", "<p>a</p><!--/-->", "</main>"), stream.writes);
+    }
+
+    @Test
+    void eachOpeningComment_isASafePoint_beforeAndAfterIt() throws IOException {
+        var stream = new Recording();
+        var context = new RenderContext(stream, NO_DEPENDENCIES);
+
+        context.write(Html.bytes("<ul>"));
+        context.open(Boundary.key("a"));
+        context.write(Html.bytes("<li>"));
+        context.openContent("k3f9a", 1);
+        context.close();
+        context.write(Html.bytes("</li>"));
+        context.close();
+
+        assertEquals(List.of("<ul>", "<!--$ k=a-->", "<li>", "<!--&k3f9a id=1-->", "<!--/-->", "</li><!--/-->"), stream.writes);
+    }
+
+    @Test
+    void flush_givesTheBufferToTheStream_andFlushesIt() throws IOException {
+        var stream = new Recording();
+        var context = new RenderContext(stream, NO_DEPENDENCIES);
+
+        context.write(Html.bytes("<head></head>"));
+        context.flush();
+
+        assertEquals(List.of("<head></head>"), stream.writes);
+        assertEquals(1, stream.flushes);
+    }
+
+    @Test
+    void safePointWithAnEmptyBuffer_writesNothing() throws IOException {
+        var stream = new Recording();
+        var context = new RenderContext(stream, NO_DEPENDENCIES);
+
+        context.open(Boundary.id(0));
+        context.close();
+        context.end();
+
+        assertEquals(List.of("<!--$ id=0-->", "<!--/-->"), stream.writes);
+    }
+
+    @Test
+    void markupLargerThanTheBuffer_isWrittenWhole() throws IOException {
+        var text = "ї".repeat(10_000) + "😀";
+        ctx.write(Html.bytes("<p>"));
+        ctx.text(text);
+
+        assertEquals("<p>" + text, html());
+    }
+
+    @Test
+    void end_withAnOpenBoundary_isRejected() throws IOException {
+        ctx.open(Boundary.id(0));
+
+        assertThrows(IllegalStateException.class, ctx::end);
+    }
+
+    private static final Dependencies NO_DEPENDENCIES = new Dependencies() {
+        @Override
+        public <T> T get(Class<T> type) {
+            return null;
+        }
+    };
+
+    private static final class Recording extends OutputStream {
+        private final List<String> writes = new ArrayList<>();
+        private int flushes;
+
+        @Override
+        public void write(int b) {
+            throw new AssertionError("The render context writes its buffer, not one byte");
+        }
+
+        @Override
+        public void write(byte[] bytes, int offset, int length) {
+            writes.add(new String(bytes, offset, length, StandardCharsets.UTF_8));
+        }
+
+        @Override
+        public void flush() {
+            flushes++;
+        }
+    }
+
+    private String html() throws IOException {
+        ctx.end();
         return bytes.toString(StandardCharsets.UTF_8);
     }
 }

@@ -78,13 +78,16 @@ public final class RenderContext {
     }
 
     public void open(Boundary at) throws IOException {
+        safePoint();
         out.append("<!--$");
         place(at);
         out.append("-->");
         depth++;
+        safePoint();
     }
 
     public void open(Boundary at, String hash, Consumer<State> writer) throws IOException {
+        safePoint();
         var state = new State();
         writer.accept(state);
 
@@ -97,11 +100,14 @@ public final class RenderContext {
         }
         out.append("-->");
         depth++;
+        safePoint();
     }
 
     public void openContent(String hash, int id) throws IOException {
+        safePoint();
         out.append("<!--&").append(hash).append(" id=").append(Integer.toString(id)).append("-->");
         depth++;
+        safePoint();
     }
 
     public void close() throws IOException {
@@ -110,6 +116,18 @@ public final class RenderContext {
         }
         out.append("<!--/-->");
         depth--;
+        safePoint();
+    }
+
+    public void flush() throws IOException {
+        out.flush();
+    }
+
+    public void end() throws IOException {
+        if (depth != 0) {
+            throw new IllegalStateException("The document ends after the last boundary, but " + depth + " boundaries are open");
+        }
+        safePoint();
     }
 
     public List<StateRecord> states() {
@@ -135,6 +153,10 @@ public final class RenderContext {
 
     public int depth() {
         return depth;
+    }
+
+    private void safePoint() throws IOException {
+        out.handOver();
     }
 
     private static Map<String, Object> parts(StateRecord record) {

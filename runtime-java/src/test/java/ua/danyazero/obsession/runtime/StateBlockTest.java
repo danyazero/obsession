@@ -78,7 +78,8 @@ public class StateBlockTest {
         assertThrows(IllegalStateException.class, () -> ctx.stateBlock(CODEC));
     }
 
-    private String html() {
+    private String html() throws IOException {
+        ctx.end();
         return bytes.toString(StandardCharsets.UTF_8);
     }
 
