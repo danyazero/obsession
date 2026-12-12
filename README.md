@@ -34,6 +34,8 @@ public class Counter implements ReactiveComponent {
   names to invent, no separate stylesheet to keep in sync.
 - **Server Rendering:** the first response is complete HTML. The browser takes over that HTML; it
   does not build the page again.
+- **Server Data Loading:** a `@Load` method fills the state on the server before the component
+  renders. Its parameters are Spring beans.
 - **Compile-Time Checks:** a mistake in `render()` or in a handler is a compiler error with a
   message that tells you what to write instead, not a blank page in the browser.
 - **Routing:** `@Page` makes a class its own endpoint.
@@ -54,7 +56,7 @@ public class Counter implements ReactiveComponent {
 ## Build a todo app
 
 This section builds a small todo app step by step. Each step adds one idea. At the end you have
-a todo app in four short classes.
+a todo app in five short classes.
 
 ### 1. Add Obsession to a Spring Boot application
 
@@ -69,8 +71,8 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.danyazero.obsession:obsession-spring-boot-starter:v0.2.1'
-    annotationProcessor 'com.github.danyazero.obsession:processor:v0.2.1'
+    implementation 'com.github.danyazero.obsession:obsession-spring-boot-starter:v0.3.0'
+    annotationProcessor 'com.github.danyazero.obsession:processor:v0.3.0'
 }
 ```
 
@@ -302,13 +304,63 @@ cannot misspell a property or a value. A style can read the state: `when(...)` a
 declarations only while the task is done. The styles of one component do not leak into other
 components.
 
+### 8. Load the tasks on the server
+
+Until now, the tasks are written in the page. In a real application, they come from a database or
+from another service. Here a Spring bean gives them:
+
+```java
+@Service
+public class TaskService {
+
+    public List<Task> findAll() {
+        return List.of(
+                new Task(1, "Read the README", true),
+                new Task(2, "Build a todo app", false)
+        );
+    }
+}
+```
+
+The page gets the tasks in a method with `@Load`:
+
+```java
+@State ReactiveList<Task> tasks;
+@State int nextId;
+
+@Load
+void load(TaskService service) {
+    var all = service.findAll();
+    tasks = ReactiveList.copyOf(all);
+    nextId = all.size() + 1;
+}
+```
+
+This method is a loader. It runs on the server for each request, before the component renders. Its
+parameters are Spring beans, so you do not keep the service in a field. The loader writes the
+`@State` fields, the server renders the page with these values, and the browser starts with the same
+values. The browser does not call a loader: after the first render, the handlers change the state as
+before.
+
+A component can have more than one loader. They run in the order in which you declare them. A child
+component can have its own loaders too. The loaders of the parent are complete before the child is
+made, so the arguments of the child can use the loaded state.
+
+A loader returns `void` and is not `private` or `static`. A handler cannot call it. A component with
+a loader cannot be a row of a list or a part of a condition, because the browser makes those parts,
+and a loader runs only on the server.
+
+A loader can throw any exception, also a checked one. Then the server ends the page in a controlled
+way, and the browser shows an error page with an incident id. The server logs the exception with the
+same id, so you can find it in the log.
+
 ## How it works
 
 `render()` does not run on every change. The processor reads it when you compile the project, so
 it must be code that the processor can understand: elements, components, `@State` fields,
 constructor parameters, lists and simple expressions. From it, the processor makes:
 
-- Java code that writes the HTML of the page on the server,
+- Java code that runs the loaders and writes the HTML of the page on the server,
 - a JavaScript module that connects that HTML to the state and runs the event handlers,
 - a stylesheet with the styles of every component.
 
