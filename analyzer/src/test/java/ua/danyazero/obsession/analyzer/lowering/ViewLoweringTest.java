@@ -506,6 +506,21 @@ class ViewLoweringTest {
         verify(diagnostics).error(any(), eq(ErrorCode.VIEW_ELEMENT_FACTORY_UNSUPPORTED), eq("textarea"), eq("T"));
     }
 
+    @Test
+    void elementFactoryOfTheHead_becomesAnElementNode() throws Exception {
+        var element = assertInstanceOf(ElementNode.class, lowerChild("""
+                import static ua.danyazero.obsession.api.elements.HeadElements.meta;
+                class T {
+                    Object x = f(meta(it -> it.name("description")));
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+
+        assertEquals("meta", element.tag());
+        assertEquals(TagKind.VOID, element.kind());
+        verifyNoInteractions(diagnostics);
+    }
+
     private Expression lowerChild(String source) throws Exception {
         var fx = JavacFixture.compile(source);
         var scope = fx.scopeOfDeclaration("x");

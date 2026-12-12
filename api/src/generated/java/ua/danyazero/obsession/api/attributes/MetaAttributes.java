@@ -15,6 +15,11 @@ public class MetaAttributes extends Attributes<MetaAttributes> {
 		return self();
 	}
 
+	@AttributeDetails(value = "property", jsValue = "property")
+	public MetaAttributes property(String property) {
+		return self();
+	}
+
 	@AttributeDetails(value = "content", jsValue = "content")
 	public MetaAttributes content(String content) {
 		return self();

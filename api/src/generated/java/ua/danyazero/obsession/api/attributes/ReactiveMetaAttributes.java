@@ -16,6 +16,11 @@ public class ReactiveMetaAttributes<T extends HTMLElement>
 		return self();
 	}
 
+	@AttributeDetails(value = "property", jsValue = "property")
+	public ReactiveMetaAttributes<T> property(String property) {
+		return self();
+	}
+
 	@AttributeDetails(value = "content", jsValue = "content")
 	public ReactiveMetaAttributes<T> content(String content) {
 		return self();

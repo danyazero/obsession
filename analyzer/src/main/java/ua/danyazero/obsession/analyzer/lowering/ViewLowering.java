@@ -6,6 +6,7 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.elements.ElementFactory;
+import ua.danyazero.obsession.api.elements.HeadElements;
 import ua.danyazero.obsession.api.elements.ReactiveElements;
 import ua.danyazero.obsession.api.elements.StaticElements;
 import ua.danyazero.obsession.blueprint.Position;
@@ -24,8 +25,11 @@ import java.util.Set;
 
 public class ViewLowering {
 
-    private static final String STATIC_ELEMENTS = StaticElements.class.getName();
-    private static final String REACTIVE_ELEMENTS = ReactiveElements.class.getName();
+    private static final Set<String> BUILT_IN_ELEMENTS = Set.of(
+            StaticElements.class.getName(),
+            ReactiveElements.class.getName(),
+            HeadElements.class.getName()
+    );
 
     private final Javac javac;
     private final EachLowering lists;
@@ -157,7 +161,7 @@ public class ViewLowering {
 
     private static boolean isBuiltIn(ExecutableElement factory) {
         return factory.getEnclosingElement() instanceof TypeElement owner
-               && (REACTIVE_ELEMENTS.equals(owner.getQualifiedName().toString()) || STATIC_ELEMENTS.equals(owner.getQualifiedName().toString()));
+               && BUILT_IN_ELEMENTS.contains(owner.getQualifiedName().toString());
     }
 
     private Expression unsupportedView(Scope viewScope) {

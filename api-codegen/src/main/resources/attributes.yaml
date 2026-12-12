@@ -20,12 +20,12 @@
   js: "href"
   type: "String"
   kind: "URL"
-  on: ["Anchor", "Link"]
+  on: ["Anchor", "Link", "Base"]
 - method: "target"
   html: "target"
   js: "target"
   type: "String"
-  on: ["Anchor"]
+  on: ["Anchor", "Base"]
 - method: "rel"
   html: "rel"
   js: "rel"
@@ -172,6 +172,11 @@
   js: "integrity"
   type: "String"
   on: ["Link"]
+- method: "property"
+  html: "property"
+  js: "property"
+  type: "String"
+  on: ["Meta"]
 - method: "content"
   html: "content"
   js: "content"
