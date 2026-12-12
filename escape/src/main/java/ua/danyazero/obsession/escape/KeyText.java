@@ -3,6 +3,7 @@ package ua.danyazero.obsession.escape;
 import java.math.BigDecimal;
 
 public final class KeyText {
+    private static final long SAFE_INTEGER = 1L << 53;
 
     private KeyText() {
     }
@@ -10,6 +11,10 @@ public final class KeyText {
     public static String of(Object key) {
         return switch (key) {
             case null -> "null";
+            case Integer value -> Integer.toString(value);
+            case Short value -> Integer.toString(value);
+            case Byte value -> Integer.toString(value);
+            case Long value when -SAFE_INTEGER <= value && value <= SAFE_INTEGER -> Long.toString(value);
             case Float value -> number(Double.parseDouble(value.toString()));
             case Number value -> number(value.doubleValue());
             default -> key.toString();
