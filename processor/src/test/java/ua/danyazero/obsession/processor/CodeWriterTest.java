@@ -780,6 +780,26 @@ public class CodeWriterTest {
     }
 
     @Test
+    void ownElementFactory_isAnError_andThePageGetsNoCode() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @ua.danyazero.obsession.api.elements.ElementFactory("textarea")
+                    static ReactiveView textarea(ReactiveChild... children) { return null; }
+                    public ReactiveView render() { return textarea(new Counter()); }
+                }
+                class Counter implements ReactiveComponent {
+                    @State int n;
+                    public ReactiveView render() { return div(Text.of(n)); }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-VIEW-ELEMENT-FACTORY-UNSUPPORTED: The element factory 'textarea' is declared in 'Home'."), result.errors().toString());
+        assertTrue(result.generatedSource("Home$$Page").isEmpty());
+    }
+
+    @Test
     void pageWithAHeadComponent_writesItsMarkupInTheHeadOfTheShell() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/", title = "Home", head = Head.class)

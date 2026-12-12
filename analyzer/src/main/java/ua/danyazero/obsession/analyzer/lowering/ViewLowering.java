@@ -6,6 +6,8 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.elements.ElementFactory;
+import ua.danyazero.obsession.api.elements.ReactiveElements;
+import ua.danyazero.obsession.api.elements.StaticElements;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
@@ -14,11 +16,16 @@ import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
 
 import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import java.util.Set;
 
 public class ViewLowering {
+
+    private static final String STATIC_ELEMENTS = StaticElements.class.getName();
+    private static final String REACTIVE_ELEMENTS = ReactiveElements.class.getName();
 
     private final Javac javac;
     private final EachLowering lists;
@@ -103,6 +110,10 @@ public class ViewLowering {
         if (javac.isEmpty(method)) return lists.empty(invocation, invocationScope);
 
         if (factory != null) {
+            if (!isBuiltIn(method)) {
+                return diagnostics.error(invocationScope.path(), ErrorCode.VIEW_ELEMENT_FACTORY_UNSUPPORTED,
+                        method.getSimpleName().toString(), method.getEnclosingElement().toString());
+            }
             return elements.lower(invocation, factory, scope);
         }
 
@@ -142,6 +153,11 @@ public class ViewLowering {
     private Expression branch(ExpressionTree branch, Scope scope) {
         return branch.getKind() == Tree.Kind.NULL_LITERAL
             ? values.lower(branch, scope) : lower(branch, scope);
+    }
+
+    private static boolean isBuiltIn(ExecutableElement factory) {
+        return factory.getEnclosingElement() instanceof TypeElement owner
+               && (REACTIVE_ELEMENTS.equals(owner.getQualifiedName().toString()) || STATIC_ELEMENTS.equals(owner.getQualifiedName().toString()));
     }
 
     private Expression unsupportedView(Scope viewScope) {

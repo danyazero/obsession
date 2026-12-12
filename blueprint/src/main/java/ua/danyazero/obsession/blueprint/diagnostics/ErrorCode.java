@@ -188,6 +188,12 @@ public enum ErrorCode {
             "The blueprint of component '%s' cannot be used: %s. Rebuild the module that declares it with the "
             + "same version of the obsession processor as this one."),
 
+    VIEW_ELEMENT_FACTORY_UNSUPPORTED(
+            "The element factory '%1$s' is declared in '%2$s'. A view can use only the elements of StaticElements "
+            + "and ReactiveElements. The browser keeps the content of some elements, for example script and "
+            + "textarea, as text. After a failure of the render, the server must close the markup of a component "
+            + "inside such an element, and it cannot do this. Use an element of StaticElements or ReactiveElements."),
+
     VIEW_COMPONENT_UNSUPPORTED(
             "'%s' cannot be created here. A child component is written as 'new Name(arguments)' of a class that "
             + "implements ReactiveComponent or StaticComponent, with a constructor that is not varargs, and "

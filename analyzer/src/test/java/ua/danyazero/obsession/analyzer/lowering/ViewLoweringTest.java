@@ -56,16 +56,12 @@ class ViewLoweringTest {
             }
             """;
 
-    private static final String FACTORY = """
-            class T {
-                @ua.danyazero.obsession.api.elements.ElementFactory("div")
-                static Object plain(Object... children) { return null; }
+    private static final String DIV_IMPORT = """
+            import static ua.danyazero.obsession.api.elements.ReactiveElements.div;
             """;
 
-    private static final String FACTORY_ELEMENT = """
+    private static final String DIV = DIV_IMPORT + """
             class T {
-                @ua.danyazero.obsession.api.elements.ElementFactory("div")
-                static ua.danyazero.obsession.api.view.Element box(Object... children) { return null; }
             """;
 
     @Test
@@ -102,8 +98,8 @@ class ViewLoweringTest {
 
     @Test
     void elementFactoryInvocation_becomesAnElementNode() throws Exception {
-        var element = assertInstanceOf(ElementNode.class, lowerChild(FACTORY + """
-                    Object x = f(plain());
+        var element = assertInstanceOf(ElementNode.class, lowerChild(DIV + """
+                    Object x = f(div());
                     static Object f(Object... children) { return null; }
                 }
                 """));
@@ -115,9 +111,9 @@ class ViewLoweringTest {
 
     @Test
     void ternaryOfViews_becomesConditionExpression() throws Exception {
-        var condition = assertInstanceOf(ConditionExpression.class, lowerChild(FACTORY + """
+        var condition = assertInstanceOf(ConditionExpression.class, lowerChild(DIV + """
                     boolean flag = true;
-                    Object x = f(flag ? plain() : plain());
+                    Object x = f(flag ? div() : div());
                     static Object f(Object... children) { return null; }
                 }
                 """));
@@ -129,9 +125,9 @@ class ViewLoweringTest {
 
     @Test
     void ternaryWithNullBranch_isAllowed() throws Exception {
-        var condition = assertInstanceOf(ConditionExpression.class, lowerChild(FACTORY + """
+        var condition = assertInstanceOf(ConditionExpression.class, lowerChild(DIV + """
                     boolean flag = true;
-                    Object x = f(flag ? plain() : null);
+                    Object x = f(flag ? div() : null);
                     static Object f(Object... children) { return null; }
                 }
                 """));
@@ -145,10 +141,10 @@ class ViewLoweringTest {
     void failedTernaryBranch_failsConditional() throws Exception {
         stubErrors();
 
-        assertTrue(lowerChild(FACTORY + """
+        assertTrue(lowerChild(DIV + """
                     boolean flag = true;
-                    String text = "hello";
-                    Object x = f(flag ? plain(text) : plain());
+                    Object x = f(flag ? div(helper()) : div());
+                    static ua.danyazero.obsession.api.view.ReactiveChild helper() { return null; }
                     static Object f(Object... children) { return null; }
                 }
                 """).isError());
@@ -342,12 +338,9 @@ class ViewLoweringTest {
 
     @Test
     void elementArgument_isLoweredAsAChildOfTheReference() throws Exception {
-        var reference = assertInstanceOf(ComponentReference.class, lowerChild(HEADER  + """
+        var reference = assertInstanceOf(ComponentReference.class, lowerChild(DIV_IMPORT + HEADER + """
                 class T {
-                    @ua.danyazero.obsession.api.elements.ElementFactory("div")
-                    static ua.danyazero.obsession.api.view.Element box(Object... children) { return null; }
-                    
-                    Object x = f(new Panel(box()));
+                    Object x = f(new Panel(div()));
                     static Object f(Object... children) { return null; }
                 }
                 """));
@@ -449,10 +442,11 @@ class ViewLoweringTest {
 
     @Test
     void slotInsideAnElement_passedToAComponent_isNotForwarded() throws Exception {
-        var reference = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + FACTORY_ELEMENT + """
-                    ua.danyazero.obsession.api.view.Element content;
-                    T(ua.danyazero.obsession.api.view.Element content) { this.content = content; }
-                    Object x = f(new Panel(box(content)));
+        var reference = assertInstanceOf(ComponentReference.class, lowerChild(DIV_IMPORT + HEADER + """
+                class T {
+                    ua.danyazero.obsession.api.view.ReactiveChild content;
+                    T(ua.danyazero.obsession.api.view.ReactiveChild content) { this.content = content; }
+                    Object x = f(new Panel(div(content)));
                     static Object f(Object... children) { return null; }
                 }
                 """));
@@ -492,6 +486,24 @@ class ViewLoweringTest {
 
     private void stubErrors() {
         when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
+    }
+
+    @Test
+    void elementFactoryOutsideTheBuiltInElements_isReported() throws Exception {
+        stubErrors();
+
+        var result = lowerChild("""
+                class T {
+                    @ua.danyazero.obsession.api.elements.ElementFactory("textarea")
+                    static ua.danyazero.obsession.api.view.ReactiveView textarea(Object... children) { return null; }
+
+                    Object x = f(textarea());
+                    static Object f(Object... children) { return null; }
+                }
+                """);
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_ELEMENT_FACTORY_UNSUPPORTED), eq("textarea"), eq("T"));
     }
 
     private Expression lowerChild(String source) throws Exception {
