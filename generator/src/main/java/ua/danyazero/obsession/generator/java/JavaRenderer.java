@@ -12,7 +12,9 @@ import ua.danyazero.obsession.generator.markup.*;
 import ua.danyazero.obsession.generator.names.ClassName;
 import ua.danyazero.obsession.plan.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public class JavaRenderer {
@@ -22,6 +24,7 @@ public class JavaRenderer {
     private final String hash;
     private final JavaWriter java;
     private final JavaExpressions expressions;
+    private final Map<String, String> constants = new HashMap<>();
     private int contents;
     private int lists;
 
@@ -100,6 +103,8 @@ public class JavaRenderer {
 
     private void op(Op op) {
         switch (op) {
+            case Push(var closing) -> java.line("ctx.push(" + constant(closing) + ");");
+            case Pop ignored -> java.line("ctx.pop();");
             case Child child -> child(child.component());
             case Show(var show) -> show(show);
             case Each(var list) -> list(list);
@@ -228,7 +233,8 @@ public class JavaRenderer {
     }
 
     private String constant(String text) {
-        return java.constant("byte[]", java.type(RUNTIME + "Html") + ".bytes(" + JavaWriter.string(text) + ")");
+        return constants.computeIfAbsent(text, it ->
+                java.constant("byte[]", java.type(RUNTIME + "Html") + ".bytes(" + JavaWriter.string(it) + ")"));
     }
 
     private static List<PropField> props(ComponentBlueprint component) {

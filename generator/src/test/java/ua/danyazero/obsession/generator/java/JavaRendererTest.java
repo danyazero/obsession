@@ -92,7 +92,7 @@ public class JavaRendererTest {
     }
 
     @Test
-    void condition_isAnIfBetweenThePair_andABranchCountsItsBoundariesFromZero() {
+    void condition_isAnIfBetweenThePair_andABranchCountsItsBoundariesFromZero_andPushesTheClosingText() {
         var component = component("app.Home", null, List.of(state("open")), List.of());
         var plan = unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                 new ShowPlan(new BoundaryId(1), variable("open", VariableKind.STATE),
@@ -105,12 +105,14 @@ public class JavaRendererTest {
                             s.state("open", self.open);
                         });
                         ctx.write(C0);
+                        ctx.push(C1);
                         if (self.open) {
-                            ctx.write(C1);
+                            ctx.write(C2);
                         } else {
                             Badge$$Renderer.render(new Badge(), ctx, Boundary.id(0));
                         }
-                        ctx.write(C2);
+                        ctx.pop();
+                        ctx.write(C1);
                         ctx.close();
                     }
                 """, method(JavaRenderer.print("k3f9a", component, plan)));
@@ -215,7 +217,7 @@ public class JavaRendererTest {
     }
 
     @Test
-    void childComponent_isRenderedByItsRenderer_withANewInstance_atItsBoundary() {
+    void childComponent_isRenderedByItsRenderer_withANewInstance_atItsBoundary_betweenThePushAndThePop() {
         var child = new ComponentPlan("app.ui.Counter", new BoundaryId(0), List.of(
                 new ValueArgument("int", variable("count", VariableKind.STATE), List.of(new Target.StateSeed("start"))),
                 new ValueArgument("java.lang.String", string("Add"), List.of(new Target.Prop("label")))));
@@ -225,9 +227,12 @@ public class JavaRendererTest {
 
         assertTrue(printed.contains("import app.ui.Counter;\n"), printed);
         assertTrue(printed.contains("import app.ui.Counter$$Renderer;\n"), printed);
+        assertTrue(printed.contains("C1 = Html.bytes(\"</main>\");"), printed);
         assertEquals("""
                         ctx.write(C0);
+                        ctx.push(C1);
                         Counter$$Renderer.render(new Counter(self.count, "Add"), ctx, Boundary.id(0));
+                        ctx.pop();
                         ctx.write(C1);
                 """, body(printed));
     }
@@ -245,11 +250,12 @@ public class JavaRendererTest {
         var printed = JavaRenderer.print("k3f9a", home(), plan);
 
         assertTrue(printed.contains("import ua.danyazero.obsession.runtime.Content;\n"), printed);
-        assertTrue(printed.contains("C1 = Html.bytes(\"<p>hi</p>\");"), printed);
+        assertTrue(printed.contains("C2 = Html.bytes(\"<p>hi</p>\");"), printed);
         assertEquals("""
                     public static void render(Home self, RenderContext ctx, Boundary at) throws IOException {
                         ctx.open(at, "k3f9a", s -> { });
                         ctx.write(C0);
+                        ctx.push(C1);
                         Content content0 = () -> {
                             ctx.openContent("k3f9a", 1);
                             ctx.text(self.count);
@@ -257,11 +263,12 @@ public class JavaRendererTest {
                         };
                         Content content1 = () -> {
                             ctx.openContent("k3f9a", 2);
-                            ctx.write(C1);
+                            ctx.write(C2);
                             ctx.close();
                         };
                         Panel$$Renderer.render(new Panel((ReactiveChild) content0, (ReactiveChild) content1), ctx, Boundary.id(0));
-                        ctx.write(C2);
+                        ctx.pop();
+                        ctx.write(C1);
                         ctx.close();
                     }
                 """, method(printed));
@@ -298,7 +305,9 @@ public class JavaRendererTest {
 
         assertEquals("""
                         ctx.write(C0);
+                        ctx.push(C1);
                         ((Content) self.body).write();
+                        ctx.pop();
                         ctx.write(C1);
                 """, body(JavaRenderer.print("h77c1", panel, plan)));
     }
@@ -313,21 +322,23 @@ public class JavaRendererTest {
 
         assertTrue(printed.contains("import app.model.Task;\n"), printed);
         assertTrue(printed.contains("C0 = Html.bytes(\"<ul><!--$ id=0-->\");"), printed);
-        assertTrue(printed.contains("C1 = Html.bytes(\"<li o:id=\\\"0\\\">\");"), printed);
-        assertTrue(printed.contains("C3 = Html.bytes(\"<!--/--></ul>\");"), printed);
+        assertTrue(printed.contains("C1 = Html.bytes(\"<!--/--></ul>\");"), printed);
+        assertTrue(printed.contains("C2 = Html.bytes(\"<li o:id=\\\"0\\\">\");"), printed);
         assertEquals("""
                     public static void render(Home self, RenderContext ctx, Boundary at) throws IOException {
                         ctx.open(at, "k3f9a", s -> { });
                         ctx.write(C0);
+                        ctx.push(C1);
                         var keys$0 = ctx.keys();
                         for (Task task$ : Lists.orEmpty(self.tasks)) {
                             ctx.open(Boundary.key(keys$0.next(task$.id())));
-                            ctx.write(C1);
-                            ctx.text(task$.title());
                             ctx.write(C2);
+                            ctx.text(task$.title());
+                            ctx.write(C3);
                             ctx.close();
                         }
-                        ctx.write(C3);
+                        ctx.pop();
+                        ctx.write(C1);
                         ctx.close();
                     }
                 """, method(printed));
@@ -373,16 +384,18 @@ public class JavaRendererTest {
 
         assertEquals("""
                         ctx.write(C0);
+                        ctx.push(C1);
                         var keys$0 = ctx.keys();
                         var items$0 = Lists.orEmpty(self.tasks);
                         var index$0 = 0;
                         for (Task task$ : items$0) {
-                            ctx.write(C1);
-                            ctx.text((index$0 == 0) ? "first" : (index$0 == items$0.size() - 1) ? "last" : index$0);
                             ctx.write(C2);
+                            ctx.text((index$0 == 0) ? "first" : (index$0 == items$0.size() - 1) ? "last" : index$0);
+                            ctx.write(C3);
                             index$0++;
                         }
-                        ctx.write(C3);
+                        ctx.pop();
+                        ctx.write(C1);
                 """, body(JavaRenderer.print("k3f9a", home(), plan)));
     }
 
@@ -398,12 +411,60 @@ public class JavaRendererTest {
         var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", outer));
 
         assertTrue(printed.contains("""
+                            ctx.write(C2);
+                            ctx.push(C3);
                             var keys$1 = ctx.keys();
                             for (Tag tag$ : Lists.orEmpty(task$.tags())) {
                                 ctx.open(Boundary.key(keys$1.next(tag$.name())));
-                                ctx.write(C2);
+                                ctx.write(C4);
                                 ctx.text(index$0 + tag$.name());
                 """), printed);
+    }
+
+    @Test
+    void conditionWithoutABoundaryInItsBranches_pushesNothing() {
+        var plan = unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                new ShowPlan(new BoundaryId(0), variable("open", VariableKind.STATE),
+                        branch(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(new StaticText(string("yes"))))),
+                        new UnitPlan("app.Home", UnitKind.BRANCH, List.of())))));
+
+        var printed = JavaRenderer.print("k3f9a", home(), plan);
+
+        assertFalse(printed.contains("ctx.push("), printed);
+        assertFalse(printed.contains("ctx.pop()"), printed);
+    }
+
+    @Test
+    void childAtTheRoot_pushesNothing() {
+        var plan = unit("app.Home", new ComponentPlan("app.Badge", new BoundaryId(0), List.of()));
+
+        assertEquals("""
+                        Badge$$Renderer.render(new Badge(), ctx, Boundary.id(0));
+                """, body(JavaRenderer.print("k3f9a", home(), plan)));
+    }
+
+    @Test
+    void sameMarkup_isOneConstant() {
+        var plan = unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(new ComponentPlan("app.Badge", new BoundaryId(0), List.of()))),
+                new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(new ComponentPlan("app.Badge", new BoundaryId(1), List.of()))))));
+
+        var printed = JavaRenderer.print("k3f9a", home(), plan);
+
+        assertEquals("""
+                        ctx.write(C0);
+                        ctx.push(C1);
+                        Badge$$Renderer.render(new Badge(), ctx, Boundary.id(0));
+                        ctx.pop();
+                        ctx.write(C2);
+                        ctx.push(C1);
+                        Badge$$Renderer.render(new Badge(), ctx, Boundary.id(1));
+                        ctx.pop();
+                        ctx.write(C1);
+                """, body(printed));
+        assertTrue(printed.contains("C1 = Html.bytes(\"</p></div>\");"), printed);
+        assertTrue(printed.contains("C2 = Html.bytes(\"</p><p>\");"), printed);
+        assertFalse(printed.contains("C3"), printed);
     }
 
     private static String method(String printed) {
@@ -442,15 +503,17 @@ public class JavaRendererTest {
                         ctx.write(C0);
                         ctx.text(count$ + " open");
                         ctx.write(C1);
+                        ctx.push(C2);
                         var keys$0 = ctx.keys();
                         for (Task task$ : open$) {
                             ctx.open(Boundary.key(keys$0.next(task$.id())));
-                            ctx.write(C2);
-                            ctx.text(task$.title());
                             ctx.write(C3);
+                            ctx.text(task$.title());
+                            ctx.write(C4);
                             ctx.close();
                         }
-                        ctx.write(C4);
+                        ctx.pop();
+                        ctx.write(C2);
                         ctx.close();
                     }
                 """, method(printed));
@@ -471,12 +534,13 @@ public class JavaRendererTest {
         assertTrue(printed.contains("""
                         if (self.open) {
                             String label$ = self.title;
-                            ctx.write(C1);
+                            ctx.write(C2);
+                            ctx.push(C3);
                             var keys$0 = ctx.keys();
                             for (Task task$ : Lists.orEmpty(self.tasks)) {
                                 ctx.open(Boundary.key(keys$0.next(task$.id())));
                                 boolean done$ = task$.done();
-                                ctx.write(C2);
+                                ctx.write(C4);
                                 ctx.text(done$);
                 """), printed);
     }

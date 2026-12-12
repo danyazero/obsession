@@ -14,6 +14,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class MarkupBuilderTest {
 
@@ -138,7 +139,7 @@ public class MarkupBuilderTest {
                 new ViewArgument("app.View", List.of())));
         var unit = unit(element("div", List.of(), List.of(), text("a"), child, text("b")));
 
-        assertEquals(List.of(new Static("<div>a"), new Child(child), new Static("b</div>")), build(unit));
+        assertEquals(List.of(new Static("<div>a"), new Push("</div>"), new Child(child), Pop.POP, new Static("b</div>")), build(unit));
     }
 
     @Test
@@ -146,11 +147,11 @@ public class MarkupBuilderTest {
         var content = new TextContent("body", new BoundaryId(1), string("x"));
         var child = new ComponentPlan("app.Panel", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(content))));
 
-        assertEquals(List.of(new Static("<div>"), new Child(child), new Static("</div>")), build(unit(element("div", List.of(), List.of(), child))));
+        assertEquals(List.of(new Static("<div>"), new Push("</div>"), new Child(child), Pop.POP, new Static("</div>")), build(unit(element("div", List.of(), List.of(), child))));
     }
 
     @Test
-    void condition_isAShowBetweenThePairOfItsBoundary() {
+    void condition_isAShowBetweenThePairOfItsBoundary_andWithoutABoundaryInItsBranchesHasNoPush() {
         var show = new ShowPlan(new BoundaryId(0), new VariableExpression("open", VariableKind.STATE, Position.NONE),
                 new UnitPlan("app.Home", UnitKind.BRANCH, List.of(element("p", List.of(), List.of(), text("yes")))),
                 new UnitPlan("app.Home", UnitKind.BRANCH, List.of()));
@@ -165,7 +166,7 @@ public class MarkupBuilderTest {
         var list = new ListPlan(new BoundaryId(2), new VariableExpression("tasks", VariableKind.STATE, Position.NONE),
                 "task", "app.Task", new ListKey.Field("id"), java.util.Set.of(), row);
 
-        assertEquals(List.of(new Static("<ul><!--$ id=2-->"), new Each(list), new Static("<!--/--></ul>")),
+        assertEquals(List.of(new Static("<ul><!--$ id=2-->"), new Push("<!--/--></ul>"), new Each(list), Pop.POP, new Static("<!--/--></ul>")),
                 build(unit(element("ul", List.of(), List.of(), list))));
     }
 
@@ -174,7 +175,91 @@ public class MarkupBuilderTest {
         var body = new SlotPlan("body", 0);
         var unit = unit(element("p", List.of(), List.of(), text("a"), body));
 
-        assertEquals(List.of(new Static("<p>a"), new Slot(body), new Static("</p>")), build(unit));
+        assertEquals(List.of(new Static("<p>a"), new Push("</p>"), new Slot(body), Pop.POP, new Static("</p>")), build(unit));
+    }
+
+    @Test
+    void pushBeforeAChild_hasTheClosingTagsOfTheOpenElements_innermostFirst() {
+        var child = new ComponentPlan("app.Counter", new BoundaryId(0), List.of());
+        var unit = unit(element("main", List.of(), List.of(),
+                element("h1", List.of(), List.of(), text("Tasks")),
+                element("section", List.of(), List.of(), child)));
+
+        assertEquals(List.of(new Static("<main><h1>Tasks</h1><section>"), new Push("</section></main>"), new Child(child), Pop.POP, new Static("</section></main>")),
+                build(unit));
+    }
+
+    @Test
+    void childWithoutAnOpenElement_hasNoPush() {
+        var child = new ComponentPlan("app.Counter", new BoundaryId(0), List.of());
+        var unit = new UnitPlan("app.Home", UnitKind.SLOT, List.of(element("br", TagKind.VOID, List.of(), List.of()), child));
+
+        assertEquals(List.of(new Static("<br>"), new Child(child)), build(unit));
+    }
+
+    @Test
+    void pushBeforeAList_startsWithTheEndOfItsBoundary_alsoWhenNoElementIsOpen() {
+        var row = new UnitPlan("app.Home", UnitKind.ITEM, List.of(element("li", List.of(), List.of())));
+        var list = new ListPlan(new BoundaryId(0), new VariableExpression("tasks", VariableKind.STATE, Position.NONE),
+                "task", "app.Task", new ListKey.Field("id"), java.util.Set.of(), row);
+
+        assertEquals(List.of(new Static("<!--$ id=0-->"), new Push("<!--/-->"), new Each(list), Pop.POP, new Static("<!--/-->")),
+                build(new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(list))));
+    }
+
+    @Test
+    void pushBeforeACondition_startsWithTheEndOfItsBoundary_whenABranchOpensABoundary() {
+        var badge = new ComponentPlan("app.Badge", new BoundaryId(0), List.of());
+        var show = new ShowPlan(new BoundaryId(1), new VariableExpression("open", VariableKind.STATE, Position.NONE),
+                new UnitPlan("app.Home", UnitKind.BRANCH, List.of()),
+                new UnitPlan("app.Home", UnitKind.BRANCH, List.of(element("p", List.of(), List.of(), badge))));
+
+        assertEquals(List.of(new Static("<div><!--$ id=1-->"), new Push("<!--/--></div>"), new Show(show), Pop.POP, new Static("<!--/--></div>")),
+                build(unit(element("div", List.of(), List.of(), show))));
+    }
+
+    @Test
+    void pushBeforeACondition_seesABoundaryInANestedCondition() {
+        var inner = new ShowPlan(new BoundaryId(0), new VariableExpression("more", VariableKind.STATE, Position.NONE),
+                new UnitPlan("app.Home", UnitKind.BRANCH, List.of(new SlotPlan("body", 0))),
+                new UnitPlan("app.Home", UnitKind.BRANCH, List.of()));
+        var show = new ShowPlan(new BoundaryId(1), new VariableExpression("open", VariableKind.STATE, Position.NONE),
+                new UnitPlan("app.Home", UnitKind.BRANCH, List.of(element("p", List.of(), List.of(), inner))),
+                new UnitPlan("app.Home", UnitKind.BRANCH, List.of()));
+
+        assertEquals(List.of(new Static("<!--$ id=1-->"), new Push("<!--/-->"), new Show(show), Pop.POP, new Static("<!--/-->")),
+                build(new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(show))));
+    }
+
+    @Test
+    void everyPush_isFollowedByOneOperationThatOpensABoundary_andThenByAPop() {
+        var badge = new ComponentPlan("app.Badge", new BoundaryId(0), List.of());
+        var row = new UnitPlan("app.Home", UnitKind.ITEM, List.of(element("li", List.of(), List.of())));
+        var list = new ListPlan(new BoundaryId(1), new VariableExpression("tasks", VariableKind.STATE, Position.NONE),
+                "task", "app.Task", new ListKey.Field("id"), java.util.Set.of(), row);
+        var unit = unit(element("main", List.of(), List.of(),
+                element("p", List.of(), List.of(), text("a"), badge, text("b")),
+                element("ul", List.of(), List.of(), list),
+                new SlotPlan("body", 2)));
+
+        var ops = build(unit);
+
+        var pushes = 0;
+        for (var i = 0; i < ops.size(); i++) {
+            if (ops.get(i) instanceof Push) {
+                pushes++;
+                var next = ops.get(i + 1);
+                assertTrue(next instanceof Child || next instanceof Each || next instanceof Show || next instanceof Slot, ops.toString());
+                assertEquals(Pop.POP, ops.get(i + 2), ops.toString());
+            }
+        }
+        assertEquals(3, pushes, ops.toString());
+        assertEquals(3, ops.stream().filter(Pop.class::isInstance).count(), ops.toString());
+    }
+
+    @Test
+    void emptyPush_isRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new Push(""));
     }
 
     private static List<Op> build(UnitPlan unit) {

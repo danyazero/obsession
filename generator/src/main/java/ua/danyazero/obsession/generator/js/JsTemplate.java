@@ -29,6 +29,8 @@ public class JsTemplate {
                         .append(" id=").append(component.id().value()).append("--><!--/-->");
                 case Slot(var slot) -> html.append("<!--& s=").append(slot.id()).append("--><!--/-->");
                 case Each ignored -> { }
+                case Push ignored -> { }
+                case Pop ignored -> { }
                 case Text ignored -> { }
                 case Show ignored -> { }
                 case Attribute ignored -> { }

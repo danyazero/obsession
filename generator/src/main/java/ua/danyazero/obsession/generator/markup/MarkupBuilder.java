@@ -13,6 +13,8 @@ import java.util.List;
 
 public class MarkupBuilder {
 
+    private static final String BOUNDARY_CLOSE = "<!--/-->";
+
     private final List<Op> ops = new ArrayList<>();
     private final StringBuilder constant = new StringBuilder();
 
@@ -20,47 +22,48 @@ public class MarkupBuilder {
 
     public static Markup build(UnitPlan unit) {
         var builder = new MarkupBuilder();
-        builder.nodes(unit.roots());
+        builder.nodes(unit.roots(), "");
         builder.flush();
 
         return new Markup(builder.ops);
     }
 
-    private void nodes(List<PlanNode> nodes) {
+    private void nodes(List<PlanNode> nodes, String closing) {
         for (var node : nodes) {
             switch (node) {
-                case PlainElement element -> element(element, null, null);
-                case BoundElement element -> element(element, element.address(), element.text());
-                case ComponentPlan child -> add(new Child(child));
-                case ShowPlan show -> show(show);
-                case ListPlan list -> list(list);
+                case PlainElement element -> element(element, null, null, closing);
+                case BoundElement element -> element(element, element.address(), element.text(), closing);
+                case ComponentPlan child -> add(new Child(child), closing);
+                case ShowPlan show -> show(show, closing);
+                case ListPlan list -> list(list, closing);
                 case StaticText text -> staticText(text);
                 case BoundaryText text -> boundaryText(text);
-                case SlotPlan slot -> add(new Slot(slot));
+                case SlotPlan slot -> add(new Slot(slot), closing);
                 default -> throw new IllegalArgumentException("The markup program does not support " + node.getClass().getSimpleName() + " yet");
             }
         }
     }
 
-    private void list(ListPlan list) {
+    private void list(ListPlan list, String closing) {
         constant.append("<!--$ id=").append(list.id().value()).append("-->");
-        add(new Each(list));
-        constant.append("<!--/-->");
+        add(new Each(list), BOUNDARY_CLOSE + closing);
+        constant.append(BOUNDARY_CLOSE);
     }
 
-    private void show(ShowPlan show) {
+    private void show(ShowPlan show, String closing) {
         constant.append("<!--$ id=").append(show.id().value()).append("-->");
-        add(new Show(show));
-        constant.append("<!--/-->");
+        var opens = opensBoundary(show.whenTrue().roots()) || opensBoundary(show.whenFalse().roots());
+        add(new Show(show), opens ? BOUNDARY_CLOSE + closing : "");
+        constant.append(BOUNDARY_CLOSE);
     }
 
     private void boundaryText(BoundaryText text) {
         constant.append("<!--$ id=").append(text.id().value()).append("-->");
         add(new Text(text.value()));
-        constant.append("<!--/-->");
+        constant.append(BOUNDARY_CLOSE);
     }
 
-    private void element(ElementPlan element, Address address, Expression text) {
+    private void element(ElementPlan element, Address address, Expression text, String closing) {
         constant.append('<').append(element.tag());
         for (var attribute : element.attributes()) {
             if (Constant.is(attribute.value())) {
@@ -81,8 +84,9 @@ public class MarkupBuilder {
         if (element.kind() == TagKind.VOID) return;
 
         if (text != null) add(new Text(text));
-        nodes(element.children());
-        constant.append("</").append(element.tag()).append('>');
+        var end = "</" + element.tag() + ">";
+        nodes(element.children(), end + closing);
+        constant.append(end);
     }
 
     private void styles(List<StyleVariable> styles) {
@@ -162,6 +166,17 @@ public class MarkupBuilder {
         ops.add(op);
     }
 
+    private void add(Op op, String closing) {
+        if (closing.isEmpty()) {
+            add(op);
+            return;
+        }
+
+        add(new Push(closing));
+        ops.add(op);
+        ops.add(Pop.POP);
+    }
+
     private void flush() {
         if (constant.isEmpty()) return;
 
@@ -175,5 +190,23 @@ public class MarkupBuilder {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static boolean opensBoundary(List<PlanNode> nodes) {
+        for (var node : nodes) {
+            var opens = switch (node) {
+                case ComponentPlan ignored -> true;
+                case RowComponent ignored -> true;
+                case ListPlan ignored -> true;
+                case SlotPlan ignored -> true;
+                case ShowPlan show -> opensBoundary(show.whenTrue().roots()) || opensBoundary(show.whenFalse().roots());
+                case ElementPlan element -> opensBoundary(element.children());
+                case StaticText ignored -> false;
+                case BoundaryText ignored -> false;
+            };
+            if (opens) return true;
+        }
+
+        return false;
     }
 }
