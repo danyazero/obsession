@@ -11,9 +11,17 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public final class RenderContext {
+    private static final System.Logger LOGGER = System.getLogger(RenderContext.class.getName());
     private static final byte[] STATE_OPEN = Html.bytes("<script type=\"application/json\" id=\"o:state\">");
-    private static final byte[] STATE_CLOSE = Html.bytes("</script>");
+    private static final byte[] FAILURE_OPEN = Html.bytes("<script type=\"application/json\" id=\"o:failure\">");
+    private static final byte[] SCRIPT_CLOSE = Html.bytes("</script>");
     private static final byte[] BOUNDARY_CLOSE = Html.bytes("<!--/-->");
+    private static final byte[] DEFAULT_PAGE_OPEN = Html.bytes("<template id=\"o:failure-page\"><main>"
+            + "<h1>The page cannot be shown</h1>"
+            + "<p>An error occurred on the server. Incident: <code>");
+    private static final byte[] DEFAULT_PAGE_CLOSE = Html.bytes("</code></p>"
+            + "<p><a href=\"\">Load the page again</a></p>"
+            + "</main></template>");
 
     private final Utf8 out;
     private final Dependencies dependencies;
@@ -44,7 +52,7 @@ public final class RenderContext {
 
         out.write(STATE_OPEN);
         Escape.json(codec.encode(block), out);
-        out.write(STATE_CLOSE);
+        out.write(SCRIPT_CLOSE);
     }
     
     public void text(Object value) throws IOException {
@@ -147,6 +155,22 @@ public final class RenderContext {
                     : "The document ends, but a pushed closing text is not popped");
         }
         safePoint();
+    }
+
+    public String fail(Throwable exception, StateCodec codec) throws IOException {
+        var id = UUID.randomUUID().toString();
+        LOGGER.log(System.Logger.Level.ERROR, "The render of the page failed, incident " + id, exception);
+
+        unwind();
+        out.write(FAILURE_OPEN);
+        Escape.json(FailureRecord.json(id, exception, codec), out);
+        out.write(SCRIPT_CLOSE);
+        out.write(DEFAULT_PAGE_OPEN);
+        Escape.text(id, out);
+        out.write(DEFAULT_PAGE_CLOSE);
+        safePoint();
+
+        return id;
     }
 
     void unwind() throws IOException {
