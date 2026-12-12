@@ -51,7 +51,7 @@ public final class RenderContext {
         }
 
         out.write(STATE_OPEN);
-        Escape.json(codec.encode(block), out);
+        codec.write(block, new JsonStream(out));
         out.write(SCRIPT_CLOSE);
     }
     
@@ -169,7 +169,7 @@ public final class RenderContext {
 
         unwind();
         out.write(FAILURE_OPEN);
-        Escape.json(FailureRecord.json(id, exception, codec), out);
+        new JsonStream(out).write(FailureRecord.json(id, exception, codec));
         out.write(SCRIPT_CLOSE);
         out.write(DEFAULT_PAGE_OPEN);
         Escape.text(id, out);

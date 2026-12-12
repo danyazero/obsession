@@ -92,16 +92,6 @@ public class EscapeTest {
     }
 
     @Test
-    void json_escapesOnlyLessThan() throws IOException {
-        assertEquals("{\"a\":\"\\u003c/script>&\\\"\"}", run(Escape::json, "{\"a\":\"</script>&\\\"\"}"));
-    }
-
-    @Test
-    void json_stopsACommentFromOpening() throws IOException {
-        assertEquals("\"\\u003c!--\"", run(Escape::json, "\"<!--\""));
-    }
-
-    @Test
     void escape_writesToTheGivenOutputAfterWhatIsThere() throws IOException {
         var out = new StringBuilder("<p>");
         Escape.text("a<b", out);

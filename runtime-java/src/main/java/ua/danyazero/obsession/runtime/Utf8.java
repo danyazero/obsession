@@ -18,10 +18,18 @@ final class Utf8 implements Appendable {
     }
 
     void write(byte[] bytes) {
+        write(bytes, 0, bytes.length);
+    }
+
+    void write(byte[] bytes, int offset, int length) {
         lone();
-        reserve(bytes.length);
-        System.arraycopy(bytes, 0, buffer, size, bytes.length);
-        size += bytes.length;
+        copy(bytes, offset, length);
+    }
+
+    void write(byte b) {
+        lone();
+        reserve(1);
+        buffer[size++] = b;
     }
 
     void handOver() throws IOException {
@@ -111,6 +119,12 @@ final class Utf8 implements Appendable {
 
         high = 0;
         codePoint('?');
+    }
+
+    private void copy(byte[] bytes, int offset, int length) {
+        reserve(length);
+        System.arraycopy(bytes, offset, buffer, size, length);
+        size += length;
     }
 
     private void reserve(int bytes) {

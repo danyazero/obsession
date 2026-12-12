@@ -61,17 +61,6 @@ public final class Escape {
         }
     }
 
-    public static void json(CharSequence json, Appendable out) throws IOException {
-        int start = 0;
-        for (int i = 0; i < json.length(); i++) {
-            if (json.charAt(i) != '<') continue;
-
-            out.append(json, start, i).append("\\u003c");
-            start = i + 1;
-        }
-        out.append(json, start, json.length());
-    }
-
     private static boolean isSafeInKey(char c) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '.' || c == ':';
     }

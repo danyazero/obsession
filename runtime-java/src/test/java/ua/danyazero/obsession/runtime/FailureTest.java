@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class FailureTest {
 
-    private static final StateCodec CODEC = FailureTest::json;
+    private static final StateCodec CODEC = (value, out) -> out.write(json(value).getBytes(StandardCharsets.UTF_8));
     private static final String RECORD = "<script type=\"application/json\" id=\"o:failure\">";
     private static final String PAGE = "<template id=\"o:failure-page\">";
 

@@ -4,6 +4,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
 import ua.danyazero.obsession.runtime.StateCodec;
 
+import java.io.OutputStream;
 import java.time.Instant;
 
 final class JacksonStateCodec implements StateCodec {
@@ -13,7 +14,7 @@ final class JacksonStateCodec implements StateCodec {
             .build();
 
     @Override
-    public String encode(Object value) {
-        return mapper.writeValueAsString(value);
+    public void write(Object value, OutputStream out) {
+        mapper.writeValue(out, value);
     }
 }
