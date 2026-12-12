@@ -7,6 +7,7 @@ import ua.danyazero.obsession.api.action.ErrorDetails;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,12 +27,7 @@ public class FailureTest {
     private static final String PAGE = "<template id=\"o:failure-page\">";
 
     private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-    private final RenderContext ctx = new RenderContext(bytes, new Dependencies() {
-        @Override
-        public <T> T get(Class<T> type) {
-            return null;
-        }
-    });
+    private final RenderContext ctx = context(bytes);
     private final Logger logger = Logger.getLogger(RenderContext.class.getName());
     private final List<LogRecord> logged = new ArrayList<>();
     private final Handler handler = new Handler() {
@@ -144,6 +140,42 @@ public class FailureTest {
         assertDoesNotThrow(ctx::end);
     }
 
+    @Test
+    void failureOfAWriteToTheStream_isThrownAgain_andNoIncidentIsLogged() throws IOException {
+        var broken = new IOException("Broken pipe");
+        var ctx = context(new BrokenStream(broken, false));
+        ctx.write(Html.bytes("<main>"));
+
+        var thrown = assertThrows(IOException.class, () -> ctx.open(Boundary.id(0)));
+
+        assertSame(broken, thrown);
+        assertSame(broken, assertThrows(IOException.class, () -> ctx.fail(thrown, CODEC)));
+        assertTrue(logged.isEmpty());
+    }
+
+    @Test
+    void otherExceptionAfterAFailedFlush_isSuppressedByTheFailureOfTheStream() {
+        var broken = new IOException("Broken pipe");
+        var ctx = context(new BrokenStream(broken, true));
+        assertThrows(IOException.class, ctx::flush);
+        var other = new IllegalStateException("no tasks");
+
+        var thrown = assertThrows(IOException.class, () -> ctx.fail(other, CODEC));
+
+        assertSame(broken, thrown);
+        assertArrayEquals(new Throwable[] { other }, thrown.getSuppressed());
+        assertTrue(logged.isEmpty());
+    }
+
+    private static RenderContext context(OutputStream out) {
+        return new RenderContext(out, new Dependencies() {
+            @Override
+            public <T> T get(Class<T> type) {
+                return null;
+            }
+        });
+    }
+
     private String html() throws IOException {
         ctx.end();
         return bytes.toString(StandardCharsets.UTF_8);
@@ -162,6 +194,31 @@ public class FailureTest {
                     .collect(Collectors.joining(",", "{", "}"));
             default -> throw new IllegalArgumentException("The test codec does not know " + value.getClass());
         };
+    }
+
+    private static final class BrokenStream extends OutputStream {
+        private final IOException failure;
+        private final boolean onFlushOnly;
+
+        BrokenStream(IOException failure, boolean onFlushOnly) {
+            this.failure = failure;
+            this.onFlushOnly = onFlushOnly;
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            if (!onFlushOnly) throw failure;
+        }
+
+        @Override
+        public void write(byte[] bytes, int offset, int length) throws IOException {
+            if (!onFlushOnly) throw failure;
+        }
+
+        @Override
+        public void flush() throws IOException {
+            throw failure;
+        }
     }
 
     private static final class NotFound extends RuntimeException implements ErrorDetails<Object> {

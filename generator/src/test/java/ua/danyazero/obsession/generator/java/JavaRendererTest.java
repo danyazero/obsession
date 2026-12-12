@@ -32,7 +32,6 @@ public class JavaRendererTest {
         assertEquals("""
                 package app;
 
-                import java.io.IOException;
                 import ua.danyazero.obsession.runtime.Boundary;
                 import ua.danyazero.obsession.runtime.Html;
                 import ua.danyazero.obsession.runtime.RenderContext;
@@ -44,7 +43,7 @@ public class JavaRendererTest {
 
                     private Counter$$Renderer() { }
 
-                    public static void render(Counter self, RenderContext ctx, Boundary at) throws IOException {
+                    public static void render(Counter self, RenderContext ctx, Boundary at) throws Exception {
                         ctx.open(at, "k3f9a", s -> {
                             s.state("count", self.count);
                         });
@@ -65,7 +64,7 @@ public class JavaRendererTest {
         var plan = unit("app.Tasks", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
 
         assertEquals("""
-                    public static void render(Tasks self, RenderContext ctx, Boundary at) throws IOException {
+                    public static void render(Tasks self, RenderContext ctx, Boundary at) throws Exception {
                         self.load(ctx.dependency(TaskService.class), ctx.dependency(Clock.class));
                         self.count();
                         ctx.open(at, "a1b2c", s -> {
@@ -83,7 +82,7 @@ public class JavaRendererTest {
         var plan = unit("app.Logo", new PlainElement("img", TagKind.VOID, List.of(attribute("alt", string("Logo"), AttributeKind.VALUE)), List.of(), List.of()));
 
         assertEquals("""
-                    public static void render(Logo self, RenderContext ctx, Boundary at) throws IOException {
+                    public static void render(Logo self, RenderContext ctx, Boundary at) throws Exception {
                         ctx.open(at, "a1b2c", s -> { });
                         ctx.write(C0);
                         ctx.close();
@@ -100,7 +99,7 @@ public class JavaRendererTest {
                         branch(new ComponentPlan("app.Badge", new BoundaryId(0), List.of()))))));
 
         assertEquals("""
-                    public static void render(Home self, RenderContext ctx, Boundary at) throws IOException {
+                    public static void render(Home self, RenderContext ctx, Boundary at) throws Exception {
                         ctx.open(at, "k3f9a", s -> {
                             s.state("open", self.open);
                         });
@@ -145,7 +144,7 @@ public class JavaRendererTest {
         var plan = unit("app.Home", new PlainElement("main", TagKind.NORMAL, List.of(), List.of(), List.of()));
 
         assertEquals("""
-                    public static void render(Home self, RenderContext ctx, Boundary at) throws IOException {
+                    public static void render(Home self, RenderContext ctx, Boundary at) throws Exception {
                         ctx.open(at, "k3f9a", s -> {
                             s.state("count", self.count);
                             s.prop("user", self.user);
@@ -252,7 +251,7 @@ public class JavaRendererTest {
         assertTrue(printed.contains("import ua.danyazero.obsession.runtime.Content;\n"), printed);
         assertTrue(printed.contains("C2 = Html.bytes(\"<p>hi</p>\");"), printed);
         assertEquals("""
-                    public static void render(Home self, RenderContext ctx, Boundary at) throws IOException {
+                    public static void render(Home self, RenderContext ctx, Boundary at) throws Exception {
                         ctx.open(at, "k3f9a", s -> { });
                         ctx.write(C0);
                         ctx.push(C1);
@@ -325,7 +324,7 @@ public class JavaRendererTest {
         assertTrue(printed.contains("C1 = Html.bytes(\"<!--/--></ul>\");"), printed);
         assertTrue(printed.contains("C2 = Html.bytes(\"<li o:id=\\\"0\\\">\");"), printed);
         assertEquals("""
-                    public static void render(Home self, RenderContext ctx, Boundary at) throws IOException {
+                    public static void render(Home self, RenderContext ctx, Boundary at) throws Exception {
                         ctx.open(at, "k3f9a", s -> { });
                         ctx.write(C0);
                         ctx.push(C1);
@@ -496,7 +495,7 @@ public class JavaRendererTest {
         var printed = JavaRenderer.print("k3f9a", home(), PlanBuilder.componentPlan("app.Home", view));
 
         assertEquals("""
-                    public static void render(Home self, RenderContext ctx, Boundary at) throws IOException {
+                    public static void render(Home self, RenderContext ctx, Boundary at) throws Exception {
                         ctx.open(at, "k3f9a", s -> { });
                         ReactiveList<Task> open$ = Lists.orEmpty(self.tasks).where(t$ -> !t$.done()).sortedBy($it -> $it.title());
                         long count$ = open$.size();

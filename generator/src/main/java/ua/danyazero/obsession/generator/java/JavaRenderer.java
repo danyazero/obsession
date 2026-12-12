@@ -53,7 +53,7 @@ public class JavaRenderer {
                   + java.type(component.qualifiedName()) + " self, "
                   + java.type(RUNTIME + "RenderContext") + " ctx, "
                   + java.type(RUNTIME + "Boundary") + " at) throws "
-                  + java.type("java.io.IOException") + " {"
+                  + java.type("java.lang.Exception") + " {"
         );
 
         loaders(component);

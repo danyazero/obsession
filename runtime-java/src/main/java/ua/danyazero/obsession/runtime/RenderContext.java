@@ -158,6 +158,12 @@ public final class RenderContext {
     }
 
     public String fail(Throwable exception, StateCodec codec) throws IOException {
+        var broken = out.failure();
+        if (broken != null) {
+            if (broken != exception) broken.addSuppressed(exception);
+            throw broken;
+        }
+
         var id = UUID.randomUUID().toString();
         LOGGER.log(System.Logger.Level.ERROR, "The render of the page failed, incident " + id, exception);
 

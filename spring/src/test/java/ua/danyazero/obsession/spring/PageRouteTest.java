@@ -9,6 +9,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -60,8 +61,33 @@ public class PageRouteTest {
     }
 
     @Test
-    void errorAfterTheHead_closesTheConnection() {
-        assertThrows(IOException.class, () -> send(HttpRequest.newBuilder(uri("/broken")).GET()));
+    void errorAfterTheHead_endsTheDocument_withTheFailureRecordAndTheErrorPage_inPlaceOfTheRootAndTheState() throws Exception {
+        var response = send(HttpRequest.newBuilder(uri("/broken")).GET());
+        var body = response.body();
+
+        assertEquals(200, response.statusCode());
+        var failure = Pattern.compile("<body><!--\\$\\w+ id=0 ref=0--><!--/-->"
+                + "<script type=\"application/json\" id=\"o:failure\">\\{\"id\":\"([0-9a-f-]+)\","
+                + "\"types\":\\[\"java.lang.ArithmeticException\",\"java.lang.RuntimeException\",\"java.lang.Exception\",\"java.lang.Throwable\"]}</script>"
+                + "<template id=\"o:failure-page\">.*<code>([0-9a-f-]+)</code>.*</template>"
+                + "<script type=\"module\" src=\"/_obsession/[^\"]+\"></script></body></html>").matcher(body);
+        assertTrue(failure.find(), body);
+        assertEquals(failure.group(1), failure.group(2));
+        assertFalse(body.contains("o:state"), body);
+    }
+
+    @Test
+    void checkedExceptionOfALoaderInAChild_closesTheMarkupThatWasOpen_atTheLastCompleteBoundary() throws Exception {
+        var response = send(HttpRequest.newBuilder(uri("/unavailable")).GET());
+        var body = response.body();
+
+        assertEquals(200, response.statusCode());
+        assertTrue(Pattern.compile("<body><!--\\$\\w+ id=0--><div><h1>Tasks</h1><section>"
+                + "<!--\\$\\w+ id=0 ref=0--><span o:id=\"0\">2</span><!--/-->"
+                + "</section></div><!--/-->"
+                + "<script type=\"application/json\" id=\"o:failure\">\\{\"id\":\"[0-9a-f-]+\","
+                + "\"types\":\\[\"java.io.FileNotFoundException\",\"java.io.IOException\",").matcher(body).find(), body);
+        assertTrue(body.endsWith("</script></body></html>"), body);
     }
 
     private URI uri(String path) {

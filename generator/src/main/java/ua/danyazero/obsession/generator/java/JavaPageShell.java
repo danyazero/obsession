@@ -72,8 +72,12 @@ public class JavaPageShell {
         write("></head><body>");
         java.line("ctx.flush();");
 
+        java.open("try {");
         java.line(java.type(ClassName.renderer(page.qualifiedName()).qualifiedName()) + ".render(self, ctx, " + java.type(RUNTIME + "Boundary") + ".id(0));");
         java.line("ctx.stateBlock(codec);");
+        java.reopen("} catch (" + java.type("java.lang.Exception") + " e) {");
+        java.line("ctx.fail(e, codec);");
+        java.close("}");
 
         write("<script type=\"module\"");
         url("src", files.bundle());

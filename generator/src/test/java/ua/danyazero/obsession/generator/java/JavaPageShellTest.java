@@ -17,7 +17,7 @@ public class JavaPageShellTest {
     private static final PageFiles FILES = new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", null);
 
     @Test
-    void shell_makesThePage_andWritesTheHead_theRoot_theStateBlock_andTheScript() {
+    void shell_makesThePage_andWritesTheHead_theRoot_theStateBlock_andTheScript_orTheFailureInPlaceOfTheRootAndTheBlock() {
         assertEquals("""
                 package app;
                 
@@ -53,8 +53,12 @@ public class JavaPageShellTest {
                         ctx.attribute("href", assets + "runtime.4f2a9c1e.js");
                         ctx.write(C2);
                         ctx.flush();
-                        Home$$Renderer.render(self, ctx, Boundary.id(0));
-                        ctx.stateBlock(codec);
+                        try {
+                            Home$$Renderer.render(self, ctx, Boundary.id(0));
+                            ctx.stateBlock(codec);
+                        } catch (Exception e) {
+                            ctx.fail(e, codec);
+                        }
                         ctx.write(C3);
                         ctx.attribute("src", assets + "k3f9a.1a2b3c4d.js");
                         ctx.write(C4);

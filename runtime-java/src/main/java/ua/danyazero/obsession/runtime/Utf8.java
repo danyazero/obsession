@@ -11,6 +11,7 @@ final class Utf8 implements Appendable {
     private byte[] buffer = new byte[CAPACITY];
     private int size;
     private char high;
+    private IOException failure;
 
     Utf8(OutputStream out) {
         this.out = out;
@@ -26,7 +27,12 @@ final class Utf8 implements Appendable {
     void handOver() throws IOException {
         if (size == 0) return;
 
-        out.write(buffer, 0, size);
+        try {
+            out.write(buffer, 0, size);
+        } catch (IOException e) {
+            failure = e;
+            throw e;
+        }
         size = 0;
     }
 
@@ -37,7 +43,16 @@ final class Utf8 implements Appendable {
 
     void flush() throws IOException {
         handOver();
-        out.flush();
+        try {
+            out.flush();
+        } catch (IOException e) {
+            failure = e;
+            throw e;
+        }
+    }
+
+    IOException failure() {
+        return failure;
     }
 
     @Override
