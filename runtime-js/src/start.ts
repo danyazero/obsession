@@ -4,6 +4,7 @@ import { index } from "./index.ts";
 import type { Dispose } from "./scope.ts";
 import { Page, type HydrationError } from "./page.ts";
 import { Binder, type UnitFunction } from "./bind.ts";
+import { showFailure } from "./failure.ts";
 
 export interface StartOptions {
     readonly root?: Node;
@@ -14,11 +15,18 @@ const running = new WeakSet<Node>();
 
 export function start(descriptor: Descriptor, fn: UnitFunction, options: StartOptions = {}): Dispose {
     const root = options.root ?? document.body;
-    const page = new Page(root.ownerDocument ?? (root as Document), options.onError);
+    const owner = root.ownerDocument ?? (root as Document);
+    const page = new Page(owner, options.onError);
     if (running.has(root)) {
         page.report("The page is not started again", [
             "The runtime already runs on this root. Call the dispose of the first start before a new start",
         ]);
+        return () => {};
+    }
+
+    const failure = owner.getElementById("o:failure");
+    if (failure !== null) {
+        showFailure(root as ParentNode, failure, page);
         return () => {};
     }
 
