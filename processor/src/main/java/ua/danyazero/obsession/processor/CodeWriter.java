@@ -40,7 +40,7 @@ public class CodeWriter {
         this.manifest = manifest;
     }
 
-    void page(TypeElement page, LinkResult head, LinkResult result) {
+    void page(TypeElement page, LinkResult result) {
         var closure = closureOf(result);
         var root = closure.get(result.root());
         if (root == null) {
@@ -55,12 +55,6 @@ public class CodeWriter {
             }
         }
 
-        var headPlan = head == null ? null : head.planOf(head.root());
-        if (head != null && headPlan == null) {
-            messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no code: The head component " + head.root() + " has no plan", page);
-            return;
-        }
-
         ComponentOutput renderer;
         try {
             renderer = Generator.component(root);
@@ -71,7 +65,7 @@ public class CodeWriter {
 
         PageOutput output;
         try {
-            output = Generator.page(new Page(headPlan, root, manifest, List.copyOf(closure.values()), blueprintsOf(result)));
+            output = Generator.page(new Page(root, manifest, List.copyOf(closure.values()), blueprintsOf(result)));
         } catch (GeneratorException e) {
             messager.printMessage(Diagnostic.Kind.ERROR, e.getMessage(), page);
             return;

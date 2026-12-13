@@ -82,7 +82,7 @@ public final class Blueprints {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
         return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", false,
-                new PageConfig("/", title, "en", null), head,
+                new PageConfig("/", title, "en"), head,
                 List.of(), List.of(), List.of(), List.of(), List.of(), div()));
     }
 

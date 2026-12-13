@@ -89,9 +89,8 @@ public final class ObsessionProcessor extends AbstractProcessor {
 
         for (var page : pages) {
             var result = link(page);
-            var head = linkHead(page);
-            if (codeWriter != null && !result.hasErrors() && (head == null || !head.hasErrors())) {
-                codeWriter.page(page, head, result);
+            if (codeWriter != null && !result.hasErrors()) {
+                codeWriter.page(page, result);
             }
         }
 
@@ -161,16 +160,6 @@ public final class ObsessionProcessor extends AbstractProcessor {
                 .forEach(problem -> report(problem, component));
 
         return result;
-    }
-
-    private LinkResult linkHead(TypeElement page) {
-        if (
-                units.get(page.getQualifiedName().toString()) instanceof ComponentUnit(var blueprint)
-                && blueprint.page().hasHead()
-        ) {
-            return link(blueprint.page().head(), page);
-        }
-        return null;
     }
 
     private void report(Problem problem, TypeElement page) {

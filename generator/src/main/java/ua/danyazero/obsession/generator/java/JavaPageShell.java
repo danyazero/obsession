@@ -2,16 +2,12 @@ package ua.danyazero.obsession.generator.java;
 
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.escape.Escape;
-import ua.danyazero.obsession.generator.markup.MarkupBuilder;
-import ua.danyazero.obsession.generator.markup.Static;
 import ua.danyazero.obsession.generator.markup.Writer;
 import ua.danyazero.obsession.generator.names.ClassName;
 import ua.danyazero.obsession.generator.names.PageFiles;
-import ua.danyazero.obsession.plan.UnitPlan;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.Objects;
 
 public class JavaPageShell {
 
@@ -23,14 +19,14 @@ public class JavaPageShell {
         this.java = new JavaWriter(name);
     }
 
-    public static String print(UnitPlan head, ComponentBlueprint page, PageFiles files) {
+    public static String print(ComponentBlueprint page, PageFiles files) {
         if (!page.isPage()) {
             throw new IllegalArgumentException("A page shell is printed for a @Page, but " + page.qualifiedName() + " is not a page");
         }
 
         var shell = new JavaPageShell(ClassName.page(page.qualifiedName()));
         shell.shell(page);
-        shell.render(page, head, files);
+        shell.render(page, files);
 
         return shell.java.finish();
     }
@@ -50,7 +46,7 @@ public class JavaPageShell {
       java.newLine();
     }
 
-    private void render(ComponentBlueprint page, UnitPlan head, PageFiles files) {
+    private void render(ComponentBlueprint page, PageFiles files) {
         var context = java.type(RUNTIME + "RenderContext");
         java.open("public static void render("
                 + java.type(page.qualifiedName()) + " self, "
@@ -61,7 +57,7 @@ public class JavaPageShell {
                 + java.type("java.io.IOException") + " {"
         );
         java.line("var ctx = new " + context + "(out, dependencies);");
-        write(documentStart(page) + customHead(page, head) + "<link rel=\"modulepreload\"");
+        write(documentStart(page) + "<link rel=\"modulepreload\"");
         url("href", files.bundle());
         write("><link rel=\"modulepreload\"");
         url("href", files.runtime());
@@ -94,27 +90,6 @@ public class JavaPageShell {
         escaped(Escape::text, page.page().title(), head);
 
         return head.append("</title>").toString();
-    }
-
-    private static String customHead(ComponentBlueprint page, UnitPlan head) {
-
-        var name = page.page().head();
-        var owner = head == null ? null : head.owner();
-        if (!Objects.equals(name, owner)) {
-            throw new IllegalArgumentException("The head component of " + page.qualifiedName() + " is " + name + ", but the plan is of " + owner);
-        }
-        if (head == null) return "";
-
-        var markup = new StringBuilder();
-        for (var op : MarkupBuilder.build(head).ops()) {
-            if (!(op instanceof Static(String text))) {
-                throw new IllegalArgumentException("The head component " + name + " of " + page.qualifiedName() + " can only give constant markup, but its markup has a " + op.getClass().getSimpleName() + " operation");
-            }
-
-            markup.append(text);
-        }
-
-        return markup.toString();
     }
 
     private void write(String markup) {

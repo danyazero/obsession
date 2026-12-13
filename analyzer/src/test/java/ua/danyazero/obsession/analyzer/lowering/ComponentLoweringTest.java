@@ -67,7 +67,7 @@ class ComponentLoweringTest {
                 }
                 """);
 
-        assertEquals(new PageConfig("/", "Tasks", "uk", null), blueprint.page());
+        assertEquals(new PageConfig("/", "Tasks", "uk"), blueprint.page());
         assertTrue(blueprint.isPage());
     }
 
@@ -80,7 +80,7 @@ class ComponentLoweringTest {
                 }
                 """);
 
-        assertEquals(new PageConfig("/", "", "en", null), blueprint.page());
+        assertEquals(new PageConfig("/", "", "en"), blueprint.page());
     }
 
     @Test
@@ -586,22 +586,6 @@ class ComponentLoweringTest {
                 """);
 
         verify(diagnostics, never()).error(any(), any(), any(Object[].class));
-    }
-
-    @Test
-    void page_recordsTheNameOfItsHeadComponent() throws Exception {
-        var blueprint = lower("""
-                @Page(path = "/", head = Head.class)
-                class T implements ReactiveComponent {
-                    public ReactiveView render() { return null; }
-                }
-                class Head implements StaticComponent {
-                    public StaticView render() { return null; }
-                }
-                """);
-
-        assertEquals(new PageConfig("/", "", "en", "Head"), blueprint.page());
-        assertTrue(blueprint.page().hasHead());
     }
 
     @Test

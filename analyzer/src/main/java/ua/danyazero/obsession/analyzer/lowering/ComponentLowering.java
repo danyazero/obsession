@@ -3,8 +3,6 @@ package ua.danyazero.obsession.analyzer.lowering;
 import java.util.ArrayList;
 import java.util.List;
 import javax.lang.model.element.*;
-import javax.lang.model.type.DeclaredType;
-import javax.lang.model.type.MirroredTypeException;
 import javax.lang.model.util.ElementFilter;
 
 import com.sun.source.tree.*;
@@ -129,24 +127,7 @@ public class ComponentLowering {
             diagnostics.error(javac.pathOf(type), ErrorCode.PAGE_PATH_INVALID, type.getQualifiedName().toString(), page.path());
         }
 
-        return new PageConfig(page.path(), page.title(), page.lang(), headOf(type, page));
-    }
-
-    private static String headOf(TypeElement type, Page page) {
-        try {
-            var name = page.head().getCanonicalName();
-            return name.equals(STATIC_COMPONENT) ? null : name;
-        } catch (MirroredTypeException e) {
-            if (
-                    e.getTypeMirror() instanceof DeclaredType declared
-                    && declared.asElement() instanceof TypeElement element
-            ) {
-                var name = element.getQualifiedName().toString();
-                return name.equals(STATIC_COMPONENT) ? null : name;
-            }
-
-            throw new IllegalArgumentException("Cannot read the head of @Page on " + type.getQualifiedName() + ". Expected a class, but got: " + e.getTypeMirror());
-        }
+        return new PageConfig(page.path(), page.title(), page.lang());
     }
 
     private List<StateField> stateOf(TypeElement type, Owner unit) {

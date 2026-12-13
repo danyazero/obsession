@@ -31,7 +31,7 @@ public class GeneratorTest {
 
     private static final Component HOME = new Component(
             "k3f9a",
-            new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("/", "Home", "en", null), null,
+            new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("/", "Home", "en"), null,
                     List.of(new StateField("count", "int", null)), List.of(), List.of(), List.of(), List.of(), null),
             new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(
                     new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
@@ -49,7 +49,7 @@ public class GeneratorTest {
 
     @Test
     void page_namesTheBundleWithThePageHashAndTheContentHash() {
-        var output = Generator.page(new Page(null, HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint())));
+        var output = Generator.page(new Page(HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint())));
 
         var content = Hash.hex(output.bundle().content().getBytes(StandardCharsets.UTF_8)).substring(0, 8);
         assertEquals("k3f9a." + content + ".js", output.bundle().file());
@@ -58,7 +58,7 @@ public class GeneratorTest {
 
     @Test
     void page_givesTheShellWithTheNamesOfTheBundleAndTheRuntime() {
-        var output = Generator.page(new Page(null, HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint())));
+        var output = Generator.page(new Page(HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint())));
 
         assertEquals(new ClassName("app", "Home$$Page"), output.shell());
         assertTrue(output.source().contains("assets + \"" + output.bundle().file() + "\""), output.source());
@@ -67,7 +67,7 @@ public class GeneratorTest {
 
     @Test
     void page_withoutRules_hasNoStylesheet() {
-        var output = Generator.page(new Page(null, HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint())));
+        var output = Generator.page(new Page(HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint())));
 
         assertFalse(output.hasStylesheet());
         assertFalse(output.source().contains("stylesheet"), output.source());
@@ -79,7 +79,7 @@ public class GeneratorTest {
         var badge = new ComponentBlueprint("app.Badge", "Badge", "Badge.java", false, null, null,
                 List.of(), List.of(), List.of(), List.of(), List.of(rule), null);
 
-        var output = Generator.page(new Page(null, HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint(), badge)));
+        var output = Generator.page(new Page(HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint(), badge)));
 
         var content = Hash.hex(".oa{color:red}\n".getBytes(StandardCharsets.UTF_8)).substring(0, 8);
         assertEquals("k3f9a." + content + ".css", output.stylesheet().file());
@@ -89,7 +89,7 @@ public class GeneratorTest {
 
     @Test
     void page_givesTheSameBytesForTheSameInput() {
-        var input = new Page(null, HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint()));
+        var input = new Page(HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint()));
 
         assertEquals(Generator.page(input), Generator.page(input));
     }
