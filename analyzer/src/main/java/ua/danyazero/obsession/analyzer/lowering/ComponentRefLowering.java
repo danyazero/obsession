@@ -83,7 +83,7 @@ public class ComponentRefLowering {
             || !(javac.elementOf(at) instanceof ExecutableElement constructor) 
             || constructor.isVarArgs()
 		    || !(constructor.getEnclosingElement() instanceof TypeElement type)
-			|| !javac.isComponent(type.asType())) {
+			|| !(javac.isComponent(type.asType()) || javac.isHeadComponent(type.asType()))) {
                 
 			return diagnostics.error(at.path(), ErrorCode.VIEW_COMPONENT_UNSUPPORTED, tree);
 		}

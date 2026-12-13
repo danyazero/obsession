@@ -48,7 +48,9 @@ public class ElementLowering {
 
     private List<Expression> lowerChildren(List<? extends ExpressionTree> arguments, Scope elementScope) {
         return childrenOf(arguments).stream()
-                .map(it -> views.lower(it, elementScope))
+                .map(it -> javac.isString(elementScope.at(it))
+                        ? views.lowerText(it, elementScope)
+                        : views.lower(it, elementScope))
                 .toList();
     }
 

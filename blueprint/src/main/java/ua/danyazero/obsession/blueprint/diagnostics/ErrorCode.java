@@ -389,7 +389,23 @@ public enum ErrorCode {
 
     PAGE_CONSTRUCTOR_MISSING(
             "Page '%s' has no constructor that its page shell can call. Add a constructor without parameters "
-            + "that is not private, and do not make the class abstract.");
+            + "that is not private, and do not make the class abstract."),
+
+    PAGE_HEAD_NOT_ON_PAGE(
+            "Component '%s' implements PageHead, but it has no @Page. Only a page has a head. Add @Page to the "
+            + "component, or remove PageHead."),
+
+    HEAD_COMPONENT_STATE(
+            "Head component '%s' has the @State field '%s'. A head component has no state: it gets all its values "
+            + "through its constructor. Remove @State, and give the value through the constructor."),
+
+    HEAD_COMPONENT_LOADER(
+            "Head component '%s' has the loader '%s'. A head component has no loader. Load the data in the page, "
+            + "and give it to the head component through its constructor."),
+
+    HEAD_COMPONENT_HANDLER(
+            "Head component '%s' has the handler '%s'. The head has no events, so a head component has no handler. "
+            + "Remove the handler.");
 
 
     ErrorCode(String template) {

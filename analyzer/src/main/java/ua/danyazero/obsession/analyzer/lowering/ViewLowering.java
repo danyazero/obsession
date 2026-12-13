@@ -13,6 +13,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.HeadNode;
 import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
 
@@ -112,6 +113,7 @@ public class ViewLowering {
 
         if (javac.isEach(method)) return lists.each(invocation, invocationScope);
         if (javac.isEmpty(method)) return lists.empty(invocation, invocationScope);
+        if (javac.isHeadOf(method)) return head(invocation, invocationScope);
 
         if (factory != null) {
             if (!isBuiltIn(method)) {
@@ -126,6 +128,21 @@ public class ViewLowering {
         }
 
         return unsupportedView(invocationScope);
+    }
+
+    Expression lowerText(ExpressionTree tree, Scope scope) {
+        var value = values.lower(tree, scope);
+
+        return value.isError() ? Expression.ERROR : new TextNode(value, javac.positionOf(scope.at(tree).path()));
+    }
+
+    private Expression head(MethodInvocationTree invocation, Scope invocationScope) {
+        var children = invocation.getArguments().stream()
+                .map(it -> lower(it, invocationScope))
+                .toList();
+        if (children.stream().anyMatch(Expression::isError)) return Expression.ERROR;
+
+        return new HeadNode(children, javac.positionOf(invocationScope.path()));
     }
 
     private Expression text(MethodInvocationTree invocation, Scope invocationScope) {

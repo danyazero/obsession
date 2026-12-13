@@ -142,6 +142,14 @@ public class Javac {
         return isAssignable(type, "ua.danyazero.obsession.api.component.Component");
     }
 
+    public boolean isHeadComponent(TypeMirror type) {
+        return isAssignable(type, "ua.danyazero.obsession.api.component.HeadComponent");
+    }
+
+    public boolean isPageHead(TypeMirror type) {
+        return isAssignable(type, "ua.danyazero.obsession.api.PageHead");
+    }
+
     public String binaryName(TypeMirror type) {
         return typeOf(type)
                 .map(it -> elements.getBinaryName(it).toString())
@@ -262,6 +270,12 @@ public class Javac {
         return method.getSimpleName().contentEquals("each")
                 && method.getEnclosingElement() instanceof TypeElement owner
                 && isReactiveList(owner.asType());
+    }
+
+    public boolean isHeadOf(ExecutableElement method) {
+        return method.getSimpleName().contentEquals("headOf")
+                && method.getEnclosingElement() instanceof TypeElement owner
+                && owner.getQualifiedName().contentEquals("ua.danyazero.obsession.api.elements.HeadElements");
     }
 
     public boolean isEmpty(ExecutableElement method) {

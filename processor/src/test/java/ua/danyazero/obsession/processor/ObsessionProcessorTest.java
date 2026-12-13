@@ -7,6 +7,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.HeadUnit;
 import ua.danyazero.obsession.blueprint.codec.BlueprintCodec;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -71,6 +72,21 @@ public class ObsessionProcessorTest {
         for (var error : result.errors()) {
             assertTrue(error.startsWith("OBS-PAGE-PATH-DUPLICATE: Pages 'Home' and 'Tasks' have the same path '/tasks'."), error);
         }
+    }
+
+    @Test
+    void headComponent_isKeptAsAHeadUnit() {
+        var result = Compilation.run(processor, HEADER + """
+                import static ua.danyazero.obsession.api.elements.HeadElements.*;
+                class OpenGraph implements HeadComponent {
+                    String title;
+                    OpenGraph(String title) { this.title = title; }
+                    public HeadView render() { return headOf(meta(it -> it.property("og:title").content(title))); }
+                }
+                """);
+
+        assertTrue(result.errors().isEmpty(), result.errors().toString());
+        assertInstanceOf(HeadUnit.class, processor.getUnits().get("OpenGraph"));
     }
 
     @Test

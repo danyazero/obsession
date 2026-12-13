@@ -109,6 +109,15 @@ public class ForeignConstructorTest {
         assertTrue(new Constructors(fx.javac).propsOf(fx.elements.getTypeElement("lib.Badge")).isEmpty());
     }
 
+    @Test
+    void headComponentOfAnotherModule_isReadFromItsHeadUnit() throws Exception {
+        var fx = fixtureWithLibrary();
+        var head = new HeadBlueprint("lib.Badge", "Badge", "Badge.java", BADGE.props(), BADGE.constructors(), Expression.ERROR);
+        var constructors = new Constructors(fx.javac, name -> new LookupResult.Found(new HeadUnit(head)));
+
+        assertEquals(Optional.of(LABEL_AND_SIZE), constructors.bindingOf(constructor(fx, 2)));
+        assertEquals(List.of("label", "size"), List.copyOf(constructors.propsOf(fx.elements.getTypeElement("lib.Badge")).keySet()));
+    }
 
     @Test
     void classWithSource_neverAsksTheLookup() throws Exception {

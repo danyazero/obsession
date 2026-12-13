@@ -88,30 +88,41 @@ public final class Constructors {
     private Optional<ConstructorBinding> foreignBindingOf(ExecutableElement constructor, TypeElement owner) {
         var signature = String.join(",", parameterTypesOf(constructor));
         
-        return blueprintOf(owner).stream()
-                .map(ComponentBlueprint::constructors)
+        return foreignUnitOf(owner).stream()
+                .map(Constructors::constructorsIn)
                 .flatMap(Collection::stream)
                 .filter(it -> it.signature().equals(signature))
                 .findFirst();
     }
 
     private Map<String, PropField> foreignProps(TypeElement owner) {
-        var blueprint = blueprintOf(owner);
-        if (blueprint.isEmpty()) return Map.of();
+        var unit = foreignUnitOf(owner);
+        if (unit.isEmpty()) return Map.of();
 
         var props = new LinkedHashMap<String, PropField>();
-        for (var prop : blueprint.get().props()) {
+        for (var prop : propsIn(unit.get())) {
             props.put(prop.name(), prop);
         }
 
         return Collections.unmodifiableMap(props);
     }
 
-    private Optional<ComponentBlueprint> blueprintOf(TypeElement owner) {
-        return lookupOf(owner) instanceof LookupResult.Found(Unit unit)
-               && unit instanceof ComponentUnit(ComponentBlueprint blueprint)
-                ? Optional.of(blueprint)
-                : Optional.empty();
+    private Optional<Unit> foreignUnitOf(TypeElement owner) {
+        return lookupOf(owner) instanceof LookupResult.Found(Unit unit) ? Optional.of(unit) : Optional.empty();
+    }
+
+    private static List<ConstructorBinding> constructorsIn(Unit unit) {
+        return switch (unit) {
+            case ComponentUnit component -> component.blueprint().constructors();
+            case HeadUnit head -> head.blueprint().constructors();
+        };
+    }
+
+    private static List<PropField> propsIn(Unit unit) {
+        return switch (unit) {
+            case ComponentUnit component -> component.blueprint().props();
+            case HeadUnit head -> head.blueprint().props();
+        };
     }
 
     public LookupResult lookupOf(TypeElement owner) {
