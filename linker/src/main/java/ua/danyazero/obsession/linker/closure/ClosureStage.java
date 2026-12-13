@@ -32,6 +32,13 @@ public class ClosureStage {
         return new Closure(stage.units);
     }
 
+    public static Closure ofView(Unit owner, Expression view, UnitLookup source, Diagnostics diagnostics) {
+        var stage = new ClosureStage(source, diagnostics);
+        stage.walk(owner, view);
+
+        return new Closure(stage.units);
+    }
+
     private ClosureStage enter(String name, Referrer from) {
         if (units.containsKey(name)) return this;
 
@@ -46,9 +53,12 @@ public class ClosureStage {
 
     private void visit(String name, Unit unit) {
         units.put(name, unit);
-        
+        walk(unit, viewOf(unit));
+    }
+
+    private void walk(Unit unit, Expression view) {
         var pending = new ArrayDeque<Expression>();
-        pending.push(viewOf(unit));
+        pending.push(view);
         while (!pending.isEmpty()) {
             var node = pending.pop();
             if (node instanceof ComponentReference reference) 

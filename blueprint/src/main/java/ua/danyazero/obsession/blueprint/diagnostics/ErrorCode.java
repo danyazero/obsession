@@ -395,6 +395,10 @@ public enum ErrorCode {
             "Component '%s' implements PageHead, but it has no @Page. Only a page has a head. Add @Page to the "
             + "component, or remove PageHead."),
 
+    PAGE_TITLE_DUPLICATE(
+            "Page '%s' has %s titles. A page has at most one title: the title of @Page, or one title element in "
+            + "head() and its head components. The browser uses only the first. Remove the other titles."),
+
     HEAD_COMPONENT_STATE(
             "Head component '%s' has the @State field '%s'. A head component has no state: it gets all its values "
             + "through its constructor. Remove @State, and give the value through the constructor."),

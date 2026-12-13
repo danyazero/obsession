@@ -1,0 +1,89 @@
+package ua.danyazero.obsession.linker;
+
+import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.diagnostics.Frame;
+import ua.danyazero.obsession.blueprint.diagnostics.Problem;
+import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static ua.danyazero.obsession.linker.Blueprints.*;
+
+public class HeadStageTest {
+
+    @Test
+    void titleOfThePage_andATitleInHead_areReported() {
+        var result = Linker.link("app.Product", source(
+                page("app.Product", "Shop", headOf(title("Product", 12)))));
+
+        var problem = result.problems().getFirst();
+        assertEquals(List.of(ErrorCode.PAGE_TITLE_DUPLICATE), codes(result));
+        assertEquals(List.of("app.Product", "2"), problem.args());
+        assertEquals(List.of(new Frame("app.Product", "Product.java", at(12))), problem.trail());
+    }
+
+    @Test
+    void titleInHead_andATitleInAHeadComponent_areReported() {
+        var result = Linker.link("app.Product", source(
+                page("app.Product", "", headOf(title("Product", 12), ref("app.Seo", 13))),
+                headComponent("app.Seo", ref("app.Titled", 4)),
+                headComponent("app.Titled", title("Seo", 7))));
+
+        var problem = result.problems().getFirst();
+        assertEquals(List.of(ErrorCode.PAGE_TITLE_DUPLICATE), codes(result));
+        assertEquals(List.of(
+                new Frame("app.Product", "Product.java", at(12)),
+                new Frame("app.Titled", "Titled.java", at(7))), problem.trail());
+    }
+
+    @Test
+    void headComponentWithATitle_usedTwice_isReported() {
+        var result = Linker.link("app.Product", source(
+                page("app.Product", "", headOf(ref("app.Titled", 12), ref("app.Titled", 13))),
+                headComponent("app.Titled", title("Seo", 7))));
+
+        assertEquals(List.of(ErrorCode.PAGE_TITLE_DUPLICATE), codes(result));
+    }
+
+    @Test
+    void oneTitle_isAccepted() {
+        assertFalse(Linker.link("app.Product", source(
+                page("app.Product", "Shop", headOf(ref("app.Seo", 12))),
+                headComponent("app.Seo"))).hasErrors());
+        assertFalse(Linker.link("app.Product", source(
+                page("app.Product", "", headOf(ref("app.Titled", 12))),
+                headComponent("app.Titled", title("Seo", 7)))).hasErrors());
+    }
+
+    @Test
+    void titleInEachBranchOfACondition_isOneTitle() {
+        var result = Linker.link("app.Product", source(
+                page("app.Product", "", headOf(new ConditionExpression(
+                        lit("x"), title("One", 12), title("Other", 13), at(12))))));
+
+        assertFalse(result.hasErrors(), result.problems().toString());
+    }
+
+    @Test
+    void headComponentThatIsMissing_isReported() {
+        var result = Linker.link("app.Product", source(
+                page("app.Product", "", headOf(ref("app.Seo", 12)))));
+
+        assertEquals(List.of(ErrorCode.LINK_UNIT_MISSING), codes(result));
+    }
+
+    @Test
+    void headComponentThatContainsItself_isACycle() {
+        var result = Linker.link("app.Product", source(
+                page("app.Product", "", headOf(ref("app.Seo", 12))),
+                headComponent("app.Seo", title("Seo", 3), ref("app.Seo", 4))));
+
+        assertEquals(List.of(ErrorCode.LINK_COMPONENT_CYCLE), codes(result));
+    }
+
+    private static List<ErrorCode> codes(LinkResult result) {
+        return result.problems().stream().map(Problem::code).toList();
+    }
+}

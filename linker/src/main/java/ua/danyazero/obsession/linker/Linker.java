@@ -29,6 +29,7 @@ public final class Linker {
         var inlined = CycleStage.check(closure, diagnostics)
                 ? InlineStage.of(root, closure, diagnostics)
                 : new Inlined(Map.of());
+        HeadStage.check(closure.units().get(root), source, diagnostics);
         var plans = diagnostics.hasErrors()
                 ? Map.<String, UnitPlan>of()
                 : plansOf(inlined.views(), diagnostics);

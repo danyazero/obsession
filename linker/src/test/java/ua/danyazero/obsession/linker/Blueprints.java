@@ -70,6 +70,28 @@ public final class Blueprints {
                 List.of(), List.of(), List.of(new Loader("load", List.of("app.TaskService"))), List.of(), div(children)));
     }
 
+    public static ElementNode title(String text, int line) {
+        return new ElementNode("title", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(text(lit(text))), at(line));
+    }
+
+    public static HeadNode headOf(Expression... children) {
+        return new HeadNode(List.of(children), at(1));
+    }
+
+    public static ComponentUnit page(String name, String title, Expression head) {
+        var simple = name.substring(name.lastIndexOf('.') + 1);
+
+        return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", false,
+                new PageConfig("/", title, "en", null), head,
+                List.of(), List.of(), List.of(), List.of(), List.of(), div()));
+    }
+
+    public static HeadUnit headComponent(String name, Expression... children) {
+        var simple = name.substring(name.lastIndexOf('.') + 1);
+
+        return new HeadUnit(new HeadBlueprint(name, simple, simple + ".java", List.of(), List.of(), headOf(children)));
+    }
+
     public static Source source(Unit... units) {
         var source = new Source();
         for (var unit : units) source.found.put(unit.qualifiedName(), unit);

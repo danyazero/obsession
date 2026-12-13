@@ -90,6 +90,23 @@ public class ObsessionProcessorTest {
     }
 
     @Test
+    void titleOfThePage_andATitleInHead_areReported() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.PageHead;
+                import static ua.danyazero.obsession.api.elements.HeadElements.*;
+                @ua.danyazero.obsession.api.Page(path = "/product", title = "Shop")
+                class Product implements ReactiveComponent, PageHead {
+                    public HeadView head() { return headOf(title("Product")); }
+                    public ReactiveView render() { return div(Text.of("product")); }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-PAGE-TITLE-DUPLICATE: Page 'Product' has 2 titles."),
+                result.errors().getFirst());
+    }
+
+    @Test
     void classThatIsNotAComponent_isIgnored() {
         Compilation.run(processor, "class Plain { }");
 
