@@ -97,6 +97,7 @@ public class JsExpressions {
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
+            case HeadNode it -> throw markup(it);
             case Attribute it -> throw markup(it);
             case StyleVariable it -> throw markup(it);
             case EventAttribute it -> throw markup(it);

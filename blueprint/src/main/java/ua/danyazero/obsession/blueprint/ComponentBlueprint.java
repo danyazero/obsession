@@ -10,6 +10,7 @@ public record ComponentBlueprint(
     String sourceFile,
     boolean isReactive,
     PageConfig page,
+    Expression head,
     List<StateField> state,
     List<PropField> props,
     List<ConstructorBinding> constructors,

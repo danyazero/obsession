@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.linker;
 
 import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.HeadUnit;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -19,24 +20,28 @@ public class Units {
     public static Expression viewOf(Unit unit) {
         return switch (unit) {
             case ComponentUnit component -> component.blueprint().view();
+            case HeadUnit head -> head.blueprint().view();
         };
     }
 
     public static String sourceFileOf(Unit unit) {
         return switch (unit) {
             case ComponentUnit component -> component.blueprint().sourceFile();
+            case HeadUnit head -> head.blueprint().sourceFile();
         };
     }
 
     public static boolean hasState(Unit unit) {
         return switch (unit) {
             case ComponentUnit component -> !component.blueprint().state().isEmpty();
+            case HeadUnit ignored -> false;
         };
     }
 
     public static boolean hasLoaders(Unit unit) {
         return switch (unit) {
             case ComponentUnit component -> !component.blueprint().loaders().isEmpty();
+            case HeadUnit ignored -> false;
         };
     }
 

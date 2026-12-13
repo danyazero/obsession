@@ -32,6 +32,7 @@ public class ExpressionMapper {
             case HandlerExpression it -> handler(f, it);
             case BlockExpression it -> block(f, it);
             case ElementNode it -> elementNode(f, it);
+            case HeadNode it -> head(f, it);
             case ComponentReference it -> reference(f, it);
             case EachNode it -> each(f, it);
             case LetExpression it -> let(f, it);
@@ -217,6 +218,10 @@ public class ExpressionMapper {
     private static HandlerExpression handler(Function<Expression, Expression> f, HandlerExpression it) {
         return new HandlerExpression(
                 all(it.parameters(), VariableExpression.class, f), f.apply(it.body()), it.position());
+    }
+
+    private static HeadNode head(Function<Expression, Expression> f, HeadNode it) {
+        return new HeadNode(all(it.children(), Expression.class, f), it.position());
     }
 
     private static ElementNode elementNode(Function<Expression, Expression> f, ElementNode it) {

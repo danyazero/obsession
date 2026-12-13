@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonSubTypes.Type;
 import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.HeadUnit;
 import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.RuleScope;
@@ -33,6 +34,7 @@ final class Mixins {
             @Type(value = StyleVariable.class, name = "svar"),
             @Type(value = ElementNode.class, name = "el"),
             @Type(value = TextNode.class, name = "text"),
+            @Type(value = HeadNode.class, name = "head"),
             @Type(value = HandlerExpression.class, name = "handler"),
             @Type(value = BlockExpression.class, name = "block"),
             @Type(value = ComponentReference.class, name = "ref"),
@@ -58,7 +60,8 @@ final class Mixins {
 
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
     @JsonSubTypes({
-            @Type(value = ComponentUnit.class, name = "component")
+            @Type(value = ComponentUnit.class, name = "component"),
+            @Type(value = HeadUnit.class, name = "head")
     })
     interface UnitMixin {
     }

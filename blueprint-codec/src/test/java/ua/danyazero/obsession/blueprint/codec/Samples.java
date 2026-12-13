@@ -84,6 +84,7 @@ final class Samples {
                 STYLE,
                 element(),
                 TEXT,
+                new HeadNode(List.of(element(), new SlotExpression("og", AT)), AT),
                 HANDLER,
                 new BlockExpression(List.of(ONE), AT),
                 new ComponentReference(
@@ -172,7 +173,7 @@ final class Samples {
     }
 
     static ComponentUnit unitWith(Expression view) {
-        return new ComponentUnit(new ComponentBlueprint("app.Counter", "Counter", "Counter.java", true, new PageConfig("/", "Counter", "uk", null),
+        return new ComponentUnit(new ComponentBlueprint("app.Counter", "Counter", "Counter.java", true, new PageConfig("/", "Counter", "uk", null), null,
                 List.of(new StateField("count", "int", ONE), new StateField("later", "int", null)),
                 List.of(new PropField("label", "String", false), new PropField("onDone", "Runnable", true)),
                 CONSTRUCTORS,

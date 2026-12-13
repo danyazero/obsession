@@ -65,7 +65,7 @@ class CssStylesheetTest {
     }
 
     private static ComponentBlueprint component(String name, CssRule... rules) {
-        return new ComponentBlueprint(name, name.substring(name.lastIndexOf('.') + 1), name + ".java", false, null,
+        return new ComponentBlueprint(name, name.substring(name.lastIndexOf('.') + 1), name + ".java", false, null, null,
                 List.of(), List.of(), List.of(), List.of(), List.of(rules), null);
     }
 }

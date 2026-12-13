@@ -52,7 +52,7 @@ public final class Blueprints {
     public static ComponentUnit stateful(String name, Expression... children) {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
-        return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", true, null,
+        return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", true, null, null,
                 List.of(new StateField("count", "int", null)), List.of(), List.of(), List.of(), List.of(), div(children)));
     }
 
@@ -60,13 +60,13 @@ public final class Blueprints {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
         return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java",
-                false, null, List.of(), List.of(), List.of(), List.of(), List.of(), view));
+                false, null, null, List.of(), List.of(), List.of(), List.of(), List.of(), view));
     }
 
     public static ComponentUnit loading(String name, Expression... children) {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
-        return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", false, null, List.of(),
+        return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", false, null, null, List.of(),
                 List.of(), List.of(), List.of(new Loader("load", List.of("app.TaskService"))), List.of(), div(children)));
     }
 

@@ -136,21 +136,41 @@ class BlueprintCodecTest {
     @Test
     void encode_producesTheDocumentedFormat() {
         var position = Samples.AT;
-        var unit = new ComponentUnit(new ComponentBlueprint("app.Hello", "Hello", "Hello.java", false, null,
+        var unit = new ComponentUnit(new ComponentBlueprint("app.Hello", "Hello", "Hello.java", false, null, null,
                 List.of(), List.of(), List.of(), List.of(new Loader("load", List.of("app.TaskService"))),
                 List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1)),
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":27,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":28,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
-                "state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
+                "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
                 "view":{"t":"text","value":{"t":"lit","value":"hi","kind":"STRING","position":{"line":3,"column":7}},\
                 "position":{"line":3,"column":7}}}}}
                 """.formatted(Framework.VERSION);
 
         assertEquals(expected, BlueprintCodec.dump(unit));
+    }
+
+    @Test
+    void headOfAPage_survivesRoundTrip() {
+        var was = Samples.counter().blueprint();
+        var head = new HeadNode(List.of(Samples.element()), Samples.AT);
+        var unit = new ComponentUnit(new ComponentBlueprint(was.qualifiedName(), was.simpleName(), was.sourceFile(),
+                was.isReactive(), was.page(), head, was.state(), was.props(), was.constructors(), was.loaders(), was.rules(),
+                was.view()));
+
+        assertEquals(unit, roundTrip(unit));
+    }
+
+    @Test
+    void headUnit_isWrittenWithItsTypeAndSurvivesRoundTrip() {
+        var unit = new HeadUnit(new HeadBlueprint("app.OpenGraph", "OpenGraph", "OpenGraph.java",
+                List.of(), Samples.CONSTRUCTORS, new HeadNode(List.of(Samples.element()), Samples.AT)));
+
+        assertTrue(BlueprintCodec.dump(unit).contains("\"unit\":{\"t\":\"head\","));
+        assertEquals(unit, roundTrip(unit));
     }
 
     @Test

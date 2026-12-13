@@ -68,6 +68,7 @@ public class ComponentLowering {
             javac.fileOf(type),
             unit.isReactive(),
             pageOf(type),
+            null,
             stateOf(type, unit),
             propsOf(type),
             constructors.of(type),

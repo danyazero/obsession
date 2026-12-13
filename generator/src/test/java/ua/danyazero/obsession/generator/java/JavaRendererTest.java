@@ -58,7 +58,7 @@ public class JavaRendererTest {
 
     @Test
     void loaders_areCalledInTheirOrder_withTheirDependencies_beforeTheStateIsRead() {
-        var component = new ComponentBlueprint("app.Tasks", "Tasks", "Tasks.java", false, null, List.of(state("count")), List.of(), List.of(),
+        var component = new ComponentBlueprint("app.Tasks", "Tasks", "Tasks.java", false, null, null, List.of(state("count")), List.of(), List.of(),
                 List.of(new Loader("load", List.of("app.service.TaskService", "java.time.Clock")), new Loader("count", List.of())),
                 List.of(), null);
         var plan = unit("app.Tasks", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
@@ -576,7 +576,7 @@ public class JavaRendererTest {
 
     private static ComponentBlueprint component(String name, PageConfig page, List<StateField> state, List<PropField> props) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), page, state, props, List.of(), List.of(), List.of(), null);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), page, null, state, props, List.of(), List.of(), List.of(), null);
     }
 
     private static StateField state(String name) {
