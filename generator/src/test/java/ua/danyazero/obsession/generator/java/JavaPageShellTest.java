@@ -19,36 +19,34 @@ public class JavaPageShellTest {
                 package app;
                 
                 import java.io.IOException;
-                import java.io.OutputStream;
                 import ua.danyazero.obsession.runtime.Boundary;
                 import ua.danyazero.obsession.runtime.Dependencies;
                 import ua.danyazero.obsession.runtime.Html;
+                import ua.danyazero.obsession.runtime.PageResponse;
                 import ua.danyazero.obsession.runtime.PageShell;
                 import ua.danyazero.obsession.runtime.RenderContext;
                 import ua.danyazero.obsession.runtime.StateCodec;
                 
                 public final class Home$$Page implements PageShell {
                 
-                    private static final byte[] C0 = Html.bytes("<!DOCTYPE html><html lang=\\"en\\"><head><meta charset=\\"utf-8\\"><title>Home</title><link rel=\\"modulepreload\\"");
-                    private static final byte[] C1 = Html.bytes("><link rel=\\"modulepreload\\"");
-                    private static final byte[] C2 = Html.bytes("></head><body>");
-                    private static final byte[] C3 = Html.bytes("<script type=\\"module\\"");
-                    private static final byte[] C4 = Html.bytes("></script></body></html>");
+                    private static final byte[] C0 = Html.bytes("<!DOCTYPE html><html lang=\\"en\\"><head><meta charset=\\"utf-8\\"><title>Home</title>");
+                    private static final byte[] C1 = Html.bytes("<link rel=\\"modulepreload\\"");
+                    private static final byte[] C2 = Html.bytes("><link rel=\\"modulepreload\\"");
+                    private static final byte[] C3 = Html.bytes("></head><body>");
+                    private static final byte[] C4 = Html.bytes("<script type=\\"module\\"");
+                    private static final byte[] C5 = Html.bytes("></script></body></html>");
                 
                     public Home$$Page() { }
                 
                     @Override
-                    public void render(OutputStream out, String assets, StateCodec codec, Dependencies dependencies) throws IOException {
-                        render(new Home(), out, assets, codec, dependencies);
+                    public void render(PageResponse response, String assets, StateCodec codec, Dependencies dependencies) throws IOException {
+                        render(new Home(), response, assets, codec, dependencies);
                     }
                 
-                    public static void render(Home self, OutputStream out, String assets, StateCodec codec, Dependencies dependencies) throws IOException {
-                        var ctx = new RenderContext(out, dependencies);
-                        ctx.write(C0);
-                        ctx.attribute("href", assets + "k3f9a.1a2b3c4d.js");
-                        ctx.write(C1);
-                        ctx.attribute("href", assets + "runtime.4f2a9c1e.js");
-                        ctx.write(C2);
+                    public static void render(Home self, PageResponse response, String assets, StateCodec codec, Dependencies dependencies) throws IOException {
+                        var ctx = new RenderContext(response.body(), dependencies);
+                        documentStart(ctx);
+                        assets(ctx, assets);
                         ctx.flush();
                         try {
                             Home$$Renderer.render(self, ctx, Boundary.id(0));
@@ -56,13 +54,86 @@ public class JavaPageShellTest {
                         } catch (Exception e) {
                             ctx.fail(e, codec);
                         }
+                        documentEnd(ctx, assets);
+                    }
+                
+                    private static void documentStart(RenderContext ctx) throws IOException {
+                        ctx.write(C0);
+                    }
+                
+                    private static void assets(RenderContext ctx, String assets) throws IOException {
+                        ctx.write(C1);
+                        ctx.attribute("href", assets + "k3f9a.1a2b3c4d.js");
+                        ctx.write(C2);
+                        ctx.attribute("href", assets + "runtime.4f2a9c1e.js");
                         ctx.write(C3);
-                        ctx.attribute("src", assets + "k3f9a.1a2b3c4d.js");
+                    }
+                
+                    private static void documentEnd(RenderContext ctx, String assets) throws IOException {
                         ctx.write(C4);
+                        ctx.attribute("src", assets + "k3f9a.1a2b3c4d.js");
+                        ctx.write(C5);
                         ctx.end();
                     }
                 }
                 """, JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en")), FILES));
+    }
+
+    @Test
+    void loadersOfThePage_andItsHead_runBeforeTheCommit_andTheirFailureGivesStatus500WithAFullDocument() {
+        var head = new HeadNode(List.of(
+                element("title", TagKind.NORMAL, List.of(), new TextNode(state("name"), Position.NONE))
+        ), Position.NONE);
+        var page = page("app.Home", new PageConfig("/", "", "en"),
+                List.of(new Loader("load", List.of("app.service.ProductService")), new Loader("count", List.of())));
+
+        var printed = JavaPageShell.print(head, page, FILES);
+
+        assertTrue(printed.contains("""
+                    public static void render(Home self, PageResponse response, String assets, StateCodec codec, Dependencies dependencies) throws IOException {
+                        var ctx = new RenderContext(response.body(), dependencies);
+                        documentStart(ctx);
+                        try {
+                            self.load(ctx.dependency(ProductService.class));
+                            self.count();
+                            head(self, ctx);
+                        } catch (Exception e) {
+                            response.status(500);
+                            ctx.discard();
+                            documentStart(ctx);
+                            assets(ctx, assets);
+                            ctx.flush();
+                            ctx.fail(e, codec);
+                            documentEnd(ctx, assets);
+                            return;
+                        }
+                        assets(ctx, assets);
+                        ctx.flush();
+                        try {
+                            Home$$Renderer.render(self, ctx, Boundary.id(0));
+                """), printed);
+        assertTrue(printed.contains("""
+                    private static void head(Home self, RenderContext ctx) throws IOException {
+                        ctx.write(C1);
+                        ctx.text(self.name);
+                        ctx.write(C2);
+                    }
+                """), printed);
+    }
+
+    @Test
+    void pageWithLoaders_andWithoutAHead_runsOnlyTheLoadersBeforeTheCommit() {
+        var page = page("app.Home", new PageConfig("/", "Home", "en"), List.of(new Loader("load", List.of())));
+
+        var printed = JavaPageShell.print(null, page, FILES);
+
+        assertTrue(printed.contains("""
+                        documentStart(ctx);
+                        try {
+                            self.load();
+                        } catch (Exception e) {
+                """), printed);
+        assertFalse(printed.contains("head(self, ctx)"), printed);
     }
 
     @Test
@@ -73,12 +144,12 @@ public class JavaPageShellTest {
 
         assertTrue(printed.contains("""
                         ctx.attribute("href", assets + "runtime.4f2a9c1e.js");
-                        ctx.write(C2);
-                        ctx.attribute("href", assets + "k3f9a.9e8d7c6b.css");
                         ctx.write(C3);
-                        ctx.flush();
+                        ctx.attribute("href", assets + "k3f9a.9e8d7c6b.css");
+                        ctx.write(C4);
+                    }
                 """), printed);
-        assertTrue(printed.contains("C2 = Html.bytes(\"><link rel=\\\"stylesheet\\\"\");"), printed);
+        assertTrue(printed.contains("C3 = Html.bytes(\"><link rel=\\\"stylesheet\\\"\");"), printed);
     }
 
     @Test
@@ -93,7 +164,7 @@ public class JavaPageShellTest {
         var printed = JavaPageShell.print(null, page("Home", new PageConfig("/", "Home", "en")), FILES);
 
         assertTrue(printed.startsWith("import java.io.IOException;\n"), printed);
-        assertTrue(printed.contains("        Home$$Renderer.render(self, ctx, Boundary.id(0));\n"), printed);
+        assertTrue(printed.contains("            Home$$Renderer.render(self, ctx, Boundary.id(0));\n"), printed);
     }
 
     @Test
@@ -105,7 +176,7 @@ public class JavaPageShellTest {
     void pageWithoutATitle_writesNoTitle() {
         var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "", "en")), FILES);
 
-        assertTrue(printed.contains("<meta charset=\\\"utf-8\\\"><link rel=\\\"modulepreload\\\"\");"), printed);
+        assertTrue(printed.contains("C0 = Html.bytes(\"<!DOCTYPE html><html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\">\");"), printed);
         assertFalse(printed.contains("<title>"), printed);
     }
 
@@ -119,9 +190,14 @@ public class JavaPageShellTest {
 
         var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES);
 
-        assertTrue(printed.contains("<meta charset=\\\"utf-8\\\"><title>Tom &amp; Jerry</title>"
+        assertTrue(printed.contains("C1 = Html.bytes(\"<title>Tom &amp; Jerry</title>"
                 + "<meta name=\\\"description\\\" content=\\\"A &quot;show&quot;\\\">"
-                + "<link href=\\\"about:invalid\\\"><link rel=\\\"modulepreload\\\"\");"), printed);
+                + "<link href=\\\"about:invalid\\\">\");"), printed);
+        assertTrue(printed.contains("""
+                    private static void head(Home self, RenderContext ctx) throws IOException {
+                        ctx.write(C1);
+                    }
+                """), printed);
     }
 
     @Test
@@ -134,14 +210,14 @@ public class JavaPageShellTest {
         var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES);
 
         assertTrue(printed.contains("""
-                        ctx.write(C0);
-                        ctx.text(self.name);
                         ctx.write(C1);
-                        ctx.attribute("content", self.summary);
+                        ctx.text(self.name);
                         ctx.write(C2);
-                        ctx.attribute("href", assets + "k3f9a.1a2b3c4d.js");
+                        ctx.attribute("content", self.summary);
+                        ctx.write(C3);
+                    }
                 """), printed);
-        assertTrue(printed.contains("C1 = Html.bytes(\"</title><meta name=\\\"description\\\"\");"), printed);
+        assertTrue(printed.contains("C2 = Html.bytes(\"</title><meta name=\\\"description\\\"\");"), printed);
         assertFalse(printed.contains("<!--"), printed);
         assertFalse(printed.contains("o:id"), printed);
     }
@@ -157,11 +233,11 @@ public class JavaPageShellTest {
         var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES);
 
         assertTrue(printed.contains("""
-                        ctx.write(C0);
+                    private static void head(Home self, RenderContext ctx) throws IOException {
                         if (self.hidden) {
                             ctx.write(C1);
                         }
-                        ctx.write(C2);
+                    }
                 """), printed);
         assertTrue(printed.contains("C1 = Html.bytes(\"<meta name=\\\"robots\\\" content=\\\"noindex\\\">\");"), printed);
     }
@@ -191,7 +267,11 @@ public class JavaPageShellTest {
     }
 
     private static ComponentBlueprint page(String name, PageConfig config) {
+        return page(name, config, List.of());
+    }
+
+    private static ComponentBlueprint page(String name, PageConfig config, List<Loader> loaders) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", true, config, null, List.of(), List.of(), List.of(), List.of(), List.of(), null);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", true, config, null, List.of(), List.of(), List.of(), loaders, List.of(), null);
     }
 }

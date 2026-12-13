@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.spring;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -8,9 +9,12 @@ import org.springframework.web.servlet.function.HandlerFunction;
 import org.springframework.web.servlet.function.ServerRequest;
 import org.springframework.web.servlet.function.ServerResponse;
 import ua.danyazero.obsession.runtime.Dependencies;
+import ua.danyazero.obsession.runtime.PageResponse;
 import ua.danyazero.obsession.runtime.PageShell;
 import ua.danyazero.obsession.runtime.StateCodec;
 
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 final class PageHandler implements HandlerFunction<ServerResponse> {
@@ -37,7 +41,7 @@ final class PageHandler implements HandlerFunction<ServerResponse> {
                 .contentType(HTML)
                 .cacheControl(CacheControl.noCache())
                 .build((req, res) -> {
-                    shell.render(res.getOutputStream(), assets, codec, dependencies);
+                    shell.render(new ServletPageResponse(res), assets, codec, dependencies);
                     return null;
                 });
     }
@@ -47,5 +51,18 @@ final class PageHandler implements HandlerFunction<ServerResponse> {
                 .status(HttpStatus.METHOD_NOT_ALLOWED)
                 .header(HttpHeaders.ALLOW, "GET")
                 .build();
+    }
+
+    private record ServletPageResponse(HttpServletResponse servlet) implements PageResponse {
+
+        @Override
+        public OutputStream body() throws IOException {
+            return servlet.getOutputStream();
+        }
+
+        @Override
+        public void status(int status) {
+            servlet.setStatus(status);
+        }
     }
 }

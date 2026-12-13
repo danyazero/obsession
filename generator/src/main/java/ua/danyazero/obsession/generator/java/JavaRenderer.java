@@ -57,7 +57,9 @@ public class JavaRenderer {
                   + java.type("java.lang.Exception") + " {"
         );
 
-        loaders(component);
+        if (!component.isPage()) {
+            loaders(java, component);
+        }
         open(component);
         ops(plan);
         java.line("ctx.close();");
@@ -74,7 +76,7 @@ public class JavaRenderer {
         }
     }
 
-    private void loaders(ComponentBlueprint component) {
+    static void loaders(JavaWriter java, ComponentBlueprint component) {
         for (var loader : component.loaders()) {
             var dependencies = loader.dependencies().stream()
                     .map(it -> "ctx.dependency(" + java.type(it) + ".class)")

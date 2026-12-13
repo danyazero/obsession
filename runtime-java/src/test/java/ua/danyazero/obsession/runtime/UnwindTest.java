@@ -95,6 +95,28 @@ public class UnwindTest {
     }
 
     @Test
+    void discard_dropsTheMarkupAfterTheLastSafePoint_andTheDocumentStartsAgain() throws IOException {
+        ctx.write(Html.bytes("<!DOCTYPE html><head><title>"));
+        ctx.text("half");
+
+        ctx.discard();
+        ctx.write(Html.bytes("<!DOCTYPE html><head>"));
+        ctx.flush();
+
+        assertEquals("<!DOCTYPE html><head>", html());
+    }
+
+    @Test
+    void discard_isRejected_whenABoundaryOrAClosingTextIsOpen() throws IOException {
+        ctx.push(Html.bytes("</main>"));
+        assertThrows(IllegalStateException.class, ctx::discard);
+        ctx.pop();
+
+        ctx.open(Boundary.id(0));
+        assertThrows(IllegalStateException.class, ctx::discard);
+    }
+
+    @Test
     void closeAndPop_mustMatchTheTopOfTheStack() throws IOException {
         assertThrows(IllegalStateException.class, ctx::pop);
 

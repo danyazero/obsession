@@ -77,6 +77,22 @@ public class JavaRendererTest {
     }
 
     @Test
+    void loadersOfAPage_areNotCalledByItsRenderer_becauseThePageShellCallsThemBeforeTheCommit() {
+        var component = new ComponentBlueprint("app.Home", "Home", "Home.java", false, new PageConfig("/", "Home", "en"), null, List.of(), List.of(), List.of(),
+                List.of(new Loader("load", List.of("app.service.TaskService"))),
+                List.of(), null);
+        var plan = unit("app.Home", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
+
+        assertEquals("""
+                    public static void render(Home self, RenderContext ctx, Boundary at) throws Exception {
+                        ctx.open(at, "a1b2c", s -> { });
+                        ctx.write(C0);
+                        ctx.close();
+                    }
+                """, method(JavaRenderer.print("a1b2c", component, plan)));
+    }
+
+    @Test
     void componentWithoutState_writesAnEmptyStateWriter() {
         var component = component("app.Logo", null, List.of(), List.of(new PropField("title", "java.lang.String", false)));
         var plan = unit("app.Logo", new PlainElement("img", TagKind.VOID, List.of(attribute("alt", string("Logo"), AttributeKind.VALUE)), List.of(), List.of()));

@@ -911,16 +911,18 @@ public class CodeWriterTest {
         assertEquals(List.of(), result.warnings());
         var shell = result.generatedSource("Shop$$Page").orElseThrow();
         assertTrue(shell.contains("""
-                        ctx.write(C0);
-                        ctx.text("Shop | " + self.product.name());
+                    private static void head(Shop self, RenderContext ctx) throws IOException {
                         ctx.write(C1);
-                        ctx.attribute("content", self.product.summary());
+                        ctx.text("Shop | " + self.product.name());
                         ctx.write(C2);
-                        ctx.attribute("content", self.product.name());
+                        ctx.attribute("content", self.product.summary());
                         ctx.write(C3);
+                        ctx.attribute("content", self.product.name());
+                        ctx.write(C4);
+                    }
                 """), shell);
-        assertTrue(shell.contains("C1 = Html.bytes(\"</title><meta name=\\\"description\\\"\");"), shell);
-        assertTrue(shell.contains("C2 = Html.bytes(\"><meta property=\\\"og:title\\\"\");"), shell);
+        assertTrue(shell.contains("C2 = Html.bytes(\"</title><meta name=\\\"description\\\"\");"), shell);
+        assertTrue(shell.contains("C3 = Html.bytes(\"><meta property=\\\"og:title\\\"\");"), shell);
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertFalse(bundle.contains("og:title"), bundle);
         assertTrue(result.generatedSource("OpenGraph$$Renderer").isEmpty());

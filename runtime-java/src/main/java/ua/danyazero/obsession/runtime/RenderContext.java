@@ -157,6 +157,13 @@ public final class RenderContext {
         safePoint();
     }
 
+    public void discard() {
+        if (top != null) {
+            throw new IllegalStateException("The output after the last safe point is discarded only when no boundary and no pushed closing text is open");
+        }
+        out.discard();
+    }
+
     public String fail(Throwable exception, StateCodec codec) throws IOException {
         var broken = out.failure();
         if (broken != null) {

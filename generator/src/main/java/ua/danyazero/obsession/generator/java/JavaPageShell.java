@@ -42,33 +42,91 @@ public class JavaPageShell {
     }
 
     private void shell(ComponentBlueprint page) {
-      java.implement(RUNTIME + "PageShell");
-      java.line("@Override");
-      java.open("public void render("
-              + java.type("java.io.OutputStream") + " out, "
-              + "String assets, "
-              + java.type(RUNTIME + "StateCodec") + " codec, "
-              + java.type(RUNTIME + "Dependencies") + " dependencies) throws "
-              + java.type("java.io.IOException") + " {"
-      );
-      java.line("render(new " + java.type(page.qualifiedName()) + "(), out, assets, codec, dependencies);");
-      java.close("}");
-      java.newLine();
-    }
-
-    private void render(Expression head, ComponentBlueprint page, PageFiles files) {
-        var context = java.type(RUNTIME + "RenderContext");
-        java.open("public static void render("
-                + java.type(page.qualifiedName()) + " self, "
-                + java.type("java.io.OutputStream") + " out, "
+        java.implement(RUNTIME + "PageShell");
+        java.line("@Override");
+        java.open("public void render("
+                + java.type(RUNTIME + "PageResponse") + " response, "
                 + "String assets, "
                 + java.type(RUNTIME + "StateCodec") + " codec, "
                 + java.type(RUNTIME + "Dependencies") + " dependencies) throws "
                 + java.type("java.io.IOException") + " {"
         );
-        java.line("var ctx = new " + context + "(out, dependencies);");
+        java.line("render(new " + java.type(page.qualifiedName()) + "(), response, assets, codec, dependencies);");
+        java.close("}");
+        java.newLine();
+    }
+
+    private void render(Expression head, ComponentBlueprint page, PageFiles files) {
+        java.open("public static void render("
+                + java.type(page.qualifiedName()) + " self, "
+                + java.type(RUNTIME + "PageResponse") + " response, "
+                + "String assets, "
+                + java.type(RUNTIME + "StateCodec") + " codec, "
+                + java.type(RUNTIME + "Dependencies") + " dependencies) throws "
+                + java.type("java.io.IOException") + " {"
+        );
+        java.line("var ctx = new " + java.type(RUNTIME + "RenderContext") + "(response.body(), dependencies);");
+        java.line("documentStart(ctx);");
+        if (!page.loaders().isEmpty() || head != null) {
+            java.open("try {");
+            JavaRenderer.loaders(java, page);
+            if (head != null) java.line("head(self, ctx);");
+            java.reopen("} catch (" + java.type("java.lang.Exception") + " e) {");
+            java.line("response.status(500);");
+            java.line("ctx.discard();");
+            java.line("documentStart(ctx);");
+            java.line("assets(ctx, assets);");
+            java.line("ctx.flush();");
+            java.line("ctx.fail(e, codec);");
+            java.line("documentEnd(ctx, assets);");
+            java.line("return;");
+            java.close("}");
+        }
+        java.line("assets(ctx, assets);");
+        java.line("ctx.flush();");
+        java.open("try {");
+        java.line(java.type(ClassName.renderer(page.qualifiedName()).qualifiedName()) + ".render(self, ctx, " + java.type(RUNTIME + "Boundary") + ".id(0));");
+        java.line("ctx.stateBlock(codec);");
+        java.reopen("} catch (" + java.type("java.lang.Exception") + " e) {");
+        java.line("ctx.fail(e, codec);");
+        java.close("}");
+        java.line("documentEnd(ctx, assets);");
+        java.close("}");
+
         documentStart(page);
+        if (head != null) head(page, head);
+        assets(files);
+        documentEnd(files);
+    }
+
+    private void documentStart(ComponentBlueprint page) {
+        java.newLine();
+        java.open("private static void documentStart(" + context() + " ctx) throws " + java.type("java.io.IOException") + " {");
+        markup.append("<!DOCTYPE html><html lang=\"");
+        ConstantMarkup.escaped(Escape::attribute, page.page().lang(), markup);
+        markup.append("\"><head><meta charset=\"utf-8\">");
+
+        var title = page.page().title();
+        if (!title.isEmpty()) {
+            markup.append("<title>");
+            ConstantMarkup.escaped(Escape::text, title, markup);
+            markup.append("</title>");
+        }
+        write();
+        java.close("}");
+    }
+
+    private void head(ComponentBlueprint page, Expression head) {
+        java.newLine();
+        java.open("private static void head(" + java.type(page.qualifiedName()) + " self, " + context() + " ctx) throws " + java.type("java.io.IOException") + " {");
         head(head);
+        write();
+        java.close("}");
+    }
+
+    private void assets(PageFiles files) {
+        java.newLine();
+        java.open("private static void assets(" + context() + " ctx, String assets) throws " + java.type("java.io.IOException") + " {");
         markup.append("<link rel=\"modulepreload\"");
         url("href", files.bundle());
         markup.append("><link rel=\"modulepreload\"");
@@ -79,35 +137,22 @@ public class JavaPageShell {
         }
         markup.append("></head><body>");
         write();
-        java.line("ctx.flush();");
-
-        java.open("try {");
-        java.line(java.type(ClassName.renderer(page.qualifiedName()).qualifiedName()) + ".render(self, ctx, " + java.type(RUNTIME + "Boundary") + ".id(0));");
-        java.line("ctx.stateBlock(codec);");
-        java.reopen("} catch (" + java.type("java.lang.Exception") + " e) {");
-        java.line("ctx.fail(e, codec);");
         java.close("}");
+    }
 
+    private void documentEnd(PageFiles files) {
+        java.newLine();
+        java.open("private static void documentEnd(" + context() + " ctx, String assets) throws " + java.type("java.io.IOException") + " {");
         markup.append("<script type=\"module\"");
         url("src", files.bundle());
         markup.append("></script></body></html>");
         write();
         java.line("ctx.end();");
-
         java.close("}");
     }
 
-    private void documentStart(ComponentBlueprint page) {
-        markup.append("<!DOCTYPE html><html lang=\"");
-        ConstantMarkup.escaped(Escape::attribute, page.page().lang(), markup);
-        markup.append("\"><head><meta charset=\"utf-8\">");
-
-        var title = page.page().title();
-        if (title.isEmpty()) return;
-
-        markup.append("<title>");
-        ConstantMarkup.escaped(Escape::text, title, markup);
-        markup.append("</title>");
+    private String context() {
+        return java.type(RUNTIME + "RenderContext");
     }
 
     private void head(Expression node) {
