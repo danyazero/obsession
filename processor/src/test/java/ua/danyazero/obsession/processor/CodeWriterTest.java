@@ -885,13 +885,14 @@ public class CodeWriterTest {
     @Test
     void pageWithAHead_writesTheHeadInTheShell_andNotInTheBundle() {
         var result = Compilation.run(processor, HEADER + """
-                import ua.danyazero.obsession.api.PageHead;
+                import ua.danyazero.obsession.api.Head;
                 import static ua.danyazero.obsession.api.elements.HeadElements.*;
                 record Product(String name, String summary) { }
                 @ua.danyazero.obsession.api.Page(path = "/product")
-                class Shop implements ReactiveComponent, PageHead {
+                class Shop implements ReactiveComponent {
                     @State Product product = new Product("Lamp", "A lamp");
-                    public HeadView head() {
+                    @Head
+                    HeadView head() {
                         return headOf(
                             title("Shop | " + product.name()),
                             meta(it -> it.name("description").content(product.summary())),

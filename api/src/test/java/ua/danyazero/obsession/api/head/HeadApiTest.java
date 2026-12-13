@@ -17,7 +17,6 @@ class HeadApiTest {
 
     private static final String IMPORTS = """
             import ua.danyazero.obsession.api.Page;
-            import ua.danyazero.obsession.api.PageHead;
             import ua.danyazero.obsession.api.component.HeadComponent;
             import ua.danyazero.obsession.api.component.StaticComponent;
             import ua.danyazero.obsession.api.view.HeadView;
@@ -37,11 +36,12 @@ class HeadApiTest {
 
     @Test
     void pageWithHead_compiles() throws Exception {
-        assertTrue(compiles(IMPORTS + OPEN_GRAPH + """
+        assertTrue(compiles(IMPORTS + "import ua.danyazero.obsession.api.Head;\n" + OPEN_GRAPH + """
                 @Page(path = "/product")
-                class ProductPage implements StaticComponent, PageHead {
+                class ProductPage implements StaticComponent {
                     String name = "Lamp";
-                    public HeadView head() {
+                    @Head
+                    HeadView head() {
                         return headOf(
                             title(name),
                             meta(it -> it.name("description").content(name)),

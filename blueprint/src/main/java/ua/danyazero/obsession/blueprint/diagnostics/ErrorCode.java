@@ -392,12 +392,21 @@ public enum ErrorCode {
             + "that is not private, and do not make the class abstract."),
 
     PAGE_HEAD_NOT_ON_PAGE(
-            "Component '%s' implements PageHead, but it has no @Page. Only a page has a head. Add @Page to the "
-            + "component, or remove PageHead."),
+            "'%s' has the method '%s' with @Head, but it has no @Page. Only a page has a head. Add @Page to the "
+            + "component, or remove @Head."),
+
+    PAGE_HEAD_DUPLICATE(
+            "Page '%s' has more than one method with @Head: '%s' and '%s'. A page has one head. Put all the content "
+            + "of the head into one method, and remove @Head from the other methods."),
+
+    PAGE_HEAD_SIGNATURE(
+            "Method '%s' has @Head, but it cannot be the head of the page. The head of the page is the HeadView "
+            + "that the method returns. The page shell writes the expressions of this HeadView, and it has no "
+            + "values for parameters. Make the method return HeadView, and remove its parameters."),
 
     PAGE_TITLE_DUPLICATE(
             "Page '%s' has %s titles. A page has at most one title: the title of @Page, or one title element in "
-            + "head() and its head components. The browser uses only the first. Remove the other titles."),
+            + "the head method and its head components. The browser uses only the first. Remove the other titles."),
 
     HEAD_COMPONENT_STATE(
             "Head component '%s' has the @State field '%s'. A head component has no state: it gets all its values "

@@ -146,8 +146,8 @@ public class Javac {
         return isAssignable(type, "ua.danyazero.obsession.api.component.HeadComponent");
     }
 
-    public boolean isPageHead(TypeMirror type) {
-        return isAssignable(type, "ua.danyazero.obsession.api.PageHead");
+    public boolean isHeadView(TypeMirror type) {
+        return isAssignable(type, "ua.danyazero.obsession.api.view.HeadView");
     }
 
     public String binaryName(TypeMirror type) {

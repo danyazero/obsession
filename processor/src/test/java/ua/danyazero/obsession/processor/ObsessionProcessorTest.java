@@ -92,11 +92,11 @@ public class ObsessionProcessorTest {
     @Test
     void titleOfThePage_andATitleInHead_areReported() {
         var result = Compilation.run(processor, HEADER + """
-                import ua.danyazero.obsession.api.PageHead;
+                import ua.danyazero.obsession.api.Head;
                 import static ua.danyazero.obsession.api.elements.HeadElements.*;
                 @ua.danyazero.obsession.api.Page(path = "/product", title = "Shop")
-                class Product implements ReactiveComponent, PageHead {
-                    public HeadView head() { return headOf(title("Product")); }
+                class Product implements ReactiveComponent {
+                    @Head HeadView head() { return headOf(title("Product")); }
                     public ReactiveView render() { return div(Text.of("product")); }
                 }
                 """);

@@ -10,6 +10,7 @@ import com.sun.source.util.TreePath;
 import ua.danyazero.obsession.analyzer.*;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.lowering.style.Styles;
+import ua.danyazero.obsession.api.Head;
 import ua.danyazero.obsession.api.Load;
 import ua.danyazero.obsession.api.Page;
 import ua.danyazero.obsession.api.State;
@@ -106,14 +107,37 @@ public class ComponentLowering {
     }
 
     private Expression pageHeadOf(TypeElement type) {
-        if (!javac.isPageHead(type.asType())) return null;
+        var methods = headMethodsOf(type);
+        if (methods.isEmpty()) return null;
 
         var name = type.getQualifiedName().toString();
         if (type.getAnnotation(Page.class) == null) {
-            return diagnostics.error(javac.pathOf(type), ErrorCode.PAGE_HEAD_NOT_ON_PAGE, name);
+            for (var method : methods) {
+                diagnostics.error(javac.pathOf(method), ErrorCode.PAGE_HEAD_NOT_ON_PAGE, name, method.getSimpleName().toString());
+            }
+            return Expression.ERROR;
         }
 
-        return viewOf(type, bodyScopeOf(methodOf(type, "head"), new Owner(name, false)));
+        var head = methods.getFirst();
+        for (var other : methods.subList(1, methods.size())) {
+            diagnostics.error(javac.pathOf(other), ErrorCode.PAGE_HEAD_DUPLICATE, name,
+                    head.getSimpleName().toString(), other.getSimpleName().toString());
+        }
+        if (!isHeadMethod(head)) {
+            return diagnostics.error(javac.pathOf(head), ErrorCode.PAGE_HEAD_SIGNATURE, head.getSimpleName().toString());
+        }
+
+        return viewOf(type, bodyScopeOf(head, new Owner(name, false)));
+    }
+
+    private boolean isHeadMethod(ExecutableElement method) {
+        return javac.isHeadView(method.getReturnType()) && method.getParameters().isEmpty();
+    }
+
+    private static List<ExecutableElement> headMethodsOf(TypeElement type) {
+        return ElementFilter.methodsIn(type.getEnclosedElements()).stream()
+                .filter(it -> it.getAnnotation(Head.class) != null)
+                .toList();
     }
 
     private PageConfig pageOf(TypeElement type) {
@@ -307,6 +331,9 @@ public class ComponentLowering {
         for (var method : ElementFilter.methodsIn(type.getEnclosedElements())) {
             if (method.getAnnotation(Load.class) != null) {
                 diagnostics.error(javac.pathOf(method), ErrorCode.HEAD_COMPONENT_LOADER, name, method.getSimpleName().toString());
+            }
+            if (method.getAnnotation(Head.class) != null) {
+                diagnostics.error(javac.pathOf(method), ErrorCode.PAGE_HEAD_NOT_ON_PAGE, name, method.getSimpleName().toString());
             }
         }
     }
