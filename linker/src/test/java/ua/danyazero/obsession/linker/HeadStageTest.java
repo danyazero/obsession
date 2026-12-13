@@ -5,6 +5,9 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.diagnostics.Frame;
 import ua.danyazero.obsession.blueprint.diagnostics.Problem;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
+import ua.danyazero.obsession.blueprint.expression.ElementNode;
+import ua.danyazero.obsession.blueprint.expression.HeadNode;
+import ua.danyazero.obsession.blueprint.expression.TextNode;
 
 import java.util.List;
 
@@ -81,6 +84,45 @@ public class HeadStageTest {
                 headComponent("app.Seo", title("Seo", 3), ref("app.Seo", 4))));
 
         assertEquals(List.of(ErrorCode.LINK_COMPONENT_CYCLE), codes(result));
+    }
+
+    @Test
+    void headComponent_isPutIntoTheHeadOfThePage_withTheValuesOfItsProps() {
+        var result = Linker.link("app.Product", source(
+                page("app.Product", "", headOf(ref("app.Seo", 12, arg("title", lit("Lamp"))))),
+                headComponent("app.Seo", title("Seo", 3))));
+
+        assertFalse(result.hasErrors(), result.problems().toString());
+        var head = assertInstanceOf(HeadNode.class, result.head());
+        var seo = assertInstanceOf(HeadNode.class, head.children().getFirst());
+        assertEquals("title", assertInstanceOf(ElementNode.class, seo.children().getFirst()).tag());
+    }
+
+    @Test
+    void propOfAHeadComponent_getsTheValueOfThePage() {
+        var result = Linker.link("app.Product", source(
+                page("app.Product", "", headOf(ref("app.Titled", 12, arg("title", lit("Lamp"))))),
+                headComponent("app.Titled", text(prop("title")))));
+
+        var head = assertInstanceOf(HeadNode.class, result.head());
+        var titled = assertInstanceOf(HeadNode.class, head.children().getFirst());
+        assertEquals(lit("Lamp"), assertInstanceOf(TextNode.class, titled.children().getFirst()).value());
+        assertFalse(result.views().containsKey("app.Titled"));
+        assertFalse(result.ids().containsKey("app.Titled"));
+    }
+
+    @Test
+    void pageWithoutHead_hasNoHead() {
+        assertNull(Linker.link("app.Home", source(component("app.Home"))).head());
+    }
+
+    @Test
+    void nodeThatIsNotOfTheHead_isReported() {
+        var result = Linker.link("app.Product", source(
+                page("app.Product", "", headOf(slot("body")))));
+
+        assertEquals(List.of(ErrorCode.LINK_PLAN_UNSUPPORTED), codes(result));
+        assertEquals(List.of("app.Product", "SlotExpression"), result.problems().getFirst().args());
     }
 
     private static List<ErrorCode> codes(LinkResult result) {

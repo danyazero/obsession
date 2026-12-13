@@ -2,6 +2,7 @@ package ua.danyazero.obsession.generator.java;
 
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.*;
+import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.generator.names.PageFiles;
 
 import java.util.List;
@@ -61,14 +62,14 @@ public class JavaPageShellTest {
                         ctx.end();
                     }
                 }
-                """, JavaPageShell.print(page("app.Home", new PageConfig("/", "Home", "en")), FILES));
+                """, JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en")), FILES));
     }
 
     @Test
     void stylesheet_isLinkedAfterThePreloads() {
         var files = new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", "k3f9a.9e8d7c6b.css");
 
-        var printed = JavaPageShell.print(page("app.Home", new PageConfig("/", "Home", "en")), files);
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en")), files);
 
         assertTrue(printed.contains("""
                         ctx.attribute("href", assets + "runtime.4f2a9c1e.js");
@@ -82,14 +83,14 @@ public class JavaPageShellTest {
 
     @Test
     void titleAndLang_areEscaped_whenTheShellIsPrinted() {
-        var printed = JavaPageShell.print(page("app.Home", new PageConfig("/", "Tom & <Jerry>", "en\"x")), FILES);
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Tom & <Jerry>", "en\"x")), FILES);
 
         assertTrue(printed.contains("<html lang=\\\"en&quot;x\\\"><head><meta charset=\\\"utf-8\\\"><title>Tom &amp; &lt;Jerry></title>"), printed);
     }
 
     @Test
     void pageInTheUnnamedPackage_callsItsRendererThere() {
-        var printed = JavaPageShell.print(page("Home", new PageConfig("/", "Home", "en")), FILES);
+        var printed = JavaPageShell.print(null, page("Home", new PageConfig("/", "Home", "en")), FILES);
 
         assertTrue(printed.startsWith("import java.io.IOException;\n"), printed);
         assertTrue(printed.contains("        Home$$Renderer.render(self, ctx, Boundary.id(0));\n"), printed);
@@ -97,7 +98,96 @@ public class JavaPageShellTest {
 
     @Test
     void componentThatIsNotAPage_isRejected() {
-        assertThrows(IllegalArgumentException.class, () -> JavaPageShell.print(page("app.Counter", null), FILES));
+        assertThrows(IllegalArgumentException.class, () -> JavaPageShell.print(null, page("app.Counter", null), FILES));
+    }
+
+    @Test
+    void pageWithoutATitle_writesNoTitle() {
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "", "en")), FILES);
+
+        assertTrue(printed.contains("<meta charset=\\\"utf-8\\\"><link rel=\\\"modulepreload\\\"\");"), printed);
+        assertFalse(printed.contains("<title>"), printed);
+    }
+
+    @Test
+    void constantHead_isWrittenWithTheMarkupOfTheFramework_beforeThePreloads() {
+        var head = new HeadNode(List.of(
+                element("title", TagKind.NORMAL, List.of(), new TextNode(string("Tom & Jerry"), Position.NONE)),
+                element("meta", TagKind.VOID, List.of(attribute("name", string("description")), attribute("content", string("A \"show\"")))),
+                element("link", TagKind.VOID, List.of(new Attribute("href", "href", string("javascript:x"), AttributeKind.URL, Position.NONE)))
+        ), Position.NONE);
+
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES);
+
+        assertTrue(printed.contains("<meta charset=\\\"utf-8\\\"><title>Tom &amp; Jerry</title>"
+                + "<meta name=\\\"description\\\" content=\\\"A &quot;show&quot;\\\">"
+                + "<link href=\\\"about:invalid\\\"><link rel=\\\"modulepreload\\\"\");"), printed);
+    }
+
+    @Test
+    void headWithValuesOfThePage_writesThemInJava_withoutBoundaries() {
+        var head = new HeadNode(List.of(
+                element("title", TagKind.NORMAL, List.of(), new TextNode(state("name"), Position.NONE)),
+                element("meta", TagKind.VOID, List.of(attribute("name", string("description")), attribute("content", state("summary"))))
+        ), Position.NONE);
+
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES);
+
+        assertTrue(printed.contains("""
+                        ctx.write(C0);
+                        ctx.text(self.name);
+                        ctx.write(C1);
+                        ctx.attribute("content", self.summary);
+                        ctx.write(C2);
+                        ctx.attribute("href", assets + "k3f9a.1a2b3c4d.js");
+                """), printed);
+        assertTrue(printed.contains("C1 = Html.bytes(\"</title><meta name=\\\"description\\\"\");"), printed);
+        assertFalse(printed.contains("<!--"), printed);
+        assertFalse(printed.contains("o:id"), printed);
+    }
+
+    @Test
+    void conditionInTheHead_becomesAnIf() {
+        var head = new HeadNode(List.of(new ConditionExpression(
+                state("hidden"),
+                element("meta", TagKind.VOID, List.of(attribute("name", string("robots")), attribute("content", string("noindex")))),
+                new LiteralExpression(null, LiteralKind.NULL, Position.NONE),
+                Position.NONE)), Position.NONE);
+
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES);
+
+        assertTrue(printed.contains("""
+                        ctx.write(C0);
+                        if (self.hidden) {
+                            ctx.write(C1);
+                        }
+                        ctx.write(C2);
+                """), printed);
+        assertTrue(printed.contains("C1 = Html.bytes(\"<meta name=\\\"robots\\\" content=\\\"noindex\\\">\");"), printed);
+    }
+
+    @Test
+    void headWithANodeThatIsNotOfTheHead_isRejected() {
+        var head = new HeadNode(List.of(new SlotExpression("body", Position.NONE)), Position.NONE);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES));
+    }
+
+    private static ElementNode element(String tag, TagKind kind, List<Attribute> attributes, Expression... children) {
+        return new ElementNode(tag, kind, attributes, List.of(), List.of(), List.of(children), Position.NONE);
+    }
+
+    private static Attribute attribute(String name, Expression value) {
+        return new Attribute(name, name, value, AttributeKind.VALUE, Position.NONE);
+    }
+
+    private static LiteralExpression string(String value) {
+        return new LiteralExpression(value, LiteralKind.STRING, Position.NONE);
+    }
+
+    private static VariableExpression state(String name) {
+        return new VariableExpression(name, VariableKind.STATE, Position.NONE);
     }
 
     private static ComponentBlueprint page(String name, PageConfig config) {

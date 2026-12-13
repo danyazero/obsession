@@ -59,10 +59,22 @@ public class InlineStage {
         return new Inlined(views);
     }
 
+    public static Expression ofView(Unit owner, Expression view, Closure closure, Diagnostics diagnostics) {
+        var units = new LinkedHashMap<>(closure.units());
+        units.put(owner.qualifiedName(), owner);
+        var stage = new InlineStage(new Closure(units), closure.units().keySet(), diagnostics);
+
+        return stage.expandAt(owner, view);
+    }
+
     private Expression boundary(Unit unit) {
+        return expandAt(unit, viewOf(unit));
+    }
+
+    private Expression expandAt(Unit unit, Expression view) {
         trail.enter(unit.qualifiedName());
         try {
-            return expand(viewOf(unit), null, namesOf(viewOf(unit)));
+            return expand(view, null, namesOf(view));
         } finally {
             trail.leave();
         }

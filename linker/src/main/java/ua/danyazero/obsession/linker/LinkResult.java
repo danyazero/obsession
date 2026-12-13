@@ -13,6 +13,7 @@ import java.util.Map;
 
 public record LinkResult(
         String root,
+        Expression head,
         Map<String, Unit> units,
         Map<String, String> ids,
         Map<String, Expression> views,

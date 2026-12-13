@@ -29,14 +29,14 @@ public final class Linker {
         var inlined = CycleStage.check(closure, diagnostics)
                 ? InlineStage.of(root, closure, diagnostics)
                 : new Inlined(Map.of());
-        HeadStage.check(closure.units().get(root), source, diagnostics);
+        var head = HeadStage.of(closure.units().get(root), source, diagnostics);
         var plans = diagnostics.hasErrors()
                 ? Map.<String, UnitPlan>of()
                 : plansOf(inlined.views(), diagnostics);
         reportLoadersInCreatedUnits(closure, plans, diagnostics);
 
         return new LinkResult(
-                root, closure.units(), ids.byName(),
+                root, head, closure.units(), ids.byName(),
                 inlined.views(), plans, diagnostics.problems()
         );
     }

@@ -1,13 +1,9 @@
 package ua.danyazero.obsession.generator.markup;
 
-import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.escape.Escape;
-import ua.danyazero.obsession.escape.Urls;
 import ua.danyazero.obsession.plan.*;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -67,7 +63,7 @@ public class MarkupBuilder {
         constant.append('<').append(element.tag());
         for (var attribute : element.attributes()) {
             if (Constant.is(attribute.value())) {
-                attribute(attribute.htmlName(), attribute.value(), attribute.kind());
+                ConstantMarkup.attribute(attribute.htmlName(), attribute.value(), attribute.kind(), constant);
             }
         }
         if (address != null) {
@@ -110,55 +106,12 @@ public class MarkupBuilder {
         if (value == null) return;
 
         constant.append(name).append(':');
-        escaped(Escape::style, value);
+        ConstantMarkup.escaped(Escape::style, value, constant);
         constant.append(';');
     }
 
-    private void attribute(String name, Expression value, AttributeKind kind) {
-        var text = text(value);
-        switch (kind) {
-            case URL -> attributeValue(name, text == null ? null : Urls.safe(text));
-            case VALUE -> attributeValue(name, text);
-            case CLASS -> attributeClass(name, text);
-            case BOOLEAN -> attributeBoolean(name, value);
-        }
-    }
-
-    private static String text(Expression value) {
-        return switch (value) {
-            case LiteralExpression literal -> literal.value() == null ? null : String.valueOf(literal.value());
-            case EnumConstantExpression constant -> constant.constant();
-            default -> throw new IllegalArgumentException("A constant is necessary, but the value is " + value);
-        };
-    }
-
-    private void attributeValue(String name, String value) {
-        if (value != null) {
-            value(name, value);
-        }
-    }
-
-    private void attributeClass(String name, String value) {
-        if (value != null && !value.isEmpty()) {
-            value(name, value);
-        }
-    }
-
-    private void attributeBoolean(String name, Expression value) {
-        if (Constant.isTrue(value)) {
-            constant.append(' ').append(name);
-        }
-    }
-
-    private void value(String name, String value) {
-        constant.append(' ').append(name).append("=\"");
-        escaped(Escape::attribute, value);
-        constant.append('"');
-    }
-
     private void staticText(StaticText text) {
-        var value = text(text.value());
-        if (value != null) escaped(Escape::text, value);
+        ConstantMarkup.text(text.value(), constant);
     }
 
     private void add(Op op) {
@@ -182,14 +135,6 @@ public class MarkupBuilder {
 
         ops.add(new Static(constant.toString()));
         constant.setLength(0);
-    }
-
-    private void escaped(Writer writer, String value) {
-        try {
-            writer.write(value, constant);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     private static boolean opensBoundary(List<PlanNode> nodes) {

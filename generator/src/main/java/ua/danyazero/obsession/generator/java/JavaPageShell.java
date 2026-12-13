@@ -1,32 +1,42 @@
 package ua.danyazero.obsession.generator.java;
 
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
+import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.expression.Attribute;
+import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
+import ua.danyazero.obsession.blueprint.expression.ElementNode;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.HeadNode;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
+import ua.danyazero.obsession.blueprint.expression.TagKind;
+import ua.danyazero.obsession.blueprint.expression.TextNode;
 import ua.danyazero.obsession.escape.Escape;
-import ua.danyazero.obsession.generator.markup.Writer;
+import ua.danyazero.obsession.generator.markup.ConstantMarkup;
 import ua.danyazero.obsession.generator.names.ClassName;
 import ua.danyazero.obsession.generator.names.PageFiles;
-
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import ua.danyazero.obsession.plan.Constant;
 
 public class JavaPageShell {
 
     private static final String RUNTIME = "ua.danyazero.obsession.runtime.";
 
     private final JavaWriter java;
+    private final JavaExpressions expressions;
+    private final StringBuilder markup = new StringBuilder();
 
     JavaPageShell(ClassName name) {
         this.java = new JavaWriter(name);
+        this.expressions = new JavaExpressions(java);
     }
 
-    public static String print(ComponentBlueprint page, PageFiles files) {
+    public static String print(Expression head, ComponentBlueprint page, PageFiles files) {
         if (!page.isPage()) {
             throw new IllegalArgumentException("A page shell is printed for a @Page, but " + page.qualifiedName() + " is not a page");
         }
 
         var shell = new JavaPageShell(ClassName.page(page.qualifiedName()));
         shell.shell(page);
-        shell.render(page, files);
+        shell.render(head, page, files);
 
         return shell.java.finish();
     }
@@ -46,7 +56,7 @@ public class JavaPageShell {
       java.newLine();
     }
 
-    private void render(ComponentBlueprint page, PageFiles files) {
+    private void render(Expression head, ComponentBlueprint page, PageFiles files) {
         var context = java.type(RUNTIME + "RenderContext");
         java.open("public static void render("
                 + java.type(page.qualifiedName()) + " self, "
@@ -57,15 +67,18 @@ public class JavaPageShell {
                 + java.type("java.io.IOException") + " {"
         );
         java.line("var ctx = new " + context + "(out, dependencies);");
-        write(documentStart(page) + "<link rel=\"modulepreload\"");
+        documentStart(page);
+        head(head);
+        markup.append("<link rel=\"modulepreload\"");
         url("href", files.bundle());
-        write("><link rel=\"modulepreload\"");
+        markup.append("><link rel=\"modulepreload\"");
         url("href", files.runtime());
         if (files.hasStylesheet()) {
-            write("><link rel=\"stylesheet\"");
+            markup.append("><link rel=\"stylesheet\"");
             url("href", files.stylesheet());
         }
-        write("></head><body>");
+        markup.append("></head><body>");
+        write();
         java.line("ctx.flush();");
 
         java.open("try {");
@@ -75,38 +88,100 @@ public class JavaPageShell {
         java.line("ctx.fail(e, codec);");
         java.close("}");
 
-        write("<script type=\"module\"");
+        markup.append("<script type=\"module\"");
         url("src", files.bundle());
-        write("></script></body></html>");
+        markup.append("></script></body></html>");
+        write();
         java.line("ctx.end();");
 
         java.close("}");
     }
 
-    private static String documentStart(ComponentBlueprint page) {
-        var head = new StringBuilder("<!DOCTYPE html><html lang=\"");
-        escaped(Escape::attribute, page.page().lang(), head);
-        head.append("\"><head><meta charset=\"utf-8\"><title>");
-        escaped(Escape::text, page.page().title(), head);
+    private void documentStart(ComponentBlueprint page) {
+        markup.append("<!DOCTYPE html><html lang=\"");
+        ConstantMarkup.escaped(Escape::attribute, page.page().lang(), markup);
+        markup.append("\"><head><meta charset=\"utf-8\">");
 
-        return head.append("</title>").toString();
+        var title = page.page().title();
+        if (title.isEmpty()) return;
+
+        markup.append("<title>");
+        ConstantMarkup.escaped(Escape::text, title, markup);
+        markup.append("</title>");
     }
 
-    private void write(String markup) {
+    private void head(Expression node) {
+        switch (node) {
+            case null -> { }
+            case HeadNode head -> head.children().forEach(this::head);
+            case ElementNode element -> element(element);
+            case TextNode text -> text(text.value());
+            case ConditionExpression condition -> condition(condition);
+            case LiteralExpression literal when literal.kind() == LiteralKind.NULL -> { }
+            default -> throw new IllegalArgumentException("The head of a page cannot contain " + node.getClass().getSimpleName());
+        }
+    }
+
+    private void element(ElementNode element) {
+        markup.append('<').append(element.tag());
+        for (var attribute : element.attributes()) {
+            attribute(attribute);
+        }
+        markup.append('>');
+        if (element.kind() == TagKind.VOID) return;
+
+        element.children().forEach(this::head);
+        markup.append("</").append(element.tag()).append('>');
+    }
+
+    private void attribute(Attribute attribute) {
+        if (Constant.is(attribute.value())) {
+            ConstantMarkup.attribute(attribute.htmlName(), attribute.value(), attribute.kind(), markup);
+            return;
+        }
+
+        write();
+        java.line("ctx." + JavaRenderer.method(attribute.kind()) + "(" + JavaWriter.string(attribute.htmlName()) + ", " + expressions.print(attribute.value()) + ");");
+    }
+
+    private void text(Expression value) {
+        if (Constant.is(value)) {
+            ConstantMarkup.text(value, markup);
+            return;
+        }
+
+        write();
+        java.line("ctx.text(" + expressions.print(value) + ");");
+    }
+
+    private void condition(ConditionExpression condition) {
+        write();
+        java.open("if (" + expressions.print(condition.condition()) + ") {");
+        head(condition.left());
+        write();
+        if (!isNull(condition.right())) {
+            java.reopen("} else {");
+            head(condition.right());
+            write();
+        }
+        java.close("}");
+    }
+
+    private void write() {
+        if (markup.isEmpty()) return;
+
         var constant = java.constant("byte[]", java.type(RUNTIME + "Html")
-                + ".bytes(" + JavaWriter.string(markup) + ")");
+                + ".bytes(" + JavaWriter.string(markup.toString()) + ")");
         java.line("ctx.write(" + constant + ");");
+        markup.setLength(0);
     }
 
     private void url(String attribute, String file) {
+        write();
         java.line("ctx.attribute(" + JavaWriter.string(attribute) + ", assets + " + JavaWriter.string(file) + ");");
     }
 
-    private static void escaped(Writer writer, String value, StringBuilder out) {
-        try {
-            writer.write(value, out);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    private static boolean isNull(Expression value) {
+        return value == null || value instanceof LiteralExpression literal && literal.kind() == LiteralKind.NULL;
     }
 }

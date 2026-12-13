@@ -882,6 +882,50 @@ public class CodeWriterTest {
         assertTrue(result.resource(PageIndex.FILE).isEmpty(), result.files().toString());
     }
 
+    @Test
+    void pageWithAHead_writesTheHeadInTheShell_andNotInTheBundle() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.PageHead;
+                import static ua.danyazero.obsession.api.elements.HeadElements.*;
+                record Product(String name, String summary) { }
+                @ua.danyazero.obsession.api.Page(path = "/product")
+                class Shop implements ReactiveComponent, PageHead {
+                    @State Product product = new Product("Lamp", "A lamp");
+                    public HeadView head() {
+                        return headOf(
+                            title("Shop | " + product.name()),
+                            meta(it -> it.name("description").content(product.summary())),
+                            new OpenGraph(product.name())
+                        );
+                    }
+                    public ReactiveView render() { return div(Text.of(product.name())); }
+                }
+                class OpenGraph implements HeadComponent {
+                    String title;
+                    OpenGraph(String title) { this.title = title; }
+                    public HeadView render() { return headOf(meta(it -> it.property("og:title").content(title))); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var shell = result.generatedSource("Shop$$Page").orElseThrow();
+        assertTrue(shell.contains("""
+                        ctx.write(C0);
+                        ctx.text("Shop | " + self.product.name());
+                        ctx.write(C1);
+                        ctx.attribute("content", self.product.summary());
+                        ctx.write(C2);
+                        ctx.attribute("content", self.product.name());
+                        ctx.write(C3);
+                """), shell);
+        assertTrue(shell.contains("C1 = Html.bytes(\"</title><meta name=\\\"description\\\"\");"), shell);
+        assertTrue(shell.contains("C2 = Html.bytes(\"><meta property=\\\"og:title\\\"\");"), shell);
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertFalse(bundle.contains("og:title"), bundle);
+        assertTrue(result.generatedSource("OpenGraph$$Renderer").isEmpty());
+    }
+
     private static List<String> bundles(Compilation result) {
         return result.files().stream()
                 .filter(it -> it.startsWith("META-INF/obsession/") && it.endsWith(".js"))

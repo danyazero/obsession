@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.generator.java;
 
+import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.Position;
@@ -113,7 +114,7 @@ public class JavaRenderer {
             case Static constant -> java.line("ctx.write(" + constant(constant.text()) + ");");
             case Text text -> java.line("ctx.text(" + expressions.print(text.value()) + ");");
             case Attribute attribute ->
-                    java.line("ctx." + method(attribute) + "(" + JavaWriter.string(attribute.name()) + ", " + expressions.print(attribute.value()) + ");");
+                    java.line("ctx." + method(attribute.kind()) + "(" + JavaWriter.string(attribute.name()) + ", " + expressions.print(attribute.value()) + ");");
             case Style style ->
                     java.line("ctx.style(" + JavaWriter.string(style.name()) + ", " + expressions.print(style.value()) + ");");
         }
@@ -223,8 +224,8 @@ public class JavaRenderer {
         return name;
     }
 
-    private String method(Attribute attribute) {
-        return switch (attribute.kind()) {
+    static String method(AttributeKind kind) {
+        return switch (kind) {
             case URL -> "urlAttribute";
             case VALUE -> "attribute";
             case CLASS -> "classAttribute";

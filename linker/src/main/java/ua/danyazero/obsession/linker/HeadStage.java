@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.linker;
 
 import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.UnitLookup;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -10,10 +11,14 @@ import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.EachNode;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.HeadNode;
 import ua.danyazero.obsession.blueprint.expression.IfStatement;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
+import ua.danyazero.obsession.blueprint.expression.TextNode;
 import ua.danyazero.obsession.linker.closure.Closure;
 import ua.danyazero.obsession.linker.closure.ClosureStage;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
+import ua.danyazero.obsession.linker.inline.InlineStage;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,17 +27,22 @@ public final class HeadStage {
 
     private HeadStage() { }
 
-    public static void check(Unit root, UnitLookup source, Diagnostics diagnostics) {
-        if (!(root instanceof ComponentUnit(var page)) || !page.isPage() || page.head() == null) return;
+    public static Expression of(Unit root, UnitLookup source, Diagnostics diagnostics) {
+        if (!(root instanceof ComponentUnit(var page)) || !page.isPage() || page.head() == null) return null;
 
         var heads = ClosureStage.ofView(root, page.head(), source, diagnostics);
-        if (!CycleStage.check(heads, diagnostics)) return;
+        if (!CycleStage.check(heads, diagnostics)) return null;
 
         var titles = titlesOf(root, page.head(), heads);
         var count = titles.size() + (page.page().title().isEmpty() ? 0 : 1);
         if (count > 1) {
             diagnostics.error(ErrorCode.PAGE_TITLE_DUPLICATE, List.of(page.qualifiedName(), String.valueOf(count)), titles);
         }
+
+        var head = InlineStage.ofView(root, page.head(), heads, diagnostics);
+        reportUnsupported(page.qualifiedName(), head, diagnostics);
+
+        return head;
     }
 
     private static List<Frame> titlesOf(Unit owner, Expression node, Closure heads) {
@@ -76,5 +86,20 @@ public final class HeadStage {
         titles.addAll(second);
 
         return titles;
+    }
+
+    private static void reportUnsupported(String page, Expression node, Diagnostics diagnostics) {
+        switch (node) {
+            case HeadNode head -> head.children().forEach(it -> reportUnsupported(page, it, diagnostics));
+            case ElementNode element -> element.children().forEach(it -> reportUnsupported(page, it, diagnostics));
+            case ConditionExpression condition -> {
+                reportUnsupported(page, condition.left(), diagnostics);
+                reportUnsupported(page, condition.right(), diagnostics);
+            }
+            case TextNode ignored -> { }
+            case ComponentReference ignored -> { }
+            case LiteralExpression literal when literal.kind() == LiteralKind.NULL -> { }
+            default -> diagnostics.error(ErrorCode.LINK_PLAN_UNSUPPORTED, List.of(page, node.getClass().getSimpleName()), List.of());
+        }
     }
 }

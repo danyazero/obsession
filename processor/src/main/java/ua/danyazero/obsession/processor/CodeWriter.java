@@ -65,7 +65,7 @@ public class CodeWriter {
 
         PageOutput output;
         try {
-            output = Generator.page(new Page(root, manifest, List.copyOf(closure.values()), blueprintsOf(result)));
+            output = Generator.page(new Page(result.head(), root, manifest, List.copyOf(closure.values()), blueprintsOf(result)));
         } catch (GeneratorException e) {
             messager.printMessage(Diagnostic.Kind.ERROR, e.getMessage(), page);
             return;
