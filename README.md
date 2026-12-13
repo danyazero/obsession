@@ -36,6 +36,8 @@ public class Counter implements ReactiveComponent {
   does not build the page again.
 - **Server Data Loading:** a `@Load` method fills the state on the server before the component
   renders. Its parameters are Spring beans.
+- **Page Head:** a `@Head` method gives the description, the links and the other tags of `<head>`,
+  also from the loaded data. It runs only on the server.
 - **Compile-Time Checks:** a mistake in `render()` or in a handler is a compiler error with a
   message that tells you what to write instead, not a blank page in the browser.
 - **Routing:** `@Page` makes a class its own endpoint.
@@ -346,13 +348,27 @@ A component can have more than one loader. They run in the order in which you de
 component can have its own loaders too. The loaders of the parent are complete before the child is
 made, so the arguments of the child can use the loaded state.
 
-A loader returns `void` and is not `private` or `static`. A handler cannot call it. A component with
-a loader cannot be a row of a list or a part of a condition, because the browser makes those parts,
-and a loader runs only on the server.
+### 9. Dynamic page title
 
-A loader can throw any exception, also a checked one. Then the server ends the page in a controlled
-way, and the browser shows an error page with an incident id. The server logs the exception with the
-same id, so you can find it in the log.
+The title of the page is still the constant "Todo". To show the loaded tasks in it, move the title
+from `@Page` into a method with `@Head`:
+
+```java
+@Page(path = "/")
+public class TodoPage implements ReactiveComponent {
+
+    // ...
+
+    @Head
+    HeadView head() {
+        return headOf(title("Todo (" + tasks.size() + ")"));
+    }
+}
+```
+
+`headOf` and `title` come from `HeadElements`. The method runs on the server after the loader, so it
+sees the loaded tasks. The server writes the head one time: a task that you add later does not
+change the title.
 
 ## How it works
 
