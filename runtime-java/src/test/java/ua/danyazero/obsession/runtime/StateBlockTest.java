@@ -5,15 +5,12 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class StateBlockTest {
 
-    private static final StateCodec CODEC = (value, out) -> out.write(json(value).getBytes(StandardCharsets.UTF_8));
+    private static final StateCodec CODEC = TestCodec.JSON;
 
     private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     private final RenderContext ctx = new RenderContext(bytes, new Dependencies() {
@@ -78,7 +75,7 @@ public class StateBlockTest {
         bytes.reset();
 
         ctx.stateBlock((value, out) -> {
-            for (var b : json(value).getBytes(StandardCharsets.UTF_8)) out.write(b);
+            for (var b : TestCodec.json(value).getBytes(StandardCharsets.UTF_8)) out.write(b);
         });
 
         assertEquals(
@@ -149,19 +146,4 @@ public class StateBlockTest {
         return bytes.toString(StandardCharsets.UTF_8);
     }
 
-    private static String json(Object value) {
-        return switch (value) {
-            case null -> "null";
-            case String text -> '"' + text.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
-            case Number number -> number.toString();
-            case Boolean bool -> bool.toString();
-            case List<?> list -> list.stream()
-                    .map(StateBlockTest::json)
-                    .collect(Collectors.joining(",", "[", "]"));
-            case Map<?, ?> map -> map.entrySet().stream()
-                    .map(entry -> json(String.valueOf(entry.getKey())) + ":" + json(entry.getValue()))
-                    .collect(Collectors.joining(",", "{", "}"));
-            default -> throw new IllegalArgumentException("The test codec does not know " + value.getClass());
-        };
-    }
 }

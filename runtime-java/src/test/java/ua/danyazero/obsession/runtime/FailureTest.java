@@ -11,18 +11,16 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class FailureTest {
 
-    private static final StateCodec CODEC = (value, out) -> out.write(json(value).getBytes(StandardCharsets.UTF_8));
+    private static final StateCodec CODEC = TestCodec.JSON;
     private static final String RECORD = "<script type=\"application/json\" id=\"o:failure\">";
     private static final String PAGE = "<template id=\"o:failure-page\">";
 
@@ -181,20 +179,6 @@ public class FailureTest {
         return bytes.toString(StandardCharsets.UTF_8);
     }
 
-    private static String json(Object value) {
-        return switch (value) {
-            case null -> "null";
-            case String text -> '"' + text.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
-            case Number number -> number.toString();
-            case List<?> list -> list.stream()
-                    .map(FailureTest::json)
-                    .collect(Collectors.joining(",", "[", "]"));
-            case Map<?, ?> map -> map.entrySet().stream()
-                    .map(entry -> json(String.valueOf(entry.getKey())) + ":" + json(entry.getValue()))
-                    .collect(Collectors.joining(",", "{", "}"));
-            default -> throw new IllegalArgumentException("The test codec does not know " + value.getClass());
-        };
-    }
 
     private static final class BrokenStream extends OutputStream {
         private final IOException failure;
