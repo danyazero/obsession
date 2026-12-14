@@ -178,6 +178,25 @@ public class LibraryTest {
     }
 
     @Test
+    void blueprintThatTheGeneratorCannotPrint_isAnError_andNotAPageWithoutABundle() throws IOException {
+        buildLibrary(true, "Counter", COUNTER);
+        var file = blueprint("lib.ui.Counter");
+        var unit = assertInstanceOf(ComponentUnit.class, BlueprintCodec.decode(Files.readAllBytes(file)));
+        var was = unit.blueprint();
+        Files.write(file, BlueprintCodec.encode(new ComponentUnit(new ComponentBlueprint(was.qualifiedName(),
+                was.simpleName(), was.sourceFile(), was.isReactive(), was.page(), was.head(),
+                List.of(new StateField("n$", "int", null)), was.props(), was.constructors(), was.loaders(), was.rules(),
+                was.view()))));
+
+        var result = Compilation.run(processor, classpath(), HOME_WITH_COUNTER);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("The page Home has no bundle: "), result.errors().getFirst());
+        assertTrue(result.errors().getFirst().contains("n$"), result.errors().getFirst());
+        assertEquals(List.of(), result.warnings());
+    }
+
+    @Test
     void componentWithStateOfAnotherModule_bringsItsRenderer_andThePageCallsIt() throws IOException {
         buildLibrary(true, "Counter", COUNTER);
         assertTrue(Files.exists(library.resolve("lib/ui/Counter$$Renderer.class")));

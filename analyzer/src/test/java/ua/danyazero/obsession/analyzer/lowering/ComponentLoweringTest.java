@@ -690,6 +690,68 @@ class ComponentLoweringTest {
         verify(diagnostics, times(7)).error(any(), eq(ErrorCode.COMPONENT_CONSTRUCTOR_BODY));
     }
 
+    @Test
+    void everyNameWithDollar_inTheComponent_isReported() throws Exception {
+        lower("""
+                import java.util.function.IntUnaryOperator;
+
+                class T implements ReactiveComponent {
+                    @State int count$;
+                    String plain;
+                    record Row$(int id) { }
+                    public ReactiveView render() {
+                        var open$ = count$ > 0;
+                        return null;
+                    }
+                    void save$(int n$) {
+                        try {
+                            IntUnaryOperator next = it$ -> it$ + 1;
+                        } catch (RuntimeException e$) {
+                        }
+                    }
+                }
+                """);
+
+        for (var name : List.of("count$", "Row$", "open$", "save$", "n$", "it$", "e$")) {
+            verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_NAME_WITH_DOLLAR), eq(name));
+        }
+        verify(diagnostics, times(7)).error(any(), eq(ErrorCode.COMPONENT_NAME_WITH_DOLLAR), any());
+    }
+
+    @Test
+    void nameWithDollar_inALoader_isReported() throws Exception {
+        lower("""
+                import ua.danyazero.obsession.api.Load;
+
+                class T implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() { return null; }
+                    @Load void load() {
+                        int total$ = 1;
+                        count = total$;
+                    }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_NAME_WITH_DOLLAR), eq("total$"));
+    }
+
+    @Test
+    void namesWithoutDollar_areNotReported() throws Exception {
+        lower("""
+                class T implements ReactiveComponent {
+                    @State int count;
+                    T(int count) { this.count = count; }
+                    public ReactiveView render() {
+                        var open = count > 0;
+                        return null;
+                    }
+                }
+                """);
+
+        verify(diagnostics, never()).error(any(), eq(ErrorCode.COMPONENT_NAME_WITH_DOLLAR), any());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"/", "/tasks", "/tasks/done", "/a-b_c.d~e", "/.well-known"})
     void page_recordsItsPath(String path) throws Exception {

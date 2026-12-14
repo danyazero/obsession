@@ -249,6 +249,10 @@ public enum ErrorCode {
             + "class in the package of the component, and it reads a @State field or a prop directly, without "
             + "reflection. Remove 'private' from the field."),
 
+    COMPONENT_NAME_WITH_DOLLAR(
+            "The name '%s' contains '$'. Names with '$' are reserved for the code that the framework generates. "
+            + "Remove '$' from the name."),
+
     COMPONENT_STATE_INIT_READS_FIELD(
             "The initializer of @State field '%s' reads the field '%s'. When the browser creates the component, "
             + "it computes the first state from the initializers alone, before any field has a value. Use a "

@@ -59,7 +59,7 @@ public class CodeWriter {
         try {
             renderer = Generator.component(root);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no renderer: " + e.getMessage(), page);
+            messager.printMessage(Diagnostic.Kind.ERROR, "The page " + page + " has no renderer: " + e.getMessage(), page);
             return;
         }
 
@@ -70,7 +70,7 @@ public class CodeWriter {
             messager.printMessage(Diagnostic.Kind.ERROR, e.getMessage(), page);
             return;
         } catch (IllegalArgumentException | IllegalStateException e) {
-            messager.printMessage(Diagnostic.Kind.WARNING, "The page " + page + " has no bundle: " + e.getMessage(), page);
+            messager.printMessage(Diagnostic.Kind.ERROR, "The page " + page + " has no bundle: " + e.getMessage(), page);
             return;
         }
 
@@ -116,7 +116,7 @@ public class CodeWriter {
         try {
             renderer = Generator.component(root);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            messager.printMessage(Diagnostic.Kind.WARNING, "The component " + component + " has no renderer: " + e.getMessage(), component);
+            messager.printMessage(Diagnostic.Kind.ERROR, "The component " + component + " has no renderer: " + e.getMessage(), component);
             return;
         }
 

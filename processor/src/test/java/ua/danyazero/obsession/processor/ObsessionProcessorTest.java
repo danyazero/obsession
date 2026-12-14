@@ -107,6 +107,24 @@ public class ObsessionProcessorTest {
     }
 
     @Test
+    void localWithDollarInAHandler_isAnError_andThePageGetsNoCode() {
+        var result = Compilation.run(processor, EMIT, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int done;
+                    public ReactiveView render() {
+                        return div(a -> a.onClick(() -> { int n$ = done + 1; done = n$; }), Text.of(done));
+                    }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-COMPONENT-NAME-WITH-DOLLAR: The name 'n$' contains '$'."),
+                result.errors().getFirst());
+        assertTrue(processor.getPoisoned().contains("Home"));
+    }
+
+    @Test
     void classThatIsNotAComponent_isIgnored() {
         Compilation.run(processor, "class Plain { }");
 
