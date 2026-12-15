@@ -1,15 +1,20 @@
 package ua.danyazero.obsession.runtime;
 
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-final class TestCodec {
+@FunctionalInterface
+interface TestCodec extends StateCodec {
 
-    static final StateCodec JSON = (value, out) -> out.write(json(value).getBytes(StandardCharsets.UTF_8));
+    TestCodec JSON = (value, out) -> out.write(json(value).getBytes(StandardCharsets.UTF_8));
 
-    private TestCodec() { }
+    @Override
+    default ActionRequest read(InputStream in) {
+        throw new UnsupportedOperationException("The test codec does not read requests");
+    }
 
     static String json(Object value) {
         return switch (value) {

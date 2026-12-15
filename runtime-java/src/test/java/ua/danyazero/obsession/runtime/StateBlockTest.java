@@ -74,7 +74,7 @@ public class StateBlockTest {
         ctx.close();
         bytes.reset();
 
-        ctx.stateBlock((value, out) -> {
+        ctx.stateBlock((TestCodec) (value, out) -> {
             for (var b : TestCodec.json(value).getBytes(StandardCharsets.UTF_8)) out.write(b);
         });
 
@@ -95,7 +95,7 @@ public class StateBlockTest {
             context.close();
             page.reset();
 
-            context.stateBlock((value, out) -> out.write(json, 3, json.length - 6));
+            context.stateBlock((TestCodec) (value, out) -> out.write(json, 3, json.length - 6));
             context.end();
 
             assertEquals("<script type=\"application/json\" id=\"o:state\">" + text.replace("<", "\\u003c") + "</script>",
@@ -123,7 +123,7 @@ public class StateBlockTest {
         ctx.close();
         bytes.reset();
 
-        var thrown = assertThrows(IllegalStateException.class, () -> ctx.stateBlock((value, out) -> {
+        var thrown = assertThrows(IllegalStateException.class, () -> ctx.stateBlock((TestCodec) (value, out) -> {
             out.write("{\"0\":".getBytes(StandardCharsets.UTF_8));
             throw new IllegalStateException("cannot write");
         }));
