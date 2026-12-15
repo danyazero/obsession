@@ -1,27 +1,26 @@
 package ua.danyazero.obsession.generator.js;
 
 import ua.danyazero.obsession.blueprint.BinaryOperator;
-import ua.danyazero.obsession.blueprint.CatchClause;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.LiteralKind;
-import ua.danyazero.obsession.blueprint.ListStage;
-import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.generator.names.JsNames;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class JsExpressions {
 
     private final Imports imports;
+    private final JsStatements statements;
+    private final JsLists lists;
 
     public JsExpressions(Imports imports) {
         this.imports = imports;
+        this.statements = new JsStatements(this);
+        this.lists = new JsLists(this);
     }
 
     public String value(Expression expression) {
@@ -33,39 +32,28 @@ public class JsExpressions {
 
     public String statement(Expression expression) {
         var js = new JsWriter();
-        statement(js, expression);
+        statements.statement(js, expression);
 
         return js.text();
     }
 
-    public void handler(JsWriter js, String before, HandlerExpression handler, String after) {
-        var head = before + parameters(handler) + " => {";
-
-        var statements = new ArrayList<Expression>();
-        statements(handler.body(), statements);
-
-        if (statements.isEmpty()) {
-            js.line(head + "}" + after);
+    void write(JsWriter js, Expression over, Expression value) {
+        if (is(over, VariableKind.STATE)) {
+            js.write(signal(over) + "(");
+            value(js, value);
+            js.write(")");
+            return;
+        }
+        if (is(over, VariableKind.LOCAL)) {
+            js.write(value(over) + " = ");
+            value(js, value);
             return;
         }
 
-        js.open(head);
-        js.line(runtime(RuntimeName.START_BATCH) + "();");
-        js.open("try {");
-        for (var statement : statements) {
-            line(js, statement);
-        }
-        js.next("} finally {");
-        js.line(runtime(RuntimeName.END_BATCH) + "();");
-        js.close("}");
-        js.close("}" + after);
+        throw notWritable(over);
     }
 
-    public String source(Expression list) {
-        return field(list).orElseGet(() -> value(list));
-    }
-
-    private void value(JsWriter js, Expression expression) {
+    void value(JsWriter js, Expression expression) {
         switch (expression) {
             case VariableExpression variable -> js.write(variable(variable));
             case LiteralExpression literal -> js.write(literal(literal));
@@ -81,8 +69,8 @@ public class JsExpressions {
             case ListValue list -> listValue(js, list);
             case RecordPatch patch -> recordPatch(js, patch);
             case RefRead read -> refRead(js, read);
-            case ListQuery query -> listQuery(js, query);
-            case ListSize size -> listSize(js, size);
+            case ListQuery query -> lists.query(js, query);
+            case ListSize size -> lists.size(js, size);
             case CallbackCall call -> callbackCall(js, call);
 
             case AssignmentExpression assignment -> assignment(js, assignment);
@@ -94,7 +82,7 @@ public class JsExpressions {
             case IfStatement it -> throw statementOnly(it);
             case ReturnStatement it -> throw statementOnly(it);
             case TryStatement it -> throw statementOnly(it);
-            case ServerRun it -> throw serverRun(it);
+            case ServerRun run -> js.write(ServerCalls.result(run) + ".value");
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -110,96 +98,32 @@ public class JsExpressions {
         }
     }
 
-    private void statement(JsWriter js, Expression expression) {
-        switch (expression) {
-            case AssignmentExpression assignment -> write(js, assignment.over(), assignment.expression());
-            case UnaryExpression unary when isStep(unary.operator()) -> write(js, unary.operand(), stepped(unary));
-            default -> value(js, expression);
-        }
-        js.write(";");
+    static Expression stepped(UnaryExpression step) {
+        var operator = isIncrement(step.operator()) ? BinaryOperator.ADD : BinaryOperator.SUBTRACT;
+
+        return new BinaryExpression(step.operand(), operator, new LiteralExpression(1, LiteralKind.INT, step.position()), step.position());
     }
 
-    private void lines(JsWriter js, Expression body) {
-        var statements = new ArrayList<Expression>();
-        statements(body, statements);
-        for (var statement : statements) {
-            line(js, statement);
-        }
+    static String parameters(HandlerExpression handler) {
+        return handler.parameters().stream()
+                .map(it -> JsNames.local(it.name()))
+                .collect(Collectors.joining(", ", "(", ")"));
     }
 
-    private void line(JsWriter js, Expression statement) {
-        switch (statement) {
-            case LocalDeclaration local -> {
-                js.write("let " + value(local.variable()));
-                if (local.value() != null) {
-                    js.write(" = ");
-                    value(js, local.value());
-                }
-                js.line(";");
-            }
-            case IfStatement condition -> ifStatement(js, condition);
-            case ReturnStatement returned -> {
-                js.write("return");
-                if (returned.value() != null) {
-                    js.write(" ");
-                    value(js, returned.value());
-                }
-                js.line(";");
-            }
-            case TryStatement attempt -> tryStatement(js, attempt);
-            default -> {
-                statement(js, statement);
-                js.newLine();
-            }
-        }
+    JsStatements statements() {
+        return statements;
     }
 
-    private void ifStatement(JsWriter js, IfStatement condition) {
-        js.write("if (");
-        value(js, condition.condition());
-        js.open(") {");
-        lines(js, condition.then());
-        var otherwise = condition.otherwise();
-        while (otherwise instanceof IfStatement next) {
-            js.dedent().write("} else if (");
-            value(js, next.condition());
-            js.open(") {");
-            lines(js, next.then());
-            otherwise = next.otherwise();
-        }
-        if (otherwise != null) {
-            js.next("} else {");
-            lines(js, otherwise);
-        }
-        js.close("}");
+    JsLists lists() {
+        return lists;
     }
 
-    private void tryStatement(JsWriter js, TryStatement attempt) {
-        js.open("try {");
-        lines(js, attempt.body());
-        if (attempt.catches().size() == 1) {
-            var clause = attempt.catches().getFirst();
-            var name = value(clause.variable());
-            js.next("} catch (" + name + ") {");
-            js.line("if (!" + caught(name, clause) + ") throw " + name + ";");
-            lines(js, clause.body());
-        } else if (!attempt.catches().isEmpty()) {
-            js.next("} catch (error) {");
-            for (var clause : attempt.catches()) {
-                var test = "if (" + caught("error", clause) + ") {";
-                if (clause == attempt.catches().getFirst()) js.open(test); else js.next("} else " + test);
-                js.line("const " + value(clause.variable()) + " = error;");
-                lines(js, clause.body());
-            }
-            js.next("} else {");
-            js.line("throw error;");
-            js.close("}");
-        }
-        if (attempt.finallyBlock() != null) {
-            js.next("} finally {");
-            lines(js, attempt.finallyBlock());
-        }
-        js.close("}");
+    String runtime(RuntimeName name) {
+        return imports.runtime(name);
+    }
+
+    static boolean isStep(UnaryOperator operator) {
+        return operator != UnaryOperator.NOT && operator != UnaryOperator.NEGATE;
     }
 
     private void listValue(JsWriter js, ListValue list) {
@@ -226,18 +150,10 @@ public class JsExpressions {
     }
 
     private void inlined(JsWriter js, HandlerExpression helper, CallbackCall call) {
-        var statements = new ArrayList<Expression>();
-        statements(helper.body(), statements);
-        var head = "(" + parameters(helper) + " => {";
-        if (statements.isEmpty()) {
-            js.write(head + "})");
-        } else {
-            js.open(head);
-            for (var statement : statements) {
-                line(js, statement);
-            }
-            js.dedent().write("})");
+        if (ServerRuns.has(helper)) {
+            throw new IllegalArgumentException("The printer does not print a helper method with a server run: " + call);
         }
+        statements.helper(js, helper);
         arguments(js, call);
     }
 
@@ -390,75 +306,6 @@ public class JsExpressions {
         });
     }
 
-    private void listQuery(JsWriter js, ListQuery query) {
-        js.write(runtime(RuntimeName.QUERY) + "(");
-        list(js, query.root());
-        js.write(", [");
-        for (int i = 0; i < query.stages().size(); i++) {
-            if (i > 0) js.write(", ");
-            stage(js, query.stages().get(i));
-        }
-        js.write("])");
-    }
-
-    private void listSize(JsWriter js, ListSize size) {
-        var list = size.list();
-        if (isNeverNull(list)) {
-            value(js, list);
-            js.write(".length");
-            return;
-        }
-
-        var field = field(list);
-        if (field.isPresent()) {
-            js.write(field.get() + ".length");
-            return;
-        }
-
-        js.write("(");
-        value(js, list);
-        js.write(" ?? []).length");
-    }
-
-    public String list(Expression list) {
-        var js = new JsWriter();
-        list(js, list);
-
-        return js.text();
-    }
-
-    private void list(JsWriter js, Expression list) {
-        if (isNeverNull(list)) {
-            value(js, list);
-            return;
-        }
-
-        var field = field(list);
-        if (field.isPresent()) {
-            js.write(field.get());
-            return;
-        }
-
-        value(js, list);
-        js.write(" ?? []");
-    }
-
-    private void write(JsWriter js, Expression over, Expression value) {
-        if (is(over, VariableKind.STATE)) {
-            js.write(signal(over) + "(");
-            value(js, value);
-            js.write(")");
-            return;
-        }
-        if (is(over, VariableKind.LOCAL)) {
-            js.write(value(over) + " = ");
-            value(js, value);
-            return;
-        }
-
-        throw notWritable(over);
-    }
-
     private String step(UnaryExpression unary) {
         var operand = unary.operand();
         var prefix = unary.operator() == UnaryOperator.PREFIX_INCREMENT
@@ -479,40 +326,6 @@ public class JsExpressions {
         throw notWritable(operand);
     }
 
-    private void stage(JsWriter js, ListStage listStage) {
-        switch (listStage) {
-            case ListStage.Where where -> {
-                js.write(runtime(RuntimeName.WHERE) + "((" + JsNames.local(where.item().name()) + ") => ");
-                value(js, where.predicate());
-                js.write(")");
-            }
-            case ListStage.SortedBy sorted -> js.write(runtime(RuntimeName.SORTED_BY) + "(" + JsWriter.string(sorted.field()) + ")");
-            case ListStage.Reversed ignored -> js.write(runtime(RuntimeName.REVERSED));
-        }
-    }
-
-    private static Expression stepped(UnaryExpression step) {
-        var operator = isIncrement(step.operator()) ? BinaryOperator.ADD : BinaryOperator.SUBTRACT;
-
-        return new BinaryExpression(step.operand(), operator, new LiteralExpression(1, LiteralKind.INT, step.position()), step.position());
-    }
-
-    private void statements(Expression body, List<Expression> out) {
-        if (body instanceof BlockExpression block) {
-            for (var statement : block.statements()) {
-                statements(statement, out);
-            }
-        } else {
-            out.add(body);
-        }
-    }
-
-    private static String parameters(HandlerExpression handler) {
-        return handler.parameters().stream()
-                .map(it -> JsNames.local(it.name()))
-                .collect(Collectors.joining(", ", "(", ")"));
-    }
-
     private void arguments(JsWriter js, CallbackCall call) {
         js.write("(");
         for (int i = 0; i < call.arguments().size(); i++) {
@@ -528,18 +341,6 @@ public class JsExpressions {
             js.write(fields.get(i).field() + ": ");
             value(js, fields.get(i).value());
         }
-    }
-
-    private Optional<String> field(Expression list) {
-        var path = new ArrayList<String>();
-        var of = list;
-        while (of instanceof MemberExpression member) {
-            path.addFirst(JsWriter.string(member.member()));
-            of = member.of();
-        }
-        if (path.isEmpty() || !(of instanceof RefRead read) || read.facet() != RefFacet.VALUE) return Optional.empty();
-
-        return Optional.of(runtime(RuntimeName.FIELD) + "(" + value(read.ref()) + ", " + String.join(", ", path) + ")");
     }
 
     private void object(JsWriter js, List<FieldValue> fields) {
@@ -564,22 +365,12 @@ public class JsExpressions {
         return Double.toString(value);
     }
 
-    private String runtime(RuntimeName name) {
-        return imports.runtime(name);
-    }
-
     private String signal(Expression state) {
         if (state instanceof VariableExpression variable) {
             return JsNames.state(variable.name());
         }
 
         throw new IllegalArgumentException();
-    }
-
-    private String caught(String error, CatchClause clause) {
-        return runtime(RuntimeName.CAUGHT) + "(" + error + ", " + clause.types().stream()
-                .map(JsWriter::string)
-                .collect(Collectors.joining(", ", "[", "]")) + ")";
     }
 
     private boolean startsWithMinus(Expression operand) {
@@ -597,14 +388,6 @@ public class JsExpressions {
         return over instanceof VariableExpression variable && variable.kind() == kind;
     }
 
-    private static boolean isStep(UnaryOperator operator) {
-        return operator != UnaryOperator.NOT && operator != UnaryOperator.NEGATE;
-    }
-
-    private boolean isNeverNull(Expression list) {
-        return list instanceof ListQuery || is(list, VariableKind.STATE) || is(list, VariableKind.DERIVED);
-    }
-
     private static boolean isIncrement(UnaryOperator operator) {
         return operator == UnaryOperator.PREFIX_INCREMENT || operator == UnaryOperator.POSTFIX_INCREMENT;
     }
@@ -615,10 +398,6 @@ public class JsExpressions {
 
     private static IllegalArgumentException lines(Expression expression) {
         return new IllegalArgumentException(expression.getClass().getSimpleName() + " has more than one line, and the printer writes it with handler(...): " + expression);
-    }
-
-    private static IllegalArgumentException serverRun(ServerRun run) {
-        return new IllegalArgumentException("The printer does not print a server run: " + run);
     }
 
     private static IllegalArgumentException statementOnly(Expression expression) {

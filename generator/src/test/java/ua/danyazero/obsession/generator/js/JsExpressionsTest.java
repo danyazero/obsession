@@ -115,7 +115,7 @@ public class JsExpressionsTest {
     @ParameterizedTest
     @FieldSource("sourceArguments")
     void source(Expression list, String expected) {
-        assertEquals(expected, expressions.source(list));
+        assertEquals(expected, expressions.lists().source(list));
     }
 
     static List<Arguments> rejectArguments = List.of(
@@ -129,8 +129,7 @@ public class JsExpressionsTest {
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
             argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), "app.Task", null, AT)),
-            argumentSet("return", new ReturnStatement(AT)),
-            argumentSet("server run", new ServerRun("app.Notes", "add", 0, 0, List.of(), List.of(), false, AT))
+            argumentSet("return", new ReturnStatement(AT))
     );
 
     @ParameterizedTest
@@ -163,7 +162,7 @@ public class JsExpressionsTest {
                 step(UnaryOperator.POSTFIX_INCREMENT, variable("count", VariableKind.STATE)),
                 assign(variable("text", VariableKind.STATE), literal("", LiteralKind.STRING))), AT), AT);
 
-        expressions.handler(js, "listen(e0, \"click\", ", handler, ", true);");
+        expressions.statements().handler(js, "listen(e0, \"click\", ", handler, ", true);");
 
         assertEquals("""
                 listen(e0, "click", (event$) => {
@@ -185,8 +184,8 @@ public class JsExpressionsTest {
         var nested = new HandlerExpression(List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)),
                 new BlockExpression(List.of(new BlockExpression(List.of(assign(variable("count", VariableKind.STATE), variable("a", VariableKind.LOCAL))), AT)), AT), AT);
 
-        expressions.handler(js, "decrement: ", expressionBody, ",");
-        expressions.handler(js, "set: ", nested, ",");
+        expressions.statements().handler(js, "decrement: ", expressionBody, ",");
+        expressions.statements().handler(js, "set: ", nested, ",");
 
         assertEquals("""
                 decrement: () => {
@@ -215,7 +214,7 @@ public class JsExpressionsTest {
                 assign(variable("count", VariableKind.STATE), variable("by", VariableKind.LOCAL)), AT);
         var handler = new HandlerExpression(List.of(), new CallbackCall(increment, List.of(literal(1, LiteralKind.INT)), AT), AT);
 
-        expressions.handler(js, "onClick: ", handler, ",");
+        expressions.statements().handler(js, "onClick: ", handler, ",");
 
         assertEquals("""
                 onClick: () => {
@@ -244,7 +243,7 @@ public class JsExpressionsTest {
                 new LocalDeclaration(variable("t", VariableKind.LOCAL), "int", new CallbackCall(total, List.of(), AT), AT),
                 new CallbackCall(empty, List.of(), AT)), AT), AT);
 
-        expressions.handler(js, "onClick: ", handler, ",");
+        expressions.statements().handler(js, "onClick: ", handler, ",");
 
         assertEquals("""
                 onClick: () => {
@@ -269,7 +268,7 @@ public class JsExpressionsTest {
     void handlerWithoutStatements_isOneLine_withoutABatch() {
         var js = new JsWriter();
 
-        expressions.handler(js, "onSave: ", new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), ",");
+        expressions.statements().handler(js, "onSave: ", new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), ",");
 
         assertEquals("onSave: () => {},\n", js.finish());
     }
@@ -288,7 +287,7 @@ public class JsExpressionsTest {
                                 assign(count, step), AT), AT),
                 new IfStatement(compare(count, BinaryOperator.EQUAL, 5), step(UnaryOperator.POSTFIX_INCREMENT, count), null, AT)), AT), AT);
 
-        expressions.handler(js, "onClick: ", handler, ",");
+        expressions.statements().handler(js, "onClick: ", handler, ",");
 
         assertEquals("""
                 onClick: () => {
@@ -324,7 +323,7 @@ public class JsExpressionsTest {
                         block(assign(variable("text", VariableKind.STATE), new MemberExpression("message", failure, AT))), AT)),
                 block(assign(count, literal(0, LiteralKind.INT))), AT), AT);
 
-        expressions.handler(js, "onClick: ", handler, ",");
+        expressions.statements().handler(js, "onClick: ", handler, ",");
 
         assertEquals("""
                 onClick: () => {
@@ -357,7 +356,7 @@ public class JsExpressionsTest {
                                 block(assign(count, literal(2, LiteralKind.INT))), AT)),
                 null, AT), AT);
 
-        expressions.handler(js, "onClick: ", handler, ",");
+        expressions.statements().handler(js, "onClick: ", handler, ",");
 
         assertEquals("""
                 onClick: () => {
@@ -391,7 +390,7 @@ public class JsExpressionsTest {
                 block(step(UnaryOperator.POSTFIX_INCREMENT, count)), List.of(),
                 block(assign(count, literal(0, LiteralKind.INT))), AT), AT);
 
-        expressions.handler(js, "onClick: ", handler, ",");
+        expressions.statements().handler(js, "onClick: ", handler, ",");
 
         assertEquals("""
                 onClick: () => {

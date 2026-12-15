@@ -3,6 +3,8 @@ package ua.danyazero.obsession.generator.js;
 public enum RuntimeName {
     START_BATCH("startBatch"),
     CAUGHT("caught"),
+    CALL("call"),
+    RUN("run"),
     END_BATCH("endBatch"),
     FORMAT_DOUBLE("formatDouble"),
     SET_VALUE("setValue"),

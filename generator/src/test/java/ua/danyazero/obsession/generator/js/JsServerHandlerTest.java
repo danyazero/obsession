@@ -1,0 +1,236 @@
+package ua.danyazero.obsession.generator.js;
+
+import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.*;
+import ua.danyazero.obsession.blueprint.expression.*;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+public class JsServerHandlerTest {
+
+    private static final Position AT = Position.NONE;
+    private static final VariableExpression DRAFT = variable("draft", VariableKind.STATE);
+    private static final VariableExpression STATS = variable("stats", VariableKind.STATE);
+    private static final VariableExpression TASKS = variable("tasks", VariableKind.STATE);
+    private static final VariableExpression TITLE = variable("title", VariableKind.LOCAL);
+    private static final VariableExpression SAVED = variable("saved", VariableKind.LOCAL);
+
+    private static final Map<String, String> HASHES = Map.of("app.Notes", "k3f9a");
+
+    private final JsExpressions expressions = new JsExpressions(new Imports(RuntimeFixture.MANIFEST));
+
+    @Test
+    void joinedRuns_areOneCall_andEachRunTakesItsResultInTheOrderOfTheSource() {
+        var handler = handler(
+                new LocalDeclaration(TITLE, "java.lang.String", DRAFT, AT),
+                assign(DRAFT, literal("")),
+                new LocalDeclaration(SAVED, "app.Task", null, AT),
+                run("add", 0, 0, List.of(argument("title", TITLE)), List.of(new RunWrite("saved", SAVED)), false),
+                new TryStatement(
+                        block(run("add.2", 0, 1, List.of(), List.of(), false)),
+                        List.of(new CatchClause(List.of("app.LimitException"), variable("e", VariableKind.LOCAL), block(assign(DRAFT, TITLE)), AT)),
+                        null, AT),
+                run("add.3", 0, 2, List.of(argument("saved", SAVED), argument("title", TITLE)), List.of(new RunWrite("stats", STATS)), false));
+
+        assertEquals("""
+                onClick: async () => {
+                  let title$, saved$, r$0;
+                  startBatch();
+                  try {
+                    title$ = $draft();
+                    $draft("");
+                  } finally {
+                    endBatch();
+                  }
+                  r$0 = await call("k3f9a", [
+                    { action: "add", args: () => ({ title: title$ }), writes: ["saved"] },
+                    { action: "add.2", args: () => ({}) },
+                    { action: "add.3", args: () => ({ saved: saved$, title: title$ }), writes: ["stats"] }
+                  ]);
+                  const v$0_0 = await run(r$0, 0);
+                  saved$ = v$0_0.set.saved;
+                  try {
+                    await run(r$0, 1);
+                  } catch (e$) {
+                    if (!caught(e$, ["app.LimitException"])) throw e$;
+                    startBatch();
+                    try {
+                      $draft(title$);
+                    } finally {
+                      endBatch();
+                    }
+                  }
+                  const v$0_2 = await run(r$0, 2);
+                  startBatch();
+                  try {
+                    $stats(v$0_2.set.stats);
+                  } finally {
+                    endBatch();
+                  }
+                },
+                """, print(handler));
+    }
+
+    @Test
+    void value_isTakenBeforeItsStatement() {
+        var create = run("add", 0, 0, List.of(argument("title", DRAFT)), List.of(), true);
+        var handler = handler(new ListAdd(TASKS, create, AT), assign(DRAFT, literal("")));
+
+        assertEquals("""
+                onClick: async () => {
+                  let r$0;
+                  r$0 = await call("k3f9a", [
+                    { action: "add", args: () => ({ title: $draft() }) }
+                  ]);
+                  const v$0_0 = await run(r$0, 0);
+                  startBatch();
+                  try {
+                    $tasks.add(v$0_0.value);
+                    $draft("");
+                  } finally {
+                    endBatch();
+                  }
+                },
+                """, print(handler));
+    }
+
+    @Test
+    void conditionOfAnIf_isTakenBeforeTheIf_alsoInAnElseIf() {
+        var exists = run("save", 0, 0, List.of(argument("draft", DRAFT)), List.of(), true);
+        var full = run("save.2", 1, 0, List.of(), List.of(), true);
+        var handler = handler(new IfStatement(exists,
+                block(assign(DRAFT, literal("taken"))),
+                new IfStatement(full, block(assign(DRAFT, literal("full"))), block(assign(DRAFT, literal(""))), AT),
+                AT));
+
+        assertEquals("""
+                onClick: async () => {
+                  let r$0, r$1;
+                  r$0 = await call("k3f9a", [
+                    { action: "save", args: () => ({ draft: $draft() }) }
+                  ]);
+                  const v$0_0 = await run(r$0, 0);
+                  if (v$0_0.value) {
+                    startBatch();
+                    try {
+                      $draft("taken");
+                    } finally {
+                      endBatch();
+                    }
+                  } else {
+                    r$1 = await call("k3f9a", [
+                      { action: "save.2", args: () => ({}) }
+                    ]);
+                    const v$1_0 = await run(r$1, 0);
+                    if (v$1_0.value) {
+                      startBatch();
+                      try {
+                        $draft("full");
+                      } finally {
+                        endBatch();
+                      }
+                    } else {
+                      startBatch();
+                      try {
+                        $draft("");
+                      } finally {
+                        endBatch();
+                      }
+                    }
+                  }
+                },
+                """, print(handler));
+    }
+
+    @Test
+    void runInAFinallyBlock_isARunOfItsOwnRequest() {
+        var handler = handler(new TryStatement(
+                block(run("close", 0, 0, List.of(), List.of(), false)),
+                List.of(),
+                block(run("close.2", 1, 0, List.of(), List.of(new RunWrite("stats", STATS)), false)),
+                AT));
+
+        assertEquals("""
+                onClick: async () => {
+                  let r$0, r$1;
+                  try {
+                    r$0 = await call("k3f9a", [
+                      { action: "close", args: () => ({}) }
+                    ]);
+                    await run(r$0, 0);
+                  } finally {
+                    r$1 = await call("k3f9a", [
+                      { action: "close.2", args: () => ({}), writes: ["stats"] }
+                    ]);
+                    const v$1_0 = await run(r$1, 0);
+                    startBatch();
+                    try {
+                      $stats(v$1_0.set.stats);
+                    } finally {
+                      endBatch();
+                    }
+                  }
+                },
+                """, print(handler));
+    }
+
+    @Test
+    void helperWithARun_isRejected() {
+        var helper = new HandlerExpression(List.of(), block(run("add", 0, 0, List.of(), List.of(), false)), AT);
+        var handler = handler(new CallbackCall(helper, List.of(), AT));
+
+        assertThrows(IllegalArgumentException.class, () -> print(handler));
+    }
+
+    @Test
+    void request_hasEachPositionOnce_andOneOwner_inTheClosure() {
+        var gap = handler(run("add", 0, 0, List.of(), List.of(), false), run("add.2", 0, 2, List.of(), List.of(), false));
+        var owners = handler(run("add", 0, 0, List.of(), List.of(), false),
+                new ServerRun("app.Other", "add", 0, 1, List.of(), List.of(), false, AT));
+        var unknown = handler(new ServerRun("app.Other", "add", 0, 0, List.of(), List.of(), false, AT));
+
+        assertThrows(IllegalArgumentException.class, () -> print(gap));
+        assertThrows(IllegalArgumentException.class, () -> print(owners));
+        assertThrows(IllegalArgumentException.class, () -> print(unknown));
+    }
+
+    private String print(HandlerExpression handler) {
+        var js = new JsWriter();
+        var calls = new ServerCalls(HASHES, ServerRuns.in(handler.body()));
+        new JsServerHandler(expressions, calls).print(js, "onClick: ", handler, ",");
+
+        return js.finish();
+    }
+
+    private static HandlerExpression handler(Expression... statements) {
+        return new HandlerExpression(List.of(), block(statements), AT);
+    }
+
+    private static ServerRun run(String action, int request, int index, List<RunArgument> arguments, List<RunWrite> writes, boolean value) {
+        return new ServerRun("app.Notes", action, request, index, arguments, writes, value, AT);
+    }
+
+    private static RunArgument argument(String key, Expression value) {
+        return new RunArgument(key, value);
+    }
+
+    private static BlockExpression block(Expression... statements) {
+        return new BlockExpression(List.of(statements), AT);
+    }
+
+    private static AssignmentExpression assign(Expression over, Expression value) {
+        return new AssignmentExpression(over, value, AT);
+    }
+
+    private static VariableExpression variable(String name, VariableKind kind) {
+        return new VariableExpression(name, kind, AT);
+    }
+
+    private static LiteralExpression literal(String value) {
+        return new LiteralExpression(value, LiteralKind.STRING, AT);
+    }
+}

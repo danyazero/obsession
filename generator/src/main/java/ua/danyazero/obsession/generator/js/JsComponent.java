@@ -142,7 +142,7 @@ public class JsComponent {
         }
 
         js.line("u.list(" + list.id().value() + ", " + descriptor + ", " + row.function()
-                + ", () => " + expressions.source(list.source())
+                + ", () => " + expressions.lists().source(list.source())
                 + ", (" + item + ") => " + item + switch (list.key()) {
                     case ListKey.Field(var field) -> "." + field;
                     case ListKey.Item ignored -> "";
@@ -317,7 +317,7 @@ public class JsComponent {
 
     private void prop(JsWriter js, String name, Expression value) {
         switch (value) {
-            case HandlerExpression handler -> expressions.handler(js, name + ": ", handler, ",");
+            case HandlerExpression handler -> handler(js, name + ": ", handler, ",");
             case VariableExpression variable
                     when variable.kind() == VariableKind.PROP ->
                     js.line(name + ": " + expressions.value(variable) + ",");
@@ -326,7 +326,7 @@ public class JsComponent {
     }
 
     private void local(JsWriter js, LocalPlan local) {
-        var value = local.isList() ? expressions.list(local.value()) : expressions.value(local.value());
+        var value = local.isList() ? expressions.lists().list(local.value()) : expressions.value(local.value());
 
         js.line("const " + JsNames.local(local.name()) + " = u.computed(() => " + value + ");");
     }
@@ -351,7 +351,16 @@ public class JsComponent {
             }
 
             var before = "u.listen(" + element(element) + ", " + JsWriter.string(event.jsName()) + ", ";
-            expressions.handler(js, before, handler, ", " + event.delegated() + ");");
+            handler(js, before, handler, ", " + event.delegated() + ");");
+        }
+    }
+
+    private void handler(JsWriter js, String before, HandlerExpression handler, String after) {
+        var runs = ServerRuns.in(handler.body());
+        if (runs.isEmpty()) {
+            expressions.statements().handler(js, before, handler, after);
+        } else {
+            new JsServerHandler(expressions, new ServerCalls(hashes, runs)).print(js, before, handler, after);
         }
     }
 

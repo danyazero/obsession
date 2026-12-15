@@ -1,0 +1,106 @@
+package ua.danyazero.obsession.generator.js;
+
+import ua.danyazero.obsession.blueprint.ListStage;
+import ua.danyazero.obsession.blueprint.RefFacet;
+import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.generator.names.JsNames;
+
+import java.util.ArrayList;
+import java.util.Optional;
+
+final class JsLists {
+
+    private final JsExpressions expressions;
+
+    JsLists(JsExpressions expressions) {
+        this.expressions = expressions;
+    }
+
+    String source(Expression list) {
+        return field(list).orElseGet(() -> expressions.value(list));
+    }
+
+    String list(Expression list) {
+        var js = new JsWriter();
+        list(js, list);
+
+        return js.text();
+    }
+
+    void query(JsWriter js, ListQuery query) {
+        js.write(expressions.runtime(RuntimeName.QUERY) + "(");
+        list(js, query.root());
+        js.write(", [");
+        for (int i = 0; i < query.stages().size(); i++) {
+            if (i > 0) js.write(", ");
+            stage(js, query.stages().get(i));
+        }
+        js.write("])");
+    }
+
+    void size(JsWriter js, ListSize size) {
+        var list = size.list();
+        if (isNeverNull(list)) {
+            expressions.value(js, list);
+            js.write(".length");
+            return;
+        }
+
+        var field = field(list);
+        if (field.isPresent()) {
+            js.write(field.get() + ".length");
+            return;
+        }
+
+        js.write("(");
+        expressions.value(js, list);
+        js.write(" ?? []).length");
+    }
+
+    private void list(JsWriter js, Expression list) {
+        if (isNeverNull(list)) {
+            expressions.value(js, list);
+            return;
+        }
+
+        var field = field(list);
+        if (field.isPresent()) {
+            js.write(field.get());
+            return;
+        }
+
+        expressions.value(js, list);
+        js.write(" ?? []");
+    }
+
+    private void stage(JsWriter js, ListStage listStage) {
+        switch (listStage) {
+            case ListStage.Where where -> {
+                js.write(expressions.runtime(RuntimeName.WHERE) + "((" + JsNames.local(where.item().name()) + ") => ");
+                expressions.value(js, where.predicate());
+                js.write(")");
+            }
+            case ListStage.SortedBy sorted -> js.write(expressions.runtime(RuntimeName.SORTED_BY) + "(" + JsWriter.string(sorted.field()) + ")");
+            case ListStage.Reversed ignored -> js.write(expressions.runtime(RuntimeName.REVERSED));
+        }
+    }
+
+    private Optional<String> field(Expression list) {
+        var path = new ArrayList<String>();
+        var of = list;
+        while (of instanceof MemberExpression member) {
+            path.addFirst(JsWriter.string(member.member()));
+            of = member.of();
+        }
+        if (path.isEmpty() || !(of instanceof RefRead read) || read.facet() != RefFacet.VALUE) return Optional.empty();
+
+        return Optional.of(expressions.runtime(RuntimeName.FIELD) + "(" + expressions.value(read.ref()) + ", " + String.join(", ", path) + ")");
+    }
+
+    private static boolean isNeverNull(Expression list) {
+        return list instanceof ListQuery
+               || list instanceof VariableExpression variable
+                  && (variable.kind() == VariableKind.STATE || variable.kind() == VariableKind.DERIVED);
+    }
+}
