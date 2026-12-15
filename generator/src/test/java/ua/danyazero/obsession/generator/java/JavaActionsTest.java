@@ -34,19 +34,30 @@ public class JavaActionsTest {
         assertEquals("""
                 package app;
 
+                import java.util.Map;
+                import ua.danyazero.obsession.runtime.Actions;
                 import ua.danyazero.obsession.runtime.Arguments;
                 import ua.danyazero.obsession.runtime.Dependencies;
+                import ua.danyazero.obsession.runtime.Invoker;
                 import ua.danyazero.obsession.runtime.RunResult;
 
-                public final class Home$$Actions {
+                public final class Home$$Actions implements Actions {
 
-                    private Home$$Actions() { }
+                    public Home$$Actions() { }
+
+                    @Override
+                    public Map<String, Invoker> invokers() {
+                        return Map.ofEntries(
+                                Map.entry("add", Home$$Actions::add$invoke),
+                                Map.entry("add.2", Home$$Actions::add$2$invoke),
+                                Map.entry("click.3", Home$$Actions::click$3$invoke));
+                    }
 
                     private static void add(TaskRepository repository$, String title$) throws Exception {
                         repository$.save(new app.Task(title$));
                     }
 
-                    public static RunResult add$invoke(Arguments args, Dependencies dependencies) throws Exception {
+                    private static RunResult add$invoke(Arguments args, Dependencies dependencies) throws Exception {
                         add(dependencies.get(TaskRepository.class), args.get("title", String.class));
                         return RunResult.NONE;
                     }
@@ -55,7 +66,7 @@ public class JavaActionsTest {
                         return repository$.exists(title$);
                     }
 
-                    public static RunResult add$2$invoke(Arguments args, Dependencies dependencies) throws Exception {
+                    private static RunResult add$2$invoke(Arguments args, Dependencies dependencies) throws Exception {
                         return new RunResult.Value(add$2(dependencies.get(TaskRepository.class), args.get("title", String.class)));
                     }
 
@@ -63,7 +74,7 @@ public class JavaActionsTest {
                         return count$ += repository$.next();
                     }
 
-                    public static RunResult click$3$invoke(Arguments args, Dependencies dependencies) throws Exception {
+                    private static RunResult click$3$invoke(Arguments args, Dependencies dependencies) throws Exception {
                         return new RunResult.Written("count", click$3(dependencies.get(TaskRepository.class), args.get("count", int.class)));
                     }
                 }
@@ -134,7 +145,8 @@ public class JavaActionsTest {
         var java = JavaActions.print("Home", List.of(action));
 
         assertTrue(java.startsWith("import app.TaskRepository;"), java);
-        assertTrue(java.contains("public final class Home$$Actions {"), java);
+        assertTrue(java.contains("public final class Home$$Actions implements Actions {"), java);
+        assertTrue(java.contains("Map.entry(\"add\", Home$$Actions::add$invoke));"), java);
     }
 
     @Test

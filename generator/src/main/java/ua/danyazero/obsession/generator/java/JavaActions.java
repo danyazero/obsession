@@ -29,19 +29,39 @@ public final class JavaActions {
             throw new IllegalArgumentException("The actions class is printed for a component with actions, but " + component + " has none");
         }
 
-        var printer = new JavaActions(ClassName.actions(component));
         var names = new HashSet<String>();
         for (var action : actions) {
             if (!names.add(action.name())) {
                 throw new IllegalArgumentException("The component " + component + " has the action " + action.name() + " more than one time");
             }
-            if (names.size() > 1) printer.java.newLine();
+        }
+
+        var name = ClassName.actions(component);
+        var printer = new JavaActions(name);
+        printer.invokers(name, actions);
+        for (var action : actions) {
+            printer.java.newLine();
             printer.action(action);
             printer.java.newLine();
             printer.invoker(action);
         }
 
         return printer.java.finish();
+    }
+
+    private void invokers(ClassName name, List<Action> actions) {
+        java.implement(RUNTIME + "Actions");
+        var map = java.type("java.util.Map");
+
+        java.line("@Override");
+        java.open("public " + map + "<String, " + java.type(RUNTIME + "Invoker") + "> invokers() {");
+        java.line("return " + map + ".ofEntries(");
+        for (int i = 0; i < actions.size(); i++) {
+            var action = actions.get(i);
+            java.line("        " + map + ".entry(" + JavaWriter.string(action.name()) + ", " + name.simpleName() + "::" + method(action) + "$invoke)"
+                      + (i < actions.size() - 1 ? "," : ");"));
+        }
+        java.close("}");
     }
 
     private void action(Action action) {
@@ -70,13 +90,14 @@ public final class JavaActions {
         var call = method(action) + "(" + values + ")";
         var result = java.type(RUNTIME + "RunResult");
 
-        java.open("public static " + result + " " + method(action) + "$invoke("
-                + java.type(RUNTIME + "Arguments") + " args, "
-                + java.type(RUNTIME + "Dependencies") + " dependencies) throws " + java.type("java.lang.Exception") + " {");
+        java.open("private static " + result + " " + method(action) + "$invoke("
+                  + java.type(RUNTIME + "Arguments") + " args, "
+                  + java.type(RUNTIME + "Dependencies") + " dependencies) throws " + java.type("java.lang.Exception") + " {");
         switch (action.result()) {
             case ActionResult.None ignored -> java.line(call + ";").line("return " + result + ".NONE;");
             case ActionResult.Value ignored -> java.line("return new " + result + ".Value(" + call + ");");
-            case ActionResult.Written(var key) -> java.line("return new " + result + ".Written(" + JavaWriter.string(key) + ", " + call + ");");
+            case ActionResult.Written(var key) ->
+                    java.line("return new " + result + ".Written(" + JavaWriter.string(key) + ", " + call + ");");
         }
         java.close("}");
     }
