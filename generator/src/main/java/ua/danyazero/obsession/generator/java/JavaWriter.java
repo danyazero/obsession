@@ -45,13 +45,13 @@ public final class JavaWriter {
         return simpleName;
     }
 
-    private String typeArguments(String arguments) {
-        var printed = new StringJoiner(", ");
+    static List<String> splitTypeArguments(String arguments) {
+        var split = new ArrayList<String>();
         var depth = 0;
         var start = 0;
         for (int i = 0; i <= arguments.length(); i++) {
             if (i == arguments.length() || arguments.charAt(i) == ',' && depth == 0) {
-                printed.add(typeArgument(arguments.substring(start, i).trim()));
+                split.add(arguments.substring(start, i).trim());
                 start = i + 1;
             } else if (arguments.charAt(i) == '<') {
                 depth++;
@@ -60,7 +60,7 @@ public final class JavaWriter {
             }
         }
 
-        return printed.toString();
+        return split;
     }
 
     private String typeArgument(String argument) {
@@ -93,6 +93,20 @@ public final class JavaWriter {
         if (lineStart) body.repeat(INDENT, depth);
         body.append(text);
         lineStart = false;
+
+        return this;
+    }
+
+    public JavaWriter code(String text) {
+        var lines = text.split("\r\n|\r|\n", -1);
+        write(lines[0]);
+
+        var common = commonIndent(lines);
+        for (int i = 1; i < lines.length; i++) {
+            newLine();
+            var line = lines[i];
+            write(line.isBlank() ? "" : line.substring(common.length()));
+        }
 
         return this;
     }
@@ -176,6 +190,39 @@ public final class JavaWriter {
         }
 
         return literal.append('"').toString();
+    }
+
+    private String typeArguments(String arguments) {
+        var printed = new StringJoiner(", ");
+        for (var argument : splitTypeArguments(arguments)) {
+            printed.add(typeArgument(argument));
+        }
+
+        return printed.toString();
+    }
+
+    private static String commonIndent(String[] lines) {
+        String common = null;
+        for (int i = 1; i < lines.length; i++) {
+            if (lines[i].isBlank()) continue;
+
+            var indent = lines[i].substring(0, lines[i].length() - lines[i].stripLeading().length());
+            if (common == null) {
+                common = indent;
+            } else {
+                var length = 0;
+                while (
+                        length < common.length()
+                        && length < indent.length()
+                        && common.charAt(length) == indent.charAt(length)
+                ) {
+                    length++;
+                }
+                common = common.substring(0, length);
+            }
+        }
+
+        return common == null ? "" : common;
     }
 
     private boolean isNestedInTheUnnamedPackage(String qualifiedName) {

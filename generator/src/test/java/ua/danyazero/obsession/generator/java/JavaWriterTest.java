@@ -165,4 +165,38 @@ public class JavaWriterTest {
         assertThrows(IllegalStateException.class, () -> new JavaWriter(ClassName.renderer("app.Home")).close("}"));
         assertThrows(IllegalStateException.class, () -> new JavaWriter(ClassName.renderer("app.Home")).open("{").finish());
     }
+
+    @Test
+    void codeOnSeveralLines_losesTheIndentOfItsSource_andKeepsTheRest() {
+        var java = new JavaWriter(ClassName.actions("app.Home"));
+        java.open("void save() {")
+                .code("items.forEach(it -> {\n            repo.save(it);\n\n        });")
+                .newLine()
+                .close("}");
+
+        assertTrue(java.finish().contains("""
+                    void save() {
+                        items.forEach(it -> {
+                            repo.save(it);
+
+                        });
+                    }
+                """));
+    }
+
+    @Test
+    void codeOnSeveralLines_keepsTheTextOfATextBlock() {
+        var java = new JavaWriter(ClassName.actions("app.Home"));
+        java.open("void save() {")
+                .code("repo.save(\"\"\"\r\n          a\r\n            b\r\n          \"\"\");")
+                .newLine()
+                .close("}");
+
+        assertTrue(java.finish().contains("""
+                        repo.save(\"""
+                        a
+                          b
+                        \""");
+                """));
+    }
 }

@@ -9,6 +9,10 @@ public record ClassName(
         return generated(component, "$$Renderer");
     }
 
+    public static ClassName actions(String component) {
+        return generated(component, "$$Actions");
+    }
+
     public static ClassName page(String page) {
         return generated(page, "$$Page");
     }
