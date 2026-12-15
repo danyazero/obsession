@@ -33,6 +33,11 @@ final class ActionHandler implements HandlerFunction<ServerResponse> {
 
     @Override
     public ServerResponse handle(ServerRequest request) throws IOException {
+        if (CrossOrigin.isCrossOrigin(request)) {
+            LOGGER.log(System.Logger.Level.DEBUG, "The action request " + request.path() + " comes from another origin");
+            return ServerResponse.status(HttpStatus.FORBIDDEN).build();
+        }
+
         var contentType = request.headers().contentType();
         if (contentType.isEmpty() || !MediaType.APPLICATION_JSON.equalsTypeAndSubtype(contentType.get())) {
             return ServerResponse.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).build();

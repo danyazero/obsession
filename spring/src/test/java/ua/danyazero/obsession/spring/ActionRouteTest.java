@@ -103,6 +103,16 @@ public class ActionRouteTest {
     }
 
     @Test
+    void requestFromAnotherOrigin_isForbidden() throws Exception {
+        var body = "{\"runs\":[{\"action\":\"add\",\"args\":{\"title\":\"Write\"}}]}";
+
+        assertEquals(403, send(json(body).header("Sec-Fetch-Site", "cross-site")).statusCode());
+        assertEquals(403, send(json(body).header("Origin", "http://other.example.com")).statusCode());
+        assertEquals(200, send(json(body).header("Sec-Fetch-Site", "same-origin")).statusCode());
+        assertEquals(200, send(json(body).header("Origin", "http://localhost:" + port)).statusCode());
+    }
+
+    @Test
     void endpoint_acceptsPostOnly() throws Exception {
         var response = send(HttpRequest.newBuilder(uri("/_obsession/actions/notes")).GET());
 
@@ -114,6 +124,12 @@ public class ActionRouteTest {
         return send(HttpRequest.newBuilder(uri(path))
                 .header("Content-Type", contentType)
                 .POST(HttpRequest.BodyPublishers.ofString(body)));
+    }
+
+    private HttpRequest.Builder json(String body) {
+        return HttpRequest.newBuilder(uri("/_obsession/actions/notes"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body));
     }
 
     private HttpResponse<String> send(HttpRequest.Builder request) throws IOException, InterruptedException {
