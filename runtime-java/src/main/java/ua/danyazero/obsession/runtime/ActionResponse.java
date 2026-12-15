@@ -8,13 +8,23 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
-public record ActionResponse(List<RunResult> results, Throwable failure) {
+public record ActionResponse(List<RunResult> results, Failure failure) {
 
     private static final System.Logger LOGGER = System.getLogger(ActionResponse.class.getName());
 
     public ActionResponse {
         results = List.copyOf(results);
+    }
+
+    public record Failure(UUID incident, Throwable exception) {
+
+        public Failure {
+            Objects.requireNonNull(incident, "incident");
+            Objects.requireNonNull(exception, "exception");
+        }
     }
 
     public byte[] json(StateCodec codec) throws IOException {
@@ -24,12 +34,14 @@ public record ActionResponse(List<RunResult> results, Throwable failure) {
             return encode(response, codec);
         }
 
+        var exception = failure.exception();
         var error = new LinkedHashMap<String, Object>();
         error.put("at", results.size());
-        error.put("message", failure.getMessage());
-        error.put("types", FailureRecord.types(failure));
+        error.put("incident", failure.incident().toString());
+        error.put("message", exception.getMessage());
+        error.put("types", FailureRecord.types(exception));
         response.put("error", error);
-        if (!(failure instanceof ErrorDetails<?> source)) {
+        if (!(exception instanceof ErrorDetails<?> source)) {
             return encode(response, codec);
         }
 

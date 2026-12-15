@@ -4,11 +4,13 @@ import org.springframework.beans.factory.BeanFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.web.servlet.function.RouterFunction;
 import org.springframework.web.servlet.function.RouterFunctions;
 import org.springframework.web.servlet.function.ServerResponse;
+import ua.danyazero.obsession.runtime.ActionDispatcher;
 import ua.danyazero.obsession.runtime.Dependencies;
 
 import java.io.IOException;
@@ -18,6 +20,7 @@ import static org.springframework.web.servlet.function.RequestPredicates.path;
 
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@EnableConfigurationProperties(ObsessionProperties.class)
 public class ObsessionAutoConfiguration {
 
     @Bean
@@ -27,8 +30,16 @@ public class ObsessionAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnMissingBean
+    ActionDispatcher obsessionActions(ResourceLoader resources) throws IOException {
+        return ActionDispatcher.load(resources.getClassLoader());
+    }
+
+    @Bean
     RouterFunction<ServerResponse> obsessionRoutes(
             Pages pages,
+            ActionDispatcher actions,
+            ObsessionProperties properties,
             ResourceLoader resources,
             BeanFactory beans
     ) throws IOException {
@@ -41,8 +52,11 @@ public class ObsessionAutoConfiguration {
             routes.GET(page.entry().path(), new PageHandler(page.shell(), codec, dependencies));
             routes.route(path(page.entry().path()), PageHandler::notAllowed);
         }
+        var endpoint = properties.actions().path() + "/{hash}";
         routes.GET(PageHandler.ASSETS + "{file}", AssetHandler.load(resources.getClassLoader(), pages.all()));
+        routes.POST(endpoint, new ActionHandler(codec, actions, dependencies));
         routes.route(path(PageHandler.ASSETS + "{file}"), PageHandler::notAllowed);
+        routes.route(path(endpoint), ActionHandler::notAllowed);
 
         return routes.build();
     }

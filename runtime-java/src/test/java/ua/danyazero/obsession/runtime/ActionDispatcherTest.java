@@ -1,7 +1,10 @@
 package ua.danyazero.obsession.runtime;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import ua.danyazero.obsession.api.action.ErrorDetails;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
@@ -13,6 +16,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,6 +31,21 @@ public class ActionDispatcherTest {
     @TempDir
     Path directory;
 
+    private final Logger logger = Logger.getLogger(ActionDispatcher.class.getName());
+    private final List<LogRecord> logged = new ArrayList<>();
+    private final Handler handler = new Handler() {
+        @Override
+        public void publish(LogRecord record) {
+            logged.add(record);
+        }
+
+        @Override
+        public void flush() { }
+
+        @Override
+        public void close() { }
+    };
+
     private final List<String> done = new ArrayList<>();
     private final Dependencies dependencies = new Dependencies() {
         @Override
@@ -31,6 +53,18 @@ public class ActionDispatcherTest {
             return type.cast(done);
         }
     };
+
+    @BeforeEach
+    void listen() {
+        logger.addHandler(handler);
+        logger.setUseParentHandlers(false);
+    }
+
+    @AfterEach
+    void stopListening() {
+        logger.removeHandler(handler);
+        logger.setUseParentHandlers(true);
+    }
 
     @Test
     void runs_areDoneInTheirOrder_andALaterRunReadsWhatAnEarlierOneWrote() throws IOException {
@@ -49,6 +83,7 @@ public class ActionDispatcherTest {
         ), response.results());
         assertNull(response.failure());
         assertEquals(List.of("add", "add.2", "read.3"), done);
+        assertTrue(logged.isEmpty());
     }
 
     @Test
@@ -62,8 +97,32 @@ public class ActionDispatcherTest {
         ), dependencies);
 
         assertEquals(List.of(new RunResult.Written("count", 3)), response.results());
-        assertEquals("No more tasks", response.failure().getMessage());
+        assertEquals("No more tasks", response.failure().exception().getMessage());
         assertEquals(List.of("add", "fail.4"), done);
+    }
+
+    @Test
+    void failure_isLoggedAsAnError_withItsIncidentId() throws IOException {
+        var dispatcher = ActionDispatcher.load(loader(INDEX));
+
+        var response = dispatcher.dispatch("k3f9a", request(run("fail.4", Map.of())), dependencies);
+
+        var record = logged.getFirst();
+        assertEquals(Level.SEVERE, record.getLevel());
+        assertEquals("The action k3f9a/fail.4 failed, incident " + response.failure().incident(), record.getMessage());
+        assertSame(response.failure().exception(), record.getThrown());
+    }
+
+    @Test
+    void exceptionWithDetails_isLoggedAsInformation_withoutTheStack() throws IOException {
+        var dispatcher = ActionDispatcher.load(loader(INDEX));
+
+        var response = dispatcher.dispatch("k3f9a", request(run("reject.6", Map.of())), dependencies);
+
+        var record = logged.getFirst();
+        assertEquals(Level.INFO, record.getLevel());
+        assertEquals("The action k3f9a/reject.6 ended with " + response.failure().exception() + ", incident " + response.failure().incident(), record.getMessage());
+        assertNull(record.getThrown());
     }
 
     @Test
@@ -72,7 +131,7 @@ public class ActionDispatcherTest {
 
         var response = dispatcher.dispatch("k3f9a", request(run("wait.5", Map.of())), dependencies);
 
-        assertInstanceOf(InterruptedException.class, response.failure());
+        assertInstanceOf(InterruptedException.class, response.failure().exception());
         assertTrue(Thread.interrupted());
     }
 
@@ -107,7 +166,7 @@ public class ActionDispatcherTest {
 
         var response = dispatcher.dispatch("k3f9a", request(run("fail.4", Map.of("invalid", true))), dependencies);
 
-        assertInstanceOf(InvalidRequestException.class, response.failure());
+        assertInstanceOf(InvalidRequestException.class, response.failure().exception());
     }
 
     @Test
@@ -180,6 +239,7 @@ public class ActionDispatcherTest {
             invokers.put("read.3", Tasks::read$3$invoke);
             invokers.put("fail.4", Tasks::fail$4$invoke);
             invokers.put("wait.5", Tasks::wait$5$invoke);
+            invokers.put("reject.6", Tasks::reject$6$invoke);
 
             return invokers;
         }
@@ -219,6 +279,24 @@ public class ActionDispatcherTest {
 
         private static RunResult wait$5$invoke(Arguments args, Dependencies dependencies) throws InterruptedException {
             throw new InterruptedException("Stopped");
+        }
+
+        private static RunResult reject$6$invoke(Arguments args, Dependencies dependencies) {
+            throw new TitleTaken("Write");
+        }
+    }
+
+    private static final class TitleTaken extends RuntimeException implements ErrorDetails<String> {
+        private final String title;
+
+        TitleTaken(String title) {
+            super("The title is taken");
+            this.title = title;
+        }
+
+        @Override
+        public String details() {
+            return title;
         }
     }
 }

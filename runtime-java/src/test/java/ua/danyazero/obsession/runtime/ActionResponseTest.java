@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -19,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class ActionResponseTest {
 
+    private static final UUID INCIDENT = UUID.fromString("5f0c2e9a-3b1d-4c7e-9a2f-1d8e6b4c0a37");
     private static final String TYPES = "\"types\":[\"java.lang.IllegalStateException\",\"java.lang.RuntimeException\",\"java.lang.Exception\",\"java.lang.Throwable\"]";
 
     private final Logger logger = Logger.getLogger(ActionResponse.class.getName());
@@ -66,27 +68,27 @@ public class ActionResponseTest {
 
     @Test
     void failedRun_isTheRunAfterTheLastResult() throws IOException {
-        var response = new ActionResponse(List.of(new RunResult.Written("count", 3)), new IllegalStateException("no tasks"));
+        var response = new ActionResponse(List.of(new RunResult.Written("count", 3)), failure(new IllegalStateException("no tasks")));
 
         assertEquals(
-                "{\"results\":[{\"set\":{\"count\":3}}],\"error\":{\"at\":1,\"message\":\"no tasks\"," + TYPES + "}}",
+                "{\"results\":[{\"set\":{\"count\":3}}],\"error\":{\"at\":1,\"incident\":\"" + INCIDENT + "\",\"message\":\"no tasks\"," + TYPES + "}}",
                 json(response)
         );
     }
 
     @Test
     void failureOfTheFirstRun_withoutMessage() throws IOException {
-        var response = new ActionResponse(List.of(), new IllegalStateException());
+        var response = new ActionResponse(List.of(), failure(new IllegalStateException()));
 
-        assertEquals("{\"results\":[],\"error\":{\"at\":0,\"message\":null," + TYPES + "}}", json(response));
+        assertEquals("{\"results\":[],\"error\":{\"at\":0,\"incident\":\"" + INCIDENT + "\",\"message\":null," + TYPES + "}}", json(response));
     }
 
     @Test
     void errorDetails_areWrittenAsState() throws IOException {
-        var response = new ActionResponse(List.of(), new NotFound(Map.of("id", 7)));
+        var response = new ActionResponse(List.of(), failure(new NotFound(Map.of("id", 7))));
 
         assertEquals(
-                "{\"results\":[],\"error\":{\"at\":0,\"message\":\"not found\",\"types\":[\""
+                "{\"results\":[],\"error\":{\"at\":0,\"incident\":\"" + INCIDENT + "\",\"message\":\"not found\",\"types\":[\""
                         + NotFound.class.getName() + "\",\"java.lang.RuntimeException\",\"java.lang.Exception\",\"java.lang.Throwable\"],"
                         + "\"details\":{\"id\":7}}}",
                 json(response)
@@ -96,7 +98,7 @@ public class ActionResponseTest {
 
     @Test
     void detailsThatCannotBeWritten_areLeftOut_andLogged() throws IOException {
-        var response = new ActionResponse(List.of(), new NotFound(new Object()));
+        var response = new ActionResponse(List.of(), failure(new NotFound(new Object())));
 
         var json = json(response);
 
@@ -107,7 +109,7 @@ public class ActionResponseTest {
 
     @Test
     void detailsThatThrow_areLeftOut_andLogged() throws IOException {
-        var response = new ActionResponse(List.of(), new BrokenDetails());
+        var response = new ActionResponse(List.of(), failure(new BrokenDetails()));
 
         var json = json(response);
 
@@ -117,7 +119,7 @@ public class ActionResponseTest {
 
     @Test
     void resultThatCannotBeWritten_failsTheResponse() {
-        var response = new ActionResponse(List.of(new RunResult.Value(new Object())), new NotFound(Map.of("id", 7)));
+        var response = new ActionResponse(List.of(new RunResult.Value(new Object())), failure(new NotFound(Map.of("id", 7))));
 
         var thrown = assertThrows(IllegalArgumentException.class, () -> json(response));
 
@@ -126,8 +128,18 @@ public class ActionResponseTest {
     }
 
     @Test
+    void failure_hasAnIncidentIdAndAnException() {
+        assertThrows(NullPointerException.class, () -> new ActionResponse.Failure(null, new IllegalStateException()));
+        assertThrows(NullPointerException.class, () -> new ActionResponse.Failure(INCIDENT, null));
+    }
+
+    @Test
     void writtenValue_hasAKey() {
         assertThrows(NullPointerException.class, () -> new RunResult.Written(null, 3));
+    }
+
+    private static ActionResponse.Failure failure(Throwable exception) {
+        return new ActionResponse.Failure(INCIDENT, exception);
     }
 
     private static String json(ActionResponse response) throws IOException {

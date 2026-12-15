@@ -1,5 +1,7 @@
 package ua.danyazero.obsession.runtime;
 
+import ua.danyazero.obsession.api.action.ErrorDetails;
+
 import java.io.IOException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -8,8 +10,11 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public final class ActionDispatcher {
+
+    private static final System.Logger LOGGER = System.getLogger(ActionDispatcher.class.getName());
 
     private final Map<String, Map<String, Invoker>> components;
 
@@ -65,11 +70,22 @@ public final class ActionDispatcher {
                 if (e == args.failure()) throw args.failure();
                 if (e instanceof InterruptedException) Thread.currentThread().interrupt();
 
-                return new ActionResponse(results, e);
+                return new ActionResponse(results, new ActionResponse.Failure(incident(hash + "/" + request.runs().get(i).action(), e), e));
             }
         }
 
         return new ActionResponse(results, null);
+    }
+
+    private static UUID incident(String action, Exception exception) {
+        var id = UUID.randomUUID();
+        if (exception instanceof ErrorDetails<?>) {
+            LOGGER.log(System.Logger.Level.INFO, "The action " + action + " ended with " + exception + ", incident " + id);
+        } else {
+            LOGGER.log(System.Logger.Level.ERROR, "The action " + action + " failed, incident " + id, exception);
+        }
+
+        return id;
     }
 
     private static Map<String, Invoker> getInvokersByType(ClassLoader loader, String type, String index) {

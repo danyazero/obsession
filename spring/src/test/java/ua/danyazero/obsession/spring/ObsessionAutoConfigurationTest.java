@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.annotation.ImportCandidates;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import ua.danyazero.obsession.runtime.ActionDispatcher;
 import ua.danyazero.obsession.runtime.PageIndex;
 
 import java.io.IOException;
@@ -89,6 +90,21 @@ class ObsessionAutoConfigurationTest {
 
             assertEquals("The file 'other.txt' of the page 'app.Other' has an unknown type. "
                          + "A page file ends with .js or .css.", failure.getMessage());
+        });
+    }
+
+    @Test
+    void actionsOfTheClasspath_areLoaded() {
+        web.run(context -> assertNotNull(context.getBean(ActionDispatcher.class)));
+    }
+
+    @Test
+    void actionPathWithASlashAtTheEnd_stopsTheApplication() {
+        web.withPropertyValues("obsession.actions.path=/calls/").run(context -> {
+            var failure = failure(context.getStartupFailure(), "The path of the action endpoint");
+
+            assertEquals("The path of the action endpoint (obsession.actions.path) has one or more segments, "
+                         + "each with a '/' before it, and no '/' at the end, but is '/calls/'", failure.getMessage());
         });
     }
 
