@@ -12,83 +12,98 @@ final class ServerRuns {
     private ServerRuns() { }
 
     static List<ServerRun> in(Expression expression) {
-        var runs = new ArrayList<ServerRun>();
-        collect(expression, runs);
+        var parts = new ArrayList<Expression>();
+        collect(expression, parts, true);
 
-        return runs;
+        return parts.stream().map(ServerRun.class::cast).toList();
+    }
+
+    static List<Expression> awaited(Expression expression) {
+        var parts = new ArrayList<Expression>();
+        collect(expression, parts, false);
+
+        return parts;
     }
 
     static boolean has(Expression expression) {
         return !in(expression).isEmpty();
     }
 
-    private static void collect(Expression expression, List<ServerRun> runs) {
+    static boolean isAsynchronous(CallbackCall call) {
+        return call.callback() instanceof HandlerExpression helper && has(helper);
+    }
+
+    private static void collect(Expression expression, List<Expression> parts, boolean helpers) {
         if (expression == null) return;
 
         switch (expression) {
-            case ServerRun run -> runs.add(run);
-            case BlockExpression block -> block.statements().forEach(it -> collect(it, runs));
+            case ServerRun run -> parts.add(run);
+            case BlockExpression block -> block.statements().forEach(it -> collect(it, parts, helpers));
             case IfStatement condition -> {
-                collect(condition.condition(), runs);
-                collect(condition.then(), runs);
-                collect(condition.otherwise(), runs);
+                collect(condition.condition(), parts, helpers);
+                collect(condition.then(), parts, helpers);
+                collect(condition.otherwise(), parts, helpers);
             }
             case TryStatement attempt -> {
-                collect(attempt.body(), runs);
-                attempt.catches().forEach(it -> collect(it.body(), runs));
-                collect(attempt.finallyBlock(), runs);
+                collect(attempt.body(), parts, helpers);
+                attempt.catches().forEach(it -> collect(it.body(), parts, helpers));
+                collect(attempt.finallyBlock(), parts, helpers);
             }
-            case LocalDeclaration local -> collect(local.value(), runs);
-            case ReturnStatement returned -> collect(returned.value(), runs);
+            case LocalDeclaration local -> collect(local.value(), parts, helpers);
+            case ReturnStatement returned -> collect(returned.value(), parts, helpers);
             case AssignmentExpression assignment -> {
-                collect(assignment.over(), runs);
-                collect(assignment.expression(), runs);
+                collect(assignment.over(), parts, helpers);
+                collect(assignment.expression(), parts, helpers);
+            }
+            case CallbackCall call when !helpers && isAsynchronous(call) -> {
+                call.arguments().forEach(it -> collect(it, parts, false));
+                parts.add(call);
             }
             case CallbackCall call -> {
-                collect(call.callback(), runs);
-                call.arguments().forEach(it -> collect(it, runs));
+                collect(call.callback(), parts, helpers);
+                call.arguments().forEach(it -> collect(it, parts, helpers));
             }
-            case HandlerExpression handler -> collect(handler.body(), runs);
+            case HandlerExpression handler -> collect(handler.body(), parts, helpers);
             case ListAdd add -> {
-                collect(add.list(), runs);
-                collect(add.value(), runs);
+                collect(add.list(), parts, helpers);
+                collect(add.value(), parts, helpers);
             }
             case RefAction action -> {
-                collect(action.ref(), runs);
-                fields(action.changes(), runs);
-                collect(action.value(), runs);
+                collect(action.ref(), parts, helpers);
+                fields(action.changes(), parts, helpers);
+                collect(action.value(), parts, helpers);
             }
-            case RecordValue record -> fields(record.fields(), runs);
+            case RecordValue record -> fields(record.fields(), parts, helpers);
             case RecordPatch patch -> {
-                collect(patch.base(), runs);
-                fields(patch.changes(), runs);
+                collect(patch.base(), parts, helpers);
+                fields(patch.changes(), parts, helpers);
             }
-            case ListValue list -> list.items().forEach(it -> collect(it, runs));
+            case ListValue list -> list.items().forEach(it -> collect(it, parts, helpers));
             case ListQuery query -> {
-                collect(query.root(), runs);
+                collect(query.root(), parts, helpers);
                 for (var stage : query.stages()) {
-                    if (stage instanceof ListStage.Where where) collect(where.predicate(), runs);
+                    if (stage instanceof ListStage.Where where) collect(where.predicate(), parts, helpers);
                 }
             }
-            case ListSize size -> collect(size.list(), runs);
-            case RefRead read -> collect(read.ref(), runs);
+            case ListSize size -> collect(size.list(), parts, helpers);
+            case RefRead read -> collect(read.ref(), parts, helpers);
             case BinaryExpression binary -> {
-                collect(binary.left(), runs);
-                collect(binary.right(), runs);
+                collect(binary.left(), parts, helpers);
+                collect(binary.right(), parts, helpers);
             }
-            case UnaryExpression unary -> collect(unary.operand(), runs);
+            case UnaryExpression unary -> collect(unary.operand(), parts, helpers);
             case ConditionExpression condition -> {
-                collect(condition.condition(), runs);
-                collect(condition.left(), runs);
-                collect(condition.right(), runs);
+                collect(condition.condition(), parts, helpers);
+                collect(condition.left(), parts, helpers);
+                collect(condition.right(), parts, helpers);
             }
-            case ParenthesisExpression parenthesis -> collect(parenthesis.expression(), runs);
-            case MemberExpression member -> collect(member.of(), runs);
+            case ParenthesisExpression parenthesis -> collect(parenthesis.expression(), parts, helpers);
+            case MemberExpression member -> collect(member.of(), parts, helpers);
             case TruncatingDivide divide -> {
-                collect(divide.left(), runs);
-                collect(divide.right(), runs);
+                collect(divide.left(), parts, helpers);
+                collect(divide.right(), parts, helpers);
             }
-            case JavaDouble number -> collect(number.value(), runs);
+            case JavaDouble number -> collect(number.value(), parts, helpers);
             case LiteralExpression ignored -> { }
             case VariableExpression ignored -> { }
             case EnumConstantExpression ignored -> { }
@@ -106,7 +121,7 @@ final class ServerRuns {
         }
     }
 
-    private static void fields(List<FieldValue> fields, List<ServerRun> runs) {
-        fields.forEach(it -> collect(it.value(), runs));
+    private static void fields(List<FieldValue> fields, List<Expression> parts, boolean helpers) {
+        fields.forEach(it -> collect(it.value(), parts, helpers));
     }
 }

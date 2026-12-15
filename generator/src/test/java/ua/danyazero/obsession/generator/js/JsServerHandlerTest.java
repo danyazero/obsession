@@ -179,11 +179,70 @@ public class JsServerHandlerTest {
     }
 
     @Test
-    void helperWithARun_isRejected() {
-        var helper = new HandlerExpression(List.of(), block(run("add", 0, 0, List.of(), List.of(), false)), AT);
-        var handler = handler(new CallbackCall(helper, List.of(), AT));
+    void helperWithARun_isAnAsynchronousFunction_withItsOwnLocalsAndBatches() {
+        var name = variable("name", VariableKind.LOCAL);
+        var helper = new HandlerExpression(List.of(name), block(
+                new LocalDeclaration(SAVED, "app.Task", null, AT),
+                run("add", 0, 0, List.of(argument("name", name)), List.of(new RunWrite("saved", SAVED)), false),
+                new ListAdd(TASKS, SAVED, AT)), AT);
+        var handler = handler(assign(DRAFT, literal("")), new CallbackCall(helper, List.of(TITLE), AT));
 
-        assertThrows(IllegalArgumentException.class, () -> print(handler));
+        assertEquals("""
+                onClick: async () => {
+                  let r$0;
+                  startBatch();
+                  try {
+                    $draft("");
+                  } finally {
+                    endBatch();
+                  }
+                  await (async (name$) => {
+                    let saved$;
+                    r$0 = await call("k3f9a", [
+                      { action: "add", args: () => ({ name: name$ }), writes: ["saved"] }
+                    ]);
+                    const v$0_0 = await run(r$0, 0);
+                    saved$ = v$0_0.set.saved;
+                    startBatch();
+                    try {
+                      $tasks.add(saved$);
+                    } finally {
+                      endBatch();
+                    }
+                  })(title$);
+                },
+                """, print(handler));
+    }
+
+    @Test
+    void valueOfAHelperWithARun_isTakenBeforeItsStatement() {
+        var helper = new HandlerExpression(List.of(), block(
+                new ReturnStatement(run("create", 0, 0, List.of(), List.of(), true), AT)), AT);
+        var handler = handler(new ListAdd(TASKS, new CallbackCall(helper, List.of(), AT), AT));
+
+        assertEquals("""
+                onClick: async () => {
+                  let r$0;
+                  const h$0_0 = await (async () => {
+                    r$0 = await call("k3f9a", [
+                      { action: "create", args: () => ({}) }
+                    ]);
+                    const v$0_0 = await run(r$0, 0);
+                    startBatch();
+                    try {
+                      return v$0_0.value;
+                    } finally {
+                      endBatch();
+                    }
+                  })();
+                  startBatch();
+                  try {
+                    $tasks.add(h$0_0);
+                  } finally {
+                    endBatch();
+                  }
+                },
+                """, print(handler));
     }
 
     @Test

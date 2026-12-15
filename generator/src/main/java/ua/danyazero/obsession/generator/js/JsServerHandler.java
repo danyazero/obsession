@@ -55,12 +55,21 @@ final class JsServerHandler {
     private void block(JsWriter js, Expression body) {
         var batch = new ArrayList<Consumer<JsWriter>>();
         for (var statement : JsStatements.statements(body)) {
+            if (statement instanceof LocalDeclaration local && local.value() == null) {
+                continue;
+            }
             if (!ServerRuns.has(statement)) {
                 batch.add(it -> statements.line(it, statement, true));
                 continue;
             }
             switch (statement) {
                 case ServerRun run -> await(js, run, false, batch);
+                case CallbackCall call when ServerRuns.isAsynchronous(call) -> {
+                    for (var argument : call.arguments()) {
+                        awaitAll(js, argument, batch);
+                    }
+                    helper(js, call, false, batch);
+                }
                 case IfStatement condition -> {
                     awaitAll(js, condition.condition(), batch);
                     batch(js, batch);
@@ -80,9 +89,30 @@ final class JsServerHandler {
     }
 
     private void awaitAll(JsWriter js, Expression expression, List<Consumer<JsWriter>> batch) {
-        for (var run : ServerRuns.in(expression)) {
-            await(js, run, true, batch);
+        for (var part : ServerRuns.awaited(expression)) {
+            switch (part) {
+                case ServerRun run -> await(js, run, true, batch);
+                case CallbackCall call -> helper(js, call, true, batch);
+                default -> throw new IllegalStateException("A server run or a helper method is awaited, but the part is " + part);
+            }
         }
+    }
+
+    private void helper(JsWriter js, CallbackCall call, boolean keep, List<Consumer<JsWriter>> batch) {
+        batch(js, batch);
+        var helper = (HandlerExpression) call.callback();
+        var result = keep ? "const " + ServerCalls.result(call) + " = " : "";
+        js.open(result + "await (async " + JsExpressions.parameters(helper) + " => {");
+        var names = new LinkedHashSet<String>();
+        locals(helper.body(), names);
+        if (!names.isEmpty()) {
+            js.line("let " + String.join(", ", names) + ";");
+        }
+        block(js, helper.body());
+        var arguments = call.arguments().stream()
+                .map(expressions::value)
+                .collect(Collectors.joining(", ", "(", ")"));
+        js.dedent().line("})" + arguments + ";");
     }
 
     private void await(JsWriter js, ServerRun run, boolean keep, List<Consumer<JsWriter>> batch) {

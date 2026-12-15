@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.generator.js;
 
+import ua.danyazero.obsession.blueprint.expression.CallbackCall;
 import ua.danyazero.obsession.blueprint.expression.ServerRun;
 
 import java.util.ArrayList;
@@ -57,5 +58,11 @@ final class ServerCalls {
 
     static String result(ServerRun run) {
         return "v$" + run.request() + "_" + run.index();
+    }
+
+    static String result(CallbackCall helper) {
+        var first = ServerRuns.in(helper.callback()).getFirst();
+
+        return "h$" + first.request() + "_" + first.index();
     }
 }

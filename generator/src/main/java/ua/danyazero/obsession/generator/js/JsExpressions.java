@@ -150,8 +150,9 @@ public class JsExpressions {
     }
 
     private void inlined(JsWriter js, HandlerExpression helper, CallbackCall call) {
-        if (ServerRuns.has(helper)) {
-            throw new IllegalArgumentException("The printer does not print a helper method with a server run: " + call);
+        if (ServerRuns.isAsynchronous(call)) {
+            js.write(ServerCalls.result(call));
+            return;
         }
         statements.helper(js, helper);
         arguments(js, call);
