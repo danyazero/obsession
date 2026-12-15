@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { call, TRANSPORT } from "../src/call.ts";
+import { call, run, TRANSPORT } from "../src/call.ts";
 import { caught, JavaException } from "../src/errors.ts";
 
 const INVALID = ["app.ValidationException", "java.lang.RuntimeException", "java.lang.Exception", "java.lang.Throwable"];
@@ -18,8 +18,16 @@ afterEach(() => {
     document.head.innerHTML = "";
 });
 
+function json(status: number, body: string) {
+    return new Response(body, { status, headers: { "Content-Type": "application/json" } });
+}
+
 function answer(status: number, body: string) {
-    fetch.mockResolvedValue(new Response(body, { status, headers: { "Content-Type": "application/json" } }));
+    fetch.mockResolvedValue(json(status, body));
+}
+
+function sent(call: number) {
+    return JSON.parse(fetch.mock.calls[call][1].body).runs;
 }
 
 function runs(title: string) {
@@ -52,7 +60,23 @@ describe("call", () => {
         title = "Bread";
         await pending;
 
-        expect(JSON.parse(fetch.mock.calls[0][1].body).runs[0].args).toEqual({ title: "Milk" });
+        expect(sent(0)[0].args).toEqual({ title: "Milk" });
+    });
+
+    test("does not send an argument that an earlier run of the request writes", async () => {
+        answer(200, `{"results":[{"set":{"saved":7}},{},{}]}`);
+
+        await call("k3f9a", [
+            { action: "add", args: () => ({ title: "Milk" }), writes: ["saved"] },
+            { action: "add.2", args: () => ({ title: "Milk" }) },
+            { action: "add.3", args: () => ({ saved: 3, title: "Milk" }) },
+        ]);
+
+        expect(sent(0)).toEqual([
+            { action: "add", args: { title: "Milk" } },
+            { action: "add.2", args: { title: "Milk" } },
+            { action: "add.3", args: { title: "Milk" } },
+        ]);
     });
 
     test("gives the exception of the run that failed", async () => {
@@ -129,5 +153,102 @@ describe("a failure of the transport", () => {
 
         expect((await lost()).message).toBe("The page has no address of the actions");
         expect(fetch).not.toHaveBeenCalled();
+    });
+});
+
+const FAILED = `{"results":[{"set":{"saved":7}}],"error":{"at":1,"message":"Too long","types":${JSON.stringify(INVALID)}}}`;
+
+describe("run", () => {
+    function three(values: { saved: number, title: string }) {
+        return [
+            { action: "add", args: () => ({ title: values.title }), writes: ["saved"] },
+            { action: "add.2", args: () => ({}) },
+            { action: "add.3", args: () => ({ saved: values.saved, title: values.title }) },
+        ];
+    }
+
+    test("gives the result of each run that the server did", async () => {
+        answer(200, `{"results":[{"set":{"saved":7}},{"value":2},{}]}`);
+        const request = await call("k3f9a", three({ saved: 0, title: "Milk" }));
+
+        expect(await run(request, 0)).toEqual({ set: { saved: 7 } });
+        expect(await run(request, 1)).toEqual({ value: 2 });
+        expect(await run(request, 2)).toEqual({});
+        expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    test("throws the exception at the run that failed", async () => {
+        answer(200, FAILED);
+        const request = await call("k3f9a", three({ saved: 0, title: "Milk" }));
+
+        expect(await run(request, 0)).toEqual({ set: { saved: 7 } });
+        await expect(run(request, 1)).rejects.toMatchObject({ message: "Too long", types: INVALID });
+    });
+
+    test("sends a run after the failed run in a new request with the arguments of this moment", async () => {
+        fetch.mockResolvedValueOnce(json(200, FAILED)).mockResolvedValueOnce(json(200, `{"results":[{"value":5}]}`));
+        const values = { saved: 0, title: "Milk" };
+        const request = await call("k3f9a", three(values));
+        values.saved = 7;
+        values.title = "Bread";
+
+        expect(await run(request, 2)).toEqual({ value: 5 });
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(fetch.mock.calls[1][0]).toBe("/app/_obsession/actions/k3f9a");
+        expect(sent(1)).toEqual([{ action: "add.3", args: { saved: 7, title: "Bread" } }]);
+    });
+
+    test("joins the later runs to the new request", async () => {
+        fetch.mockResolvedValueOnce(json(200, `{"results":[],"error":{"at":0,"message":"No","types":${JSON.stringify(INVALID)}}}`))
+            .mockResolvedValueOnce(json(200, `{"results":[{"set":{"saved":8}},{"value":1}]}`));
+        const request = await call("k3f9a", three({ saved: 0, title: "Milk" }));
+
+        await expect(run(request, 0)).rejects.toThrow("No");
+        expect(await run(request, 1)).toEqual({ set: { saved: 8 } });
+        expect(await run(request, 2)).toEqual({ value: 1 });
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(sent(1).map((each: { action: string }) => each.action)).toEqual(["add.2", "add.3"]);
+    });
+
+    test("sends a new request again if a run of the new request fails", async () => {
+        fetch.mockResolvedValueOnce(json(200, `{"results":[],"error":{"at":0,"message":"No","types":${JSON.stringify(INVALID)}}}`))
+            .mockResolvedValueOnce(json(200, `{"results":[],"error":{"at":0,"message":"Again","types":${JSON.stringify(INVALID)}}}`))
+            .mockResolvedValueOnce(json(200, `{"results":[{}]}`));
+        const request = await call("k3f9a", three({ saved: 3, title: "Milk" }));
+
+        await expect(run(request, 0)).rejects.toThrow("No");
+        await expect(run(request, 1)).rejects.toThrow("Again");
+        expect(await run(request, 2)).toEqual({});
+        expect(sent(2)).toEqual([{ action: "add.3", args: { saved: 3, title: "Milk" } }]);
+    });
+
+    test("throws the same exception of the transport at each run and sends nothing again", async () => {
+        fetch.mockRejectedValue(new TypeError("Failed to fetch"));
+        const request = await call("k3f9a", three({ saved: 0, title: "Milk" }));
+
+        const first = await run(request, 0).catch(error => error);
+        const third = await run(request, 2).catch(error => error);
+
+        expect(first).toBeInstanceOf(JavaException);
+        expect(first.types).toEqual(TRANSPORT);
+        expect(third).toBe(first);
+        expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    test("rejects a position that the request does not have", async () => {
+        answer(200, `{"results":[{}]}`);
+        const request = await call("k3f9a", [{ action: "add", args: () => ({}) }]);
+
+        await expect(run(request, 1)).rejects.toThrow(RangeError);
+        await expect(run(request, -1)).rejects.toThrow(RangeError);
+    });
+
+    test("rejects a run before the first run of the new request", async () => {
+        fetch.mockResolvedValueOnce(json(200, `{"results":[],"error":{"at":0,"message":"No","types":[]}}`))
+            .mockResolvedValueOnce(json(200, `{"results":[{}]}`));
+        const request = await call("k3f9a", three({ saved: 0, title: "Milk" }));
+        await run(request, 2);
+
+        await expect(run(request, 1)).rejects.toThrow("The run 1 comes after the run 2");
     });
 });

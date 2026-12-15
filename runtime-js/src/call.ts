@@ -3,6 +3,7 @@ import { JavaException } from "./errors.ts";
 export interface Run {
     readonly action: string;
     readonly args: () => Record<string, unknown>;
+    readonly writes?: readonly string[];
 }
 
 export interface RunResult {
@@ -19,6 +20,12 @@ export interface Call {
     readonly hash: string;
     readonly runs: readonly Run[];
     readonly outcome: Outcome;
+    retry: Retry | null;
+}
+
+interface Retry {
+    readonly from: number;
+    readonly call: Call;
 }
 
 export const TRANSPORT = Object.freeze([
@@ -31,14 +38,32 @@ export const TRANSPORT = Object.freeze([
 const NOT_JSON = Symbol("not JSON");
 
 export async function call(hash: string, runs: readonly Run[]): Promise<Call> {
-    return { hash, runs, outcome: await send(hash, runs) };
+    return { hash, runs, outcome: await send(hash, runs), retry: null };
+}
+
+export async function run(request: Call, index: number): Promise<RunResult> {
+    if (!Number.isInteger(index) || index < 0 || index >= request.runs.length) {
+        throw new RangeError(`The request has no run ${index}`);
+    }
+
+    const { outcome } = request;
+    if (outcome.kind === "lost") throw outcome.exception;
+    if (outcome.kind === "done" || index < outcome.results.length) return outcome.results[index];
+    if (index === outcome.results.length) throw outcome.exception;
+
+    if (request.retry === null) {
+        request.retry = { from: index, call: await call(request.hash, request.runs.slice(index)) };
+    }
+    const { from, call: retry } = request.retry;
+    if (index < from) throw new RangeError(`The run ${index} comes after the run ${from}`);
+    return run(retry, index - from);
 }
 
 async function send(hash: string, runs: readonly Run[]): Promise<Outcome> {
     const endpoint = document.querySelector('meta[name="o:actions"]')?.getAttribute("content");
     if (endpoint === null || endpoint === undefined) return lost("The page has no address of the actions");
 
-    const body = JSON.stringify({ runs: runs.map(run => ({ action: run.action, args: run.args() })) });
+    const body = JSON.stringify({ runs: payload(runs) });
     const init = { method: "POST", headers: { "Content-Type": "application/json" }, body };
     const response = await fetch(`${endpoint}/${hash}`, init).catch(() => null);
     if (response === null) return lost("No connection to the server");
@@ -47,6 +72,17 @@ async function send(hash: string, runs: readonly Run[]): Promise<Outcome> {
     const json: unknown = await response.json().catch(() => NOT_JSON);
     if (json === NOT_JSON) return lost("The server sent no JSON");
     return read(json, runs.length) ?? lost("The server sent a response that has a wrong form");
+}
+
+function payload(runs: readonly Run[]) {
+    const written = new Set<string>();
+    return runs.map(run => {
+        const args = Object.fromEntries(Object.entries(run.args())
+            .filter(([key]) => !written.has(key)));
+        run.writes?.forEach(key => written.add(key));
+
+        return { action: run.action, args };
+    });
 }
 
 function read(json: unknown, size: number): Outcome | null {
