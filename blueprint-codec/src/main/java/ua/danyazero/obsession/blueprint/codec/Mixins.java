@@ -53,7 +53,8 @@ final class Mixins {
             @Type(value = LocalDeclaration.class, name = "local"),
             @Type(value = IfStatement.class, name = "if"),
             @Type(value = ReturnStatement.class, name = "return"),
-            @Type(value = TryStatement.class, name = "try")
+            @Type(value = TryStatement.class, name = "try"),
+            @Type(value = ServerRun.class, name = "run")
     })
     interface ExpressionMixin {
     }

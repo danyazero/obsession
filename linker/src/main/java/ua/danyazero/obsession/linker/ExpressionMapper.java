@@ -5,6 +5,8 @@ import ua.danyazero.obsession.blueprint.CatchClause;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.LocalBinding;
+import ua.danyazero.obsession.blueprint.RunArgument;
+import ua.danyazero.obsession.blueprint.RunWrite;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
@@ -49,12 +51,24 @@ public class ExpressionMapper {
             case IfStatement it -> ifStatement(f, it);
             case TryStatement it -> tryStatement(f, it);
             case ReturnStatement it -> returnStatement(f, it);
+            case ServerRun it -> serverRun(f, it);
             case LiteralExpression ignored -> node;
             case VariableExpression ignored -> node;
             case EnumConstantExpression ignored -> node;
             case SlotExpression ignored -> node;
             case ErrorExpression ignored -> node;
         };
+    }
+
+    private static ServerRun serverRun(Function<Expression, Expression> f, ServerRun run) {
+        var arguments = run.arguments().stream()
+                .map(argument -> new RunArgument(argument.key(), f.apply(argument.value())))
+                .toList();
+        var writes = run.writes().stream()
+                .map(write -> new RunWrite(write.key(), (VariableExpression) f.apply(write.target())))
+                .toList();
+
+        return new ServerRun(run.owner(), run.action(), run.request(), run.index(), arguments, writes, run.value(), run.position());
     }
 
     private static ReturnStatement returnStatement(Function<Expression, Expression> f, ReturnStatement returnStatement) {

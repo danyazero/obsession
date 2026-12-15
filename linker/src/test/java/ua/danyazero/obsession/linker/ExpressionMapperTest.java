@@ -144,6 +144,19 @@ public class ExpressionMapperTest {
     }
 
     @Test
+    void serverRun_keepsItsPlaceInTheRequest_andMapsTheArgumentsAndTheTargets() {
+        var saved = new VariableExpression("saved", VariableKind.LOCAL, at(1));
+        var draft = new VariableExpression("draft", VariableKind.STATE, at(1));
+        var run = new ServerRun("app.Notes", "add.2", 1, 2,
+                List.of(new RunArgument("title", ONE)), List.of(new RunWrite("saved", saved)), true, at(5));
+
+        assertEquals(
+                new ServerRun("app.Notes", "add.2", 1, 2,
+                        List.of(new RunArgument("title", TWO)), List.of(new RunWrite("saved", draft)), true, at(5)),
+                ExpressionMapper.map(run, it -> it == ONE ? TWO : it == saved ? draft : it));
+    }
+
+    @Test
     void callbackCall_mapsItsCallbackAndItsArguments() {
         assertEquals(new CallbackCall(TWO, List.of(TWO, TWO), at(5)),
                 ExpressionMapper.map(new CallbackCall(ONE, List.of(ONE, TWO), at(5)), it -> it == ONE ? TWO : it));

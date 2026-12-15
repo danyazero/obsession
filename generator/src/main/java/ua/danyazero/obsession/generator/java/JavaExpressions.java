@@ -47,6 +47,7 @@ public class JavaExpressions {
             case IfStatement it -> throw handlerOnly(it);
             case ReturnStatement it -> throw handlerOnly(it);
             case TryStatement it -> throw handlerOnly(it);
+            case ServerRun it -> throw handlerOnly(it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);

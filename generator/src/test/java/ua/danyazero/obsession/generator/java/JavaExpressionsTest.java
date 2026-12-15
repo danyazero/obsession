@@ -85,7 +85,8 @@ public class JavaExpressionsTest {
             argumentSet("position of an item that no loop counts", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.FIRST)),
             argumentSet("call of a callback", new CallbackCall(variable("onPress", VariableKind.PROP), List.of(), AT)),
             argumentSet("return", new ReturnStatement(AT)),
-            argumentSet("if", new IfStatement(variable("open", VariableKind.STATE), new ReturnStatement(AT), null, AT))
+            argumentSet("if", new IfStatement(variable("open", VariableKind.STATE), new ReturnStatement(AT), null, AT)),
+            argumentSet("server run", new ServerRun("app.Notes", "add", 0, 0, List.of(), List.of(), false, AT))
     );
 
     @ParameterizedTest

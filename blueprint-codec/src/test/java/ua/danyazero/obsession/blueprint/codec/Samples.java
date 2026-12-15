@@ -126,6 +126,12 @@ final class Samples {
                                 new BlockExpression(List.of(ONE), AT),
                                 AT)),
                         new BlockExpression(List.of(ONE), AT),
+                        AT),
+                new ServerRun(
+                        "app.Notes", "add.2", 0, 1,
+                        List.of(new RunArgument("title", COUNT)),
+                        List.of(new RunWrite("saved", new VariableExpression("saved", VariableKind.LOCAL, AT))),
+                        false,
                         AT)
         );
     }
