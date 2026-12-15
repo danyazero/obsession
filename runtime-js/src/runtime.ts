@@ -6,3 +6,4 @@ export { postStep, preStep, setValue } from './signals.ts';
 export { query, where, sortedBy, reversed } from './query.ts';
 export { field } from './list-state.ts';
 export { caught } from './errors.ts';
+export { call } from "./call.ts";
