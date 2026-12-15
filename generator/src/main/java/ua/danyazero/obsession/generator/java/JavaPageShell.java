@@ -16,6 +16,9 @@ import ua.danyazero.obsession.generator.names.ClassName;
 import ua.danyazero.obsession.generator.names.PageFiles;
 import ua.danyazero.obsession.plan.Constant;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class JavaPageShell {
 
     private static final String RUNTIME = "ua.danyazero.obsession.runtime.";
@@ -23,6 +26,7 @@ public class JavaPageShell {
     private final JavaWriter java;
     private final JavaExpressions expressions;
     private final StringBuilder markup = new StringBuilder();
+    private final Map<String, String> constants = new HashMap<>();
 
     JavaPageShell(ClassName name) {
         this.java = new JavaWriter(name);
@@ -46,12 +50,12 @@ public class JavaPageShell {
         java.line("@Override");
         java.open("public void render("
                 + java.type(RUNTIME + "PageResponse") + " response, "
-                + "String assets, "
+                + java.type(RUNTIME + "PageUrls") + " urls, "
                 + java.type(RUNTIME + "StateCodec") + " codec, "
                 + java.type(RUNTIME + "Dependencies") + " dependencies) throws "
                 + java.type("java.io.IOException") + " {"
         );
-        java.line("render(new " + java.type(page.qualifiedName()) + "(), response, assets, codec, dependencies);");
+        java.line("render(new " + java.type(page.qualifiedName()) + "(), response, urls, codec, dependencies);");
         java.close("}");
         java.newLine();
     }
@@ -60,7 +64,7 @@ public class JavaPageShell {
         java.open("public static void render("
                 + java.type(page.qualifiedName()) + " self, "
                 + java.type(RUNTIME + "PageResponse") + " response, "
-                + "String assets, "
+                + java.type(RUNTIME + "PageUrls") + " urls, "
                 + java.type(RUNTIME + "StateCodec") + " codec, "
                 + java.type(RUNTIME + "Dependencies") + " dependencies) throws "
                 + java.type("java.io.IOException") + " {"
@@ -75,14 +79,14 @@ public class JavaPageShell {
             java.line("response.status(500);");
             java.line("ctx.discard();");
             java.line("documentStart(ctx);");
-            java.line("assets(ctx, assets);");
+            java.line("assets(ctx, urls);");
             java.line("ctx.flush();");
             java.line("ctx.fail(e, codec);");
-            java.line("documentEnd(ctx, assets);");
+            java.line("documentEnd(ctx, urls);");
             java.line("return;");
             java.close("}");
         }
-        java.line("assets(ctx, assets);");
+        java.line("assets(ctx, urls);");
         java.line("ctx.flush();");
         java.open("try {");
         java.line(java.type(ClassName.renderer(page.qualifiedName()).qualifiedName()) + ".render(self, ctx, " + java.type(RUNTIME + "Boundary") + ".id(0));");
@@ -90,7 +94,7 @@ public class JavaPageShell {
         java.reopen("} catch (" + java.type("java.lang.Exception") + " e) {");
         java.line("ctx.fail(e, codec);");
         java.close("}");
-        java.line("documentEnd(ctx, assets);");
+        java.line("documentEnd(ctx, urls);");
         java.close("}");
 
         documentStart(page);
@@ -126,8 +130,11 @@ public class JavaPageShell {
 
     private void assets(PageFiles files) {
         java.newLine();
-        java.open("private static void assets(" + context() + " ctx, String assets) throws " + java.type("java.io.IOException") + " {");
-        markup.append("<link rel=\"modulepreload\"");
+        java.open("private static void assets(" + context() + " ctx, " + java.type(RUNTIME + "PageUrls") + " urls) throws " + java.type("java.io.IOException") + " {");
+        markup.append("<meta name=\"o:actions\"");
+        write();
+        java.line("ctx.attribute(\"content\", urls.actions());");
+        markup.append("><link rel=\"modulepreload\"");
         url("href", files.bundle());
         markup.append("><link rel=\"modulepreload\"");
         url("href", files.runtime());
@@ -142,7 +149,7 @@ public class JavaPageShell {
 
     private void documentEnd(PageFiles files) {
         java.newLine();
-        java.open("private static void documentEnd(" + context() + " ctx, String assets) throws " + java.type("java.io.IOException") + " {");
+        java.open("private static void documentEnd(" + context() + " ctx, " + java.type(RUNTIME + "PageUrls") + " urls) throws " + java.type("java.io.IOException") + " {");
         markup.append("<script type=\"module\"");
         url("src", files.bundle());
         markup.append("></script></body></html>");
@@ -215,15 +222,15 @@ public class JavaPageShell {
     private void write() {
         if (markup.isEmpty()) return;
 
-        var constant = java.constant("byte[]", java.type(RUNTIME + "Html")
-                + ".bytes(" + JavaWriter.string(markup.toString()) + ")");
+        var constant = constants.computeIfAbsent(markup.toString(), text -> java.constant("byte[]", java.type(RUNTIME + "Html")
+                + ".bytes(" + JavaWriter.string(text) + ")"));
         java.line("ctx.write(" + constant + ");");
         markup.setLength(0);
     }
 
     private void url(String attribute, String file) {
         write();
-        java.line("ctx.attribute(" + JavaWriter.string(attribute) + ", assets + " + JavaWriter.string(file) + ");");
+        java.line("ctx.attribute(" + JavaWriter.string(attribute) + ", urls.assets() + " + JavaWriter.string(file) + ");");
     }
 
     private static boolean isNull(Expression value) {

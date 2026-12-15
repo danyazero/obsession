@@ -32,6 +32,7 @@ public class PageRouteTest {
         assertEquals("chunked", response.headers().firstValue("Transfer-Encoding").orElseThrow());
         assertTrue(body.startsWith("<!DOCTYPE html><html lang=\"en\"><head>"), body);
         assertTrue(body.contains("<title>Counter</title>"), body);
+        assertTrue(body.contains("<meta name=\"o:actions\" content=\"/_obsession/actions\"><link rel=\"modulepreload\""), body);
         assertTrue(body.contains("<script type=\"module\" src=\"/_obsession/"), body);
         assertTrue(body.contains("<button o:id=\"0\">Count: 3</button>"), body);
         assertTrue(body.contains("<script type=\"application/json\" id=\"o:state\">{\"0\":{\"s\":{\"count\":3}}}</script>"), body);

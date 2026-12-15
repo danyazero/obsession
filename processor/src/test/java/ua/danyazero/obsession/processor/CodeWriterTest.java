@@ -833,7 +833,7 @@ public class CodeWriterTest {
         assertTrue(stylesheet.contains("{font-weight:bold}\n"), stylesheet);
 
         var file = stylesheets.getFirst().substring("META-INF/obsession/".length());
-        assertTrue(result.generatedSource("Home$$Page").orElseThrow().contains("assets + \"" + file + "\""));
+        assertTrue(result.generatedSource("Home$$Page").orElseThrow().contains("urls.assets() + \"" + file + "\""));
     }
 
     @Test

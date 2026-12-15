@@ -61,8 +61,8 @@ public class GeneratorTest {
         var output = Generator.page(new Page(null, HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint())));
 
         assertEquals(new ClassName("app", "Home$$Page"), output.shell());
-        assertTrue(output.source().contains("assets + \"" + output.bundle().file() + "\""), output.source());
-        assertTrue(output.source().contains("assets + \"runtime.4f2a9c1e.js\""), output.source());
+        assertTrue(output.source().contains("urls.assets() + \"" + output.bundle().file() + "\""), output.source());
+        assertTrue(output.source().contains("urls.assets() + \"runtime.4f2a9c1e.js\""), output.source());
     }
 
     @Test
@@ -84,7 +84,7 @@ public class GeneratorTest {
         var content = Hash.hex(".oa{color:red}\n".getBytes(StandardCharsets.UTF_8)).substring(0, 8);
         assertEquals("k3f9a." + content + ".css", output.stylesheet().file());
         assertEquals(".oa{color:red}\n", output.stylesheet().content());
-        assertTrue(output.source().contains("assets + \"" + output.stylesheet().file() + "\""), output.source());
+        assertTrue(output.source().contains("urls.assets() + \"" + output.stylesheet().file() + "\""), output.source());
     }
 
     @Test

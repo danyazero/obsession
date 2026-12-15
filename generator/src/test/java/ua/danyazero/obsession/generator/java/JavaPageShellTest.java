@@ -24,13 +24,14 @@ public class JavaPageShellTest {
                 import ua.danyazero.obsession.runtime.Html;
                 import ua.danyazero.obsession.runtime.PageResponse;
                 import ua.danyazero.obsession.runtime.PageShell;
+                import ua.danyazero.obsession.runtime.PageUrls;
                 import ua.danyazero.obsession.runtime.RenderContext;
                 import ua.danyazero.obsession.runtime.StateCodec;
                 
                 public final class Home$$Page implements PageShell {
                 
                     private static final byte[] C0 = Html.bytes("<!DOCTYPE html><html lang=\\"en\\"><head><meta charset=\\"utf-8\\"><title>Home</title>");
-                    private static final byte[] C1 = Html.bytes("<link rel=\\"modulepreload\\"");
+                    private static final byte[] C1 = Html.bytes("<meta name=\\"o:actions\\"");
                     private static final byte[] C2 = Html.bytes("><link rel=\\"modulepreload\\"");
                     private static final byte[] C3 = Html.bytes("></head><body>");
                     private static final byte[] C4 = Html.bytes("<script type=\\"module\\"");
@@ -39,14 +40,14 @@ public class JavaPageShellTest {
                     public Home$$Page() { }
                 
                     @Override
-                    public void render(PageResponse response, String assets, StateCodec codec, Dependencies dependencies) throws IOException {
-                        render(new Home(), response, assets, codec, dependencies);
+                    public void render(PageResponse response, PageUrls urls, StateCodec codec, Dependencies dependencies) throws IOException {
+                        render(new Home(), response, urls, codec, dependencies);
                     }
                 
-                    public static void render(Home self, PageResponse response, String assets, StateCodec codec, Dependencies dependencies) throws IOException {
+                    public static void render(Home self, PageResponse response, PageUrls urls, StateCodec codec, Dependencies dependencies) throws IOException {
                         var ctx = new RenderContext(response.body(), dependencies);
                         documentStart(ctx);
-                        assets(ctx, assets);
+                        assets(ctx, urls);
                         ctx.flush();
                         try {
                             Home$$Renderer.render(self, ctx, Boundary.id(0));
@@ -54,24 +55,26 @@ public class JavaPageShellTest {
                         } catch (Exception e) {
                             ctx.fail(e, codec);
                         }
-                        documentEnd(ctx, assets);
+                        documentEnd(ctx, urls);
                     }
                 
                     private static void documentStart(RenderContext ctx) throws IOException {
                         ctx.write(C0);
                     }
                 
-                    private static void assets(RenderContext ctx, String assets) throws IOException {
+                    private static void assets(RenderContext ctx, PageUrls urls) throws IOException {
                         ctx.write(C1);
-                        ctx.attribute("href", assets + "k3f9a.1a2b3c4d.js");
+                        ctx.attribute("content", urls.actions());
                         ctx.write(C2);
-                        ctx.attribute("href", assets + "runtime.4f2a9c1e.js");
+                        ctx.attribute("href", urls.assets() + "k3f9a.1a2b3c4d.js");
+                        ctx.write(C2);
+                        ctx.attribute("href", urls.assets() + "runtime.4f2a9c1e.js");
                         ctx.write(C3);
                     }
                 
-                    private static void documentEnd(RenderContext ctx, String assets) throws IOException {
+                    private static void documentEnd(RenderContext ctx, PageUrls urls) throws IOException {
                         ctx.write(C4);
-                        ctx.attribute("src", assets + "k3f9a.1a2b3c4d.js");
+                        ctx.attribute("src", urls.assets() + "k3f9a.1a2b3c4d.js");
                         ctx.write(C5);
                         ctx.end();
                     }
@@ -90,7 +93,7 @@ public class JavaPageShellTest {
         var printed = JavaPageShell.print(head, page, FILES);
 
         assertTrue(printed.contains("""
-                    public static void render(Home self, PageResponse response, String assets, StateCodec codec, Dependencies dependencies) throws IOException {
+                    public static void render(Home self, PageResponse response, PageUrls urls, StateCodec codec, Dependencies dependencies) throws IOException {
                         var ctx = new RenderContext(response.body(), dependencies);
                         documentStart(ctx);
                         try {
@@ -101,13 +104,13 @@ public class JavaPageShellTest {
                             response.status(500);
                             ctx.discard();
                             documentStart(ctx);
-                            assets(ctx, assets);
+                            assets(ctx, urls);
                             ctx.flush();
                             ctx.fail(e, codec);
-                            documentEnd(ctx, assets);
+                            documentEnd(ctx, urls);
                             return;
                         }
-                        assets(ctx, assets);
+                        assets(ctx, urls);
                         ctx.flush();
                         try {
                             Home$$Renderer.render(self, ctx, Boundary.id(0));
@@ -143,9 +146,9 @@ public class JavaPageShellTest {
         var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en")), files);
 
         assertTrue(printed.contains("""
-                        ctx.attribute("href", assets + "runtime.4f2a9c1e.js");
+                        ctx.attribute("href", urls.assets() + "runtime.4f2a9c1e.js");
                         ctx.write(C3);
-                        ctx.attribute("href", assets + "k3f9a.9e8d7c6b.css");
+                        ctx.attribute("href", urls.assets() + "k3f9a.9e8d7c6b.css");
                         ctx.write(C4);
                     }
                 """), printed);

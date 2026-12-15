@@ -10,6 +10,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(classes = TestApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "obsession.actions.path=/api/calls")
@@ -24,6 +25,14 @@ public class ActionPathTest {
     void endpoint_isAtThePathOfTheProperty() throws Exception {
         assertEquals(200, post("/api/calls/notes"));
         assertEquals(404, post("/_obsession/actions/notes"));
+    }
+
+    @Test
+    void document_hasThePathOfTheProperty() throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/counter")).build();
+        var body = client.send(request, HttpResponse.BodyHandlers.ofString()).body();
+
+        assertTrue(body.contains("<meta name=\"o:actions\" content=\"/api/calls\">"), body);
     }
 
     private int post(String path) throws Exception {

@@ -49,7 +49,7 @@ public class ObsessionAutoConfiguration {
         Dependencies dependencies = beans::getBean;
         var routes = RouterFunctions.route();
         for (var page : pages.all()) {
-            routes.GET(page.entry().path(), new PageHandler(page.shell(), codec, dependencies));
+            routes.GET(page.entry().path(), new PageHandler(page.shell(), codec, dependencies, properties.actions().path()));
             routes.route(path(page.entry().path()), PageHandler::notAllowed);
         }
         var endpoint = properties.actions().path() + "/{hash}";

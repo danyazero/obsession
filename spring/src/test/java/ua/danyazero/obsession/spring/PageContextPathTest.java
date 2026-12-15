@@ -26,6 +26,7 @@ class PageContextPathTest {
         var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
 
         assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("<meta name=\"o:actions\" content=\"/app/_obsession/actions\">"), response.body());
         var script = Pattern.compile("<script type=\"module\" src=\"(/app/_obsession/[^\"]+)\"").matcher(response.body());
         assertTrue(script.find(), response.body());
 
