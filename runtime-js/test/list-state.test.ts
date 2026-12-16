@@ -1,6 +1,7 @@
 import {describe, expect, test} from "vitest";
 import {effect, own} from "../src/scope.ts";
-import {field, listState, ownerOf} from "../src/list-state.ts";
+import {signal} from "alien-signals";
+import {field, listState, ownerOf, stateOwner} from "../src/list-state.ts";
 
 describe("list state", () => {
     test("holds a frozen copy of the first items, and an empty array for no items", () => {
@@ -62,6 +63,18 @@ describe("list state", () => {
         expect(nums).toEqual([7, 8]);
         expect(patches).toEqual([{box: {name: "a", nums: [8]}}]);
         expect(owner()).toEqual([8]);
+    });
+
+    test("a list in a field of a state record has an owner, that puts a new record with the new list in the state", () => {
+        const project = signal<object>({name: "a", team: {lead: "b", tasks: [1, 2]}});
+        const before = project();
+
+        const tasks = field(stateOwner(project), "team", "tasks");
+        ownerOf(tasks)!([2]);
+
+        expect(tasks).toEqual([1, 2]);
+        expect(project()).toEqual({name: "a", team: {lead: "b", tasks: [2]}});
+        expect(project()).not.toBe(before);
     });
 
     test("a list in a field that has no list is an empty list without an owner", () => {

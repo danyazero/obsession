@@ -71,6 +71,9 @@ public class JsExpressionsTest {
             argumentSet("size of a reactive prop that can be null", new ListSize(variable("tasks", VariableKind.REACTIVE_PROP), AT), "(p.tasks() ?? []).length"),
             argumentSet("query of a prop that can be null", new ListQuery(variable("tasks", VariableKind.PROP), List.of(ListStage.REVERSED), AT),
                     "query(p.tasks ?? [], [reversed])"),
+            argumentSet("size of a list in a field of a state record",
+                    new ListSize(new MemberExpression("tasks", new MemberExpression("team", variable("project", VariableKind.STATE), AT), AT), AT),
+                    "field(stateOwner($project), \"team\", \"tasks\").length"),
             argumentSet("size of a list in a field of an item", new ListSize(nums(variable("g", VariableKind.LOOP_ITEM)), AT), "field(g$, \"nums\").length"),
             argumentSet("query of a list in a field of a field of an item",
                     new ListQuery(new MemberExpression("nums", new MemberExpression("g", read(variable("box", VariableKind.REACTIVE_PROP), RefFacet.VALUE), AT), AT), List.of(ListStage.REVERSED), AT),
@@ -109,6 +112,8 @@ public class JsExpressionsTest {
             argumentSet("list state", variable("tasks", VariableKind.STATE), "$tasks()"),
             argumentSet("prop", variable("tasks", VariableKind.PROP), "p.tasks"),
             argumentSet("list in a field of an item", nums(variable("g", VariableKind.LOOP_ITEM)), "field(g$, \"nums\")"),
+            argumentSet("list in a field of a state record", new MemberExpression("tasks", variable("project", VariableKind.STATE), AT),
+                    "field(stateOwner($project), \"tasks\")"),
             argumentSet("list in a field of a local", new MemberExpression("nums", variable("g", VariableKind.LOCAL), AT), "g$.nums")
     );
 

@@ -60,6 +60,9 @@ public class EachLowering {
 
         var source = values.lower(select.getExpression(), scope);
         if (source.isError()) return Expression.ERROR;
+        if (!ListLowering.hasOwner(source)) {
+            return diagnostics.error(scope.advance(select.getExpression()), ErrorCode.VALUE_LIST_WITHOUT_OWNER, select.getExpression());
+        }
 
         var factoryScope = scope.at(factoryTree);
         var item = item(factoryTree, factoryScope);

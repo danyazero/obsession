@@ -1,4 +1,5 @@
 import {signal} from "alien-signals";
+import type {Signal} from "./signals.ts";
 
 export interface ListOwner<T> {
     (): readonly T[];
@@ -37,6 +38,13 @@ export function listState<T>(first: readonly T[] | null | undefined): ListState<
     state(first);
 
     return state;
+}
+
+export function stateOwner(state: Signal<unknown>): Owner {
+    return {
+        value: () => state(),
+        patch: (changes) => state({...(state() as object), ...changes}),
+    };
 }
 
 export function ownerOf(items: readonly unknown[]): ListOwner<unknown> | undefined {

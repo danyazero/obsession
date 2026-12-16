@@ -174,6 +174,72 @@ public class PlansTest {
     }
 
     @Test
+    void listWithAnOwner_canBeShown_givenToAProp_andKeptInALocal_alsoAFieldOfAStateRecord() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                record TaskData(int id, String data, ReactiveList<TaskData> subtasks) { }
+                record Project(ReactiveList<TaskData> tasks) { }
+                class Tasks implements ReactiveComponent {
+                    ReactiveList<TaskData> tasks;
+                    Tasks(ReactiveList<TaskData> tasks) { this.tasks = tasks; }
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> div(task.get().subtasks().each(TaskData::id, sub -> div()))));
+                    }
+                }
+                class Seeded implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    Seeded(ReactiveList<TaskData> tasks) { this.tasks = tasks; }
+                    public ReactiveView render() { return div(); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    @State Project project;
+                    public ReactiveView render() {
+                        var shown = tasks.reversed();
+                        return div(new Tasks(shown), new Seeded(ReactiveList.of()), shown.each(TaskData::id, task -> div()),
+                                project.tasks().each(TaskData::id, task -> div()), new Tasks(project.tasks()));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+    }
+
+    @Test
+    void listWithoutAnOwner_isReported_inEach_inAProp_andInALocal_alsoAFieldOfARecordInAProp() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                record TaskData(int id, String data) { }
+                record Project(ReactiveList<TaskData> tasks) { }
+                class Tasks implements ReactiveComponent {
+                    ReactiveList<TaskData> tasks;
+                    Tasks(ReactiveList<TaskData> tasks) { this.tasks = tasks; }
+                    public ReactiveView render() { return div(); }
+                }
+                class ProjectView implements ReactiveComponent {
+                    Project project;
+                    ProjectView(Project project) { this.project = project; }
+                    public ReactiveView render() { return div(project.tasks().each(TaskData::id, task -> div())); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State Project project;
+                    public ReactiveView render() {
+                        var given = ReactiveList.<TaskData>of();
+                        return div(
+                                ReactiveList.<TaskData>of().each(TaskData::id, task -> div()),
+                                new ProjectView(project),
+                                new Tasks(ReactiveList.of()));
+                    }
+                }
+                """);
+
+        assertEquals(4, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().stream().allMatch(it -> it.contains("OBS-VALUE-LIST-WITHOUT-OWNER")), result.errors().toString());
+    }
+
+    @Test
     void listWithARowComponentWithoutState_knowsTheFacetsThatTheComponentReads() {
         var result = Compilation.run(processor, HEADER + """
                 import ua.danyazero.obsession.api.list.*;

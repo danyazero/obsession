@@ -45,6 +45,11 @@ class LocalLowering {
             }
 
             var value = valueOf(declaration, at);
+            if (javac.isReactiveList(local.asType()) && !value.isError() && !ListLowering.hasOwner(value)) {
+                var error = diagnostics.error(at.path(), ErrorCode.VALUE_LIST_WITHOUT_OWNER, declaration.getInitializer());
+                scope.owner().declareConstant(local, error);
+                continue;
+            }
             if (!value.isReactive()) {
                 scope.owner().declareConstant(local, value.parenthesized());
                 continue;

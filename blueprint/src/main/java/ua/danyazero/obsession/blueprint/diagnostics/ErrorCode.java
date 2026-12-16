@@ -97,6 +97,13 @@ public enum ErrorCode {
             + "component, or change it in the component that keeps it. A row can change its own item with the "
             + "actions of its Ref: patch, replace and remove."),
 
+    VALUE_LIST_WITHOUT_OWNER(
+            "%s is a list without an owner, so it cannot be shown with each(...), given to a prop, or kept in a "
+            + "local variable of the view. A row changes its item in the list that a @State field keeps. A list "
+            + "in a view must be a @State field, a prop, a query of these (where, sortedBy, reversed), a field of "
+            + "a @State record, or a field of the item of a Ref. Keep the list in a @State field: "
+            + "ReactiveList.of(...) can be its first value."),
+
     VALUE_LIST_SORT_UNSUPPORTED(
             "%s cannot be the order of sortedBy(...). A list is sorted by one component of the record of an "
             + "item, written TaskData::data or t -> t.data(), because the order is read in the browser by the "

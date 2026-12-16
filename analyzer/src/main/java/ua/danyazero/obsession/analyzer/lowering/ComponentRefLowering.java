@@ -5,6 +5,7 @@ import java.util.List;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.TypeMirror;
 
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.NewClassTree;
@@ -115,6 +116,9 @@ public class ComponentRefLowering {
 				value = values.lower(argument, at);
 			}
 			if (value.isError()) return Expression.ERROR;
+			if (isListProp(parameterType, targets) && !ListLowering.hasOwner(value)) {
+				return diagnostics.error(at.at(argument).path(), ErrorCode.VALUE_LIST_WITHOUT_OWNER, argument);
+			}
 
 			arguments.add(new Argument(types.get(i), value, targets));
 		}
@@ -126,19 +130,23 @@ public class ComponentRefLowering {
 		);
 	}
 
-    private static boolean forwardsSlot(Expression value) {
-        return switch (value) {
-			case SlotExpression ignored -> true;
-			case ConditionExpression condition -> forwardsSlot(condition.left()) || forwardsSlot(condition.right());
-            default -> false;
-		};
-    }
-
 	private static String slotNameIn(Expression value) {
 		return switch (value) {
 			case SlotExpression slot -> slot.name();
 			case ConditionExpression condition -> forwardsSlot(condition.left()) ? slotNameIn(condition.left()) : slotNameIn(condition.right());
 			default -> throw new IllegalArgumentException("Not a forwarded slot: " + value);
+		};
+	}
+
+	private boolean isListProp(TypeMirror type, List<Target> targets) {
+		return javac.isReactiveList(type) && targets.stream().anyMatch(it -> it instanceof Target.Prop);
+	}
+
+	private static boolean forwardsSlot(Expression value) {
+		return switch (value) {
+			case SlotExpression ignored -> true;
+			case ConditionExpression condition -> forwardsSlot(condition.left()) || forwardsSlot(condition.right());
+			default -> false;
 		};
 	}
 

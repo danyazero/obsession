@@ -10,7 +10,6 @@ import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
-import javax.lang.model.element.ExecutableElement;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,6 +26,20 @@ public class ListLowering {
         this.values = values;
         this.diagnostics = diagnostics;
         this.accessors = new RecordAccessors(javac);
+    }
+
+    static boolean hasOwner(Expression list) {
+        return switch (list) {
+            case VariableExpression variable -> switch (variable.kind()) {
+                case STATE, PROP, REACTIVE_PROP, DERIVED -> true;
+                case FIELD, LOCAL, LOOP_ITEM, EVENT -> false;
+            };
+            case ListQuery query -> hasOwner(query.root());
+            case ParenthesisExpression parenthesis -> hasOwner(parenthesis.expression());
+            case ConditionExpression condition -> hasOwner(condition.left()) && hasOwner(condition.right());
+            case MemberExpression member -> isFieldOfOwner(member);
+            default -> false;
+        };
     }
 
     Expression step(MethodInvocationTree invocation, MemberSelectTree select, ListStep step, Scope scope) {
@@ -149,4 +162,14 @@ public class ListLowering {
         );
     }
 
+
+    private static boolean isFieldOfOwner(MemberExpression member) {
+        Expression of = member;
+        while (of instanceof MemberExpression inner) {
+            of = inner.of();
+        }
+
+        return of instanceof RefRead read && read.facet() == RefFacet.VALUE
+               || of instanceof VariableExpression variable && variable.kind() == VariableKind.STATE;
+    }
 }

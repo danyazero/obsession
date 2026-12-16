@@ -15,6 +15,7 @@ public enum RuntimeName {
     SORTED_BY("sortedBy"),
     REVERSED("reversed"),
     FIELD("field"),
+    STATE_OWNER("stateOwner"),
     SIGNAL("signal"),
     DESCRIPTOR("descriptor"),
     TEMPLATE("template"),

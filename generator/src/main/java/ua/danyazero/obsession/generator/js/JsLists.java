@@ -93,9 +93,19 @@ final class JsLists {
             path.addFirst(JsWriter.string(member.member()));
             of = member.of();
         }
-        if (path.isEmpty() || !(of instanceof RefRead read) || read.facet() != RefFacet.VALUE) return Optional.empty();
+        var owner = owner(of);
+        if (path.isEmpty() || owner.isEmpty()) return Optional.empty();
 
-        return Optional.of(expressions.runtime(RuntimeName.FIELD) + "(" + expressions.value(read.ref()) + ", " + String.join(", ", path) + ")");
+        return Optional.of(expressions.runtime(RuntimeName.FIELD) + "(" + owner.get() + ", " + String.join(", ", path) + ")");
+    }
+
+    private Optional<String> owner(Expression of) {
+        return switch (of) {
+            case RefRead read when read.facet() == RefFacet.VALUE -> Optional.of(expressions.value(read.ref()));
+            case VariableExpression variable when variable.kind() == VariableKind.STATE ->
+                    Optional.of(expressions.runtime(RuntimeName.STATE_OWNER) + "(" + JsNames.state(variable.name()) + ")");
+            default -> Optional.empty();
+        };
     }
 
     private static boolean isNeverNull(Expression list) {
