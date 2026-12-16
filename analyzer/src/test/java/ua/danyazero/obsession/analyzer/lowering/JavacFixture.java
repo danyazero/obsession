@@ -56,6 +56,21 @@ public final class JavacFixture {
         return all;
     }
 
+    public TreePath statementOf(String method, int index) {
+        var result = new Object() { TreePath path; };
+        new TreePathScanner<Void, Void>() {
+            @Override public Void visitMethod(MethodTree tree, Void p) {
+                if (tree.getName().contentEquals(method)) {
+                    var body = new TreePath(getCurrentPath(), tree.getBody());
+                    result.path = new TreePath(body, tree.getBody().getStatements().get(index));
+                }
+                return super.visitMethod(tree, p);
+            }
+        }.scan(unit, null);
+
+        return result.path;
+    }
+
     public Scope scopeOfCall(String method) {
         var result = new Object() { Scope scope; };
         new TreePathScanner<Void, Void>() {

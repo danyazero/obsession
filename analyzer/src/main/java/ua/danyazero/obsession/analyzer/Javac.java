@@ -6,6 +6,8 @@ import com.sun.source.util.Trees;
 
 import ua.danyazero.obsession.blueprint.Position;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -93,6 +95,18 @@ public class Javac {
 
     public long offsetOf(TreePath path) {
         return trees.getSourcePositions().getStartPosition(path.getCompilationUnit(), path.getLeaf());
+    }
+
+    public long endOffsetOf(TreePath path) {
+        return trees.getSourcePositions().getEndPosition(path.getCompilationUnit(), path.getLeaf());
+    }
+
+    public String sourceOf(TreePath path) {
+        try {
+            return path.getCompilationUnit().getSourceFile().getCharContent(true).toString();
+        } catch (IOException e) {
+            throw new UncheckedIOException("The source of " + path.getCompilationUnit().getSourceFile().getName() + " cannot be read", e);
+        }
     }
 
     public Position positionOf(TreePath path) {
