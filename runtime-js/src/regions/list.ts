@@ -2,7 +2,7 @@ import { endBatch, signal, startBatch } from "alien-signals";
 import reconcileArrays from "dom-expressions/src/reconcile.js";
 import type { BoundaryRecord } from "../index.ts";
 import { owner } from "../index.ts";
-import type { Descriptor, State } from "../descriptor.ts";
+import { type Descriptor, type State, where } from "../descriptor.ts";
 import type { Binder, Item, UnitFunction } from "../bind.ts";
 import { Scope, type Dispose } from "../scope.ts";
 import type { Signal } from "../signals.ts";
@@ -18,6 +18,7 @@ interface Row {
     stop: Dispose;
     index: number;
     key: unknown;
+    left: boolean;
 }
 
 const noop: Dispose = () => {};
@@ -42,12 +43,17 @@ export function bindList(
     const leaving = new Set<Row>();
 
     const edit = (row: Row, change: (items: unknown[], at: number) => void) => {
-        if (listOwner === undefined) throw new Error("The row cannot change its list, because the list is not a list state");
+        if (row.left) return;
+        if (listOwner === undefined) {
+            binder.page.report(`A row of the list at ${where(boundary)} cannot change its list`, [
+                "The list is not a list state, so the change has no place to go",
+                "Keep the list in a @State field, or take it from a field of the item of a Ref",
+            ]);
+            return;
+        }
         const items = [...listOwner()];
         const at = positionIn(shown, row.index);
-        if (at < 0 || at >= items.length || !Object.is(items[at], row.value())) {
-            throw new Error("The row cannot change its list, because its item is not in the list");
-        }
+        if (at < 0 || at >= items.length || !Object.is(items[at], row.value())) return;
         change(items, at);
         listOwner(items);
     };
@@ -66,7 +72,7 @@ export function bindList(
         const place = position
             ? { index: signal(i), first: signal(i === 0), last: signal(i === size - 1) }
             : null;
-        const row: Row = { value: signal(first), position: place, nodes: created.nodes, stop: noop, index: i, key: key(first) };
+        const row: Row = { value: signal(first), position: place, nodes: created.nodes, stop: noop, index: i, key: key(first), left: false };
         const item: Item = Object.freeze({
             value: () => row.value(),
             patch: (changes: object) => edit(row, (items, at) => {
@@ -125,7 +131,12 @@ export function bindList(
             }
 
             const kept = new Set(next.values());
-            for (const row of rows.values()) if (!kept.has(row)) row.stop();
+            for (const row of rows.values()) {
+                if (kept.has(row)) continue;
+
+                row.left = true;
+                row.stop();
+            }
             shown = items;
             const after = [...next.values()].flatMap((row) => row.nodes);
             arrange(boundary, nodes, after);

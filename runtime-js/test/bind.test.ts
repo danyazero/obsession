@@ -964,10 +964,54 @@ describe("list", () => {
             expect(ul().innerHTML).toBe(`<!--$ id=0-->${row("2", "b")}<!--/-->`);
         });
 
-        test("a row of a list that is not a list state cannot change it", () => {
-            run(server, descriptor(0, "l"), list(signal([{id: 1, title: "a"}, {id: 2, title: "b"}]), false, U_a));
+        test("a row that left its list changes nothing", () => {
+            const tasks = two();
+            run(server, descriptor(0, "l"), list(tasks, false, U_a));
+            const gone = rows[1];
+            gone.remove();
 
-            expect(() => rows[1].remove()).toThrow("because the list is not a list state");
+            gone.patch({title: "x"});
+            gone.replace({id: 1, title: "y"});
+            gone.remove();
+
+            expect(errors).toEqual([]);
+            expect(tasks()).toEqual([{id: 2, title: "b"}]);
+        });
+
+        test("a row whose item the owner took out of the list changes nothing", () => {
+            const tasks = two();
+            run(server, descriptor(0, "l"), list(tasks, false, U_a));
+            const gone = rows[2];
+            tasks([{id: 1, title: "a"}]);
+
+            gone.patch({title: "x"});
+
+            expect(tasks()).toEqual([{id: 1, title: "a"}]);
+        });
+
+        test("a row that left its list changes nothing, also when its item comes back to the same place", () => {
+            const tasks = two();
+            run(server, descriptor(0, "l"), list(tasks, false, U_a));
+            const [first, second] = tasks();
+            const gone = rows[1];
+            tasks([second]);
+            tasks([first, second]);
+
+            gone.patch({title: "x"});
+
+            expect(rows[1]).not.toBe(gone);
+            expect(tasks()).toEqual([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+        });
+
+        test("a row of a list that is not a list state reports it, and changes nothing", () => {
+            const tasks = signal([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+            run(server, descriptor(0, "l"), list(tasks, false, U_a));
+
+            rows[1].remove();
+
+            expect(errors.map((error) => error.message)).toEqual(["A row of the list at <!--$ id=0--> cannot change its list"]);
+            expect(tasks()).toEqual([{id: 1, title: "a"}, {id: 2, title: "b"}]);
+            expect(items().length).toBe(2);
         });
 
         describe("of equal items", () => {
