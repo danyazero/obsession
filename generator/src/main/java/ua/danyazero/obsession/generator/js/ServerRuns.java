@@ -3,6 +3,7 @@ package ua.danyazero.obsession.generator.js;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.plan.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +28,10 @@ final class ServerRuns {
 
     static boolean has(Expression expression) {
         return !in(expression).isEmpty();
+    }
+
+    static boolean has(UnitPlan unit) {
+        return unit.roots().stream().anyMatch(ServerRuns::has);
     }
 
     static boolean isAsynchronous(CallbackCall call) {
@@ -119,6 +124,34 @@ final class ServerRuns {
             case SlotExpression ignored -> { }
             case ErrorExpression ignored -> { }
         }
+    }
+
+    private static boolean has(PlanNode node) {
+        return switch (node) {
+            case BoundElement element -> element.events().stream().anyMatch(it -> has(it.handler()))
+                                         || element.children().stream().anyMatch(ServerRuns::has);
+            case PlainElement element -> element.children().stream().anyMatch(ServerRuns::has);
+            case ComponentPlan child -> hasIn(child.arguments());
+            case RowComponent row -> hasIn(row.arguments());
+            case ShowPlan show -> has(show.whenTrue()) || has(show.whenFalse());
+            case ListPlan list -> has(list.row());
+            case BoundaryText ignored -> false;
+            case SlotPlan ignored -> false;
+            case StaticText ignored -> false;
+        };
+    }
+
+    private static boolean hasIn(List<ArgumentPlan> arguments) {
+        for (var argument : arguments) {
+            var found = switch (argument) {
+                case ValueArgument value -> has(value.value());
+                case ViewArgument view -> view.contents().stream()
+                        .anyMatch(it -> it instanceof FragmentContent fragment && has(fragment.unit()));
+            };
+            if (found) return true;
+        }
+
+        return false;
     }
 
     private static void fields(List<FieldValue> fields, List<Expression> parts, boolean helpers) {

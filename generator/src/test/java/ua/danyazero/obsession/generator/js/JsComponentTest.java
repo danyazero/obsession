@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
@@ -65,6 +66,63 @@ public class JsComponentTest {
                   text
                 } from "./runtime.4f2a9c1e.js";
                 """, header.finish());
+    }
+
+    @Test
+    void serverHandler_waitsInTheQueueOfItsComponent_alsoInABranch() {
+        var component = component("app.Notes", List.of(new StateField("open", "boolean", null)));
+        var save = new ServerRun("app.Notes", "save", 0, 0, List.of(), List.of(), false, AT);
+        var clear = new ServerRun("app.Notes", "save.2", 0, 0, List.of(), List.of(), false, AT);
+        var button = new BoundElement("button", TagKind.NORMAL, new Address(0),
+                List.of(), List.of(click(save)), List.of(), List.of(), null);
+        var link = new BoundElement("a", TagKind.NORMAL, new Address(0),
+                List.of(), List.of(click(clear)), List.of(), List.of(), null);
+        var unit = unit("app.Notes", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                button,
+                show(0, variable("open", VariableKind.STATE), branch(link), branch()))));
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Notes", "k3f9a"));
+        var js = new JsWriter();
+
+        printer.function(js, component, UnitName.of("k3f9a"), unit);
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const $open = signal(s.open);
+                  const queue = u.queue();
+                  const e0 = u.el[0];
+                  u.listen(e0, "click", queue(async () => {
+                    let r$0;
+                    r$0 = await call("k3f9a", [
+                      { action: "save", args: () => ({}) }
+                    ]);
+                    await run(r$0, 0);
+                  }), true);
+                  const U_k3f9a_t0 = (u) => {
+                    const e0 = u.el[0];
+                    u.listen(e0, "click", queue(async () => {
+                      let r$0;
+                      r$0 = await call("k3f9a", [
+                        { action: "save.2", args: () => ({}) }
+                      ]);
+                      await run(r$0, 0);
+                    }), true);
+                  };
+                  u.show(0, () => $open(), D_k3f9a_t0, U_k3f9a_t0, null, null);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void componentWithoutAServerHandler_hasNoQueue() {
+        var component = component("app.Counter", List.of());
+        var unit = unit("app.Counter", new BoundElement("button", TagKind.NORMAL, new Address(0),
+                List.of(), List.of(click(new CallbackCall(variable("onPress", VariableKind.PROP), List.of(), AT))), List.of(), List.of(), null));
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of());
+        var js = new JsWriter();
+
+        printer.function(js, component, UnitName.of("k3f9a"), unit);
+
+        assertFalse(js.finish().contains("queue"));
     }
 
     static List<Arguments> bindingArguments = List.of(

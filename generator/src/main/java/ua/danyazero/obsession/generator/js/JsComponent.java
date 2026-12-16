@@ -64,6 +64,9 @@ public class JsComponent {
         for (var field : component.state()) {
             state(js, field);
         }
+        if (ServerRuns.has(unit)) {
+            js.line("const queue = u.queue();");
+        }
         locals(js, unit);
         elements(js, parts, null, locals);
         boundaries(js, name, parts, locals);
@@ -360,7 +363,7 @@ public class JsComponent {
         if (runs.isEmpty()) {
             expressions.statements().handler(js, before, handler, after);
         } else {
-            new JsServerHandler(expressions, new ServerCalls(hashes, runs)).print(js, before, handler, after);
+            new JsServerHandler(expressions, new ServerCalls(hashes, runs)).print(js, before + "queue(", handler, ")" + after);
         }
     }
 

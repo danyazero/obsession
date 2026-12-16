@@ -8,6 +8,7 @@ import type {Page} from "./page.ts";
 import {bindShow} from "./regions/show.ts";
 import {bindSlot} from "./regions/slot.ts";
 import {bindList} from "./regions/list.ts";
+import {Queue, type Queued} from "./queue.ts";
 
 export type {HydrationError} from "./page.ts";
 
@@ -46,6 +47,8 @@ export interface Unit {
     computed<T>(fn: () => T): () => T;
 
     listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean): void;
+
+    queue(): Queued;
 
     listState<T>(first: readonly T[] | null | undefined): ListState<T>;
 
@@ -115,6 +118,11 @@ export class Binder {
             computed: (fn) => computed(scope, fn),
             listen: (element, name, handler, delegated) => {
                 scope.add(listen(element, name, handler, delegated));
+            },
+            queue: () => {
+                const queue = new Queue();
+                scope.add(() => queue.stop());
+                return (handler) => (...args) => queue.run(() => handler(...args));
             },
             component: (id, child, fn, props = {}, seeds) => {
                 if (descriptor.children[id] !== "c") {

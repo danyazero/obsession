@@ -48,6 +48,28 @@ describe("binding of the page", () => {
         expect(tasks!()).toEqual([1]);
     });
 
+    test("gives a unit a queue that discards the calls that wait when the unit stops", async () => {
+        let queued: ((n: number) => Promise<unknown>) | undefined;
+        const done: number[] = [];
+        let open!: () => void;
+        const first = new Promise<void>(resolve => open = resolve);
+        const stop = run(`<!--$k3f9a id=0--><!--/-->`, descriptor(0, ""), (u) => {
+            queued = u.queue()(async (n: number) => {
+                if (n === 1) await first;
+                done.push(n);
+            });
+        });
+
+        const one = queued!(1);
+        const two = queued!(2);
+        await Promise.resolve();
+        stop();
+        open();
+        await Promise.all([one, two]);
+
+        expect(done).toEqual([1]);
+    });
+
     test("gives a unit a computed value that the unit owns", () => {
         const source = signal(2);
         let runs = 0;
