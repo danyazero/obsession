@@ -10,6 +10,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.RunArgument;
 import ua.danyazero.obsession.blueprint.action.ActionResult;
 import ua.danyazero.obsession.blueprint.action.ActionVariable;
+import ua.danyazero.obsession.blueprint.action.CodePart;
 import ua.danyazero.obsession.blueprint.RunWrite;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
@@ -378,6 +379,41 @@ class HandlerLoweringTest {
 
         assertTrue(result.isError());
         verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), eq("repo"));
+    }
+
+    @Test
+    void declaredLocalThatNoLaterCodeUses_isARunWithoutAValue() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer", "(Repo repo) -> { int next = repo.next(); total = 1; }", SERVER));
+
+        var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
+        var run = assertInstanceOf(ServerRun.class, statements.getFirst());
+        assertTrue(run.writes().isEmpty());
+        var action = owner.actions().getFirst();
+        assertEquals(ActionResult.NONE, action.result());
+        assertNull(action.valueType());
+        assertEquals(List.of(new CodePart.Variable("repo"), new CodePart.Text(".next()")), action.code());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void declaredLocalThatLaterCodeAssigns_comesBack_becauseTheBrowserDeclaresIt() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer", "(Repo repo) -> { int next = repo.next(); next = 1; }", SERVER));
+
+        var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
+        assertEquals(List.of("next"), assertInstanceOf(ServerRun.class, statements.getFirst()).writes().stream().map(RunWrite::key).toList());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void declaredLocalThatALaterRunReads_comesBack() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer", "(Repo repo) -> { int next = repo.next(); repo.save(next); }", SERVER));
+
+        var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
+        var declaration = assertInstanceOf(ServerRun.class, statements.get(0));
+        assertEquals(List.of("next"), declaration.writes().stream().map(RunWrite::key).toList());
+        var save = assertInstanceOf(ServerRun.class, statements.get(1));
+        assertEquals(List.of("next"), save.arguments().stream().map(RunArgument::key).toList());
+        verifyNoInteractions(diagnostics);
     }
 
     private static ServerRun runOf(Expression call) {

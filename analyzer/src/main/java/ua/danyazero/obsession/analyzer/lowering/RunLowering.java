@@ -42,7 +42,11 @@ class RunLowering {
         var path = scope.advance(statement);
         if (isHelperCall(path, scope)) return Optional.empty();
 
-        return ActionCopy.of(javac, nameOf(path), path, scope.dependencies())
+        var copied = statement instanceof VariableTree local && !LocalUses.isUsed(javac, path)
+                ? new TreePath(path, local.getInitializer())
+                : path;
+
+        return ActionCopy.of(javac, nameOf(path), copied, scope.dependencies())
                 .map(copy -> run(path, copy, scope));
     }
 
