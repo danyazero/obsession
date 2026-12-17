@@ -1,7 +1,9 @@
 package ua.danyazero.obsession.generator;
 
 import ua.danyazero.obsession.blueprint.Hash;
+import ua.danyazero.obsession.blueprint.action.Action;
 import ua.danyazero.obsession.generator.css.Stylesheet;
+import ua.danyazero.obsession.generator.java.JavaActions;
 import ua.danyazero.obsession.generator.java.JavaPageShell;
 import ua.danyazero.obsession.generator.java.JavaRenderer;
 import ua.danyazero.obsession.generator.js.JsBundle;
@@ -9,6 +11,7 @@ import ua.danyazero.obsession.generator.names.ClassName;
 import ua.danyazero.obsession.generator.names.PageFiles;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 public final class Generator {
 
@@ -18,6 +21,10 @@ public final class Generator {
         var source = JavaRenderer.print(input.hash(), input.blueprint(), input.plan());
 
         return new ComponentOutput(ClassName.renderer(input.blueprint().qualifiedName()), source);
+    }
+
+    public static ComponentOutput actions(String component, List<Action> actions) {
+        return new ComponentOutput(ClassName.actions(component), JavaActions.print(component, actions));
     }
 
     public static PageOutput page(Page input) {

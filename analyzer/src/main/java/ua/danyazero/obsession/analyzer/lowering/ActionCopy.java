@@ -23,6 +23,7 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
 
     private final Map<String, ActionVariable> dependencyVariables = new LinkedHashMap<>();
     private final Map<String, ActionVariable> argumentVariables = new LinkedHashMap<>();
+    private final Map<String, TreePath> reads = new HashMap<>();
     private final Set<Element> declared = new HashSet<>();
     private final List<CodePart> parts = new ArrayList<>();
     private int copied;
@@ -33,16 +34,21 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
         this.source = javac.sourceOf(statement);
     }
 
-    public static Action copy(Javac javac, String name, TreePath statement, Set<? extends Element> dependencies) {
+    static Optional<CopiedAction> of(Javac javac, String name, TreePath statement, Set<? extends Element> dependencies) {
         var copy = new ActionCopy(javac, statement, dependencies);
         var position = javac.positionOf(statement);
 
-        return switch (statement.getLeaf()) {
-            case VariableTree declaration when javac.elementOf(statement) instanceof VariableElement local ->
+        var action = switch (statement.getLeaf()) {
+            case VariableTree declaration when declaration.getInitializer() != null
+                                               && javac.elementOf(statement) instanceof VariableElement local ->
                     copy.written(name, position, local, new TreePath(statement, declaration.getInitializer()));
             case ExpressionStatementTree expression -> copy.expression(name, position, new TreePath(statement, expression.getExpression()));
-            default -> throw new IllegalArgumentException("A server statement is an expression or a declaration, but it is " + statement.getLeaf().getKind());
+            case ExpressionTree ignored -> copy.expression(name, position, statement);
+            default -> throw new IllegalArgumentException("A server statement is an expression or a declaration with a value, but it is " + statement.getLeaf().getKind());
         };
+
+        return Optional.ofNullable(action)
+                .map(it -> new CopiedAction(it, copy.reads));
     }
 
     @Override
@@ -101,6 +107,8 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
     }
 
     private Action action(String name, Position position, String valueType, ActionResult result) {
+        if (dependencyVariables.isEmpty()) return null;
+
         return new Action(name, position, List.copyOf(dependencyVariables.values()), List.copyOf(argumentVariables.values()),
                 parts, valueType, result);
     }
@@ -128,7 +136,7 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
             case VariableElement variable when isStatic(variable) && variable.getEnclosingElement() instanceof TypeElement owner ->
                     replace(path, qualified(owner, variable));
             case VariableElement variable when isBrowserValue(variable) ->
-                    replace(path, argumentVariables, variable.getSimpleName().toString(), javac.printedName(variable.asType()));
+                    read(path, variable.getSimpleName().toString(), javac.printedName(variable.asType()));
             case ExecutableElement method when isStatic(method) && path.getLeaf() instanceof IdentifierTree
                                                 && method.getEnclosingElement() instanceof TypeElement owner ->
                     replace(path, qualified(owner, method));
@@ -151,13 +159,18 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
 
         var name = variable.getSimpleName().toString();
         switch (reads.value()) {
-            case VALUE -> replace(path, argumentVariables, name, javac.printedName(ref.getTypeArguments().getFirst()));
-            case INDEX -> replace(path, argumentVariables, name + "$index", "int");
-            case FIRST -> replace(path, argumentVariables, name + "$first", "boolean");
-            case LAST -> replace(path, argumentVariables, name + "$last", "boolean");
+            case VALUE -> read(path, name, javac.printedName(ref.getTypeArguments().getFirst()));
+            case INDEX -> read(path, name + "$index", "int");
+            case FIRST -> read(path, name + "$first", "boolean");
+            case LAST -> read(path, name + "$last", "boolean");
         }
 
         return true;
+    }
+
+    private void read(TreePath path, String key, String type) {
+        reads.putIfAbsent(key, path);
+        replace(path, argumentVariables, key, type);
     }
 
     private void replace(TreePath path, Map<String, ActionVariable> variables, String key, String type) {

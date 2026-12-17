@@ -21,13 +21,13 @@ public class JavaActionsTest {
 
     @Test
     void eachFormOfAnAction_hasItsMethodAndItsInvoker() {
-        var save = new Action("add", AT, List.of(REPOSITORY), List.of(TITLE),
-                List.of(new Variable("repository"), new Text(".save(new app.Task("), new Variable("title"), new Text("));")),
+        var save = new Action("add$412", AT, List.of(REPOSITORY), List.of(TITLE),
+                List.of(new Variable("repository"), new Text(".save(new app.Task("), new Variable("title"), new Text("))")),
                 null, ActionResult.NONE);
-        var exists = new Action("add.2", AT, List.of(REPOSITORY), List.of(TITLE),
+        var exists = new Action("add$530", AT, List.of(REPOSITORY), List.of(TITLE),
                 List.of(new Variable("repository"), new Text(".exists("), new Variable("title"), new Text(")")),
                 "boolean", ActionResult.VALUE);
-        var count = new Action("click.3", AT, List.of(REPOSITORY), List.of(new ActionVariable("count", "int")),
+        var count = new Action("lambda$1033", AT, List.of(REPOSITORY), List.of(new ActionVariable("count", "int")),
                 List.of(new Variable("count"), new Text(" += "), new Variable("repository"), new Text(".next()")),
                 "int", new ActionResult.Written("count"));
 
@@ -48,34 +48,34 @@ public class JavaActionsTest {
                     @Override
                     public Map<String, Invoker> invokers() {
                         return Map.ofEntries(
-                                Map.entry("add", Home$$Actions::add$invoke),
-                                Map.entry("add.2", Home$$Actions::add$2$invoke),
-                                Map.entry("click.3", Home$$Actions::click$3$invoke));
+                                Map.entry("add$412", Home$$Actions::add$412$invoke),
+                                Map.entry("add$530", Home$$Actions::add$530$invoke),
+                                Map.entry("lambda$1033", Home$$Actions::lambda$1033$invoke));
                     }
 
-                    private static void add(TaskRepository repository$, String title$) throws Exception {
+                    private static void add$412(TaskRepository repository$, String title$) throws Exception {
                         repository$.save(new app.Task(title$));
                     }
 
-                    private static RunResult add$invoke(Arguments args, Dependencies dependencies) throws Exception {
-                        add(dependencies.get(TaskRepository.class), args.get("title", String.class));
+                    private static RunResult add$412$invoke(Arguments args, Dependencies dependencies) throws Exception {
+                        add$412(dependencies.get(TaskRepository.class), args.get("title", String.class));
                         return RunResult.NONE;
                     }
 
-                    private static boolean add$2(TaskRepository repository$, String title$) throws Exception {
+                    private static boolean add$530(TaskRepository repository$, String title$) throws Exception {
                         return repository$.exists(title$);
                     }
 
-                    private static RunResult add$2$invoke(Arguments args, Dependencies dependencies) throws Exception {
-                        return new RunResult.Value(add$2(dependencies.get(TaskRepository.class), args.get("title", String.class)));
+                    private static RunResult add$530$invoke(Arguments args, Dependencies dependencies) throws Exception {
+                        return new RunResult.Value(add$530(dependencies.get(TaskRepository.class), args.get("title", String.class)));
                     }
 
-                    private static int click$3(TaskRepository repository$, int count$) throws Exception {
+                    private static int lambda$1033(TaskRepository repository$, int count$) throws Exception {
                         return count$ += repository$.next();
                     }
 
-                    private static RunResult click$3$invoke(Arguments args, Dependencies dependencies) throws Exception {
-                        return new RunResult.Written("count", click$3(dependencies.get(TaskRepository.class), args.get("count", int.class)));
+                    private static RunResult lambda$1033$invoke(Arguments args, Dependencies dependencies) throws Exception {
+                        return new RunResult.Written("count", lambda$1033(dependencies.get(TaskRepository.class), args.get("count", int.class)));
                     }
                 }
                 """, JavaActions.print("app.Home", List.of(save, exists, count)));
@@ -86,26 +86,26 @@ public class JavaActionsTest {
         var tasks = new ActionVariable("tasks", "ua.danyazero.obsession.api.list.ReactiveList<app.Task>");
         var groups = new ActionVariable("groups", "java.util.Map<java.lang.String, java.util.List<? extends app.Task>>");
         var rows = new ActionVariable("rows", "app.Task[]");
-        var action = new Action("save", AT, List.of(new ActionVariable("repository", "app.Repository<app.Task>")),
+        var action = new Action("add$412", AT, List.of(new ActionVariable("repository", "app.Repository<app.Task>")),
                 List.of(tasks, groups, rows),
                 List.of(new Variable("repository"), new Text(".save("), new Variable("tasks"), new Text(", "),
-                        new Variable("groups"), new Text(", "), new Variable("rows"), new Text(");")),
+                        new Variable("groups"), new Text(", "), new Variable("rows"), new Text(")")),
                 null, ActionResult.NONE);
 
         var java = JavaActions.print("app.Home", List.of(action));
 
         assertTrue(java.contains("private static final Type C0 = Types.of(ReactiveList.class, Task.class);"), java);
         assertTrue(java.contains("private static final Type C1 = Types.of(Map.class, String.class, Types.of(List.class, Task.class));"), java);
-        assertTrue(java.contains("save(dependencies.get(Repository.class), args.get(\"tasks\", C0), args.get(\"groups\", C1), args.get(\"rows\", Task[].class));"), java);
-        assertTrue(java.contains("private static void save(Repository<Task> repository$, ReactiveList<Task> tasks$, Map<String, List<? extends Task>> groups$, Task[] rows$)"), java);
+        assertTrue(java.contains("add$412(dependencies.get(Repository.class), args.get(\"tasks\", C0), args.get(\"groups\", C1), args.get(\"rows\", Task[].class));"), java);
+        assertTrue(java.contains("private static void add$412(Repository<Task> repository$, ReactiveList<Task> tasks$, Map<String, List<? extends Task>> groups$, Task[] rows$)"), java);
     }
 
     @Test
     void sameGenericType_hasOneConstant() {
         var first = new ActionVariable("first", "java.util.List<app.Task>");
         var second = new ActionVariable("second", "java.util.List<app.Task>");
-        var action = new Action("save", AT, List.of(REPOSITORY), List.of(first, second),
-                List.of(new Variable("repository"), new Text(".save("), new Variable("first"), new Text(", "), new Variable("second"), new Text(");")),
+        var action = new Action("add$412", AT, List.of(REPOSITORY), List.of(first, second),
+                List.of(new Variable("repository"), new Text(".save("), new Variable("first"), new Text(", "), new Variable("second"), new Text(")")),
                 null, ActionResult.NONE);
 
         var java = JavaActions.print("app.Home", List.of(action));
@@ -121,13 +121,13 @@ public class JavaActionsTest {
                                 .map(it -> {
                                     return it.strip();
                                 })
-                                .toList());"""));
-        var action = new Action("save", AT, List.of(REPOSITORY), List.of(), code, null, ActionResult.NONE);
+                                .toList())"""));
+        var action = new Action("add$412", AT, List.of(REPOSITORY), List.of(), code, null, ActionResult.NONE);
 
         var java = JavaActions.print("app.Home", List.of(action));
 
         assertTrue(java.contains("""
-                    private static void save(TaskRepository repository$) throws Exception {
+                    private static void add$412(TaskRepository repository$) throws Exception {
                         repository$.saveAll(java.util.stream.Stream.of("a", "b")
                         .map(it -> {
                             return it.strip();
@@ -139,20 +139,20 @@ public class JavaActionsTest {
 
     @Test
     void componentInTheUnnamedPackage_hasItsActionsThere() {
-        var action = new Action("add", AT, List.of(REPOSITORY), List.of(),
-                List.of(new Variable("repository"), new Text(".clear();")), null, ActionResult.NONE);
+        var action = new Action("add$412", AT, List.of(REPOSITORY), List.of(),
+                List.of(new Variable("repository"), new Text(".clear()")), null, ActionResult.NONE);
 
         var java = JavaActions.print("Home", List.of(action));
 
         assertTrue(java.startsWith("import app.TaskRepository;"), java);
         assertTrue(java.contains("public final class Home$$Actions implements Actions {"), java);
-        assertTrue(java.contains("Map.entry(\"add\", Home$$Actions::add$invoke));"), java);
+        assertTrue(java.contains("Map.entry(\"add$412\", Home$$Actions::add$412$invoke));"), java);
     }
 
     @Test
     void componentWithoutActions_orWithTheSameActionTwice_isRefused() {
-        var action = new Action("add", AT, List.of(REPOSITORY), List.of(),
-                List.of(new Variable("repository"), new Text(".clear();")), null, ActionResult.NONE);
+        var action = new Action("add$412", AT, List.of(REPOSITORY), List.of(),
+                List.of(new Variable("repository"), new Text(".clear()")), null, ActionResult.NONE);
 
         assertThrows(IllegalArgumentException.class, () -> JavaActions.print("app.Home", List.of()));
         assertThrows(IllegalArgumentException.class, () -> JavaActions.print("app.Home", List.of(action, action)));
@@ -160,8 +160,8 @@ public class JavaActionsTest {
 
     @Test
     void genericArrayArgument_isRefused() {
-        var action = new Action("add", AT, List.of(REPOSITORY), List.of(new ActionVariable("lists", "java.util.List<app.Task>[]")),
-                List.of(new Variable("repository"), new Text(".save("), new Variable("lists"), new Text(");")), null, ActionResult.NONE);
+        var action = new Action("add$412", AT, List.of(REPOSITORY), List.of(new ActionVariable("lists", "java.util.List<app.Task>[]")),
+                List.of(new Variable("repository"), new Text(".save("), new Variable("lists"), new Text(")")), null, ActionResult.NONE);
 
         assertThrows(IllegalArgumentException.class, () -> JavaActions.print("app.Home", List.of(action)));
     }

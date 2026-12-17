@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.linker.id;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.Hash;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.diagnostics.Frame;
@@ -29,8 +30,8 @@ public class IdStageTest {
         var ids = IdStage.of(closure, diagnostics);
 
         assertEquals(List.of("app.Home", "app.Header"), List.copyOf(ids.byName().keySet()));
-        assertEquals(IdStage.componentId("app.Home"), ids.of("app.Home"));
-        assertEquals(IdStage.componentId("app.Header"), ids.of("app.Header"));
+        assertEquals(Hash.id("app.Home"), ids.of("app.Home"));
+        assertEquals(Hash.id("app.Header"), ids.of("app.Header"));
         assertEquals(List.of(), diagnostics.problems());
     }
 

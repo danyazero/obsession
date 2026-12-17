@@ -74,7 +74,7 @@ public final class JavaActions {
         java.open("private static " + type + " " + method(action) + "(" + parameters + ") throws " + java.type("java.lang.Exception") + " {");
         if (!action.isStatement()) java.write("return ");
         java.code(code(action.code()));
-        if (!action.isStatement()) java.write(";");
+        java.write(";");
         java.newLine();
         java.close("}");
     }
@@ -148,7 +148,7 @@ public final class JavaActions {
     }
 
     private static String method(Action action) {
-        return action.name().replace('.', '$');
+        return action.name();
     }
 
     private static String parameter(String key) {

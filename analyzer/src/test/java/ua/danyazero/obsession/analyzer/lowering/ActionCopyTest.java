@@ -154,10 +154,31 @@ public class ActionCopyTest {
     void statementThatIsNotAnExpressionOrADeclaration_isRefused() throws Exception {
         var thrown = assertThrows(IllegalArgumentException.class, () -> copy("condition", 0));
 
-        assertEquals("A server statement is an expression or a declaration, but it is IF", thrown.getMessage());
+        assertEquals("A server statement is an expression or a declaration with a value, but it is IF", thrown.getMessage());
+    }
+
+    @Test
+    void statementWithoutADependency_isNoAction() throws Exception {
+        var fx = JavacFixture.compile(SOURCE);
+        var statement = fx.statementOf("expression", 0);
+
+        assertTrue(ActionCopy.of(fx.javac, "expression", statement, new HashSet<VariableElement>()).isEmpty());
+    }
+
+    @Test
+    void eachArgument_hasThePathOfItsFirstRead() throws Exception {
+        var result = result("ref", 0);
+
+        assertEquals("task.get()", result.reads().get("task").getLeaf().toString());
+        assertEquals("task.index()", result.reads().get("task$index").getLeaf().toString());
+        assertEquals("draft", result("declaration", 0).reads().get("draft").getLeaf().toString().replace("this.", ""));
     }
 
     private static Action copy(String method, int index) throws Exception {
+        return result(method, index).action();
+    }
+
+    private static CopiedAction result(String method, int index) throws Exception {
         var fx = JavacFixture.compile(SOURCE);
         var statement = fx.statementOf(method, index);
         var handler = (ExecutableElement) fx.javac.elementOf(statement.getParentPath().getParentPath());
@@ -166,6 +187,6 @@ public class ActionCopyTest {
             if (parameter.getSimpleName().contentEquals("repo")) dependencies.add(parameter);
         }
 
-        return ActionCopy.copy(fx.javac, method, statement, dependencies);
+        return ActionCopy.of(fx.javac, method, statement, dependencies).orElseThrow();
     }
 }
