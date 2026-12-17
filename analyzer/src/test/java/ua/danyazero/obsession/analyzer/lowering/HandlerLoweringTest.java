@@ -4,9 +4,18 @@ import com.sun.source.tree.MethodInvocationTree;
 import org.junit.jupiter.api.Test;
 
 import ua.danyazero.obsession.analyzer.Constructors;
+import ua.danyazero.obsession.analyzer.Owner;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.RunArgument;
+import ua.danyazero.obsession.blueprint.action.ActionResult;
+import ua.danyazero.obsession.blueprint.action.ActionVariable;
+import ua.danyazero.obsession.blueprint.RunWrite;
+import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
+import ua.danyazero.obsession.blueprint.expression.IfStatement;
+import ua.danyazero.obsession.blueprint.expression.ServerRun;
+import ua.danyazero.obsession.blueprint.expression.TryStatement;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LocalDeclaration;
@@ -48,7 +57,13 @@ class HandlerLoweringTest {
                 int other;
             """;
 
+    private static final String SERVER = """
+                interface Repo { void save(int value); int count(); int next(); }
+                @ua.danyazero.obsession.api.State int total;
+            """;
+
     private final Diagnostics diagnostics = mock(Diagnostics.class);
+    private Owner owner;
 
     @Test
     void lambda_withoutEvent_hasNoParameters() throws Exception {
@@ -202,33 +217,98 @@ class HandlerLoweringTest {
     }
 
     @Test
-    void serverHandler_isReported_insteadOfThrowing() throws Exception {
-        stubErrors();
-    
-        var result = lower("onServer", "x -> count++");
-    
-        assertTrue(result.isError());
-        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), any(Object[].class));
+    void serverLambda_losesItsDependency_andItsStatementIsARun() throws Exception {
+        var source = "(Repo repo) -> repo.save(total)";
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer", source, SERVER));
+
+        assertTrue(handler.parameters().isEmpty());
+        var run = assertInstanceOf(ServerRun.class, handler.body());
+        assertEquals("T", run.owner());
+        assertTrue(run.action().matches("lambda\\$\\d+"), run.action());
+        assertEquals(owner.actions().getFirst().name(), run.action());
+        assertEquals(0, run.index());
+        assertEquals(List.of(new RunArgument("total", new VariableExpression("total", VariableKind.STATE, run.arguments().getFirst().value().position()))),
+                run.arguments());
+        assertTrue(run.writes().isEmpty());
+        assertFalse(run.value());
+        verifyNoInteractions(diagnostics);
     }
 
     @Test
-    void lambda_whoseParameterIsNotTheEvent_isAServerHandler() throws Exception {
-        stubErrors();
+    void lambdaWhoseParameterIsNotTheEvent_isAServerHandler() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onKey", "(Repo repo) -> repo.save(1)", SERVER));
 
-        var result = lower("onKey", "(String service) -> count++");
-
-        assertTrue(result.isError());
-        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), any(Object[].class));
+        assertTrue(handler.parameters().isEmpty());
+        assertInstanceOf(ServerRun.class, handler.body());
+        verifyNoInteractions(diagnostics);
     }
 
     @Test
-    void referenceToAMethodWhoseParameterIsNotTheEvent_isAServerHandler() throws Exception {
+    void referenceToAServerMethod_writesTheDeclaredLocalAndTheState() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onKey", "this::save",
+                SERVER + "void save(Repo repo) { int next = repo.next(); total = repo.count(); total += next; total += repo.next(); }"));
+
+        assertTrue(handler.parameters().isEmpty());
+        var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
+        var declaration = assertInstanceOf(ServerRun.class, statements.get(0));
+        assertEquals("save$" + declaration.request(), declaration.action());
+        assertEquals(List.of("next"), declaration.writes().stream().map(RunWrite::key).toList());
+        assertEquals(VariableKind.LOCAL, declaration.writes().getFirst().target().kind());
+        var assignment = assertInstanceOf(ServerRun.class, statements.get(1));
+        assertEquals(List.of(), assignment.arguments());
+        assertEquals(VariableKind.STATE, assignment.writes().getFirst().target().kind());
+        assertInstanceOf(AssignmentExpression.class, statements.get(2));
+        var compound = assertInstanceOf(ServerRun.class, statements.get(3));
+        assertEquals(List.of("total"), compound.arguments().stream().map(RunArgument::key).toList());
+        assertEquals(List.of("total"), compound.writes().stream().map(RunWrite::key).toList());
+        assertEquals(3, owner.actions().size());
+        for (var run : List.of(declaration, assignment, compound)) {
+            var action = owner.actions().stream().filter(it -> it.name().equals(run.action())).findFirst().orElseThrow();
+            assertEquals(action.arguments().stream().map(ActionVariable::key).toList(), run.arguments().stream().map(RunArgument::key).toList());
+            assertEquals(List.of(((ActionResult.Written) action.result()).key()), run.writes().stream().map(RunWrite::key).toList());
+        }
+        assertTrue(declaration.request() < assignment.request() && assignment.request() < compound.request());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void runsInTryAndIf_areDividedByTheSameRules() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer",
+                "(Repo repo) -> { try { repo.save(total); } catch (RuntimeException e) { total = 0; } if (total > 0) { repo.save(2); } }", SERVER));
+
+        var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
+        var attempt = assertInstanceOf(TryStatement.class, statements.get(0));
+        assertInstanceOf(ServerRun.class, attempt.body().statements().getFirst());
+        var condition = assertInstanceOf(IfStatement.class, statements.get(1));
+        assertInstanceOf(ServerRun.class, assertInstanceOf(BlockExpression.class, condition.then()).statements().getFirst());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void sameStatementTwice_isTwoActions_becauseTheNameHasTheOffsetOfTheStatement() throws Exception {
+        lower("onServer", "(Repo repo) -> { repo.save(total); repo.save(total); }", SERVER);
+
+        assertEquals(2, owner.actions().size());
+    }
+
+    @Test
+    void dependencyOutsideAStatementOfItsOwn_isReported() throws Exception {
         stubErrors();
 
-        var result = lower("onKey", "this::save", "void save(String service) { count++; }");
+        var result = lower("onServer", "(Repo repo) -> { if (repo.count() > 0) total = 1; }", SERVER);
 
         assertTrue(result.isError());
-        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), any(Object[].class));
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), eq("repo"));
+    }
+
+    @Test
+    void runThatWritesAFieldWithoutState_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("onServer", "(Repo repo) -> count = repo.count()", SERVER);
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_RUN_WRITE_TARGET), any(Object[].class));
     }
 
     @Test
@@ -255,6 +335,7 @@ class HandlerLoweringTest {
     private Expression lower(String attribute, String argument, String members) throws Exception {
         var fx = JavacFixture.compile(PRELUDE + members + "\n    Object x = attrs()." + attribute + "(" + argument + ");\n}\n");
         var scope = fx.scopeOfInitializer("x");
+        owner = scope.owner();
         var invocation = (MethodInvocationTree) scope.path().getLeaf();
 
         var literals = new LiteralLowering(fx.javac, diagnostics);

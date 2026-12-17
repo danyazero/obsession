@@ -33,6 +33,7 @@ public class StatementLowering {
 
     private final Javac javac;
     private final ValueLowering values;
+    private final RunLowering runs;
     private final Diagnostics diagnostics;
 
     public StatementLowering(
@@ -43,18 +44,19 @@ public class StatementLowering {
         this.javac = javac;
         this.values = values;
         this.diagnostics = diagnostics;
+        this.runs = new RunLowering(javac, values, diagnostics);
     }
 
     public Expression lower(Tree tree, Scope scope) {
         if (tree instanceof BlockTree block) return block(block, scope);
-
-        return values.lower(tree, scope);
+        return runs.lower(tree, scope).orElseGet(() -> values.lower(tree, scope));
     }
 
     private Expression lowerStatement(StatementTree statement, Scope scope) {
         return switch (statement) {
-            case ExpressionStatementTree expression -> values.lower(expression.getExpression(), scope.at(expression));
-            case VariableTree local -> local(local, scope);
+            case ExpressionStatementTree expression ->
+                    runs.lower(expression, scope).orElseGet(() -> values.lower(expression.getExpression(), scope.at(expression)));
+            case VariableTree local -> runs.lower(local, scope).orElseGet(() -> local(local, scope));
             case IfTree condition -> condition(condition, scope);
             case ReturnTree returned -> returned(returned, scope);
             case TryTree attempt -> attempt(attempt, scope);

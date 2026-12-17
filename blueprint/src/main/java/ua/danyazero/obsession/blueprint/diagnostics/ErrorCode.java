@@ -128,8 +128,14 @@ public enum ErrorCode {
             + "component that it calls, so the calls cannot make a cycle."),
 
     STMT_HANDLER_SERVER_UNSUPPORTED(
-            "'%s' is a server handler, and server handlers are not supported yet. Use a handler without "
-            + "parameters, or with only the event, that changes @State fields."),
+            "The dependency '%s' is used outside a statement of its own. A statement that uses a dependency runs "
+            + "on the server, and it is an expression statement or a declaration with a value, for example "
+            + "repository.save(draft); or var task = repository.create(title);. Put the value in a local "
+            + "variable with such a statement, and use the variable."),
+
+    STMT_RUN_WRITE_TARGET(
+            "The statement writes '%s', but a statement that runs on the server writes only a @State field or a "
+            + "local variable of the handler. The browser writes the value that the server gives."),
 
     STMT_HANDLER_EVENT_OF_ANOTHER_ELEMENT(
             "'%s' takes the event of another element. A handler takes the event of the element that it is on, "

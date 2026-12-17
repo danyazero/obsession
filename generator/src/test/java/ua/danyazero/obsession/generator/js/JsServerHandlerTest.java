@@ -24,11 +24,10 @@ public class JsServerHandlerTest {
     private final JsExpressions expressions = new JsExpressions(new Imports(RuntimeFixture.MANIFEST));
 
     @Test
-    void joinedRuns_areOneCall_andEachRunTakesItsResultInTheOrderOfTheSource() {
+    void joinedRuns_areOneCall_andEachRunTakesItsResultInTheOrderOfTheSource_andALocalThatARunWritesIsDeclared() {
         var handler = handler(
                 new LocalDeclaration(TITLE, "java.lang.String", DRAFT, AT),
                 assign(DRAFT, literal("")),
-                new LocalDeclaration(SAVED, "app.Task", null, AT),
                 run("add", 0, 0, List.of(argument("title", TITLE)), List.of(new RunWrite("saved", SAVED)), false),
                 new TryStatement(
                         block(run("add.2", 0, 1, List.of(), List.of(), false)),

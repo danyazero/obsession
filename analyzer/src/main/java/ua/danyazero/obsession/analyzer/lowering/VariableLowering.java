@@ -63,6 +63,9 @@ public class VariableLowering {
     }
 
     public Expression lowerVariable(VariableElement variable, Scope scope) {
+        if (scope.isDependency(variable)) {
+            return diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED, variable.getSimpleName());
+        }
         var local = scope.owner().readOf(variable, javac.positionOf(scope.path()));
         if (local.isPresent()) {
             return local.get();

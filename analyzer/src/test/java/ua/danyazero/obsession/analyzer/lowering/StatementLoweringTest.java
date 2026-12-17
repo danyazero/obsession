@@ -427,7 +427,7 @@ class StatementLoweringTest {
                 }
                 """.formatted(lambdaSource));
         var initializer = fx.scopeOfInitializer("x");
-        var scope = inHandler ? initializer.insideHandler() : initializer;
+        var scope = inHandler ? initializer.insideHandler(java.util.Set.of()) : initializer;
         var lambda = (LambdaExpressionTree) scope.path().getLeaf();
 
         var literals = new LiteralLowering(fx.javac, diagnostics);

@@ -116,6 +116,9 @@ public class ValueLowering {
         ) {
             var receiver = scope.at(select).at(select.getExpression());
             if (isCatchParameter(receiver)) return readCatchParameter(select, receiver, scope);
+            if (scope.isDependency(javac.elementOf(receiver))) {
+                return diagnostics.error(receiver.path(), ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED, select.getExpression().toString());
+            }
 
             var listStep = method.getAnnotation(ListStep.class);
             if (listStep != null) return lists.step(invocation, select, listStep, scope);

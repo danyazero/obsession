@@ -4,14 +4,16 @@ import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MethodTree;
-import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
@@ -70,18 +72,14 @@ public class HandlerLowering {
         if (takesTheEventOfAnotherElement(attribute, tree, scope)) {
             return diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_EVENT_OF_ANOTHER_ELEMENT, tree);
         }
-        if (isServerHandler(attribute)) {
-            return diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED, tree);
-        }
-
         return switch (tree) {
-            case LambdaExpressionTree lambda -> lambda(lambda, scope);
-            case MemberReferenceTree ref -> inlineHandler(ref, scope);
+            case LambdaExpressionTree lambda -> lambda(lambda, attribute, scope);
+            case MemberReferenceTree ref -> inlineHandler(ref, attribute, scope);
             default -> values.lower(tree, scope);
         };
     }
 
-    private Expression inlineHandler(MemberReferenceTree ref, Scope scope) {
+    private Expression inlineHandler(MemberReferenceTree ref, TypeMirror attribute, Scope scope) {
         if (!Javac.isThis(ref.getQualifierExpression())) {
             return diagnostics.error(scope.advance(ref), ErrorCode.STMT_HANDLER_REFERENCE_FOREIGN, ref);
         }
@@ -91,7 +89,7 @@ public class HandlerLowering {
         if (!isBindable(method, refScope)) return Expression.ERROR;
         
         var declaration = javac.declarationOf(method);
-        var declarationScope = scope.at(declaration).insideHandler();
+        var declarationScope = scope.at(declaration).insideHandler(dependenciesOf(method.getParameters(), isServerHandler(attribute)));
         var body = javac.bodyOf(declaration);
         
         return new HandlerExpression(
@@ -101,10 +99,15 @@ public class HandlerLowering {
         );
     }
 
-    private Expression lambda(LambdaExpressionTree lambda, Scope scope) {
-        var lambdaScope = scope.at(lambda).insideHandler();
+    private Expression lambda(LambdaExpressionTree lambda, TypeMirror attribute, Scope scope) {
+        var at = scope.at(lambda);
+        var elements = lambda.getParameters().stream()
+                .map(it -> (VariableElement) javac.elementOf(at.at(it)))
+                .toList();
+        var lambdaScope = at.insideHandler(dependenciesOf(elements, isServerHandler(attribute)));
         var parameters = new ArrayList<VariableExpression>();
         for (var parameter : lambda.getParameters()) {
+            if (lambdaScope.isDependency(javac.elementOf(lambdaScope.at(parameter)))) continue;
             if (!(values.lower(parameter, lambdaScope) instanceof VariableExpression variable)) {
                 return Expression.ERROR;
             }
@@ -115,15 +118,30 @@ public class HandlerLowering {
         return body.isError() ? Expression.ERROR : new HandlerExpression(parameters, body, javac.positionOf(lambdaScope.path()));
     }
 
-    private List<VariableExpression> parametersOf(TreePath declaration, Scope declarationScope) {
+    private List<VariableExpression> parametersOf(TreePath declaration, Scope scope) {
         if (declaration.getLeaf() instanceof MethodTree methodTree) {
-            return methodTree.getParameters().stream()
-                .map((VariableTree it) -> variables.lower(it, declarationScope.at(it)))
-                .map(it -> it instanceof VariableExpression variable ? variable : null)
-                .filter(it -> it != null)
-                .toList();
+            var parameters = new ArrayList<VariableExpression>();
+            for (var parameter : methodTree.getParameters()) {
+                var parameterScope = scope.at(parameter);
+                if (
+                        !scope.isDependency(javac.elementOf(parameterScope))
+                        && variables.lower(parameter, parameterScope) instanceof VariableExpression variable
+                ) {
+                    parameters.add(variable);
+                }
+            }
+
+            return parameters;
         }
         return List.of();
+    }
+
+    private Set<VariableElement> dependenciesOf(List<? extends VariableElement> parameters, boolean isServer) {
+        if (!isServer) return Set.of();
+
+        return parameters.stream()
+                .filter(it -> !javac.isEvent(it.asType()))
+                .collect(Collectors.toUnmodifiableSet());
     }
     
     private boolean isBindable(ExecutableElement method, Scope scope) {

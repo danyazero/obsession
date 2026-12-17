@@ -2,12 +2,15 @@ package ua.danyazero.obsession.analyzer;
 
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.action.Action;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 import javax.lang.model.element.VariableElement;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -18,6 +21,7 @@ public class Owner {
     private final Map<String, Integer> shownSlots = new HashMap<>();
     private final Map<VariableElement, Expression> constants = new HashMap<>();
     private final Set<VariableElement> derived = new HashSet<>();
+    private final Map<String, Action> actions = new LinkedHashMap<>();
     private int synthetics;
 
     public Owner(String qualifiedName, boolean isReactive) {
@@ -43,6 +47,14 @@ public class Owner {
         }
 
         return Optional.ofNullable(constants.get(local));
+    }
+
+    public void addAction(Action action) {
+        actions.putIfAbsent(action.name(), action);
+    }
+
+    public List<Action> actions() {
+        return List.copyOf(actions.values());
     }
 
     public String nextSyntheticName() {

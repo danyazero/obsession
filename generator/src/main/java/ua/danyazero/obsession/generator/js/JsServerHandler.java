@@ -39,6 +39,9 @@ final class JsServerHandler {
         switch (body) {
             case BlockExpression block -> block.statements().forEach(it -> locals(it, names));
             case LocalDeclaration local -> names.add(expressions.value(local.variable()));
+            case ServerRun run -> run.writes().stream()
+                    .filter(it -> it.target().kind() == VariableKind.LOCAL)
+                    .forEach(it -> names.add(expressions.value(it.target())));
             case IfStatement condition -> {
                 locals(condition.then(), names);
                 if (condition.otherwise() != null) locals(condition.otherwise(), names);
