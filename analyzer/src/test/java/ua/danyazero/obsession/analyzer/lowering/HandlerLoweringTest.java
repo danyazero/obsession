@@ -13,11 +13,13 @@ import ua.danyazero.obsession.blueprint.action.ActionVariable;
 import ua.danyazero.obsession.blueprint.RunWrite;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
+import ua.danyazero.obsession.blueprint.expression.CallbackCall;
 import ua.danyazero.obsession.blueprint.expression.IfStatement;
 import ua.danyazero.obsession.blueprint.expression.ServerRun;
 import ua.danyazero.obsession.blueprint.expression.TryStatement;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.LocalDeclaration;
 import ua.danyazero.obsession.blueprint.expression.UnaryExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
@@ -327,6 +329,61 @@ class HandlerLoweringTest {
         assertTrue(reference.isError());
         verify(diagnostics, times(2)).error(any(), eq(ErrorCode.STMT_HANDLER_EVENT_OF_ANOTHER_ELEMENT), any(Object[].class));
         verify(diagnostics, never()).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void helperThatGetsADependency_hasItAsADependency_andLosesTheArgument() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer", "(Repo repo) -> create(repo, 2)",
+                SERVER + "void create(Repo repository, int value) { total = value; repository.save(total); }"));
+
+        var call = assertInstanceOf(CallbackCall.class, handler.body());
+        assertEquals(List.of("2"), call.arguments().stream().map(it -> String.valueOf(((LiteralExpression) it).value())).toList());
+        var helper = assertInstanceOf(HandlerExpression.class, call.callback());
+        assertEquals(List.of("value"), helper.parameters().stream().map(VariableExpression::name).toList());
+        var statements = assertInstanceOf(BlockExpression.class, helper.body()).statements();
+        assertInstanceOf(AssignmentExpression.class, statements.get(0));
+        var run = assertInstanceOf(ServerRun.class, statements.get(1));
+        assertTrue(run.action().matches("create\\$[a-z][a-z2-7]{5}"), run.action());
+        assertEquals(List.of(new ActionVariable("repository", "T.Repo")), owner.actions().getFirst().dependencies());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void helperCalledTwice_isTheSameRunTwice_andOneAction() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer", "(Repo repo) -> { create(repo); create(repo); }",
+                SERVER + "void create(Repo repository) { repository.save(total); }"));
+
+        var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
+        assertEquals(runOf(statements.get(0)), runOf(statements.get(1)));
+        assertEquals(1, owner.actions().size());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void helperThatPassesItsDependencyOn_givesItToTheNextHelper() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer", "(Repo repo) -> create(repo)",
+                SERVER + "void create(Repo repository) { keep(repository); } void keep(Repo store) { store.save(total); }"));
+
+        var create = assertInstanceOf(HandlerExpression.class, assertInstanceOf(CallbackCall.class, handler.body()).callback());
+        var keep = assertInstanceOf(CallbackCall.class, assertInstanceOf(BlockExpression.class, create.body()).statements().getFirst());
+        assertTrue(runOf(keep).action().startsWith("keep$"), runOf(keep).action());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void argumentThatUsesADependency_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("onServer", "(Repo repo) -> create(repo.count())", SERVER + "void create(int value) { total = value; }");
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), eq("repo"));
+    }
+
+    private static ServerRun runOf(Expression call) {
+        var helper = assertInstanceOf(HandlerExpression.class, assertInstanceOf(CallbackCall.class, call).callback());
+
+        return assertInstanceOf(ServerRun.class, assertInstanceOf(BlockExpression.class, helper.body()).statements().getFirst());
     }
 
     private Expression lower(String lambda) throws Exception {

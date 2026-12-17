@@ -63,6 +63,10 @@ public class ValueLowering {
         };
     }
 
+    boolean isHelperCall(MethodInvocationTree invocation, Scope scope) {
+        return helpers.isHelperCall(invocation, scope);
+    }
+
     private Expression lowerRecord(NewClassTree tree, Scope scope) {
         if (
                 tree.getClassBody() != null

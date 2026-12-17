@@ -4,6 +4,7 @@ import com.sun.source.tree.AssignmentTree;
 import com.sun.source.tree.CompoundAssignmentTree;
 import com.sun.source.tree.ExpressionStatementTree;
 import com.sun.source.tree.LambdaExpressionTree;
+import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.VariableTree;
@@ -39,6 +40,8 @@ class RunLowering {
         if (statement instanceof VariableTree local && local.getInitializer() == null) return Optional.empty();
 
         var path = scope.advance(statement);
+        if (isHelperCall(path, scope)) return Optional.empty();
+
         return ActionCopy.of(javac, nameOf(path), path, scope.dependencies())
                 .map(copy -> run(path, copy, scope));
     }
@@ -106,5 +109,20 @@ class RunLowering {
         }
 
         return handler.getLeaf() instanceof MethodTree method ? method.getName().toString() : "lambda";
+    }
+
+    private boolean isHelperCall(TreePath statement, Scope scope) {
+        var value = switch (statement.getLeaf()) {
+            case ExpressionStatementTree tree -> new TreePath(statement, tree.getExpression());
+            case VariableTree tree -> new TreePath(statement, tree.getInitializer());
+            default -> statement;
+        };
+        value = switch (value.getLeaf()) {
+            case AssignmentTree assignment -> new TreePath(value, assignment.getExpression());
+            case CompoundAssignmentTree assignment -> new TreePath(value, assignment.getExpression());
+            default -> value;
+        };
+
+        return value.getLeaf() instanceof MethodInvocationTree invocation && values.isHelperCall(invocation, scope.at(value));
     }
 }

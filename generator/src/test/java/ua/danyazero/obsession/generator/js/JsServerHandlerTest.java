@@ -264,6 +264,30 @@ public class JsServerHandlerTest {
         return js.finish();
     }
 
+    @Test
+    void helperCalledTwice_isOneRequestThatEachCallSendsAgain() {
+        var helper = new HandlerExpression(List.of(), block(run("create", 412, 0, List.of(), List.of(), false)), AT);
+        var handler = handler(new CallbackCall(helper, List.of(), AT), new CallbackCall(helper, List.of(), AT));
+
+        assertEquals("""
+                onClick: async () => {
+                  let r$412;
+                  await (async () => {
+                    r$412 = await call("k3f9a", [
+                      { action: "create", args: () => ({}) }
+                    ]);
+                    await run(r$412, 0);
+                  })();
+                  await (async () => {
+                    r$412 = await call("k3f9a", [
+                      { action: "create", args: () => ({}) }
+                    ]);
+                    await run(r$412, 0);
+                  })();
+                },
+                """, print(handler));
+    }
+
     private static HandlerExpression handler(Expression... statements) {
         return new HandlerExpression(List.of(), block(statements), AT);
     }

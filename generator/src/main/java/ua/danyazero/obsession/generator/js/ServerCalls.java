@@ -18,7 +18,8 @@ final class ServerCalls {
     ServerCalls(Map<String, String> hashes, List<ServerRun> runs) {
         this.hashes = hashes;
         for (var run : runs) {
-            requests.computeIfAbsent(run.request(), ignored -> new ArrayList<>()).add(run);
+            var request = requests.computeIfAbsent(run.request(), ignored -> new ArrayList<>());
+            if (!request.contains(run)) request.add(run);
         }
         for (var entry : requests.entrySet()) {
             var request = entry.getValue();
