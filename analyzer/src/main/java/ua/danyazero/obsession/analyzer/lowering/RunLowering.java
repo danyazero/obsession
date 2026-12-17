@@ -104,8 +104,7 @@ class RunLowering {
         while (!(handler.getLeaf() instanceof MethodTree || handler.getLeaf() instanceof LambdaExpressionTree)) {
             handler = handler.getParentPath();
         }
-        var base = handler.getLeaf() instanceof MethodTree method ? method.getName().toString() : "lambda";
 
-        return base + "$" + javac.offsetOf(statement);
+        return handler.getLeaf() instanceof MethodTree method ? method.getName().toString() : "lambda";
     }
 }

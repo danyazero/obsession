@@ -17,6 +17,23 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class ActionCopyTest {
 
+    private static final String NAMES = """
+            package app;
+
+            interface Repo { void save(String text); }
+            interface Archive { void save(String text); }
+
+            class T {
+                String draft;
+                String title;
+
+                void first(Repo repo) { repo.save(draft); repo.save(draft); }
+                void renamed(Repo other) { other.save(draft); }
+                void otherArgument(Repo repo) { repo.save(title); }
+                void otherDependency(Archive repo) { repo.save(draft); }
+            }
+            """;
+
     private static final String SOURCE = """
             package app;
 
@@ -166,12 +183,41 @@ public class ActionCopyTest {
     }
 
     @Test
+    void name_isTheNameOfTheHandler_andAHashOfTheAction() throws Exception {
+        var name = named("first", 0);
+
+        assertTrue(name.matches("first\\$[a-z][a-z2-7]{5}"), name);
+        assertEquals(name, named("first", 1));
+    }
+
+    @Test
+    void hash_doesNotChangeWithTheNameOfADependency_butChangesWithTheKeyOfAnArgument() throws Exception {
+        var hash = hashOf(named("first", 0));
+
+        assertEquals(hash, hashOf(named("renamed", 0)));
+        assertNotEquals(hash, hashOf(named("otherArgument", 0)));
+        assertNotEquals(hash, hashOf(named("otherDependency", 0)));
+    }
+
+    @Test
     void eachArgument_hasThePathOfItsFirstRead() throws Exception {
         var result = result("ref", 0);
 
         assertEquals("task.get()", result.reads().get("task").getLeaf().toString());
         assertEquals("task.index()", result.reads().get("task$index").getLeaf().toString());
         assertEquals("draft", result("declaration", 0).reads().get("draft").getLeaf().toString().replace("this.", ""));
+    }
+
+    private static String named(String method, int index) throws Exception {
+        var fx = JavacFixture.compile(NAMES);
+        var statement = fx.statementOf(method, index);
+        var handler = (ExecutableElement) fx.javac.elementOf(statement.getParentPath().getParentPath());
+
+        return ActionCopy.of(fx.javac, method, statement, new HashSet<>(handler.getParameters())).orElseThrow().action().name();
+    }
+
+    private static String hashOf(String name) {
+        return name.substring(name.indexOf('$') + 1);
     }
 
     private static Action copy(String method, int index) throws Exception {

@@ -224,7 +224,7 @@ class HandlerLoweringTest {
         assertTrue(handler.parameters().isEmpty());
         var run = assertInstanceOf(ServerRun.class, handler.body());
         assertEquals("T", run.owner());
-        assertTrue(run.action().matches("lambda\\$\\d+"), run.action());
+        assertTrue(run.action().matches("lambda\\$[a-z][a-z2-7]{5}"), run.action());
         assertEquals(owner.actions().getFirst().name(), run.action());
         assertEquals(0, run.index());
         assertEquals(List.of(new RunArgument("total", new VariableExpression("total", VariableKind.STATE, run.arguments().getFirst().value().position()))),
@@ -251,7 +251,7 @@ class HandlerLoweringTest {
         assertTrue(handler.parameters().isEmpty());
         var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
         var declaration = assertInstanceOf(ServerRun.class, statements.get(0));
-        assertEquals("save$" + declaration.request(), declaration.action());
+        assertTrue(declaration.action().matches("save\\$[a-z][a-z2-7]{5}"), declaration.action());
         assertEquals(List.of("next"), declaration.writes().stream().map(RunWrite::key).toList());
         assertEquals(VariableKind.LOCAL, declaration.writes().getFirst().target().kind());
         var assignment = assertInstanceOf(ServerRun.class, statements.get(1));
@@ -285,10 +285,15 @@ class HandlerLoweringTest {
     }
 
     @Test
-    void sameStatementTwice_isTwoActions_becauseTheNameHasTheOffsetOfTheStatement() throws Exception {
-        lower("onServer", "(Repo repo) -> { repo.save(total); repo.save(total); }", SERVER);
+    void sameStatementTwice_isOneAction_becauseTheNameIsAHashOfTheAction() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer", "(Repo repo) -> { repo.save(total); repo.save(total); }", SERVER));
 
-        assertEquals(2, owner.actions().size());
+        var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
+        var first = assertInstanceOf(ServerRun.class, statements.get(0));
+        var second = assertInstanceOf(ServerRun.class, statements.get(1));
+        assertEquals(first.action(), second.action());
+        assertTrue(first.request() < second.request());
+        assertEquals(1, owner.actions().size());
     }
 
     @Test

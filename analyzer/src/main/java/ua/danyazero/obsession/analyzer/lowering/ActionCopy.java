@@ -5,6 +5,7 @@ import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.api.list.RefReads;
+import ua.danyazero.obsession.blueprint.Hash;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.action.Action;
 import ua.danyazero.obsession.blueprint.action.ActionResult;
@@ -109,8 +110,11 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
     private Action action(String name, Position position, String valueType, ActionResult result) {
         if (dependencyVariables.isEmpty()) return null;
 
-        return new Action(name, position, List.copyOf(dependencyVariables.values()), List.copyOf(argumentVariables.values()),
-                parts, valueType, result);
+        var dependencies = List.copyOf(dependencyVariables.values());
+        var arguments = List.copyOf(argumentVariables.values());
+        var content = Action.contentOf(dependencies, arguments, parts, valueType, result);
+
+        return new Action(name + "$" + Hash.id(content), position, dependencies, arguments, parts, valueType, result);
     }
 
     private Optional<VariableElement> written(TreePath target) {

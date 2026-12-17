@@ -19,6 +19,16 @@ class ActionTest {
             new Variable("repository"), new Text(".save(new app.Task("), new Variable("title"), new Text("))"));
 
     @Test
+    void content_hasNoNameNoPositionAndNoKeyOfADependency_butHasTheKeyOfAnArgument() {
+        var action = new Action("add", AT, List.of(REPOSITORY), List.of(TITLE), SAVE, null, ActionResult.NONE);
+        var repo = List.<CodePart>of(new Variable("repo"), new Text(".save(new app.Task("), new Variable("title"), new Text("))"));
+        var text = List.<CodePart>of(new Variable("repository"), new Text(".save(new app.Task("), new Variable("text"), new Text("))"));
+
+        assertEquals(action.content(), new Action("save", Position.NONE, List.of(new ActionVariable("repo", "app.TaskRepository")), List.of(TITLE), repo, null, ActionResult.NONE).content());
+        assertNotEquals(action.content(), new Action("add", AT, List.of(REPOSITORY), List.of(new ActionVariable("text", "java.lang.String")), text, null, ActionResult.NONE).content());
+    }
+
+    @Test
     void action_keepsCopiesOfItsLists() {
         var arguments = new ArrayList<>(List.of(TITLE));
         var action = new Action("add", AT, List.of(REPOSITORY), arguments, statement(SAVE), null, ActionResult.NONE);

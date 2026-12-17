@@ -50,7 +50,11 @@ public class Owner {
     }
 
     public void addAction(Action action) {
-        actions.putIfAbsent(action.name(), action);
+        var known = actions.putIfAbsent(action.name(), action);
+        if (known != null && !known.content().equals(action.content())) {
+            throw new IllegalStateException("The actions at " + known.position() + " and " + action.position()
+                    + " of " + qualifiedName + " are different, but both have the name " + action.name());
+        }
     }
 
     public List<Action> actions() {
