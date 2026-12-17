@@ -270,7 +270,10 @@ class HandlerLoweringTest {
             assertEquals(action.arguments().stream().map(ActionVariable::key).toList(), run.arguments().stream().map(RunArgument::key).toList());
             assertEquals(List.of(((ActionResult.Written) action.result()).key()), run.writes().stream().map(RunWrite::key).toList());
         }
-        assertTrue(declaration.request() < assignment.request() && assignment.request() < compound.request());
+        assertEquals(List.of(declaration.request(), 1), List.of(assignment.request(), assignment.index()));
+        assertEquals(0, declaration.index());
+        assertNotEquals(declaration.request(), compound.request());
+        assertEquals(0, compound.index());
         verifyNoInteractions(diagnostics);
     }
 
@@ -288,14 +291,15 @@ class HandlerLoweringTest {
     }
 
     @Test
-    void sameStatementTwice_isOneAction_becauseTheNameIsAHashOfTheAction() throws Exception {
+    void sameStatementTwice_isOneAction_inOneRequest() throws Exception {
         var handler = assertInstanceOf(HandlerExpression.class, lower("onServer", "(Repo repo) -> { repo.save(total); repo.save(total); }", SERVER));
 
         var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
         var first = assertInstanceOf(ServerRun.class, statements.get(0));
         var second = assertInstanceOf(ServerRun.class, statements.get(1));
         assertEquals(first.action(), second.action());
-        assertTrue(first.request() < second.request());
+        assertEquals(List.of(first.request(), 0), List.of(second.request(), first.index()));
+        assertEquals(1, second.index());
         assertEquals(1, owner.actions().size());
     }
 
@@ -413,6 +417,50 @@ class HandlerLoweringTest {
         assertEquals(List.of("next"), declaration.writes().stream().map(RunWrite::key).toList());
         var save = assertInstanceOf(ServerRun.class, statements.get(1));
         assertEquals(List.of("next"), save.arguments().stream().map(RunArgument::key).toList());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void runThatReadsAValueWrittenAfterTheRunBefore_isANewRequest() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer",
+                "(Repo repo) -> { repo.save(total); total = 1; repo.save(total); repo.save(2); }", SERVER));
+
+        var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
+        var first = assertInstanceOf(ServerRun.class, statements.get(0));
+        var second = assertInstanceOf(ServerRun.class, statements.get(2));
+        var third = assertInstanceOf(ServerRun.class, statements.get(3));
+        assertNotEquals(first.request(), second.request());
+        assertEquals(List.of(second.request(), 1), List.of(third.request(), third.index()));
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void ifStopsTheJoin_andItsBranchHasItsOwnRequests() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer",
+                "(Repo repo) -> { repo.save(1); if (total > 0) { repo.save(2); } repo.save(3); }", SERVER));
+
+        var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
+        var before = assertInstanceOf(ServerRun.class, statements.get(0));
+        var condition = assertInstanceOf(IfStatement.class, statements.get(1));
+        var inside = assertInstanceOf(ServerRun.class, assertInstanceOf(BlockExpression.class, condition.then()).statements().getFirst());
+        var after = assertInstanceOf(ServerRun.class, statements.get(2));
+        assertEquals(3, java.util.Set.of(before.request(), inside.request(), after.request()).size());
+        assertEquals(List.of(0, 0, 0), List.of(before.index(), inside.index(), after.index()));
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void runOfAFinallyBlock_joinsTheTryBlock_andACatchClauseHasItsOwnRequest() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer",
+                "(Repo repo) -> { try { repo.save(1); } catch (RuntimeException e) { repo.save(2); } finally { repo.save(3); } }", SERVER));
+
+        var attempt = assertInstanceOf(TryStatement.class, assertInstanceOf(BlockExpression.class, handler.body()).statements().getFirst());
+        var body = assertInstanceOf(ServerRun.class, attempt.body().statements().getFirst());
+        var caught = assertInstanceOf(ServerRun.class, attempt.catches().getFirst().body().statements().getFirst());
+        var last = assertInstanceOf(ServerRun.class, attempt.finallyBlock().statements().getFirst());
+        assertEquals(List.of(body.request(), 1), List.of(last.request(), last.index()));
+        assertNotEquals(body.request(), caught.request());
+        assertEquals(0, caught.index());
         verifyNoInteractions(diagnostics);
     }
 

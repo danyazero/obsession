@@ -94,7 +94,7 @@ public class HandlerLowering {
         
         return new HandlerExpression(
             parametersOf(declaration, declarationScope),
-            statements.lower(body, declarationScope),
+            RunJoining.join(statements.lower(body, declarationScope)),
             javac.positionOf(declarationScope.path())
         );
     }
@@ -113,7 +113,7 @@ public class HandlerLowering {
             }
             parameters.add(variable);
         }
-        var body = statements.lower(lambda.getBody(), lambdaScope);
+        var body = RunJoining.join(statements.lower(lambda.getBody(), lambdaScope));
 
         return body.isError() ? Expression.ERROR : new HandlerExpression(parameters, body, javac.positionOf(lambdaScope.path()));
     }
