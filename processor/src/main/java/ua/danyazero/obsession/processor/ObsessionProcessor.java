@@ -132,16 +132,20 @@ public final class ObsessionProcessor extends AbstractProcessor {
 
     private boolean lower(TypeElement type) {
         var name = type.getQualifiedName().toString();
-        var unit = analyzer.analyze(type);
+        var lowered = analyzer.analyze(type);
 
-        if (unit.isEmpty()) {
+        if (lowered.isEmpty()) {
             poisoned.add(name);
             return false;
         }
 
-        units.put(name, unit.get());
-        if (dump) note(BlueprintCodec.dump(unit.get()));
-        if (emit) write(type, unit.get());
+        var unit = lowered.get().unit();
+        units.put(name, unit);
+        if (dump) note(BlueprintCodec.dump(unit));
+        if (emit) write(type, unit);
+        if (codeWriter != null && !lowered.get().actions().isEmpty()) {
+            codeWriter.actions(type, lowered.get().actions());
+        }
 
         return true;
     }

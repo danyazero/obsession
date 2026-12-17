@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.processor;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.runtime.ActionIndex;
 import ua.danyazero.obsession.runtime.PageIndex;
 
 import java.io.IOException;
@@ -927,6 +928,59 @@ public class CodeWriterTest {
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertFalse(bundle.contains("og:title"), bundle);
         assertTrue(result.generatedSource("OpenGraph$$Renderer").isEmpty());
+    }
+
+    @Test
+    void serverHandler_getsItsActionsClass_theActionIndex_andACallInTheBundle() throws IOException {
+        var result = Compilation.run(processor, HEADER + """
+                interface Notes { int add(String text); }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State String draft = "";
+                    @State int total;
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(this::add), div(it -> it.onClick(this::add), Text.of(total)));
+                    }
+                    void add(Notes notes) {
+                        var id = notes.add(draft);
+                        total = id;
+                        draft = "";
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var actions = result.generatedSource("Home$$Actions").orElseThrow();
+        assertEquals(1, actions.split("\\$invoke\\)").length - 1, actions);
+        assertTrue(actions.contains("return notes$.add(draft$);"), actions);
+
+        var hash = processor.getLinks().get("Home").idOf("Home");
+        assertEquals(List.of(new ActionIndex.Entry(hash, "Home$$Actions")),
+                ActionIndex.read("test", result.resource(ActionIndex.FILE).orElseThrow()));
+
+        var name = actions.substring(actions.indexOf("Map.entry(\"") + 11, actions.indexOf("\", Home$$Actions::"));
+        assertTrue(name.matches("add\\$[a-z][a-z2-7]{5}"), name);
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("await call(\"" + hash + "\", [\n"), bundle);
+        assertTrue(bundle.contains("{ action: \"" + name + "\", args: () => ({ draft: $draft() }), writes: [\"id\"] }"), bundle);
+        assertEquals(2, bundle.split("queue\\(async \\(\\) => \\{").length - 1, bundle);
+    }
+
+    @Test
+    void componentWithoutAPage_getsItsActionsClass_andACompilationWithoutServerHandlers_writesNoActionIndex() {
+        var withActions = Compilation.run(processor, HEADER + """
+                interface Notes { void clear(); }
+                class Counter implements ReactiveComponent {
+                    @State int n;
+                    public ReactiveView render() { return div(it -> it.onClick((Notes notes) -> notes.clear()), Text.of(n)); }
+                }
+                """);
+        var without = Compilation.run(new ObsessionProcessor(), HEADER + COUNTER);
+
+        assertEquals(List.of(), withActions.errors());
+        assertTrue(withActions.generatedSource("Counter$$Actions").isPresent(), withActions.files().toString());
+        assertTrue(without.resource(ActionIndex.FILE).isEmpty(), without.files().toString());
     }
 
     private static List<String> bundles(Compilation result) {

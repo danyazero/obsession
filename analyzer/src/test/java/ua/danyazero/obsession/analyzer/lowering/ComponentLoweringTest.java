@@ -817,6 +817,6 @@ class ComponentLoweringTest {
         var tree = fx.unit.getTypeDecls().getFirst();
         TypeElement type = fx.javac.typeOf(TreePath.getPath(fx.unit, tree)).orElseThrow();
 
-        return new ComponentLowering(fx.javac, views, values, styles, new Constructors(fx.javac), diagnostics).lower(type);
+        return LoweredUnits.componentOf(new ComponentLowering(fx.javac, views, values, styles, new Constructors(fx.javac), diagnostics).lower(type));
     }
 }

@@ -2,10 +2,13 @@ package ua.danyazero.obsession.processor;
 
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.Hash;
+import ua.danyazero.obsession.blueprint.action.Action;
 import ua.danyazero.obsession.generator.*;
 import ua.danyazero.obsession.generator.js.RuntimeManifest;
 import ua.danyazero.obsession.generator.names.ClassName;
 import ua.danyazero.obsession.linker.LinkResult;
+import ua.danyazero.obsession.runtime.ActionIndex;
 import ua.danyazero.obsession.runtime.PageIndex;
 
 import javax.annotation.processing.Filer;
@@ -32,6 +35,7 @@ public class CodeWriter {
     private final RuntimeManifest manifest;
     private final Set<String> rendered = new HashSet<>();
     private final List<PageIndex.Entry> index = new ArrayList<>();
+    private final List<ActionIndex.Entry> actionIndex = new ArrayList<>();
 
     CodeWriter(Filer filer, Elements elements, Messager messager, RuntimeManifest manifest) {
         this.filer = filer;
@@ -95,13 +99,33 @@ public class CodeWriter {
         }
     }
 
-    void index() {
-        if (index.isEmpty()) return;
-
+    void actions(TypeElement component, List<Action> actions) {
+        var name = component.getQualifiedName().toString();
         try {
-            resource(PageIndex.FILE, PageIndex.write(index), null);
+            var output = Generator.actions(name, actions);
+            source(output.name().qualifiedName(), output.source(), component);
+            actionIndex.add(new ActionIndex.Entry(Hash.id(name), output.name().qualifiedName()));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            messager.printMessage(Diagnostic.Kind.ERROR, "The component " + component + " has no actions class: " + e.getMessage(), component);
         } catch (IOException e) {
-            messager.printMessage(Diagnostic.Kind.ERROR, "Cannot write the page index " + PageIndex.FILE + ": " + e.getMessage());
+            messager.printMessage(Diagnostic.Kind.ERROR, "Cannot write the actions class of " + name + ": " + e.getMessage(), component);
+        }
+    }
+
+    void index() {
+        if (!index.isEmpty()) {
+            try {
+                resource(PageIndex.FILE, PageIndex.write(index), null);
+            } catch (IOException e) {
+                messager.printMessage(Diagnostic.Kind.ERROR, "Cannot write the page index " + PageIndex.FILE + ": " + e.getMessage());
+            }
+        }
+        if (!actionIndex.isEmpty()) {
+            try {
+                resource(ActionIndex.FILE, ActionIndex.write(actionIndex), null);
+            } catch (IOException e) {
+                messager.printMessage(Diagnostic.Kind.ERROR, "Cannot write the action index " + ActionIndex.FILE + ": " + e.getMessage());
+            }
         }
     }
 

@@ -76,7 +76,7 @@ class HeadLoweringTest {
                 }
                 """ + OPEN_GRAPH);
 
-        var blueprint = new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 1));
+        var blueprint = LoweredUnits.componentOf(new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 1)));
 
         var head = assertInstanceOf(HeadNode.class, blueprint.head());
         assertEquals(3, head.children().size());
@@ -106,7 +106,7 @@ class HeadLoweringTest {
                 }
                 """);
 
-        assertNull(new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0)).head());
+        assertNull(LoweredUnits.componentOf(new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0))).head());
     }
 
     @Test
@@ -118,7 +118,7 @@ class HeadLoweringTest {
                 }
                 """);
 
-        new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0));
+        LoweredUnits.componentOf(new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0)));
 
         verify(diagnostics).error(any(), eq(ErrorCode.PAGE_HEAD_NOT_ON_PAGE), eq("Card"), eq("head"));
     }
@@ -134,7 +134,7 @@ class HeadLoweringTest {
                 }
                 """);
 
-        new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0));
+        LoweredUnits.componentOf(new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0)));
 
         verify(diagnostics).error(any(), eq(ErrorCode.PAGE_HEAD_DUPLICATE), eq("Home"), eq("head"), eq("social"));
     }
@@ -156,7 +156,7 @@ class HeadLoweringTest {
                     }
                     """.formatted(method));
 
-            var blueprint = new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0));
+            var blueprint = LoweredUnits.componentOf(new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0)));
 
             verify(diagnostics).error(any(), eq(ErrorCode.PAGE_HEAD_SIGNATURE), eq("head"));
             assertTrue(blueprint.head().isError(), method);
@@ -172,7 +172,7 @@ class HeadLoweringTest {
         assertTrue(components.isHeadComponent(type));
         assertFalse(components.isComponent(type));
 
-        var blueprint = components.lowerHead(type);
+        var blueprint = LoweredUnits.headOf(components.lower(type));
 
         assertEquals("OpenGraph", blueprint.qualifiedName());
         assertEquals(List.of(new PropField("title", "java.lang.String", false)), blueprint.props());
@@ -234,7 +234,7 @@ class HeadLoweringTest {
                     }
                     """.formatted(method));
 
-            var blueprint = new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0));
+            var blueprint = LoweredUnits.componentOf(new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0)));
 
             assertInstanceOf(HeadNode.class, blueprint.head(), method);
         }
@@ -256,7 +256,7 @@ class HeadLoweringTest {
     private void lowerHead(String source) throws Exception {
         var fx = JavacFixture.compile(PRELUDE + source);
 
-        new Lowerings(fx.javac, diagnostics).components().lowerHead(typeNamed(fx, 0));
+        new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0));
     }
 
     private static TypeElement typeNamed(JavacFixture fx, int index) {

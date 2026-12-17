@@ -61,7 +61,7 @@ class LoweringsTest {
     @Test
     void component_isLoweredFromViewToRules() throws Exception {
         var fx = JavacFixture.compile(SOURCE);
-        var blueprint = new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 1));
+        var blueprint = LoweredUnits.componentOf(new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 1)));
 
         assertEquals("Page", blueprint.qualifiedName());
         assertEquals(1, blueprint.state().size());
@@ -88,8 +88,8 @@ class LoweringsTest {
         var fx = JavacFixture.compile(SOURCE);
         var lowerings = new Lowerings(fx.javac, diagnostics);
 
-        var page = lowerings.components().lower(typeNamed(fx, 1));
-        var row = lowerings.components().lower(typeNamed(fx, 0));
+        var page = LoweredUnits.componentOf(lowerings.components().lower(typeNamed(fx, 1)));
+        var row = LoweredUnits.componentOf(lowerings.components().lower(typeNamed(fx, 0)));
 
         assertEquals(1, page.rules().size());
         assertTrue(row.rules().isEmpty());
@@ -115,7 +115,7 @@ class LoweringsTest {
                 }
                 """);
 
-        var blueprint = new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0));
+        var blueprint = LoweredUnits.componentOf(new Lowerings(fx.javac, diagnostics).components().lower(typeNamed(fx, 0)));
 
         var let = assertInstanceOf(LetExpression.class, blueprint.view());
         assertEquals(List.of("next", "twice"), let.bindings().stream().map(LocalBinding::name).toList());

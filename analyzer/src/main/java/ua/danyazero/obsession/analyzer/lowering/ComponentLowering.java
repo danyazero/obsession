@@ -15,7 +15,9 @@ import ua.danyazero.obsession.api.Page;
 import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
+import ua.danyazero.obsession.blueprint.ComponentUnit;
 import ua.danyazero.obsession.blueprint.HeadBlueprint;
+import ua.danyazero.obsession.blueprint.HeadUnit;
 import ua.danyazero.obsession.blueprint.PageConfig;
 import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.blueprint.StateField;
@@ -57,8 +59,18 @@ public class ComponentLowering {
         this.checks = new ComponentChecks(javac, constructors, diagnostics);
     }
 
-    public ComponentBlueprint lower(TypeElement type) {
+    public LoweredUnit lower(TypeElement type) {
+        if (isHeadComponent(type)) {
+            return new LoweredUnit(new HeadUnit(lowerHead(type)), List.of());
+        }
+
         var unit = new Owner(type.getQualifiedName().toString(), isReactive(type));
+        var blueprint = lowerComponent(type, unit);
+
+        return new LoweredUnit(new ComponentUnit(blueprint), unit.actions());
+    }
+
+    private ComponentBlueprint lowerComponent(TypeElement type, Owner unit) {
         var view = viewOf(type, unit);
 
         checks.reportComponent(type);
@@ -79,7 +91,7 @@ public class ComponentLowering {
         );
     }
 
-    public HeadBlueprint lowerHead(TypeElement type) {
+    private HeadBlueprint lowerHead(TypeElement type) {
         var unit = new Owner(type.getQualifiedName().toString(), false);
         var view = viewOf(type, unit);
 
