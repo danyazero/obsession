@@ -54,7 +54,11 @@ final class Mixins {
             @Type(value = IfStatement.class, name = "if"),
             @Type(value = ReturnStatement.class, name = "return"),
             @Type(value = TryStatement.class, name = "try"),
-            @Type(value = ServerRun.class, name = "run")
+            @Type(value = ServerRun.class, name = "run"),
+            @Type(value = StatusRead.class, name = "status"),
+            @Type(value = FailedWith.class, name = "failed"),
+            @Type(value = DetailsOf.class, name = "details"),
+            @Type(value = ClearError.class, name = "clear")
     })
     interface ExpressionMixin {
     }

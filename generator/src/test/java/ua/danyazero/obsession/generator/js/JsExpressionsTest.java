@@ -134,7 +134,8 @@ public class JsExpressionsTest {
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
             argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), "app.Task", null, AT)),
-            argumentSet("return", new ReturnStatement(AT))
+            argumentSet("return", new ReturnStatement(AT)),
+            argumentSet("status function", new StatusRead("save", StatusFacet.PENDING, AT))
     );
 
     @ParameterizedTest

@@ -83,6 +83,7 @@ public class JsExpressions {
             case ReturnStatement it -> throw statementOnly(it);
             case TryStatement it -> throw statementOnly(it);
             case ServerRun run -> js.write(ServerCalls.result(run) + ".value");
+            case StatusExpression it -> throw status(it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -399,6 +400,10 @@ public class JsExpressions {
 
     private static IllegalArgumentException lines(Expression expression) {
         return new IllegalArgumentException(expression.getClass().getSimpleName() + " has more than one line, and the printer writes it with handler(...): " + expression);
+    }
+
+    private static IllegalArgumentException status(StatusExpression status) {
+        return new IllegalArgumentException("The printer does not print a status function: " + status);
     }
 
     private static IllegalArgumentException statementOnly(Expression expression) {

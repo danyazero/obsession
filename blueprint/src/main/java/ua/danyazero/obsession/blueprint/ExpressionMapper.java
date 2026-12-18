@@ -49,6 +49,7 @@ public class ExpressionMapper {
             case VariableExpression ignored -> node;
             case EnumConstantExpression ignored -> node;
             case SlotExpression ignored -> node;
+            case StatusExpression ignored -> node;
             case ErrorExpression ignored -> node;
         };
     }

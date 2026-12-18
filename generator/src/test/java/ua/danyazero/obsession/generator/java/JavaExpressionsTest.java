@@ -66,7 +66,17 @@ public class JavaExpressionsTest {
             argumentSet("index of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.INDEX), "self.task.index()"),
 
             argumentSet("callback", new HandlerExpression(List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)), new BlockExpression(List.of(), AT), AT), "($p0, $p1) -> { }"),
-            argumentSet("callback without parameters", new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), "() -> { }")
+            argumentSet("callback without parameters", new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), "() -> { }"),
+
+            argumentSet("pending handler on the server", new StatusRead("save", StatusFacet.PENDING, AT), "false"),
+            argumentSet("failed handler on the server", new StatusRead("save", StatusFacet.FAILED, AT), "false"),
+            argumentSet("failure of a type on the server", new FailedWith("save", "app.Notes$Invalid", AT), "false"),
+            argumentSet("error message on the server", new StatusRead("save", StatusFacet.ERROR, AT), "((String) null)"),
+            argumentSet("length of the error message on the server",
+                    new MemberExpression("length", new StatusRead("save", StatusFacet.ERROR, AT), AT), "((String) null).length()"),
+            argumentSet("details on the server",
+                    new MemberExpression("size", new DetailsOf("save", "app.Notes$Invalid", "java.util.List<java.lang.String>", AT), AT),
+                    "((List<String>) null).size()")
     );
 
     @ParameterizedTest
@@ -86,7 +96,8 @@ public class JavaExpressionsTest {
             argumentSet("call of a callback", new CallbackCall(variable("onPress", VariableKind.PROP), List.of(), AT)),
             argumentSet("return", new ReturnStatement(AT)),
             argumentSet("if", new IfStatement(variable("open", VariableKind.STATE), new ReturnStatement(AT), null, AT)),
-            argumentSet("server run", new ServerRun("app.Notes", "add", 0, 0, List.of(), List.of(), false, AT))
+            argumentSet("server run", new ServerRun("app.Notes", "add", 0, 0, List.of(), List.of(), false, AT)),
+            argumentSet("clear of an error", new ClearError("save", AT))
     );
 
     @ParameterizedTest

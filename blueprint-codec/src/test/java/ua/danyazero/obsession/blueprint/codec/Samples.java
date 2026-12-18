@@ -132,7 +132,11 @@ final class Samples {
                         List.of(new RunArgument("title", COUNT)),
                         List.of(new RunWrite("saved", new VariableExpression("saved", VariableKind.LOCAL, AT))),
                         false,
-                        AT)
+                        AT),
+                new StatusRead("save", StatusFacet.PENDING, AT),
+                new FailedWith("save", "app.Notes$Invalid", AT),
+                new DetailsOf("save", "app.Notes$Invalid", "java.util.List<java.lang.String>", AT),
+                new ClearError("save", AT)
         );
     }
 

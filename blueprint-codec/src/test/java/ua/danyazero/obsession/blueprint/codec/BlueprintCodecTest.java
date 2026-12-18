@@ -29,7 +29,7 @@ class BlueprintCodecTest {
     @Test
     void samples_coverEveryExpressionType() {
         var covered = Samples.expressions().stream().map(Object::getClass).collect(Collectors.toSet());
-        Set<Class<?>> expected = Arrays.stream(Expression.class.getPermittedSubclasses())
+        Set<Class<?>> expected = concreteTypesOf(Expression.class)
                 .filter(type -> type != ErrorExpression.class)
                 .collect(Collectors.toSet());
 
@@ -142,7 +142,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":30,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":31,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
@@ -387,6 +387,12 @@ class BlueprintCodecTest {
 
     private static Unit roundTrip(Unit unit) {
         return BlueprintCodec.decode(BlueprintCodec.encode(unit));
+    }
+
+    private static Stream<Class<?>> concreteTypesOf(Class<?> type) {
+        if (!type.isSealed()) return Stream.of(type);
+
+        return Arrays.stream(type.getPermittedSubclasses()).flatMap(BlueprintCodecTest::concreteTypesOf);
     }
     
     static Stream<Expression> expressions() {

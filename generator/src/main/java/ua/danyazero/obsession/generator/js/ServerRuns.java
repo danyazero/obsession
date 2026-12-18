@@ -112,6 +112,7 @@ final class ServerRuns {
             case LiteralExpression ignored -> { }
             case VariableExpression ignored -> { }
             case EnumConstantExpression ignored -> { }
+            case StatusExpression ignored -> { }
             case ElementNode ignored -> { }
             case TextNode ignored -> { }
             case HeadNode ignored -> { }

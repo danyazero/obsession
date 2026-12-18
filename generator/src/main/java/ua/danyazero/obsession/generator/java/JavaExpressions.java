@@ -36,6 +36,9 @@ public class JavaExpressions {
             case RefRead read -> refRead(read);
             case HandlerExpression handler -> handler(handler);
             case CallbackCall call -> throw handlerOnly(call);
+            case StatusRead read -> idle(read);
+            case FailedWith ignored -> "false";
+            case DetailsOf details -> "((" + java.type(details.details()) + ") null)";
 
             case AssignmentExpression it -> throw handlerOnly(it);
             case RefAction it -> throw handlerOnly(it);
@@ -48,6 +51,7 @@ public class JavaExpressions {
             case ReturnStatement it -> throw handlerOnly(it);
             case TryStatement it -> throw handlerOnly(it);
             case ServerRun it -> throw handlerOnly(it);
+            case ClearError it -> throw handlerOnly(it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -100,6 +104,13 @@ public class JavaExpressions {
             case LONG -> value + "L";
             case DOUBLE -> doubleLiteral((Double) value);
             case STRING -> JavaWriter.string(String.valueOf(value));
+        };
+    }
+
+    private static String idle(StatusRead read) {
+        return switch (read.facet()) {
+            case PENDING, FAILED -> "false";
+            case ERROR -> "((String) null)";
         };
     }
 
