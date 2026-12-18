@@ -52,6 +52,7 @@ class HandlerLoweringTest {
                     Attrs onInput(BrowserEventHandler<HTMLInputElement> handler);
                     <A> Attrs onInput(UnaryHandler<A> handler);
                     <A> Attrs onServer(ServerHandler<A> handler);
+                    <A> Attrs onServerInput(ServerEventHandler<HTMLInputElement, A> handler);
                     Attrs onValue(java.util.function.Consumer<String> handler);
                     Attrs plain(String value);
                 }
@@ -63,7 +64,9 @@ class HandlerLoweringTest {
             """;
 
     private static final String SERVER = """
-                interface Repo { void save(int value); int count(); int next(); }
+                interface Repo { void save(int value); void log(Object value); int count(); int next(); }
+                java.util.function.Consumer<Integer> created;
+                T(java.util.function.Consumer<Integer> created) { this.created = created; }
                 @ua.danyazero.obsession.api.State int total;
                 @ua.danyazero.obsession.api.State ua.danyazero.obsession.api.list.ReactiveList<Integer> numbers;
             """;
@@ -488,6 +491,58 @@ class HandlerLoweringTest {
         assertNotEquals(body.request(), caught.request());
         assertEquals(0, caught.index());
         verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void eventInARun_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("onServerInput", "(Event<HTMLInputElement> e, Repo repo) -> repo.log(e)", SERVER);
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_RUN_EVENT), eq("e"));
+    }
+
+    @Test
+    void callbackInARun_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("onServer", "(Repo repo) -> repo.log(created)", SERVER);
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_RUN_CALLBACK), eq("created"));
+    }
+
+    @Test
+    void fieldWithoutStateInARun_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("onServer", "(Repo repo) -> repo.save(count)", SERVER);
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_RUN_FIELD), eq("count"));
+    }
+
+    @Test
+    void changeOfAListInARun_isReported() throws Exception {
+        stubErrors();
+
+        var result = lower("onServer", "(Repo repo) -> repo.log(numbers.add(1))", SERVER);
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_RUN_BROWSER_CHANGE), eq("numbers.add"));
+    }
+
+    @Test
+    void assignmentOfAnOuterVariableInsideARun_isReported() throws Exception {
+        stubErrors();
+
+        var increment = lower("onServer", "(Repo repo) -> repo.save(total++)", SERVER);
+        var assignment = lower("onServer", "(Repo repo) -> repo.save(total = 2)", SERVER);
+
+        assertTrue(increment.isError());
+        assertTrue(assignment.isError());
+        verify(diagnostics, times(2)).error(any(), eq(ErrorCode.STMT_RUN_OUTER_ASSIGNMENT), eq("total"));
     }
 
     private static ServerRun runOf(Expression call) {

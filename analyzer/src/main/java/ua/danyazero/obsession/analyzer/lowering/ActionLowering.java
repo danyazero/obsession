@@ -5,6 +5,10 @@ import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.list.EditStep;
+import ua.danyazero.obsession.api.list.ListAddition;
+import ua.danyazero.obsession.api.list.RefActions;
 import ua.danyazero.obsession.api.list.RefReads;
 import ua.danyazero.obsession.blueprint.Hash;
 import ua.danyazero.obsession.blueprint.Position;
@@ -12,15 +16,17 @@ import ua.danyazero.obsession.blueprint.action.Action;
 import ua.danyazero.obsession.blueprint.action.ActionResult;
 import ua.danyazero.obsession.blueprint.action.ActionVariable;
 import ua.danyazero.obsession.blueprint.action.CodePart;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 
 import javax.lang.model.element.*;
 import javax.lang.model.type.DeclaredType;
 import java.util.*;
 
-public final class ActionCopy extends TreePathScanner<Void, Void> {
+public final class ActionLowering extends TreePathScanner<Boolean, Void> {
 
     private final Javac javac;
     private final String source;
+    private final Diagnostics diagnostics;
     private final Set<? extends Element> dependencies;
 
     private final Map<String, ActionVariable> dependencyVariables = new LinkedHashMap<>();
@@ -30,14 +36,16 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
     private final List<CodePart> parts = new ArrayList<>();
     private int copied;
 
-    private ActionCopy(Javac javac, TreePath statement, Set<? extends Element> dependencies) {
+    private ActionLowering(Javac javac, Diagnostics diagnostics, Scope scope) {
         this.javac = javac;
-        this.dependencies = dependencies;
-        this.source = javac.sourceOf(statement);
+        this.diagnostics = diagnostics;
+        this.dependencies = scope.dependencies();
+        this.source = javac.sourceOf(scope.path());
     }
 
-    static Optional<CopiedAction> of(Javac javac, String name, TreePath statement, Set<? extends Element> dependencies) {
-        var copy = new ActionCopy(javac, statement, dependencies);
+    static Optional<CopiedAction> lower(Javac javac, Diagnostics diagnostics, String name, Scope scope) {
+        var copy = new ActionLowering(javac, diagnostics, scope);
+        var statement = scope.path();
         var position = javac.positionOf(statement);
 
         var action = switch (statement.getLeaf()) {
@@ -49,13 +57,12 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
             default -> throw new IllegalArgumentException("A server statement is an expression or a declaration with a value, but it is " + statement.getLeaf().getKind());
         };
 
-        return Optional.ofNullable(action)
-                .map(it -> new CopiedAction(it, copy.reads));
+        return action.map(it -> new CopiedAction(it, copy.reads));
     }
 
-    static Optional<CopiedAction> value(Javac javac, String name, Scope scope) {
-        var copy = new ActionCopy(javac, scope.path(), scope.dependencies());
-        copy.code(scope.path());
+    static Optional<CopiedAction> value(Javac javac, Diagnostics diagnostics, String name, Scope scope) {
+        var copy = new ActionLowering(javac, diagnostics, scope);
+        if (copy.code(scope.path())) return Optional.empty();
 
         var action = copy.action(
                 name,
@@ -64,50 +71,80 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
                 ActionResult.VALUE
         );
 
-        return Optional.ofNullable(action)
-                .map(it -> new CopiedAction(it, copy.reads));
+        return Optional.of(new CopiedAction(action, copy.reads));
     }
 
     @Override
-    public Void visitVariable(VariableTree node, Void unused) {
+    public Boolean visitVariable(VariableTree node, Void unused) {
         declared.add(javac.elementOf(getCurrentPath()));
 
         return super.visitVariable(node, unused);
     }
 
     @Override
-    public Void visitIdentifier(IdentifierTree node, Void unused) {
+    public Boolean visitIdentifier(IdentifierTree node, Void unused) {
         name(getCurrentPath());
 
-        return null;
+        return false;
     }
 
     @Override
-    public Void visitMemberSelect(MemberSelectTree node, Void unused) {
+    public Boolean visitMemberSelect(MemberSelectTree node, Void unused) {
         if (Javac.isThis(node.getExpression()) && javac.elementOf(getCurrentPath()) instanceof VariableElement) {
             name(getCurrentPath());
-            return null;
+            return false;
         }
 
         return super.visitMemberSelect(node, unused);
     }
 
     @Override
-    public Void visitMethodInvocation(MethodInvocationTree node, Void unused) {
-        if (refRead(getCurrentPath(), node)) return null;
+    public Boolean visitMethodInvocation(MethodInvocationTree node, Void unused) {
+        var changed = isBrowserChange(node) && error(getCurrentPath(), ErrorCode.STMT_RUN_BROWSER_CHANGE, node.getMethodSelect().toString());
+        if (refRead(getCurrentPath(), node)) return changed;
 
-        return super.visitMethodInvocation(node, unused);
+        return reduce(changed, super.visitMethodInvocation(node, unused));
     }
 
-    private Action expression(String name, Position position, TreePath expression) {
+    @Override
+    public Boolean visitAssignment(AssignmentTree node, Void unused) {
+        var assigned = !isWholeStatement(getCurrentPath()) && outerAssignment(node.getVariable());
+
+        return reduce(assigned, super.visitAssignment(node, unused));
+    }
+
+    @Override
+    public Boolean visitCompoundAssignment(CompoundAssignmentTree node, Void unused) {
+        var assigned = !isWholeStatement(getCurrentPath()) && outerAssignment(node.getVariable());
+
+        return reduce(assigned, super.visitCompoundAssignment(node, unused));
+    }
+
+    @Override
+    public Boolean visitUnary(UnaryTree node, Void unused) {
+        var assigned = switch (node.getKind()) {
+            case PREFIX_INCREMENT, PREFIX_DECREMENT, POSTFIX_INCREMENT, POSTFIX_DECREMENT -> outerAssignment(node.getExpression());
+            default -> false;
+        };
+
+        return reduce(assigned, super.visitUnary(node, unused));
+    }
+
+    @Override
+    public Boolean reduce(Boolean first, Boolean second) {
+        return Boolean.TRUE.equals(first) || Boolean.TRUE.equals(second);
+    }
+
+    private Optional<Action> expression(String name, Position position, TreePath expression) {
         var target = switch (expression.getLeaf()) {
             case AssignmentTree assignment -> written(new TreePath(expression, assignment.getVariable()));
             case CompoundAssignmentTree assignment -> written(new TreePath(expression, assignment.getVariable()));
             default -> Optional.<VariableElement>empty();
         };
         if (target.isEmpty()) {
-            code(expression);
-            return action(name, position, null, ActionResult.NONE);
+            if (code(expression)) return Optional.empty();
+
+            return Optional.of(action(name, position, null, ActionResult.NONE));
         }
 
         var code = expression.getLeaf() instanceof AssignmentTree assignment
@@ -117,14 +154,14 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
         return written(name, position, target.get(), code);
     }
 
-    private Action written(String name, Position position, VariableElement variable, TreePath code) {
-        code(code);
+    private Optional<Action> written(String name, Position position, VariableElement variable, TreePath code) {
+        if (code(code)) return Optional.empty();
 
-        return action(name, position, javac.printedName(variable.asType()), new ActionResult.Written(variable.getSimpleName().toString()));
+        return Optional.of(action(name, position, javac.printedName(variable.asType()), new ActionResult.Written(variable.getSimpleName().toString())));
     }
 
     private Action action(String name, Position position, String valueType, ActionResult result) {
-        if (dependencyVariables.isEmpty()) return null;
+        if (dependencyVariables.isEmpty()) throw new IllegalStateException("The code of a run uses no dependency");
 
         var dependencies = List.copyOf(dependencyVariables.values());
         var arguments = List.copyOf(argumentVariables.values());
@@ -142,10 +179,12 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
         return isBrowserValue(variable) ? Optional.of(variable) : Optional.empty();
     }
 
-    private void code(TreePath path) {
+    private boolean code(TreePath path) {
         copied = (int) javac.offsetOf(path);
-        scan(path, null);
+        var reported = scan(path, null);
         text((int) javac.endOffsetOf(path));
+
+        return Boolean.TRUE.equals(reported);
     }
 
     private void name(TreePath path) {
@@ -221,6 +260,41 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
 
     private static String qualified(TypeElement owner, Element member) {
         return owner.getQualifiedName() + "." + member.getSimpleName();
+    }
+
+    private static boolean isWholeStatement(TreePath expression) {
+        return expression.getParentPath().getLeaf() instanceof ExpressionStatementTree
+               || expression.getParentPath().getLeaf() instanceof LambdaExpressionTree;
+    }
+
+    private boolean isBrowserChange(MethodInvocationTree invocation) {
+        if (!(invocation.getMethodSelect() instanceof MemberSelectTree select)) return false;
+        var selectPath = new TreePath(getCurrentPath(), select);
+        if (!(javac.elementOf(selectPath) instanceof ExecutableElement method)) return false;
+
+        var changes = method.getAnnotation(ListAddition.class) != null
+                      || method.getAnnotation(EditStep.class) != null
+                      || method.getAnnotation(RefActions.class) != null;
+
+        return changes && !Uses.any(javac, dependencies, new TreePath(selectPath, select.getExpression()));
+    }
+
+    private boolean outerAssignment(ExpressionTree target) {
+        var path = new TreePath(getCurrentPath(), target);
+        if (!(javac.elementOf(path) instanceof VariableElement variable)) return false;
+
+        var outer = !declared.contains(variable)
+                    && !dependencies.contains(variable)
+                    && !isStatic(variable)
+                    && isBrowserValue(variable);
+
+        return outer && error(path, ErrorCode.STMT_RUN_OUTER_ASSIGNMENT, variable.getSimpleName().toString());
+    }
+
+    private boolean error(TreePath path, ErrorCode code, String argument) {
+        diagnostics.error(path, code, argument);
+
+        return true;
     }
 
     private static boolean isBrowserValue(VariableElement variable) {

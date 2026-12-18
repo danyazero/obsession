@@ -1,10 +1,12 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.analyzer.Owner;
+import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.action.Action;
 import ua.danyazero.obsession.blueprint.action.ActionResult;
 import ua.danyazero.obsession.blueprint.action.ActionVariable;
-import ua.danyazero.obsession.blueprint.action.CodePart;
 import ua.danyazero.obsession.blueprint.action.CodePart.Text;
 import ua.danyazero.obsession.blueprint.action.CodePart.Variable;
 
@@ -14,8 +16,9 @@ import java.util.HashSet;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
-public class ActionCopyTest {
+public class ActionLoweringTest {
 
     private static final String NAMES = """
             package app;
@@ -175,14 +178,6 @@ public class ActionCopyTest {
     }
 
     @Test
-    void statementWithoutADependency_isNoAction() throws Exception {
-        var fx = JavacFixture.compile(SOURCE);
-        var statement = fx.statementOf("expression", 0);
-
-        assertTrue(ActionCopy.of(fx.javac, "expression", statement, new HashSet<VariableElement>()).isEmpty());
-    }
-
-    @Test
     void name_isTheNameOfTheHandler_andAHashOfTheAction() throws Exception {
         var name = named("first", 0);
 
@@ -213,7 +208,9 @@ public class ActionCopyTest {
         var statement = fx.statementOf(method, index);
         var handler = (ExecutableElement) fx.javac.elementOf(statement.getParentPath().getParentPath());
 
-        return ActionCopy.of(fx.javac, method, statement, new HashSet<>(handler.getParameters())).orElseThrow().action().name();
+        var scope = new Scope(new Owner("app.T", true), statement).insideHandler(new HashSet<>(handler.getParameters()));
+
+        return ActionLowering.lower(fx.javac, mock(Diagnostics.class), method, scope).orElseThrow().action().name();
     }
 
     private static String hashOf(String name) {
@@ -233,6 +230,8 @@ public class ActionCopyTest {
             if (parameter.getSimpleName().contentEquals("repo")) dependencies.add(parameter);
         }
 
-        return ActionCopy.of(fx.javac, method, statement, dependencies).orElseThrow();
+        var scope = new Scope(new Owner("app.T", true), statement).insideHandler(dependencies);
+
+        return ActionLowering.lower(fx.javac, mock(Diagnostics.class), method, scope).orElseThrow();
     }
 }

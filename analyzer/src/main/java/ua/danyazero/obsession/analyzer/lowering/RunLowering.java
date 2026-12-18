@@ -41,22 +41,26 @@ class RunLowering {
         if (statement instanceof VariableTree local && local.getInitializer() == null) return Optional.empty();
 
         var path = scope.advance(statement);
+        if (!Uses.any(javac, scope.dependencies(), path)) return Optional.empty();
         if (isBrowserCall(path, scope)) return Optional.empty();
 
         var copied = statement instanceof VariableTree local && !Uses.any(javac, Set.of(javac.elementOf(path)), path.getParentPath())
-                ? new TreePath(path, local.getInitializer())
-                : path;
+                ? scope.at(statement).at(local.getInitializer())
+                : scope.at(statement);
 
-        return ActionCopy.of(javac, nameOf(path), copied, scope.dependencies())
-                .map(copy -> run(path, copy, scope));
+        var run = ActionLowering.lower(javac, diagnostics, nameOf(path), copied)
+                .map(copy -> run(path, copy, scope))
+                .orElse(Expression.ERROR);
+
+        return Optional.of(run);
     }
 
     Expression value(Tree expression, Scope scope) {
         var expressionScope = scope.at(expression);
 
-        return ActionCopy.value(javac, nameOf(expressionScope.path()), expressionScope)
+        return ActionLowering.value(javac, diagnostics, nameOf(expressionScope.path()), expressionScope)
                 .map(copy -> run(expressionScope.path(), copy, scope))
-                .orElseThrow(() -> new IllegalStateException("A server value uses a dependency, but its copy has no dependency"));
+                .orElse(Expression.ERROR);
     }
 
     private Expression run(TreePath statement, CopiedAction copy, Scope scope) {
@@ -68,6 +72,9 @@ class RunLowering {
             var read = copy.reads().get(argument.key());
             var value = values.lower(read.getLeaf(), scope.at(read.getParentPath()));
             if (value.isError()) return Expression.ERROR;
+
+            var browserOnly = browserOnly(value);
+            if (browserOnly.isPresent()) return diagnostics.error(read, browserOnly.get(), argument.key());
 
             arguments.add(new RunArgument(argument.key(), value));
         }
@@ -122,6 +129,17 @@ class RunLowering {
         }
 
         return handler.getLeaf() instanceof MethodTree method ? method.getName().toString() : "lambda";
+    }
+
+    private static Optional<ErrorCode> browserOnly(Expression value) {
+        if (!(value instanceof VariableExpression variable)) return Optional.empty();
+
+        return switch (variable.kind()) {
+            case EVENT -> Optional.of(ErrorCode.STMT_RUN_EVENT);
+            case PROP -> Optional.of(ErrorCode.STMT_RUN_CALLBACK);
+            case FIELD -> Optional.of(ErrorCode.STMT_RUN_FIELD);
+            default -> Optional.empty();
+        };
     }
 
     private boolean isBrowserCall(TreePath statement, Scope scope) {

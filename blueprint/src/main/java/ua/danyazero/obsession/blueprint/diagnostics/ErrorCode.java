@@ -137,6 +137,29 @@ public enum ErrorCode {
             "The statement writes '%s', but a statement that runs on the server writes only a @State field or a "
             + "local variable of the handler. The browser writes the value that the server gives."),
 
+    STMT_RUN_EVENT(
+            "A statement that runs on the server reads the event '%s'. The event stays in the browser. Read the "
+            + "values that you need from the event in a statement before it, and use them."),
+
+    STMT_RUN_CALLBACK(
+            "A statement that runs on the server uses the callback '%s'. A callback is a function of the parent in "
+            + "the browser, so the server cannot call it. Call it in the browser with the value that the server "
+            + "gives, for example onCreate.accept(repository.create(title))."),
+
+    STMT_RUN_FIELD(
+            "A statement that runs on the server reads the field '%s', which has no @State. The browser keeps only "
+            + "@State fields and props, so it has no value to send. Make it a @State field or a constant."),
+
+    STMT_RUN_BROWSER_CHANGE(
+            "'%s' changes a list or a row in a statement that runs on the server. The server changes only a copy, "
+            + "and the browser does not see the change. Change the list in the browser with the value that the "
+            + "server gives, for example tasks.add(repository.create(title))."),
+
+    STMT_RUN_OUTER_ASSIGNMENT(
+            "A statement that runs on the server assigns '%s' inside an expression. The server changes only a copy. "
+            + "A statement that runs on the server writes a variable only as the whole statement, for example "
+            + "total = repository.count(); or total += repository.count();."),
+
     STMT_HANDLER_EVENT_OF_ANOTHER_ELEMENT(
             "'%s' takes the event of another element. A handler takes the event of the element that it is on, "
             + "for example Event<HTMLInputElement> on input, or no event."),
