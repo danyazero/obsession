@@ -128,10 +128,10 @@ public enum ErrorCode {
             + "component that it calls, so the calls cannot make a cycle."),
 
     STMT_HANDLER_SERVER_UNSUPPORTED(
-            "The dependency '%s' is used outside a statement of its own. A statement that uses a dependency runs "
-            + "on the server, and it is an expression statement or a declaration with a value, for example "
-            + "repository.save(draft); or var task = repository.create(title);. Put the value in a local "
-            + "variable with such a statement, and use the variable."),
+            "The dependency '%s' is used where the server cannot run it. The server runs the largest expression "
+            + "that uses a dependency and is not a browser operation, for example repository.save(draft) in "
+            + "tasks.add(repository.save(draft)). Use the dependency in such an expression, or give it alone as an "
+            + "argument to a method of the component."),
 
     STMT_RUN_WRITE_TARGET(
             "The statement writes '%s', but a statement that runs on the server writes only a @State field or a "

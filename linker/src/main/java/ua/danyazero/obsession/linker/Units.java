@@ -7,6 +7,7 @@ import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.Frame;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.ServerRun;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 import java.util.ArrayDeque;
@@ -45,25 +46,34 @@ public class Units {
         };
     }
 
+    public static boolean hasServerRun(Unit unit) {
+        return nodesOf(viewOf(unit)).stream()
+                .anyMatch(ServerRun.class::isInstance);
+    }
+
     public static List<VariableExpression> fieldReadsOf(Expression expression) {
         var reads = new ArrayList<VariableExpression>();
+        for (var node : nodesOf(expression)) {
+            if (node instanceof VariableExpression variable && variable.kind() == VariableKind.FIELD) {
+                reads.add(variable);
+            }
+        }
+
+        return reads;
+    }
+
+    private static List<Expression> nodesOf(Expression expression) {
+        var nodes = new ArrayList<Expression>();
         var pending = new ArrayDeque<Expression>();
         pending.push(expression);
 
         while (!pending.isEmpty()) {
             var node = pending.pop();
-            if (
-                    node instanceof VariableExpression variable
-                    && variable.kind() == VariableKind.FIELD
-            ) {
-                reads.add(variable);
-            }
-
-            Children.of(node).reversed()
-                    .forEach(pending::push);
+            nodes.add(node);
+            Children.of(node).reversed().forEach(pending::push);
         }
 
-        return reads;
+        return nodes;
     }
 
     public static Frame frameOf(Unit unit, Position position) {

@@ -166,6 +166,21 @@ public class InlineStageTest {
     }
 
     @Test
+    void componentWithAServerHandler_staysAReference_andGetsAViewOfItsOwn() {
+        var run = new ServerRun("app.Remove", "onClick$abcdef", 0, 0, List.of(), List.of(), false, at(2));
+        var handler = new HandlerExpression(List.of(), run, at(2));
+
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Remove", 1)),
+                component("app.Remove", ref("app.Button", 2, arg("onPress", handler))),
+                component("app.Button"));
+
+        assertEquals(List.of("app.Home", "app.Remove"), List.copyOf(inlined.views().keySet()));
+        assertInstanceOf(ComponentReference.class, ((ElementNode) inlined.viewOf("app.Home")).children().getFirst());
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
     void valueOfABoundaryProp_isSubstitutedWhenTheParentIsPlaced() {
         var inlined = inline("app.Home",
                 component("app.Home", ref("app.Card", 1, arg("title", lit("t")))),
