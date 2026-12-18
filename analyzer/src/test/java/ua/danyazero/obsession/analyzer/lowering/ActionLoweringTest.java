@@ -9,6 +9,7 @@ import ua.danyazero.obsession.blueprint.action.ActionResult;
 import ua.danyazero.obsession.blueprint.action.ActionVariable;
 import ua.danyazero.obsession.blueprint.action.CodePart.Text;
 import ua.danyazero.obsession.blueprint.action.CodePart.Variable;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.VariableElement;
@@ -16,7 +17,10 @@ import java.util.HashSet;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 public class ActionLoweringTest {
 
@@ -34,6 +38,32 @@ public class ActionLoweringTest {
                 void renamed(Repo other) { other.save(draft); }
                 void otherArgument(Repo repo) { repo.save(title); }
                 void otherDependency(Archive repo) { repo.save(draft); }
+            }
+            """;
+
+    private static final String UNCOMPILABLE = """
+            package app;
+
+            interface Repo { void save(Object value); }
+
+            class T<I> extends ClassLoader {
+                private static final int LIMIT = 10;
+                private record Draft(String title) { }
+
+                I item;
+                Draft draft;
+
+                int size() { return 1; }
+
+                void self(Repo repo) { repo.save(this); }
+                void instanceMethod(Repo repo) { repo.save(size()); }
+                void instanceMethodOfThis(Repo repo) { repo.save(this.size()); }
+                void privateConstant(Repo repo) { repo.save(LIMIT); }
+                void protectedOfAnotherPackage(Repo repo) { repo.save(registerAsParallelCapable()); }
+                void privateTypeOfAnArgument(Repo repo) { repo.save(draft); }
+                void typeParameter(Repo repo) { repo.save((I) item); }
+                void anonymousClass(Repo repo) { repo.save(new Object() { }); }
+                void localClass(Repo repo) { record Line(String text) { } var line = new Line("a"); repo.save(line); }
             }
             """;
 
@@ -201,6 +231,52 @@ public class ActionLoweringTest {
         assertEquals("task.get()", result.reads().get("task").getLeaf().toString());
         assertEquals("task.index()", result.reads().get("task$index").getLeaf().toString());
         assertEquals("draft", result("declaration", 0).reads().get("draft").getLeaf().toString().replace("this.", ""));
+    }
+
+    @Test
+    void thisInARun_isReported() throws Exception {
+        verify(reported("self", 0)).error(any(), eq(ErrorCode.STMT_RUN_THIS), eq("this"));
+    }
+
+    @Test
+    void methodOfTheComponentInARun_isReported() throws Exception {
+        verify(reported("instanceMethod", 0)).error(any(), eq(ErrorCode.STMT_RUN_INSTANCE_METHOD), eq("size"));
+        verify(reported("instanceMethodOfThis", 0)).error(any(), eq(ErrorCode.STMT_RUN_INSTANCE_METHOD), eq("size"));
+    }
+
+    @Test
+    void privateMemberOrProtectedMemberOfAnotherPackageInARun_isReported() throws Exception {
+        verify(reported("privateConstant", 0)).error(any(), eq(ErrorCode.STMT_RUN_HIDDEN_MEMBER), eq("LIMIT"));
+        verify(reported("protectedOfAnotherPackage", 0))
+                .error(any(), eq(ErrorCode.STMT_RUN_HIDDEN_MEMBER), eq("registerAsParallelCapable"));
+    }
+
+    @Test
+    void privateTypeOfAnArgument_isReported() throws Exception {
+        verify(reported("privateTypeOfAnArgument", 0)).error(any(), eq(ErrorCode.STMT_RUN_HIDDEN_MEMBER), eq("Draft"));
+    }
+
+    @Test
+    void typeParameterInARun_isReported() throws Exception {
+        verify(reported("typeParameter", 0)).error(any(), eq(ErrorCode.STMT_RUN_TYPE_PARAMETER), eq("I"));
+    }
+
+    @Test
+    void anonymousOrLocalClassInARun_isReported() throws Exception {
+        verify(reported("anonymousClass", 0)).error(any(), eq(ErrorCode.STMT_RUN_LOCAL_CLASS), eq("new Object"));
+        verify(reported("localClass", 2)).error(any(), eq(ErrorCode.STMT_RUN_LOCAL_CLASS), eq("Line"));
+    }
+
+    private static Diagnostics reported(String method, int index) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var fx = JavacFixture.compile(UNCOMPILABLE);
+        var statement = fx.statementOf(method, index);
+        var handler = (ExecutableElement) fx.javac.elementOf(statement.getParentPath().getParentPath());
+        var scope = new Scope(new Owner("app.T", true), statement).insideHandler(new HashSet<>(handler.getParameters()));
+
+        assertTrue(ActionLowering.lower(fx.javac, diagnostics, method, scope).isEmpty());
+
+        return diagnostics;
     }
 
     private static String named(String method, int index) throws Exception {

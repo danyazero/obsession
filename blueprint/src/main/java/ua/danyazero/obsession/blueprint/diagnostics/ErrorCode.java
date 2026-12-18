@@ -160,6 +160,30 @@ public enum ErrorCode {
             + "A statement that runs on the server writes a variable only as the whole statement, for example "
             + "total = repository.count(); or total += repository.count();."),
 
+    STMT_RUN_THIS(
+            "A statement that runs on the server uses '%s'. The server runs a copy of the statement in a static "
+            + "method, which has no component. Use the fields by their names, and give other values to the server "
+            + "as arguments."),
+
+    STMT_RUN_INSTANCE_METHOD(
+            "A statement that runs on the server calls the method '%s' of the component. The server runs a copy of "
+            + "the statement in a static method, which has no component. Make the method static, or call it in the "
+            + "browser with the value that the server gives."),
+
+    STMT_RUN_HIDDEN_MEMBER(
+            "A statement that runs on the server uses '%s', which is private, or protected in another package. The "
+            + "server runs a copy of the statement in another class of the same package, which cannot see it. Make "
+            + "it package-private or public."),
+
+    STMT_RUN_TYPE_PARAMETER(
+            "A statement that runs on the server uses the type parameter '%s'. The server runs a copy of the "
+            + "statement in a static method, which has no type parameters. Use a type that is not a type parameter."),
+
+    STMT_RUN_LOCAL_CLASS(
+            "A statement that runs on the server uses the local or anonymous class '%s'. The server runs a copy of "
+            + "the statement in another class, which cannot use it. Declare the class as a member of the component "
+            + "or as a top-level class."),
+
     STMT_HANDLER_EVENT_OF_ANOTHER_ELEMENT(
             "'%s' takes the event of another element. A handler takes the event of the element that it is on, "
             + "for example Event<HTMLInputElement> on input, or no event."),

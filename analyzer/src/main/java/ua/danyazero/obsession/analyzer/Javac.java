@@ -35,6 +35,14 @@ public class Javac {
         return trees.getTypeMirror(scope.path());
     }
 
+    public TypeMirror expressionTypeOf(TreePath path) {
+        return trees.getTypeMirror(path);
+    }
+
+    public PackageElement packageOf(Element element) {
+        return elements.getPackageOf(element);
+    }
+
     public Optional<TypeElement> typeOf(TreePath path) {
         if (elementOf(path) instanceof TypeElement type) return Optional.of(type);
 
