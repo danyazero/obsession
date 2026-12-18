@@ -11,6 +11,7 @@ import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
 import java.util.ArrayList;
 import java.util.Optional;
+import java.util.Set;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
@@ -40,14 +41,22 @@ class RunLowering {
         if (statement instanceof VariableTree local && local.getInitializer() == null) return Optional.empty();
 
         var path = scope.advance(statement);
-        if (isHelperCall(path, scope)) return Optional.empty();
+        if (isBrowserCall(path, scope)) return Optional.empty();
 
-        var copied = statement instanceof VariableTree local && !LocalUses.isUsed(javac, path)
+        var copied = statement instanceof VariableTree local && !Uses.any(javac, Set.of(javac.elementOf(path)), path.getParentPath())
                 ? new TreePath(path, local.getInitializer())
                 : path;
 
         return ActionCopy.of(javac, nameOf(path), copied, scope.dependencies())
                 .map(copy -> run(path, copy, scope));
+    }
+
+    Expression value(Tree expression, Scope scope) {
+        var expressionScope = scope.at(expression);
+
+        return ActionCopy.value(javac, nameOf(expressionScope.path()), expressionScope)
+                .map(copy -> run(expressionScope.path(), copy, scope))
+                .orElseThrow(() -> new IllegalStateException("A server value uses a dependency, but its copy has no dependency"));
     }
 
     private Expression run(TreePath statement, CopiedAction copy, Scope scope) {
@@ -78,7 +87,7 @@ class RunLowering {
                 0,
                 arguments,
                 writes,
-                false,
+                action.result() == ActionResult.VALUE,
                 javac.positionOf(statement)
         );
     }
@@ -115,7 +124,7 @@ class RunLowering {
         return handler.getLeaf() instanceof MethodTree method ? method.getName().toString() : "lambda";
     }
 
-    private boolean isHelperCall(TreePath statement, Scope scope) {
+    private boolean isBrowserCall(TreePath statement, Scope scope) {
         var value = switch (statement.getLeaf()) {
             case ExpressionStatementTree tree -> new TreePath(statement, tree.getExpression());
             case VariableTree tree -> new TreePath(statement, tree.getInitializer());
@@ -127,6 +136,6 @@ class RunLowering {
             default -> value;
         };
 
-        return value.getLeaf() instanceof MethodInvocationTree invocation && values.isHelperCall(invocation, scope.at(value));
+        return value.getLeaf() instanceof MethodInvocationTree invocation && values.isBrowserCall(invocation, scope.at(value));
     }
 }

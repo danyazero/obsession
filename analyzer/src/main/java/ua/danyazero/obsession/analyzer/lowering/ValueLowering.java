@@ -8,6 +8,8 @@ import ua.danyazero.obsession.api.list.EditStep;
 import ua.danyazero.obsession.api.list.ListAddition;
 import ua.danyazero.obsession.api.list.ListReads;
 import ua.danyazero.obsession.api.list.ListStep;
+import ua.danyazero.obsession.api.list.RefActions;
+import ua.danyazero.obsession.api.list.RefReads;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
@@ -29,6 +31,7 @@ public class ValueLowering {
     private final RefLowering refs;
     private final ListLowering lists;
     private final HelperLowering helpers;
+    private final RunLowering runs;
     private final VariableLowering variables;
     private final LiteralLowering literals;
     private final Diagnostics diagnostics;
@@ -41,9 +44,12 @@ public class ValueLowering {
         this.lists = new ListLowering(javac, this, diagnostics);
         this.refs = new RefLowering(javac, this, variables, diagnostics);
         this.helpers = new HelperLowering(javac, this, diagnostics);
+        this.runs = new RunLowering(javac, this, diagnostics);
     }
 
     public Expression lower(Tree tree, Scope scope) {
+        if (isServerValue(tree, scope)) return runs.value(tree, scope);
+
         var advancedScope = scope.at(tree);
 
         return switch (tree) {
@@ -63,8 +69,33 @@ public class ValueLowering {
         };
     }
 
-    boolean isHelperCall(MethodInvocationTree invocation, Scope scope) {
-        return helpers.isHelperCall(invocation, scope);
+    boolean isBrowserCall(MethodInvocationTree invocation, Scope scope) {
+        return switch (callOf(invocation, scope)) {
+            case HELPER, LIST_ADD, EDIT_STEP, REF_ACTION, CALLBACK -> true;
+            case LIST_OF, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, RECORD_ACCESSOR, OTHER -> false;
+        };
+    }
+
+    private Call callOf(MethodInvocationTree invocation, Scope scope) {
+        if (!(javac.elementOf(scope) instanceof ExecutableElement method)) return Call.OTHER;
+        if (javac.isListOf(method)) return Call.LIST_OF;
+        if (helpers.isHelperCall(invocation, scope)) return Call.HELPER;
+        if (!(invocation.getMethodSelect() instanceof MemberSelectTree select)) return Call.OTHER;
+
+        var receiver = scope.at(select).at(select.getExpression());
+        if (isCatchParameter(receiver)) return Call.CATCH_PARAMETER;
+        if (Uses.any(javac, scope.dependencies(), receiver.path())) return Call.SERVER;
+
+        if (method.getAnnotation(ListStep.class) != null) return Call.LIST_STEP;
+        if (method.getAnnotation(ListReads.class) != null) return Call.LIST_READ;
+        if (method.getAnnotation(ListAddition.class) != null) return Call.LIST_ADD;
+        if (method.getAnnotation(EditStep.class) != null) return Call.EDIT_STEP;
+        if (method.getAnnotation(RefReads.class) != null) return Call.REF_READ;
+        if (method.getAnnotation(RefActions.class) != null) return Call.REF_ACTION;
+        if (javac.isRecordAccessor(method)) return Call.RECORD_ACCESSOR;
+        if (isCallbackMethod(method)) return Call.CALLBACK;
+
+        return Call.OTHER;
     }
 
     private Expression lowerRecord(NewClassTree tree, Scope scope) {
@@ -106,41 +137,33 @@ public class ValueLowering {
     }
 
     private Expression lowerInvocation(MethodInvocationTree invocation, Scope scope) {
-        if (javac.elementOf(scope) instanceof ExecutableElement method && javac.isListOf(method)) {
-            return listOf(invocation, scope);
-        }
+        var call = callOf(invocation, scope);
 
-        if (helpers.isHelperCall(invocation, scope)) {
-            return helpers.lower(invocation, scope);
-        }
+        return switch (call) {
+            case LIST_OF -> listOf(invocation, scope);
+            case HELPER -> helpers.lower(invocation, scope);
+            case OTHER -> diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, invocation);
+            default -> memberCall(call, invocation, (MemberSelectTree) invocation.getMethodSelect(), scope);
+        };
+    }
 
-        if (
-                invocation.getMethodSelect() instanceof MemberSelectTree select
-                && javac.elementOf(scope) instanceof ExecutableElement method
-        ) {
-            var receiver = scope.at(select).at(select.getExpression());
-            if (isCatchParameter(receiver)) return readCatchParameter(select, receiver, scope);
-            if (scope.isDependency(javac.elementOf(receiver))) {
-                return diagnostics.error(receiver.path(), ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED, select.getExpression().toString());
-            }
+    private Expression memberCall(Call call, MethodInvocationTree invocation, MemberSelectTree select, Scope scope) {
+        var method = javac.methodOf(scope);
+        var receiver = scope.at(select).at(select.getExpression());
 
-            var listStep = method.getAnnotation(ListStep.class);
-            if (listStep != null) return lists.step(invocation, select, listStep, scope);
-
-            var listReads = method.getAnnotation(ListReads.class);
-            if (listReads != null) return lists.read(invocation, select, listReads, scope);
-
-            if (method.getAnnotation(ListAddition.class) != null) return lists.add(invocation, select, scope);
-
-            var editStep = method.getAnnotation(EditStep.class);
-            if (editStep != null) return refs.edit(invocation, select, editStep, scope);
-
-            if (javac.isRefMethod(method)) return refs.invocation(invocation, select, method, scope);
-            if (javac.isRecordAccessor(method)) return memberAccess(select, scope);
-            if (isCallbackMethod(method)) return callbackCall(invocation, select, scope);
-        }
-
-        return diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, invocation);
+        return switch (call) {
+            case CATCH_PARAMETER -> readCatchParameter(select, receiver, scope);
+            case SERVER -> diagnostics.error(receiver.path(), ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED, select.getExpression().toString());
+            case LIST_STEP -> lists.step(invocation, select, method.getAnnotation(ListStep.class), scope);
+            case LIST_READ -> lists.read(invocation, select, method.getAnnotation(ListReads.class), scope);
+            case LIST_ADD -> lists.add(invocation, select, scope);
+            case EDIT_STEP -> refs.edit(invocation, select, method.getAnnotation(EditStep.class), scope);
+            case REF_READ -> refs.read(select, method.getAnnotation(RefReads.class).value(), scope);
+            case REF_ACTION -> refs.action(invocation, select, method.getAnnotation(RefActions.class).value(), scope);
+            case RECORD_ACCESSOR -> memberAccess(select, scope);
+            case CALLBACK -> callbackCall(invocation, select, scope);
+            case LIST_OF, HELPER, OTHER -> throw new IllegalStateException("A call without a receiver is not a member call, but it is " + call);
+        };
     }
 
     private Expression readCatchParameter(MemberSelectTree select, Scope receiver, Scope scope) {
@@ -380,6 +403,23 @@ public class ValueLowering {
 
     private static boolean isThisFieldAccess(MemberSelectTree node, VariableElement field) {
         return Javac.isThis(node.getExpression()) && field.getKind() == ElementKind.FIELD;
+    }
+
+    private boolean isServerValue(Tree tree, Scope scope) {
+        if (scope.dependencies().isEmpty()) return false;
+
+        var browser = switch (tree) {
+            case IdentifierTree ignored -> true;
+            case LambdaExpressionTree ignored -> true;
+            case MemberReferenceTree ignored -> true;
+            case AssignmentTree ignored -> true;
+            case CompoundAssignmentTree ignored -> true;
+            case MethodInvocationTree invocation -> isBrowserCall(invocation, scope.at(invocation));
+            case ExpressionTree ignored -> false;
+            default -> true;
+        };
+
+        return !browser && Uses.any(javac, scope.dependencies(), scope.advance(tree));
     }
 
 }

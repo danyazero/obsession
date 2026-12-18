@@ -4,6 +4,7 @@ import com.sun.source.tree.*;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import ua.danyazero.obsession.analyzer.Javac;
+import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.list.RefReads;
 import ua.danyazero.obsession.blueprint.Hash;
 import ua.danyazero.obsession.blueprint.Position;
@@ -47,6 +48,21 @@ public final class ActionCopy extends TreePathScanner<Void, Void> {
             case ExpressionTree ignored -> copy.expression(name, position, statement);
             default -> throw new IllegalArgumentException("A server statement is an expression or a declaration with a value, but it is " + statement.getLeaf().getKind());
         };
+
+        return Optional.ofNullable(action)
+                .map(it -> new CopiedAction(it, copy.reads));
+    }
+
+    static Optional<CopiedAction> value(Javac javac, String name, Scope scope) {
+        var copy = new ActionCopy(javac, scope.path(), scope.dependencies());
+        copy.code(scope.path());
+
+        var action = copy.action(
+                name,
+                javac.positionOf(scope.path()),
+                javac.printedName(javac.typeOf(scope)),
+                ActionResult.VALUE
+        );
 
         return Optional.ofNullable(action)
                 .map(it -> new CopiedAction(it, copy.reads));

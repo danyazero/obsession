@@ -98,6 +98,33 @@ public class JsServerHandlerTest {
     }
 
     @Test
+    void conditionThatJoinsTheRunBefore_takesItsResultFromTheSameCall() {
+        var handler = handler(
+                run("save", 0, 0, List.of(), List.of(), false),
+                new IfStatement(run("exists", 0, 1, List.of(), List.of(), true), block(assign(DRAFT, literal(""))), null, AT));
+
+        assertEquals("""
+                onClick: async () => {
+                  let r$0;
+                  r$0 = await call("k3f9a", [
+                    { action: "save", args: () => ({}) },
+                    { action: "exists", args: () => ({}) }
+                  ]);
+                  await run(r$0, 0);
+                  const v$0_1 = await run(r$0, 1);
+                  if (v$0_1.value) {
+                    startBatch();
+                    try {
+                      $draft("");
+                    } finally {
+                      endBatch();
+                    }
+                  }
+                },
+                """, print(handler));
+    }
+
+    @Test
     void conditionOfAnIf_isTakenBeforeTheIf_alsoInAnElseIf() {
         var exists = run("save", 0, 0, List.of(argument("draft", DRAFT)), List.of(), true);
         var full = run("save.2", 1, 0, List.of(), List.of(), true);

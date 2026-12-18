@@ -5,9 +5,11 @@ import java.util.Optional;
 import java.util.Set;
 
 import ua.danyazero.obsession.blueprint.CatchClause;
+import ua.danyazero.obsession.blueprint.ExpressionMapper;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
 import ua.danyazero.obsession.blueprint.expression.CallbackCall;
+import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.IfStatement;
@@ -48,31 +50,51 @@ final class RunJoining {
                     attempt.position()
             );
             case IfStatement condition -> {
+                var tested = nested(condition.condition());
                 close();
                 yield new IfStatement(
-                        condition.condition(),
+                        tested,
                         join(condition.then()),
                         condition.otherwise() == null ? null : join(condition.otherwise()),
                         condition.position()
                 );
             }
             case CallbackCall call when call.callback() instanceof HandlerExpression helper -> {
+                var arguments = call.arguments().stream()
+                        .map(this::nested)
+                        .toList();
                 close();
-                yield new CallbackCall(new HandlerExpression(helper.parameters(), join(helper.body()), helper.position()),
-                        call.arguments(), call.position());
+                var joined = new CallbackCall(new HandlerExpression(helper.parameters(), join(helper.body()), helper.position()),
+                        arguments, call.position());
+                close();
+                yield joined;
             }
             case AssignmentExpression assignment when isPlain(assignment.expression()) ->
-                    written(assignment.over(), assignment);
+                    written(assignment.over(), nested(assignment));
             case LocalDeclaration local when local.value() == null || isPlain(local.value()) ->
-                    written(local.variable(), local);
-            case ListAdd add when isPlain(add.value()) -> written(add.list(), add);
+                    written(local.variable(), nested(local));
+            case ListAdd add when isPlain(add.value()) -> written(add.list(), nested(add));
             case RefAction action when (action.value() == null || isPlain(action.value()))
                                        && action.changes().stream().allMatch(it -> isPlain(it.value())) ->
-                    written(action.ref(), action);
+                    written(action.ref(), nested(action));
             default -> {
+                var joined = nested(statement);
                 close();
-                yield statement;
+                yield joined;
             }
+        };
+    }
+
+    private Expression nested(Expression expression) {
+        return switch (expression) {
+            case ServerRun run -> run(run);
+            case HandlerExpression handler -> new HandlerExpression(handler.parameters(), join(handler.body()), handler.position());
+            case ConditionExpression condition -> {
+                var tested = nested(condition.condition());
+                close();
+                yield new ConditionExpression(tested, join(condition.left()), join(condition.right()), condition.position());
+            }
+            default -> ExpressionMapper.map(expression, this::nested);
         };
     }
 
@@ -129,6 +151,6 @@ final class RunJoining {
     }
 
     private static boolean isPlain(Expression value) {
-        return value instanceof LiteralExpression || value instanceof VariableExpression;
+        return value instanceof LiteralExpression || value instanceof VariableExpression || value instanceof ServerRun;
     }
 }

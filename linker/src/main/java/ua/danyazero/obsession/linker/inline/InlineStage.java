@@ -11,7 +11,7 @@ import ua.danyazero.obsession.blueprint.expression.ListQuery;
 import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.linker.Children;
-import ua.danyazero.obsession.linker.ExpressionMapper;
+import ua.danyazero.obsession.blueprint.ExpressionMapper;
 import ua.danyazero.obsession.linker.Units;
 import ua.danyazero.obsession.linker.closure.Closure;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;

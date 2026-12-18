@@ -4,6 +4,7 @@ import com.sun.source.tree.MethodInvocationTree;
 import org.junit.jupiter.api.Test;
 
 import ua.danyazero.obsession.analyzer.Constructors;
+import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.Owner;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -14,6 +15,7 @@ import ua.danyazero.obsession.blueprint.action.CodePart;
 import ua.danyazero.obsession.blueprint.RunWrite;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
+import ua.danyazero.obsession.blueprint.expression.ListAdd;
 import ua.danyazero.obsession.blueprint.expression.CallbackCall;
 import ua.danyazero.obsession.blueprint.expression.IfStatement;
 import ua.danyazero.obsession.blueprint.expression.ServerRun;
@@ -63,6 +65,7 @@ class HandlerLoweringTest {
     private static final String SERVER = """
                 interface Repo { void save(int value); int count(); int next(); }
                 @ua.danyazero.obsession.api.State int total;
+                @ua.danyazero.obsession.api.State ua.danyazero.obsession.api.list.ReactiveList<Integer> numbers;
             """;
 
     private final Diagnostics diagnostics = mock(Diagnostics.class);
@@ -304,13 +307,34 @@ class HandlerLoweringTest {
     }
 
     @Test
-    void dependencyOutsideAStatementOfItsOwn_isReported() throws Exception {
-        stubErrors();
+    void conditionThatUsesADependency_isARunWithAValue_thatJoinsTheRunBefore() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class,
+                lower("onServer", "(Repo repo) -> { repo.save(1); if (repo.count() > 0) total = 1; repo.save(2); }", SERVER));
 
-        var result = lower("onServer", "(Repo repo) -> { if (repo.count() > 0) total = 1; }", SERVER);
+        var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
+        var save = assertInstanceOf(ServerRun.class, statements.get(0));
+        var condition = assertInstanceOf(ServerRun.class, assertInstanceOf(IfStatement.class, statements.get(1)).condition());
+        var after = assertInstanceOf(ServerRun.class, statements.get(2));
+        assertTrue(condition.value());
+        assertEquals(List.of(save.request(), 1), List.of(condition.request(), condition.index()));
+        assertNotEquals(save.request(), after.request());
+        var action = owner.actions().stream().filter(it -> it.name().equals(condition.action())).findFirst().orElseThrow();
+        assertEquals(ActionResult.VALUE, action.result());
+        assertEquals("boolean", action.valueType());
+        assertEquals(List.of(new CodePart.Variable("repo"), new CodePart.Text(".count() > 0")), action.code());
+        verifyNoInteractions(diagnostics);
+    }
 
-        assertTrue(result.isError());
-        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), eq("repo"));
+    @Test
+    void listAdditionOfAServerValue_staysInTheBrowser() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class,
+                lower("onServer", "(Repo repo) -> numbers.add(repo.next() + total)", SERVER));
+
+        var add = assertInstanceOf(ListAdd.class, handler.body());
+        var run = assertInstanceOf(ServerRun.class, add.value());
+        assertTrue(run.value());
+        assertEquals(List.of("total"), run.arguments().stream().map(RunArgument::key).toList());
+        verifyNoInteractions(diagnostics);
     }
 
     @Test
@@ -376,13 +400,15 @@ class HandlerLoweringTest {
     }
 
     @Test
-    void argumentThatUsesADependency_isReported() throws Exception {
-        stubErrors();
+    void helperArgumentThatUsesADependency_isARunWithAValue() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class,
+                lower("onServer", "(Repo repo) -> create(repo.count())", SERVER + "void create(int value) { total = value; }"));
 
-        var result = lower("onServer", "(Repo repo) -> create(repo.count())", SERVER + "void create(int value) { total = value; }");
-
-        assertTrue(result.isError());
-        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED), eq("repo"));
+        var call = assertInstanceOf(CallbackCall.class, handler.body());
+        var run = assertInstanceOf(ServerRun.class, call.arguments().getFirst());
+        assertTrue(run.value());
+        assertEquals("int", owner.actions().getFirst().valueType());
+        verifyNoInteractions(diagnostics);
     }
 
     @Test
@@ -480,7 +506,8 @@ class HandlerLoweringTest {
 
     private Expression lower(String attribute, String argument, String members) throws Exception {
         var fx = JavacFixture.compile(PRELUDE + members + "\n    Object x = attrs()." + attribute + "(" + argument + ");\n}\n");
-        var scope = fx.scopeOfInitializer("x");
+        var initializer = fx.scopeOfInitializer("x");
+        var scope = new Scope(new Owner(initializer.owner().getQualifiedName(), true), initializer.path());
         owner = scope.owner();
         var invocation = (MethodInvocationTree) scope.path().getLeaf();
 

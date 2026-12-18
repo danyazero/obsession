@@ -3,22 +3,23 @@ package ua.danyazero.obsession.analyzer.lowering;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
+import java.util.Set;
 import ua.danyazero.obsession.analyzer.Javac;
 
 import javax.lang.model.element.Element;
 
-final class LocalUses extends TreePathScanner<Boolean, Void> {
+final class Uses extends TreePathScanner<Boolean, Void> {
 
     private final Javac javac;
-    private final Element variable;
+    private final Set<? extends Element> variables;
 
-    private LocalUses(Javac javac, Element variable) {
+    private Uses(Javac javac, Set<? extends Element> variables) {
         this.javac = javac;
-        this.variable = variable;
+        this.variables = variables;
     }
 
-    static boolean isUsed(Javac javac, TreePath declaration) {
-        var used = new LocalUses(javac, javac.elementOf(declaration)).scan(declaration.getParentPath(), null);
+    static boolean any(Javac javac, Set<? extends Element> variables, TreePath tree) {
+        var used = new Uses(javac, variables).scan(tree, null);
 
         return Boolean.TRUE.equals(used);
     }
@@ -30,6 +31,6 @@ final class LocalUses extends TreePathScanner<Boolean, Void> {
 
     @Override
     public Boolean visitIdentifier(IdentifierTree tree, Void unused) {
-        return variable.equals(javac.elementOf(getCurrentPath()));
+        return variables.contains(javac.elementOf(getCurrentPath()));
     }
 }

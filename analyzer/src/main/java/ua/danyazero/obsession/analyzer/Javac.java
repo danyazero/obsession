@@ -302,11 +302,6 @@ public class Javac {
         return isAssignable(type, REF);
     }
 
-    public boolean isRefMethod(ExecutableElement method) {
-        return method.getEnclosingElement() instanceof TypeElement owner
-                && owner.getQualifiedName().contentEquals(REF);
-    }
-
     public boolean isListOf(ExecutableElement method) {
         return method.getSimpleName().contentEquals("of")
                 && method.getModifiers().contains(Modifier.STATIC)

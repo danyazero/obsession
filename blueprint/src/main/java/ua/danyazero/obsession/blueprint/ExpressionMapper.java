@@ -1,12 +1,5 @@
-package ua.danyazero.obsession.linker;
+package ua.danyazero.obsession.blueprint;
 
-import ua.danyazero.obsession.blueprint.Argument;
-import ua.danyazero.obsession.blueprint.CatchClause;
-import ua.danyazero.obsession.blueprint.FieldValue;
-import ua.danyazero.obsession.blueprint.ListStage;
-import ua.danyazero.obsession.blueprint.LocalBinding;
-import ua.danyazero.obsession.blueprint.RunArgument;
-import ua.danyazero.obsession.blueprint.RunWrite;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;

@@ -5,8 +5,6 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.list.EditStep;
-import ua.danyazero.obsession.api.list.RefActions;
-import ua.danyazero.obsession.api.list.RefReads;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.RefActionKind;
@@ -90,17 +88,7 @@ public class RefLowering {
         return diagnostics.error(at.path(), ErrorCode.VALUE_REF_EDIT_UNSUPPORTED, edit);
     }
 
-    Expression invocation(MethodInvocationTree invocation, MemberSelectTree select, ExecutableElement method, Scope scope) {
-        var reads = method.getAnnotation(RefReads.class);
-        if (reads != null) return read(select, reads.value(), scope);
-
-        var action = method.getAnnotation(RefActions.class);
-        if (action != null) return action(invocation, select, action.value(), scope);
-
-        return diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, invocation);
-    }
-
-    private Expression action(MethodInvocationTree invocation, MemberSelectTree select, RefActionKind actionKind, Scope scope) {
+    Expression action(MethodInvocationTree invocation, MemberSelectTree select, RefActionKind actionKind, Scope scope) {
         if (!canAct(select.getIdentifier(), scope)) return Expression.ERROR;
 
         var ref = ref(select.getExpression(), scope);
