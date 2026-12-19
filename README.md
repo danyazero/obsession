@@ -36,6 +36,8 @@ public class Counter implements ReactiveComponent {
   does not build the page again.
 - **Server Data Loading:** a `@Load` method fills the state on the server before the component
   renders. Its parameters are Spring beans.
+- **Server Handlers:** an event handler can call your services on the server. You write no
+  endpoint, and the view can show if a call is in progress or failed.
 - **Page Head:** a `@Head` method gives the description, the links and the other tags of `<head>`,
   also from the loaded data. It runs only on the server.
 - **Compile-Time Checks:** a mistake in `render()` or in a handler is a compiler error with a
@@ -370,6 +372,103 @@ public class TodoPage implements ReactiveComponent {
 sees the loaded tasks. The server writes the head one time: a task that you add later does not
 change the title.
 
+### 10. Save a new task on the server
+
+The loader reads the tasks from the service, but a task that you add stays in the browser. When you
+open the page again, the task is gone. To keep it, the handler must give it to the service.
+
+First, the service keeps its tasks and gets a method that adds a task. The tasks stay in memory
+here; a real service writes them to a database:
+
+```java
+@Service
+public class TaskService {
+
+    private final List<Task> tasks = new ArrayList<>(List.of(
+            new Task(1, "Read the README", true),
+            new Task(2, "Build a todo app", false)
+    ));
+
+    public synchronized List<Task> findAll() {
+        return List.copyOf(tasks);
+    }
+
+    public synchronized Task add(String title) {
+        if (title.isBlank()) {
+            throw new IllegalArgumentException("Write a title first");
+        }
+        var task = new Task(tasks.size() + 1, title, false);
+        tasks.add(task);
+        return task;
+    }
+}
+```
+
+A handler can take a Spring bean as a parameter, as a loader does. Change `add` in `NewTask`:
+
+```java
+Consumer<Task> onAdd;
+
+@State String title = "";
+
+public NewTask(Consumer<Task> onAdd) {
+    this.onAdd = onAdd;
+}
+
+void add(TaskService service) {
+    var text = title;
+    title = "";
+    try {
+        onAdd.accept(service.add(text));
+    } catch (Exception failure) {
+        title = text;
+    }
+}
+```
+
+This is a server handler. The processor divides it: `service.add(text)` uses the bean, so it runs
+on the server. All other code runs in the browser. When you click "Add", the input becomes empty at
+once, and the browser sends a request with the value of `text`. The server calls the service and
+sends back the new task, and the browser gives it to `onAdd`. If the call fails, the `catch` clause
+puts the text back into the input. The browser can send any value, so the service checks the title.
+
+The service gives the id now, so `NewTask` gives a `Task` to the page, not a title. The page only
+adds it to the list, and it does not need `nextId` any more:
+
+```java
+@Load
+void load(TaskService service) {
+    tasks = ReactiveList.copyOf(service.findAll());
+}
+
+// in render():
+new NewTask(task -> tasks.add(task)),
+```
+
+The request takes some time. To show it, `NewTask` reads the status of its handler:
+
+```java
+import static ua.danyazero.obsession.api.action.HandlerStatus.*;
+
+@Override
+public ReactiveView render() {
+    return div(
+            input(...),
+            button(it -> it
+                    .disabled(isPending(this::add))
+                    .onClick(this::add), Text.of("Add")),
+            isFailed(this::add) ? p(Text.of(errorOf(this::add))) : null
+    );
+}
+```
+
+`isPending(this::add)` is `true` while the call runs, so the button is disabled. `isFailed(this::add)`
+is `true` when the last call failed, and only then the page shows the paragraph with the error.
+`errorOf(this::add)` gives the message of the exception. When a new call starts, the error goes
+away, and the paragraph too. The `catch` clause puts the text back, but it does not hide the error:
+the status records it. Thus the component has no field for the pending state and no field for the
+error.
+
 ## How it works
 
 `render()` does not run on every change. The processor reads it when you compile the project, so
@@ -377,8 +476,10 @@ it must be code that the processor can understand: elements, components, `@State
 constructor parameters, lists and simple expressions. From it, the processor makes:
 
 - Java code that runs the loaders and writes the HTML of the page on the server,
+- Java code that runs the server part of each server handler when the browser calls it,
 - a JavaScript module that connects that HTML to the state and runs the event handlers,
 - a stylesheet with the styles of every component.
 
-If `render()` or a handler uses something that cannot run in the browser, the build fails with an
-`OBS-...` error at that line.
+In a handler, only the code that uses a Spring bean runs on the server. If `render()` or other code
+of a handler uses something that cannot run in the browser, the build fails with an `OBS-...` error
+at that line.
