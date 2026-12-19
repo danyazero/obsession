@@ -8,9 +8,9 @@ import type {Page} from "./page.ts";
 import {bindShow} from "./regions/show.ts";
 import {bindSlot} from "./regions/slot.ts";
 import {bindList} from "./regions/list.ts";
-import {Queue, type Queued} from "./queue.ts";
+import {Queue, queued, type Queued} from "./queue.ts";
 
-export type {HydrationError} from "./page.ts";
+export type {HandlerError, HydrationError, PageError} from "./page.ts";
 
 export type UnitFunction = (u: Unit, p: Props, s: State) => void;
 
@@ -122,7 +122,7 @@ export class Binder {
             queue: () => {
                 const queue = new Queue();
                 scope.add(() => queue.stop());
-                return (handler) => (...args) => queue.run(() => handler(...args));
+                return queued(queue, page);
             },
             component: (id, child, fn, props = {}, seeds) => {
                 if (descriptor.children[id] !== "c") {

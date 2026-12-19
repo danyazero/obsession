@@ -45,7 +45,7 @@ public class JsServerHandlerTest {
                   } finally {
                     endBatch();
                   }
-                  r$0 = await call("k3f9a", [
+                  r$0 = await call(null, "k3f9a", [
                     { action: "add", args: () => ({ title: title$ }), writes: ["saved"] },
                     { action: "add.2", args: () => ({}) },
                     { action: "add.3", args: () => ({ saved: saved$, title: title$ }), writes: ["stats"] }
@@ -82,7 +82,7 @@ public class JsServerHandlerTest {
         assertEquals("""
                 onClick: async () => {
                   let r$0;
-                  r$0 = await call("k3f9a", [
+                  r$0 = await call(null, "k3f9a", [
                     { action: "add", args: () => ({ title: $draft() }) }
                   ]);
                   const v$0_0 = await run(r$0, 0);
@@ -106,7 +106,7 @@ public class JsServerHandlerTest {
         assertEquals("""
                 onClick: async () => {
                   let r$0;
-                  r$0 = await call("k3f9a", [
+                  r$0 = await call(null, "k3f9a", [
                     { action: "save", args: () => ({}) },
                     { action: "exists", args: () => ({}) }
                   ]);
@@ -136,7 +136,7 @@ public class JsServerHandlerTest {
         assertEquals("""
                 onClick: async () => {
                   let r$0, r$1;
-                  r$0 = await call("k3f9a", [
+                  r$0 = await call(null, "k3f9a", [
                     { action: "save", args: () => ({ draft: $draft() }) }
                   ]);
                   const v$0_0 = await run(r$0, 0);
@@ -148,7 +148,7 @@ public class JsServerHandlerTest {
                       endBatch();
                     }
                   } else {
-                    r$1 = await call("k3f9a", [
+                    r$1 = await call(null, "k3f9a", [
                       { action: "save.2", args: () => ({}) }
                     ]);
                     const v$1_0 = await run(r$1, 0);
@@ -184,12 +184,12 @@ public class JsServerHandlerTest {
                 onClick: async () => {
                   let r$0, r$1;
                   try {
-                    r$0 = await call("k3f9a", [
+                    r$0 = await call(null, "k3f9a", [
                       { action: "close", args: () => ({}) }
                     ]);
                     await run(r$0, 0);
                   } finally {
-                    r$1 = await call("k3f9a", [
+                    r$1 = await call(null, "k3f9a", [
                       { action: "close.2", args: () => ({}), writes: ["stats"] }
                     ]);
                     const v$1_0 = await run(r$1, 0);
@@ -224,7 +224,7 @@ public class JsServerHandlerTest {
                   }
                   await (async (name$) => {
                     let saved$;
-                    r$0 = await call("k3f9a", [
+                    r$0 = await call(null, "k3f9a", [
                       { action: "add", args: () => ({ name: name$ }), writes: ["saved"] }
                     ]);
                     const v$0_0 = await run(r$0, 0);
@@ -250,7 +250,7 @@ public class JsServerHandlerTest {
                 onClick: async () => {
                   let r$0;
                   const h$0_0 = await (async () => {
-                    r$0 = await call("k3f9a", [
+                    r$0 = await call(null, "k3f9a", [
                       { action: "create", args: () => ({}) }
                     ]);
                     const v$0_0 = await run(r$0, 0);
@@ -300,13 +300,13 @@ public class JsServerHandlerTest {
                 onClick: async () => {
                   let r$412;
                   await (async () => {
-                    r$412 = await call("k3f9a", [
+                    r$412 = await call(null, "k3f9a", [
                       { action: "create", args: () => ({}) }
                     ]);
                     await run(r$412, 0);
                   })();
                   await (async () => {
-                    r$412 = await call("k3f9a", [
+                    r$412 = await call(null, "k3f9a", [
                       { action: "create", args: () => ({}) }
                     ]);
                     await run(r$412, 0);

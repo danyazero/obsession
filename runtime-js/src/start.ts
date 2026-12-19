@@ -2,13 +2,13 @@ import { kind } from "./descriptor.ts";
 import type { Descriptor } from "./descriptor.ts";
 import { index } from "./index.ts";
 import type { Dispose } from "./scope.ts";
-import { Page, type HydrationError } from "./page.ts";
+import { Page, type PageError } from "./page.ts";
 import { Binder, type UnitFunction } from "./bind.ts";
 import { showFailure } from "./failure.ts";
 
 export interface StartOptions {
     readonly root?: Node;
-    readonly onError?: (error: HydrationError) => void;
+    readonly onError?: (error: PageError) => void;
 }
 
 const running = new WeakSet<Node>();

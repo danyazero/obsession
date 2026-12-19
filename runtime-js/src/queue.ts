@@ -1,4 +1,11 @@
-export type Queued = <A extends unknown[]>(handler: (...args: A) => Promise<unknown>) => (...args: A) => Promise<unknown>;
+import type { Page } from "./page.ts";
+import { HandlerStatus } from "./status.ts";
+
+export interface Queued {
+    <A extends unknown[]>(status: HandlerStatus | null, handler: (...args: A) => Promise<unknown>): (...args: A) => Promise<void>;
+
+    status(handler: string): HandlerStatus;
+}
 
 export class Queue {
     private tail: Promise<unknown> = Promise.resolve();
@@ -14,4 +21,29 @@ export class Queue {
     stop(): void {
         this.stopped = true;
     }
+}
+
+export function queued(queue: Queue, page: Page): Queued {
+    const statuses = new Map<string, HandlerStatus>();
+    const status = (handler: string) => {
+        let found = statuses.get(handler);
+        if (found === undefined) {
+            found = new HandlerStatus(handler);
+            statuses.set(handler, found);
+        }
+        return found;
+    };
+
+    const call = <A extends unknown[]>(status: HandlerStatus | null, handler: (...args: A) => Promise<unknown>) =>
+        (...args: A): Promise<void> => {
+            status?.enter();
+            return queue.run(() => {
+                status?.clear();
+                return handler(...args);
+            })
+                .then(() => {}, (error: unknown) => page.fail(status?.handler ?? null, error))
+                .finally(() => status?.leave());
+        };
+
+    return Object.assign(call, { status });
 }

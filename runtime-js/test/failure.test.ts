@@ -23,7 +23,9 @@ afterEach(() => {
 function run(html: string) {
     document.body.innerHTML = html;
     const unit = vi.fn<UnitFunction>();
-    const stop = start(descriptor(0, ""), unit, {onError: (error) => errors.push(error)});
+    const stop = start(descriptor(0, ""), unit, {onError: (error) => {
+        if (error.kind === "hydration") errors.push(error);
+    }});
 
     return {unit, stop};
 }
@@ -40,6 +42,7 @@ test("shows the error page in place of the body, and does not bind the page", ()
     expect(unit).not.toHaveBeenCalled();
     expect(stop).toBeTypeOf("function");
     expect(errors).toEqual([{
+        kind: "hydration",
         message: "The render of the page failed on the server",
         problems: [
             "The incident id is 7f3c",
@@ -62,6 +65,7 @@ test("keeps the body when there is no error page, and reports it", () => {
     expect(document.body.innerHTML).toBe(html);
     expect(unit).not.toHaveBeenCalled();
     expect(errors).toEqual([{
+        kind: "hydration",
         message: "The page shows no error page",
         problems: ["There is no template with the id o:failure-page"],
     }]);

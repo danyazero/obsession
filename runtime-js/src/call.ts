@@ -1,4 +1,5 @@
 import { JavaException } from "./errors.ts";
+import type { HandlerStatus } from "./status.ts";
 
 export interface Run {
     readonly action: string;
@@ -17,6 +18,7 @@ export type Outcome =
     | { readonly kind: "lost"; readonly exception: JavaException };
 
 export interface Call {
+    readonly status: HandlerStatus | null;
     readonly hash: string;
     readonly runs: readonly Run[];
     readonly outcome: Outcome;
@@ -37,8 +39,8 @@ export const TRANSPORT = Object.freeze([
 
 const NOT_JSON = Symbol("not JSON");
 
-export async function call(hash: string, runs: readonly Run[]): Promise<Call> {
-    return { hash, runs, outcome: await send(hash, runs), retry: null };
+export async function call(status: HandlerStatus | null, hash: string, runs: readonly Run[]): Promise<Call> {
+    return { status, hash, runs, outcome: await send(hash, runs), retry: null };
 }
 
 export async function run(request: Call, index: number): Promise<RunResult> {
@@ -47,16 +49,21 @@ export async function run(request: Call, index: number): Promise<RunResult> {
     }
 
     const { outcome } = request;
-    if (outcome.kind === "lost") throw outcome.exception;
+    if (outcome.kind === "lost") throw failed(request, outcome.exception);
     if (outcome.kind === "done" || index < outcome.results.length) return outcome.results[index];
-    if (index === outcome.results.length) throw outcome.exception;
+    if (index === outcome.results.length) throw failed(request, outcome.exception);
 
     if (request.retry === null) {
-        request.retry = { from: index, call: await call(request.hash, request.runs.slice(index)) };
+        request.retry = { from: index, call: await call(request.status, request.hash, request.runs.slice(index)) };
     }
     const { from, call: retry } = request.retry;
     if (index < from) throw new RangeError(`The run ${index} comes after the run ${from}`);
     return run(retry, index - from);
+}
+
+function failed(request: Call, exception: JavaException): JavaException {
+    request.status?.fail(exception);
+    return exception;
 }
 
 async function send(hash: string, runs: readonly Run[]): Promise<Outcome> {

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import {computed, signal} from "alien-signals";
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
-import {type HydrationError, type Item, type UnitFunction} from "../src/bind.ts";
+import {type HandlerError, type HydrationError, type Item, type PageError, type UnitFunction} from "../src/bind.ts";
 import {start} from "../src/start.ts";
 import {type Descriptor, descriptor} from "../src/descriptor.ts";
 import {delegateEvents, fragment, listen, template, text} from "../src/dom.ts";
@@ -10,10 +10,12 @@ import {field, type ListState, listState} from "../src/list-state.ts";
 import {query, reversed} from "../src/query.ts";
 
 let errors: HydrationError[];
+let failures: HandlerError[];
 let stop: (() => void) | undefined;
 
 beforeEach(() => {
     errors = [];
+    failures = [];
     vi.spyOn(console, "error").mockImplementation(() => {
     });
     vi.spyOn(console, "warn").mockImplementation(() => {
@@ -29,9 +31,17 @@ afterEach(() => {
 function run(html: string, d: Descriptor, fn: UnitFunction) {
     stop?.();
     document.body.innerHTML = html;
-    stop = start(d, fn, {onError: (error) => errors.push(error)});
+    stop = start(d, fn, {onError: report});
 
     return stop;
+}
+
+function report(error: PageError) {
+    if (error.kind === "hydration") {
+        errors.push(error);
+    } else {
+        failures.push(error);
+    }
 }
 
 function block(json: string) {
@@ -54,7 +64,7 @@ describe("binding of the page", () => {
         let open!: () => void;
         const first = new Promise<void>(resolve => open = resolve);
         const stop = run(`<!--$k3f9a id=0--><!--/-->`, descriptor(0, ""), (u) => {
-            queued = u.queue()(async (n: number) => {
+            queued = u.queue()(null, async (n: number) => {
                 if (n === 1) await first;
                 done.push(n);
             });
@@ -68,6 +78,22 @@ describe("binding of the page", () => {
         await Promise.all([one, two]);
 
         expect(done).toEqual([1]);
+    });
+
+    test("reports a failure of a server handler to onError", async () => {
+        let save: (() => Promise<void>) | undefined;
+        const error = new TypeError("x is undefined");
+        run(`<!--$k3f9a id=0--><!--/-->`, descriptor(0, ""), (u) => {
+            const queue = u.queue();
+            save = queue(queue.status("save"), async () => {
+                throw error;
+            });
+        });
+
+        await save!();
+
+        expect(failures).toEqual([{kind: "handler", handler: "save", error}]);
+        expect(errors).toEqual([]);
     });
 
     test("gives a unit a computed value that the unit owns", () => {
@@ -178,6 +204,7 @@ describe("address check", () => {
 
         expect(bound).toBe(false);
         expect(errors).toEqual([{
+            kind: "hydration",
             message: "The unit U_k3f9a at <!--$k3f9a id=0--> stays static",
             problems: ["There is no element with the o:id 1"],
         }]);
@@ -242,10 +269,10 @@ describe("error policy", () => {
         const U_k3f9a = vi.fn<UnitFunction>();
         document.body.innerHTML = `<!--$k3f9a id=0--><!--/-->`;
 
-        const first = start(descriptor(0, ""), U_k3f9a, {onError: (error) => errors.push(error)});
-        start(descriptor(0, ""), U_k3f9a, {onError: (error) => errors.push(error)});
+        const first = start(descriptor(0, ""), U_k3f9a, {onError: report});
+        start(descriptor(0, ""), U_k3f9a, {onError: report});
         first();
-        stop = start(descriptor(0, ""), U_k3f9a, {onError: (error) => errors.push(error)});
+        stop = start(descriptor(0, ""), U_k3f9a, {onError: report});
 
         expect(U_k3f9a).toHaveBeenCalledTimes(2);
         expect(errors.map((error) => error.message)).toEqual(["The page is not started again"]);
@@ -265,6 +292,7 @@ describe("error policy", () => {
 
         expect(calls).toBe(1);
         expect(errors).toEqual([{
+            kind: "hydration",
             message: "The unit U_k3f9a at <!--$k3f9a id=0--> stays static, because its init failed",
             problems: ["Error: broken"],
         }]);
@@ -280,11 +308,12 @@ describe("error policy", () => {
         };
 
         const first = run(`<!--$k3f9a id=0--><!--/-->`, broken, U_k3f9a);
-        stop = start(descriptor(0, ""), U_k3f9a, {onError: (error) => errors.push(error)});
+        stop = start(descriptor(0, ""), U_k3f9a, {onError: report});
 
         expect(first).toBeTypeOf("function");
         expect(U_k3f9a).toHaveBeenCalledOnce();
         expect(errors).toEqual([{
+            kind: "hydration",
             message: "The page stays static, because its binding failed",
             problems: ["Error: broken"],
         }]);

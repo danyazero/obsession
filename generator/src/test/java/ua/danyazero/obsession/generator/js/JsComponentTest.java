@@ -90,18 +90,18 @@ public class JsComponentTest {
                   const $open = signal(s.open);
                   const queue = u.queue();
                   const e0 = u.el[0];
-                  u.listen(e0, "click", queue(async () => {
+                  u.listen(e0, "click", queue(null, async () => {
                     let r$0;
-                    r$0 = await call("k3f9a", [
+                    r$0 = await call(null, "k3f9a", [
                       { action: "save", args: () => ({}) }
                     ]);
                     await run(r$0, 0);
                   }), true);
                   const U_k3f9a_t0 = (u) => {
                     const e0 = u.el[0];
-                    u.listen(e0, "click", queue(async () => {
+                    u.listen(e0, "click", queue(null, async () => {
                       let r$0;
-                      r$0 = await call("k3f9a", [
+                      r$0 = await call(null, "k3f9a", [
                         { action: "save.2", args: () => ({}) }
                       ]);
                       await run(r$0, 0);

@@ -363,7 +363,7 @@ public class JsComponent {
         if (runs.isEmpty()) {
             expressions.statements().handler(js, before, handler, after);
         } else {
-            new JsServerHandler(expressions, new ServerCalls(hashes, runs)).print(js, before + "queue(", handler, ")" + after);
+            new JsServerHandler(expressions, new ServerCalls(hashes, runs)).print(js, before + "queue(null, ", handler, ")" + after);
         }
     }
 

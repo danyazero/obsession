@@ -144,7 +144,7 @@ final class JsServerHandler {
 
     private void call(JsWriter js, int request) {
         var runs = calls.request(request);
-        js.open(ServerCalls.name(request) + " = await " + expressions.runtime(RuntimeName.CALL) + "(" + JsWriter.string(calls.hash(request)) + ", [");
+        js.open(ServerCalls.name(request) + " = await " + expressions.runtime(RuntimeName.CALL) + "(null, " + JsWriter.string(calls.hash(request)) + ", [");
         for (int i = 0; i < runs.size(); i++) {
             js.line(run(runs.get(i)) + (i < runs.size() - 1 ? "," : ""));
         }
