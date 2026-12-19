@@ -29,6 +29,7 @@ import static org.mockito.Mockito.*;
 
 class ComponentLoweringTest {
     private static final String PRELUDE = """
+            import ua.danyazero.obsession.api.Bound;
             import ua.danyazero.obsession.api.Page;
             import ua.danyazero.obsession.api.State;
             import ua.danyazero.obsession.api.component.ReactiveComponent;
@@ -688,6 +689,71 @@ class ComponentLoweringTest {
                 """);
 
         verify(diagnostics, times(7)).error(any(), eq(ErrorCode.COMPONENT_CONSTRUCTOR_BODY));
+    }
+
+    @Test
+    void boundField_thatEachConstructorSetsOnce_isNotReported() throws Exception {
+        lower("""
+                class T implements ReactiveComponent {
+                    @Bound String value;
+                    String label;
+                    T(String value) { this.value = value; }
+                    T(String label, String value) { this(value); this.label = label; }
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics, never()).error(any(), any(), any(Object[].class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "@Bound static String value; T(String value) { }",
+            "@Bound final String value; T(String value) { this.value = value; }",
+            "@Bound String value = \"\"; T(String value) { this.value = value; }",
+            "@Bound @State String value; T(String value) { this.value = value; }",
+            "@Bound String value;",
+            "@Bound String value; T(String value) { this.value = value; } T() { }",
+            "@Bound String value; T(String value) { this.value = value.trim(); }",
+            "@Bound String value; T(String value) { this.value = value; } T() { this(\"\"); }"
+    })
+    void boundField_thatCannotPointToAFieldOfTheParent_isReported_atTheField(String members) throws Exception {
+        var at = ArgumentCaptor.forClass(TreePath.class);
+
+        lower("class T implements ReactiveComponent { " + members + " public ReactiveView render() { return null; } }");
+
+        verify(diagnostics).error(at.capture(), eq(ErrorCode.COMPONENT_BOUND_DECLARATION), eq("value"));
+        assertEquals(Tree.Kind.VARIABLE, at.getValue().getLeaf().getKind());
+    }
+
+    @Test
+    void boundField_ofAStaticComponent_isReported() throws Exception {
+        lower("""
+                class T implements StaticComponent {
+                    @Bound String value;
+                    T(String value) { this.value = value; }
+                    public StaticView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_BOUND_STATIC), eq("T"));
+        verify(diagnostics, never()).error(any(), eq(ErrorCode.COMPONENT_BOUND_DECLARATION), any(Object[].class));
+    }
+
+    @Test
+    void boundList_isReported() throws Exception {
+        lower("""
+                import ua.danyazero.obsession.api.list.ReactiveList;
+
+                class T implements ReactiveComponent {
+                    @Bound ReactiveList<String> items;
+                    T(ReactiveList<String> items) { this.items = items; }
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_BOUND_LIST), eq("items"));
+        verify(diagnostics, never()).error(any(), eq(ErrorCode.COMPONENT_BOUND_DECLARATION), any(Object[].class));
     }
 
     @Test

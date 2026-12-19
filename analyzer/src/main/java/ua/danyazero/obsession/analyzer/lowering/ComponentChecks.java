@@ -8,6 +8,7 @@ import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
+import ua.danyazero.obsession.api.Bound;
 import ua.danyazero.obsession.api.Head;
 import ua.danyazero.obsession.api.Load;
 import ua.danyazero.obsession.api.Page;
@@ -33,6 +34,7 @@ class ComponentChecks {
         reportPrivateFields(type);
         reportConstructorBodies(type);
         reportDollarNames(type);
+        reportBoundFields(type);
         reportPage(type);
     }
 
@@ -60,6 +62,16 @@ class ComponentChecks {
                                                     && invocation.getArguments().stream().allMatch(it -> isParameter(it, constructor));
             default -> false;
         };
+    }
+
+    private boolean isBoundDeclaration(TypeElement type, VariableElement field, TreePath at) {
+        var modifiers = field.getModifiers();
+        if (modifiers.contains(Modifier.STATIC) || modifiers.contains(Modifier.FINAL)) return false;
+        if (field.getAnnotation(State.class) != null) return false;
+        if (at.getLeaf() instanceof VariableTree declaration && declaration.getInitializer() != null) return false;
+
+        return ElementFilter.constructorsIn(type.getEnclosedElements()).stream()
+                .allMatch(constructor -> constructors.setsFromParameter(constructor, field));
     }
 
     private boolean isReadByRenderer(TypeElement type, VariableElement field) {
@@ -116,6 +128,25 @@ class ComponentChecks {
                         diagnostics.error(new TreePath(body, statement), ErrorCode.COMPONENT_CONSTRUCTOR_BODY);
                     }
                 }
+            }
+        }
+    }
+
+    private void reportBoundFields(TypeElement type) {
+        var isReactive = javac.isReactiveComponent(type.asType());
+        for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
+            if (field.getAnnotation(Bound.class) == null) continue;
+
+            var at = javac.pathOf(field);
+            var name = field.getSimpleName().toString();
+            if (!isBoundDeclaration(type, field, at)) {
+                diagnostics.error(at, ErrorCode.COMPONENT_BOUND_DECLARATION, name);
+            }
+            if (!isReactive) {
+                diagnostics.error(at, ErrorCode.COMPONENT_BOUND_STATIC, type.getQualifiedName().toString());
+            }
+            if (javac.isReactiveList(field.asType())) {
+                diagnostics.error(at, ErrorCode.COMPONENT_BOUND_LIST, name);
             }
         }
     }

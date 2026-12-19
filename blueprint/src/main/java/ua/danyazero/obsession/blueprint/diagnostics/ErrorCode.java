@@ -369,6 +369,20 @@ public enum ErrorCode {
             + "from these assignments only. Compute the value in the parent and pass it, or give a @State field "
             + "a constant initializer."),
 
+    COMPONENT_BOUND_DECLARATION(
+            "@Bound field '%1$s' must be set once in each constructor, from a parameter, as 'this.%1$s = %1$s'. "
+            + "It points to a field of the parent, so it cannot have its own value: no initializer, no static, "
+            + "no final, no @State."),
+
+    COMPONENT_BOUND_STATIC(
+            "'%s' is a static component, so it has no event handlers and cannot change a @Bound field. Make it "
+            + "a ReactiveComponent, or remove @Bound to only read the value."),
+
+    COMPONENT_BOUND_LIST(
+            "@Bound field '%s' is a ReactiveList. A list has its own operations, and a child cannot use them on "
+            + "the list of its parent. Remove @Bound to only read the list, and give the child a callback prop "
+            + "that changes the list in the parent."),
+
     STYLE_NOT_A_CHAIN(
             "A style must be a chain of declarations, like s -> s.color(...).display(...). "
             + "A block body cannot be compiled to CSS."),

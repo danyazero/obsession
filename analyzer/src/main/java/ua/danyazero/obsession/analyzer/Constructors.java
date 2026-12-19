@@ -85,6 +85,12 @@ public final class Constructors {
         return binding;
     }
     
+    public boolean setsFromParameter(ExecutableElement constructor, VariableElement field) {
+        return sourceBindingOf(constructor).parameters().stream()
+                .flatMap(parameter -> parameter.targets().stream())
+                .anyMatch(target -> target.field().equals(nameOf(field)));
+    }
+
     private Optional<ConstructorBinding> foreignBindingOf(ExecutableElement constructor, TypeElement owner) {
         var signature = String.join(",", parameterTypesOf(constructor));
         

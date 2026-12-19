@@ -164,6 +164,10 @@ public class Javac {
         return isAssignable(type, "ua.danyazero.obsession.api.component.Component");
     }
 
+    public boolean isReactiveComponent(TypeMirror type) {
+        return isAssignable(type, "ua.danyazero.obsession.api.component.ReactiveComponent");
+    }
+
     public boolean isHeadComponent(TypeMirror type) {
         return isAssignable(type, "ua.danyazero.obsession.api.component.HeadComponent");
     }
