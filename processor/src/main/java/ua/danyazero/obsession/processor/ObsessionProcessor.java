@@ -75,7 +75,7 @@ public final class ObsessionProcessor extends AbstractProcessor {
             if (isPage(type)) {
                 checkPath(type);
                 pages.add(type);
-            } else if (Units.hasState(units.get(type.getQualifiedName().toString()))) {
+            } else if (Units.isBoundary(units.get(type.getQualifiedName().toString()))) {
                 boundaries.add(type);
             }
         }

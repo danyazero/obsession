@@ -33,6 +33,10 @@ public class Units {
         };
     }
 
+    public static boolean isBoundary(Unit unit) {
+        return hasState(unit) || hasLoaders(unit) || hasServerRun(unit) || hasStatus(unit);
+    }
+
     public static boolean hasState(Unit unit) {
         return switch (unit) {
             case ComponentUnit component -> !component.blueprint().state().isEmpty();

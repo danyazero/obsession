@@ -781,6 +781,70 @@ public class CodeWriterTest {
     }
 
     @Test
+    void rowWithoutStateWithAServerHandler_getsARendererOfItsOwn() {
+        var result = Compilation.run(processor, HEADER + """
+                import static ua.danyazero.obsession.api.elements.ReactiveElements.button;
+                interface Tasks { void remove(String title); }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<String> titles = ReactiveList.of("a", "b");
+                    public ReactiveView render() { return div(titles.each(TaskRow::new)); }
+                }
+                class TaskRow implements ReactiveComponent {
+                    Ref<String> title;
+                    TaskRow(Ref<String> title) { this.title = title; }
+                    void remove(Tasks tasks) { tasks.remove(title.get()); }
+                    public ReactiveView render() { return button(it -> it.onClick(this::remove), Text.of(title.get())); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        assertTrue(result.generatedSource("TaskRow$$Renderer").isPresent(), result.files().toString());
+        assertTrue(result.generatedSource("Home$$Page").isPresent(), result.files().toString());
+    }
+
+    @Test
+    void componentWithoutStateWithALoader_getsARendererOfItsOwn() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    public ReactiveView render() { return div(new Clock()); }
+                }
+                class Clock implements ReactiveComponent {
+                    @ua.danyazero.obsession.api.Load void load(java.time.Clock clock) { clock.instant(); }
+                    public ReactiveView render() { return div(Text.of("now")); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        assertTrue(result.generatedSource("Clock$$Renderer").isPresent(), result.files().toString());
+        assertTrue(result.generatedSource("Home$$Page").isPresent(), result.files().toString());
+    }
+
+    @Test
+    void componentWithoutStateThatReadsAStatus_getsARendererOfItsOwn() {
+        var result = Compilation.run(processor, HEADER + """
+                import static ua.danyazero.obsession.api.action.HandlerStatus.*;
+                interface Server { void ping(); }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    public ReactiveView render() { return div(new Ping()); }
+                }
+                class Ping implements ReactiveComponent {
+                    void ping(Server server) { server.ping(); }
+                    public ReactiveView render() { return div(it -> it.onClick(this::ping), Text.of(isPending(this::ping) ? "..." : "Ping")); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        assertTrue(result.generatedSource("Ping$$Renderer").isPresent(), result.files().toString());
+        assertTrue(result.generatedSource("Home$$Page").isPresent(), result.files().toString());
+    }
+
+    @Test
     void ownElementFactory_isAnError_andThePageGetsNoCode() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/")
