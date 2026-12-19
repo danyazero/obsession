@@ -65,8 +65,8 @@ public class JavaExpressionsTest {
             argumentSet("value of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.VALUE), "self.task.get()"),
             argumentSet("index of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.INDEX), "self.task.index()"),
 
-            argumentSet("callback", new HandlerExpression(List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)), new BlockExpression(List.of(), AT), AT), "($p0, $p1) -> { }"),
-            argumentSet("callback without parameters", new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), "() -> { }"),
+            argumentSet("callback", new HandlerExpression(null, List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)), new BlockExpression(List.of(), AT), AT), "($p0, $p1) -> { }"),
+            argumentSet("callback without parameters", new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), "() -> { }"),
 
             argumentSet("pending handler on the server", new StatusRead("save", StatusFacet.PENDING, AT), "false"),
             argumentSet("failed handler on the server", new StatusRead("save", StatusFacet.FAILED, AT), "false"),

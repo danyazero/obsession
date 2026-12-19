@@ -20,6 +20,10 @@ public final class JsNames {
         return requireJava(name) + "$";
     }
 
+    public static String status(String handler) {
+        return "status$" + requireJava(handler);
+    }
+
     public static String element(Address address) {
         return "e" + address.value();
     }

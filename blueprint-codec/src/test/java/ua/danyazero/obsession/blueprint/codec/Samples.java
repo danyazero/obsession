@@ -32,6 +32,7 @@ final class Samples {
     );
 
     private static final HandlerExpression HANDLER = new HandlerExpression(
+            "increment",
             List.of(new VariableExpression("e", VariableKind.EVENT, AT)),
             new BlockExpression(
                     List.of(

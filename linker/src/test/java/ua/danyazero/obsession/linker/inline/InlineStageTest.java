@@ -168,7 +168,7 @@ public class InlineStageTest {
     @Test
     void componentWithAServerHandler_staysAReference_andGetsAViewOfItsOwn() {
         var run = new ServerRun("app.Remove", "onClick$abcdef", 0, 0, List.of(), List.of(), false, at(2));
-        var handler = new HandlerExpression(List.of(), run, at(2));
+        var handler = new HandlerExpression(null, List.of(), run, at(2));
 
         var inlined = inline("app.Home",
                 component("app.Home", ref("app.Remove", 1)),
@@ -364,7 +364,7 @@ public class InlineStageTest {
             argumentSet("in a nested element", div(text(field("label")))),
             argumentSet("in an argument of a child", ref("app.Logo", 3, arg("title", field("label")))),
             argumentSet("in an argument of a boundary", ref("app.Counter", 3, arg("start", field("label")))),
-            argumentSet("in a handler", ref("app.Counter", 3, arg("onPress", new HandlerExpression(List.of(), field("label"), at(3))))),
+            argumentSet("in a handler", ref("app.Counter", 3, arg("onPress", new HandlerExpression(null, List.of(), field("label"), at(3))))),
             argumentSet("in a condition", new ConditionExpression(field("label"), text(lit("a")), text(lit("b")), at(3))),
             argumentSet("in a row of a list", new EachNode(TASKS, TASK, "app.Task", text(field("label")), new ListKey.Field("id"), at(3)))
     );
@@ -531,10 +531,10 @@ public class InlineStageTest {
     }
 
     @Test
-    void itemOfAWhereAndParameterOfAHandler_getANewName_andTheArgumentReadsTheOuterItem() {
+    void itemOfAWhereAndParameterOfAHandler_getANewName_theArgumentReadsTheOuterItem_andTheHandlerKeepsItsName() {
         var where = new ListQuery(TASKS, List.of(new ListStage.Where(parameter("t", 9),
                 new BinaryExpression(parameter("t", 9), BinaryOperator.EQUAL, prop("extra"), at(9)))), at(9));
-        var handler = new HandlerExpression(List.of(parameter("t", 8)),
+        var handler = new HandlerExpression("press", List.of(parameter("t", 8)),
                 new BinaryExpression(parameter("t", 8), BinaryOperator.EQUAL, prop("extra"), at(8)), at(8));
         var inlined = inline("app.Home",
                 withView("app.Home", row("t", ref("app.Badge", 5, arg("extra", item("t", 5))))),
@@ -543,7 +543,7 @@ public class InlineStageTest {
 
         var renamedWhere = new ListQuery(TASKS, List.of(new ListStage.Where(parameter("t1", 9),
                 new BinaryExpression(parameter("t1", 9), BinaryOperator.EQUAL, item("t", 5), at(9)))), at(9));
-        var renamedHandler = new HandlerExpression(List.of(parameter("t2", 8)),
+        var renamedHandler = new HandlerExpression("press", List.of(parameter("t2", 8)),
                 new BinaryExpression(parameter("t2", 8), BinaryOperator.EQUAL, item("t", 5), at(8)), at(8));
         assertEquals(row("t", div(text(new ListSize(renamedWhere, at(9))), ref("app.Counter", 8, arg("onPress", renamedHandler)))),
                 inlined.viewOf("app.Home"));

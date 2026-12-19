@@ -75,9 +75,10 @@ class HandlerLoweringTest {
     private Owner owner;
 
     @Test
-    void lambda_withoutEvent_hasNoParameters() throws Exception {
+    void lambda_withoutEvent_hasNoParameters_andNoName() throws Exception {
         var handler = assertInstanceOf(HandlerExpression.class, lower("() -> count++"));
 
+        assertNull(handler.name());
         assertTrue(handler.parameters().isEmpty());
         assertInstanceOf(UnaryExpression.class, handler.body());
         verifyNoInteractions(diagnostics);
@@ -176,9 +177,10 @@ class HandlerLoweringTest {
     }
 
     @Test
-    void memberReference_isInlined_withMethodParameters() throws Exception {
+    void memberReference_isInlined_withMethodParameters_andTheNameOfTheMethod() throws Exception {
         var handler = assertInstanceOf(HandlerExpression.class, lower("onClick", "this::inc", "void inc() { count++; }"));
 
+        assertEquals("inc", handler.name());
         assertTrue(handler.parameters().isEmpty());
         var block = assertInstanceOf(BlockExpression.class, handler.body());
         assertEquals(1, block.statements().size());
@@ -253,10 +255,11 @@ class HandlerLoweringTest {
     }
 
     @Test
-    void referenceToAServerMethod_writesTheDeclaredLocalAndTheState() throws Exception {
+    void referenceToAServerMethod_keepsItsName_andWritesTheDeclaredLocalAndTheState() throws Exception {
         var handler = assertInstanceOf(HandlerExpression.class, lower("onKey", "this::save",
                 SERVER + "void save(Repo repo) { int next = repo.next(); total = repo.count(); total += next; total += repo.next(); }"));
 
+        assertEquals("save", handler.name());
         assertTrue(handler.parameters().isEmpty());
         var statements = assertInstanceOf(BlockExpression.class, handler.body()).statements();
         var declaration = assertInstanceOf(ServerRun.class, statements.get(0));

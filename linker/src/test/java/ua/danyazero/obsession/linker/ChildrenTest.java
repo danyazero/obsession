@@ -38,7 +38,7 @@ public class ChildrenTest {
     @Test
     void handler_listsParametersThenBody() {
         var parameter = new VariableExpression("e", VariableKind.EVENT, at(1));
-        var handler = new HandlerExpression(List.of(parameter), ONE, at(1));
+        var handler = new HandlerExpression(null, List.of(parameter), ONE, at(1));
 
         assertEquals(List.of(parameter, ONE), Children.of(handler));
     }

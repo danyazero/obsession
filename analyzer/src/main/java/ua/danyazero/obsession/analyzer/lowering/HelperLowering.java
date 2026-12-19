@@ -101,7 +101,7 @@ class HelperLowering {
         inside.pop();
         if (body.isError()) return Expression.ERROR;
 
-        return new HandlerExpression(parameters, body, javac.positionOf(declaration));
+        return new HandlerExpression(null, parameters, body, javac.positionOf(declaration));
     }
 
     private boolean isDependency(ExpressionTree argument, Scope scope) {

@@ -83,7 +83,7 @@ public class JsExpressions {
             case ReturnStatement it -> throw statementOnly(it);
             case TryStatement it -> throw statementOnly(it);
             case ServerRun run -> js.write(ServerCalls.result(run) + ".value");
-            case StatusExpression it -> throw status(it);
+            case StatusExpression status -> status(js, status);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -298,6 +298,19 @@ public class JsExpressions {
         js.write(" }");
     }
 
+    private void status(JsWriter js, StatusExpression status) {
+        js.write(JsNames.status(status.handler()) + switch (status) {
+            case StatusRead read -> switch (read.facet()) {
+                case PENDING -> ".pending()";
+                case ERROR -> ".error()";
+                case FAILED -> ".failed()";
+            };
+            case FailedWith failed -> ".failedWith(" + JsWriter.string(failed.exception()) + ")";
+            case DetailsOf details -> ".details(" + JsWriter.string(details.exception()) + ")";
+            case ClearError ignored -> ".clear()";
+        });
+    }
+
     private void refRead(JsWriter js, RefRead read) {
         value(js, read.ref());
         js.write(switch (read.facet()) {
@@ -400,10 +413,6 @@ public class JsExpressions {
 
     private static IllegalArgumentException lines(Expression expression) {
         return new IllegalArgumentException(expression.getClass().getSimpleName() + " has more than one line, and the printer writes it with handler(...): " + expression);
-    }
-
-    private static IllegalArgumentException status(StatusExpression status) {
-        return new IllegalArgumentException("The printer does not print a status function: " + status);
     }
 
     private static IllegalArgumentException statementOnly(Expression expression) {

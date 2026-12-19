@@ -16,11 +16,17 @@ final class JsServerHandler {
     private final JsExpressions expressions;
     private final JsStatements statements;
     private final ServerCalls calls;
+    private final String status;
 
-    JsServerHandler(JsExpressions expressions, ServerCalls calls) {
+    JsServerHandler(JsExpressions expressions, ServerCalls calls, String status) {
         this.expressions = expressions;
         this.statements = expressions.statements();
         this.calls = calls;
+        this.status = status;
+    }
+
+    static String status(HandlerExpression handler) {
+        return handler.name() == null ? "null" : JsNames.status(handler.name());
     }
 
     void print(JsWriter js, String before, HandlerExpression handler, String after) {
@@ -144,7 +150,7 @@ final class JsServerHandler {
 
     private void call(JsWriter js, int request) {
         var runs = calls.request(request);
-        js.open(ServerCalls.name(request) + " = await " + expressions.runtime(RuntimeName.CALL) + "(null, " + JsWriter.string(calls.hash(request)) + ", [");
+        js.open(ServerCalls.name(request) + " = await " + expressions.runtime(RuntimeName.CALL) + "(" + status + ", " + JsWriter.string(calls.hash(request)) + ", [");
         for (int i = 0; i < runs.size(); i++) {
             js.line(run(runs.get(i)) + (i < runs.size() - 1 ? "," : ""));
         }

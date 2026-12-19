@@ -93,6 +93,7 @@ public class HandlerLowering {
         var body = javac.bodyOf(declaration);
         
         return new HandlerExpression(
+            method.getSimpleName().toString(),
             parametersOf(declaration, declarationScope),
             RunJoining.join(statements.lower(body, declarationScope)),
             javac.positionOf(declarationScope.path())
@@ -115,7 +116,7 @@ public class HandlerLowering {
         }
         var body = RunJoining.join(statements.lower(lambda.getBody(), lambdaScope));
 
-        return body.isError() ? Expression.ERROR : new HandlerExpression(parameters, body, javac.positionOf(lambdaScope.path()));
+        return body.isError() ? Expression.ERROR : new HandlerExpression(null, parameters, body, javac.positionOf(lambdaScope.path()));
     }
 
     private List<VariableExpression> parametersOf(TreePath declaration, Scope scope) {

@@ -224,7 +224,7 @@ public class ExpressionMapper {
     }
 
     private static HandlerExpression handler(Function<Expression, Expression> f, HandlerExpression it) {
-        return new HandlerExpression(
+        return new HandlerExpression(it.name(),
                 all(it.parameters(), VariableExpression.class, f), f.apply(it.body()), it.position());
     }
 

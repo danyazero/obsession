@@ -99,7 +99,14 @@ public class JsExpressionsTest {
             argumentSet("call of a callback", new CallbackCall(variable("onPress", VariableKind.PROP), List.of(), AT), "p.onPress()"),
             argumentSet("call of a callback with arguments",
                     new CallbackCall(variable("onChange", VariableKind.PROP), List.of(variable("count", VariableKind.STATE), literal(1, LiteralKind.INT)), AT),
-                    "p.onChange($count(), 1)")
+                    "p.onChange($count(), 1)"),
+            argumentSet("pending call of a handler", new StatusRead("save", StatusFacet.PENDING, AT), "status$save.pending()"),
+            argumentSet("error of a handler", new StatusRead("save", StatusFacet.ERROR, AT), "status$save.error()"),
+            argumentSet("failure of a handler", new StatusRead("save", StatusFacet.FAILED, AT), "status$save.failed()"),
+            argumentSet("failure of a handler with a type", new FailedWith("save", "app.Notes$LimitException", AT),
+                    "status$save.failedWith(\"app.Notes$LimitException\")"),
+            argumentSet("details of the error of a handler", new DetailsOf("save", "app.InvalidException", "java.util.List<java.lang.String>", AT),
+                    "status$save.details(\"app.InvalidException\")")
     );
 
     @ParameterizedTest
@@ -129,13 +136,12 @@ public class JsExpressionsTest {
             argumentSet("increment of a loop item", step(UnaryOperator.POSTFIX_INCREMENT, variable("task", VariableKind.LOOP_ITEM))),
             argumentSet("add to a list of a prop", new ListAdd(variable("tasks", VariableKind.PROP), literal("a", LiteralKind.STRING), AT)),
             argumentSet("block", new BlockExpression(List.of(), AT)),
-            argumentSet("handler", new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT)),
+            argumentSet("handler", new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT)),
             argumentSet("text node", new TextNode(literal("a", LiteralKind.STRING), AT)),
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
             argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), "app.Task", null, AT)),
-            argumentSet("return", new ReturnStatement(AT)),
-            argumentSet("status function", new StatusRead("save", StatusFacet.PENDING, AT))
+            argumentSet("return", new ReturnStatement(AT))
     );
 
     @ParameterizedTest
@@ -152,7 +158,8 @@ public class JsExpressionsTest {
             argumentSet("increment of a local", step(UnaryOperator.PREFIX_INCREMENT, variable("i", VariableKind.LOCAL)), "i$ = i$ + 1;"),
             argumentSet("toggle", assign(variable("open", VariableKind.STATE), new UnaryExpression(UnaryOperator.NOT, variable("open", VariableKind.STATE), AT)), "$open(!$open());"),
             argumentSet("action", RefAction.remove(variable("task", VariableKind.LOOP_ITEM), AT), "task$.remove();"),
-            argumentSet("value", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task$.value();")
+            argumentSet("value", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task$.value();"),
+            argumentSet("clear the error of a handler", new ClearError("save", AT), "status$save.clear();")
     );
 
     @ParameterizedTest
@@ -164,7 +171,7 @@ public class JsExpressionsTest {
     @Test
     void handler_runsItsStatementsInABatch() {
         var js = new JsWriter();
-        var handler = new HandlerExpression(List.of(variable("event", VariableKind.EVENT)), new BlockExpression(List.of(
+        var handler = new HandlerExpression(null, List.of(variable("event", VariableKind.EVENT)), new BlockExpression(List.of(
                 step(UnaryOperator.POSTFIX_INCREMENT, variable("count", VariableKind.STATE)),
                 assign(variable("text", VariableKind.STATE), literal("", LiteralKind.STRING))), AT), AT);
 
@@ -186,8 +193,8 @@ public class JsExpressionsTest {
     @Test
     void handlerWithAnExpressionBody_hasOneStatement_andNestedBlocksAreFlat() {
         var js = new JsWriter();
-        var expressionBody = new HandlerExpression(List.of(), step(UnaryOperator.POSTFIX_DECREMENT, variable("count", VariableKind.STATE)), AT);
-        var nested = new HandlerExpression(List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)),
+        var expressionBody = new HandlerExpression(null, List.of(), step(UnaryOperator.POSTFIX_DECREMENT, variable("count", VariableKind.STATE)), AT);
+        var nested = new HandlerExpression(null, List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)),
                 new BlockExpression(List.of(new BlockExpression(List.of(assign(variable("count", VariableKind.STATE), variable("a", VariableKind.LOCAL))), AT)), AT), AT);
 
         expressions.statements().handler(js, "decrement: ", expressionBody, ",");
@@ -216,9 +223,9 @@ public class JsExpressionsTest {
     @Test
     void callOfAHandlerThatTheParentPassed_runsTheHandlerInPlace() {
         var js = new JsWriter();
-        var increment = new HandlerExpression(List.of(variable("by", VariableKind.LOCAL)),
+        var increment = new HandlerExpression(null, List.of(variable("by", VariableKind.LOCAL)),
                 assign(variable("count", VariableKind.STATE), variable("by", VariableKind.LOCAL)), AT);
-        var handler = new HandlerExpression(List.of(), new CallbackCall(increment, List.of(literal(1, LiteralKind.INT)), AT), AT);
+        var handler = new HandlerExpression(null, List.of(), new CallbackCall(increment, List.of(literal(1, LiteralKind.INT)), AT), AT);
 
         expressions.statements().handler(js, "onClick: ", handler, ",");
 
@@ -240,12 +247,12 @@ public class JsExpressionsTest {
     void helperThatReturnsAValue_isAnArrowFunctionCalledInPlace() {
         var js = new JsWriter();
         var sum = variable("sum", VariableKind.LOCAL);
-        var total = new HandlerExpression(List.of(), new BlockExpression(List.of(
+        var total = new HandlerExpression(null, List.of(), new BlockExpression(List.of(
                 new LocalDeclaration(sum, "int", variable("count", VariableKind.STATE), AT),
                 new IfStatement(compare(sum, BinaryOperator.GREATER, 10), new ReturnStatement(literal(10, LiteralKind.INT), AT), null, AT),
                 new ReturnStatement(sum, AT)), AT), AT);
-        var empty = new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT);
-        var handler = new HandlerExpression(List.of(), new BlockExpression(List.of(
+        var empty = new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT);
+        var handler = new HandlerExpression(null, List.of(), new BlockExpression(List.of(
                 new LocalDeclaration(variable("t", VariableKind.LOCAL), "int", new CallbackCall(total, List.of(), AT), AT),
                 new CallbackCall(empty, List.of(), AT)), AT), AT);
 
@@ -274,7 +281,7 @@ public class JsExpressionsTest {
     void handlerWithoutStatements_isOneLine_withoutABatch() {
         var js = new JsWriter();
 
-        expressions.statements().handler(js, "onSave: ", new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), ",");
+        expressions.statements().handler(js, "onSave: ", new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), ",");
 
         assertEquals("onSave: () => {},\n", js.finish());
     }
@@ -284,7 +291,7 @@ public class JsExpressionsTest {
         var js = new JsWriter();
         var step = variable("step", VariableKind.LOCAL);
         var count = variable("count", VariableKind.STATE);
-        var handler = new HandlerExpression(List.of(), new BlockExpression(List.of(
+        var handler = new HandlerExpression(null, List.of(), new BlockExpression(List.of(
                 new LocalDeclaration(step, "int", literal(2, LiteralKind.INT), AT),
                 new LocalDeclaration(variable("label", VariableKind.LOCAL), "java.lang.String", null, AT),
                 new IfStatement(compare(count, BinaryOperator.GREATER, 10), new ReturnStatement(AT),
@@ -323,7 +330,7 @@ public class JsExpressionsTest {
         var js = new JsWriter();
         var count = variable("count", VariableKind.STATE);
         var failure = variable("failure", VariableKind.LOCAL);
-        var handler = new HandlerExpression(List.of(), new TryStatement(
+        var handler = new HandlerExpression(null, List.of(), new TryStatement(
                 block(step(UnaryOperator.POSTFIX_INCREMENT, count)),
                 List.of(new CatchClause(List.of("app.Invalid", "java.lang.IllegalStateException"), failure,
                         block(assign(variable("text", VariableKind.STATE), new MemberExpression("message", failure, AT))), AT)),
@@ -354,7 +361,7 @@ public class JsExpressionsTest {
     void tryWithMoreClauses_triesThemInTheOrderOfTheSource() {
         var js = new JsWriter();
         var count = variable("count", VariableKind.STATE);
-        var handler = new HandlerExpression(List.of(), new TryStatement(
+        var handler = new HandlerExpression(null, List.of(), new TryStatement(
                 block(step(UnaryOperator.POSTFIX_INCREMENT, count)),
                 List.of(new CatchClause(List.of("app.Invalid"), variable("invalid", VariableKind.LOCAL),
                                 block(assign(count, literal(1, LiteralKind.INT))), AT),
@@ -392,7 +399,7 @@ public class JsExpressionsTest {
     void tryWithoutAClause_hasOnlyTheFinallyBlock() {
         var js = new JsWriter();
         var count = variable("count", VariableKind.STATE);
-        var handler = new HandlerExpression(List.of(), new TryStatement(
+        var handler = new HandlerExpression(null, List.of(), new TryStatement(
                 block(step(UnaryOperator.POSTFIX_INCREMENT, count)), List.of(),
                 block(assign(count, literal(0, LiteralKind.INT))), AT), AT);
 

@@ -962,9 +962,10 @@ public class CodeWriterTest {
         var name = actions.substring(actions.indexOf("Map.entry(\"") + 11, actions.indexOf("\", Home$$Actions::"));
         assertTrue(name.matches("add\\$[a-z][a-z2-7]{5}"), name);
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
-        assertTrue(bundle.contains("await call(null, \"" + hash + "\", [\n"), bundle);
+        assertEquals(1, bundle.split("const status\\$add = queue\\.status\\(\"add\"\\);").length - 1, bundle);
+        assertTrue(bundle.contains("await call(status$add, \"" + hash + "\", [\n"), bundle);
         assertTrue(bundle.contains("{ action: \"" + name + "\", args: () => ({ draft: $draft() }), writes: [\"id\"] }"), bundle);
-        assertEquals(2, bundle.split("queue\\(null, async \\(\\) => \\{").length - 1, bundle);
+        assertEquals(2, bundle.split("queue\\(status\\$add, async \\(\\) => \\{").length - 1, bundle);
     }
 
     @Test

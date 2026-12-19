@@ -144,7 +144,7 @@ public class InlineStage {
                 .map(it -> introduce(it, scope, names))
                 .toList();
 
-        return new HandlerExpression(parameters, expand(handler.body(), scope, names), handler.position());
+        return new HandlerExpression(handler.name(), parameters, expand(handler.body(), scope, names), handler.position());
     }
 
     private static VariableExpression introduce(VariableExpression variable, Map<String, Expression> scope, Set<String> names) {

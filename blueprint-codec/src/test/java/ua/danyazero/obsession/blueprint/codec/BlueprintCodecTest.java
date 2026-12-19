@@ -142,7 +142,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":31,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":32,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
@@ -175,7 +175,7 @@ class BlueprintCodecTest {
 
     @Test
     void delegatedFlag_isWrittenAndSurvivesRoundTrip() {
-        var handler = new HandlerExpression(List.of(), new LiteralExpression("x", LiteralKind.STRING, Samples.AT), Samples.AT);
+        var handler = new HandlerExpression(null, List.of(), new LiteralExpression("x", LiteralKind.STRING, Samples.AT), Samples.AT);
         var delegated = new EventAttribute("onclick", "click", true, handler, Samples.AT);
         var direct = new EventAttribute("onfocus", "focus", false, handler, Samples.AT);
 

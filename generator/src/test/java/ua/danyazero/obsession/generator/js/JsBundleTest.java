@@ -174,7 +174,7 @@ public class JsBundleTest {
     }
 
     private static EventAttribute event(String name, boolean delegated) {
-        return new EventAttribute("on" + name, name, delegated, new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), AT);
+        return new EventAttribute("on" + name, name, delegated, new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), AT);
     }
 
     private static VariableExpression variable(String name, VariableKind kind) {

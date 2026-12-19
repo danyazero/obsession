@@ -64,8 +64,12 @@ public class JsComponent {
         for (var field : component.state()) {
             state(js, field);
         }
-        if (ServerRuns.has(unit)) {
+        var statuses = HandlerStatuses.of(unit);
+        if (ServerRuns.has(unit) || !statuses.isEmpty()) {
             js.line("const queue = u.queue();");
+        }
+        for (var handler : statuses) {
+            js.line("const " + JsNames.status(handler) + " = queue.status(" + JsWriter.string(handler) + ");");
         }
         locals(js, unit);
         elements(js, parts, null, locals);
@@ -363,7 +367,8 @@ public class JsComponent {
         if (runs.isEmpty()) {
             expressions.statements().handler(js, before, handler, after);
         } else {
-            new JsServerHandler(expressions, new ServerCalls(hashes, runs)).print(js, before + "queue(null, ", handler, ")" + after);
+            var status = JsServerHandler.status(handler);
+            new JsServerHandler(expressions, new ServerCalls(hashes, runs), status).print(js, before + "queue(" + status + ", ", handler, ")" + after);
         }
     }
 

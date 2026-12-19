@@ -17,7 +17,7 @@ import static ua.danyazero.obsession.plan.Views.*;
 
 public class ArgumentsTest {
 
-    private static final HandlerExpression PRESS = new HandlerExpression(List.of(), lit("x"), AT);
+    private static final HandlerExpression PRESS = new HandlerExpression(null, List.of(), lit("x"), AT);
 
     @Test
     void valueArguments_keepTheirTypesValuesAndTargets_inTheOrderOfTheConstructor() {

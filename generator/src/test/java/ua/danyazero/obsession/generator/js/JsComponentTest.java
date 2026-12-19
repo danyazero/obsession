@@ -113,6 +113,59 @@ public class JsComponentTest {
     }
 
     @Test
+    void handlerOfAMethod_waitsInTheQueueWithItsStatus_andTheMarkupReadsTheStatus() {
+        var component = component("app.Notes", List.of());
+        var save = new ServerRun("app.Notes", "save", 0, 0, List.of(), List.of(), false, AT);
+        var button = new BoundElement("button", TagKind.NORMAL, new Address(0),
+                List.of(attribute("disabled", "disabled", new StatusRead("save", StatusFacet.PENDING, AT), AttributeKind.BOOLEAN)),
+                List.of(new EventAttribute("onclick", "click", true, new HandlerExpression("save", List.of(), save, AT), AT)),
+                List.of(), List.of(), null);
+        var unit = unit("app.Notes", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                button,
+                new BoundaryText(new BoundaryId(0), new StatusRead("save", StatusFacet.ERROR, AT)))));
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Notes", "k3f9a"));
+        var js = new JsWriter();
+
+        printer.function(js, component, UnitName.of("k3f9a"), unit);
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const queue = u.queue();
+                  const status$save = queue.status("save");
+                  const e0 = u.el[0];
+                  u.listen(e0, "click", queue(status$save, async () => {
+                    let r$0;
+                    r$0 = await call(status$save, "k3f9a", [
+                      { action: "save", args: () => ({}) }
+                    ]);
+                    await run(r$0, 0);
+                  }), true);
+                  u.effect(() => property(e0, "disabled", status$save.pending()));
+                  u.text(0, () => status$save.error());
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void componentThatOnlyReadsAStatus_hasAQueueForTheStatus() {
+        var component = component("app.Notes", List.of());
+        var unit = unit("app.Notes", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(
+                new BoundaryText(new BoundaryId(0), new FailedWith("save", "app.LimitException", AT)))));
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of());
+        var js = new JsWriter();
+
+        printer.function(js, component, UnitName.of("k3f9a"), unit);
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const queue = u.queue();
+                  const status$save = queue.status("save");
+                  u.text(0, () => status$save.failedWith("app.LimitException"));
+                };
+                """, js.finish());
+    }
+
+    @Test
     void componentWithoutAServerHandler_hasNoQueue() {
         var component = component("app.Counter", List.of());
         var unit = unit("app.Counter", new BoundElement("button", TagKind.NORMAL, new Address(0),
@@ -196,11 +249,11 @@ public class JsComponentTest {
     void elements_eventsAndBindings_areInTheOrderOfTheAddresses() {
         var inner = new BoundElement("input", TagKind.VOID, new Address(0),
                 List.of(attribute("value", "value", variable("draft", VariableKind.STATE), AttributeKind.VALUE)),
-                List.of(new EventAttribute("oninput", "input", true, new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), AT)),
+                List.of(new EventAttribute("oninput", "input", true, new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), AT)),
                 List.of(), List.of(), null);
         var outer = new BoundElement("form", TagKind.NORMAL, new Address(1),
                 List.of(attribute("title", "title", variable("hint", VariableKind.PROP), AttributeKind.VALUE)),
-                List.of(new EventAttribute("onsubmit", "submit", false, new HandlerExpression(List.of(), new BlockExpression(List.of(), AT), AT), AT)),
+                List.of(new EventAttribute("onsubmit", "submit", false, new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), AT)),
                 List.of(), List.of(inner), null);
         var js = new JsWriter();
 
@@ -285,7 +338,7 @@ public class JsComponentTest {
         var child = new ComponentPlan("app.Counter", new BoundaryId(0), List.of(
                 new ValueArgument("int", count, List.of(new Target.StateSeed("start"))),
                 new ValueArgument("java.lang.String", variable("title", VariableKind.REACTIVE_PROP), List.of(new Target.Prop("label"))),
-                new ValueArgument("java.lang.Runnable", new HandlerExpression(List.of(), new UnaryExpression(UnaryOperator.POSTFIX_INCREMENT, count, AT), AT),
+                new ValueArgument("java.lang.Runnable", new HandlerExpression(null, List.of(), new UnaryExpression(UnaryOperator.POSTFIX_INCREMENT, count, AT), AT),
                         List.of(new Target.Prop("onPress"))),
                 new ValueArgument("java.lang.Runnable", variable("onSave", VariableKind.PROP), List.of(new Target.Prop("onSave"))),
                 new ViewArgument("app.View", List.of())));
@@ -811,7 +864,7 @@ public class JsComponentTest {
     }
 
     private static EventAttribute click(Expression statement) {
-        return new EventAttribute("onclick", "click", true, new HandlerExpression(List.of(), statement, AT), AT);
+        return new EventAttribute("onclick", "click", true, new HandlerExpression(null, List.of(), statement, AT), AT);
     }
 
     private static Attribute attribute(String htmlName, String jsName, Expression value, AttributeKind kind) {

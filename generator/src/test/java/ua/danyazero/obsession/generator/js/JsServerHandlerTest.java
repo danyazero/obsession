@@ -207,7 +207,7 @@ public class JsServerHandlerTest {
     @Test
     void helperWithARun_isAnAsynchronousFunction_withItsOwnLocalsAndBatches() {
         var name = variable("name", VariableKind.LOCAL);
-        var helper = new HandlerExpression(List.of(name), block(
+        var helper = new HandlerExpression(null, List.of(name), block(
                 new LocalDeclaration(SAVED, "app.Task", null, AT),
                 run("add", 0, 0, List.of(argument("name", name)), List.of(new RunWrite("saved", SAVED)), false),
                 new ListAdd(TASKS, SAVED, AT)), AT);
@@ -242,7 +242,7 @@ public class JsServerHandlerTest {
 
     @Test
     void valueOfAHelperWithARun_isTakenBeforeItsStatement() {
-        var helper = new HandlerExpression(List.of(), block(
+        var helper = new HandlerExpression(null, List.of(), block(
                 new ReturnStatement(run("create", 0, 0, List.of(), List.of(), true), AT)), AT);
         var handler = handler(new ListAdd(TASKS, new CallbackCall(helper, List.of(), AT), AT));
 
@@ -286,14 +286,14 @@ public class JsServerHandlerTest {
     private String print(HandlerExpression handler) {
         var js = new JsWriter();
         var calls = new ServerCalls(HASHES, ServerRuns.in(handler.body()));
-        new JsServerHandler(expressions, calls).print(js, "onClick: ", handler, ",");
+        new JsServerHandler(expressions, calls, JsServerHandler.status(handler)).print(js, "onClick: ", handler, ",");
 
         return js.finish();
     }
 
     @Test
     void helperCalledTwice_isOneRequestThatEachCallSendsAgain() {
-        var helper = new HandlerExpression(List.of(), block(run("create", 412, 0, List.of(), List.of(), false)), AT);
+        var helper = new HandlerExpression(null, List.of(), block(run("create", 412, 0, List.of(), List.of(), false)), AT);
         var handler = handler(new CallbackCall(helper, List.of(), AT), new CallbackCall(helper, List.of(), AT));
 
         assertEquals("""
@@ -316,7 +316,7 @@ public class JsServerHandlerTest {
     }
 
     private static HandlerExpression handler(Expression... statements) {
-        return new HandlerExpression(List.of(), block(statements), AT);
+        return new HandlerExpression(null, List.of(), block(statements), AT);
     }
 
     private static ServerRun run(String action, int request, int index, List<RunArgument> arguments, List<RunWrite> writes, boolean value) {
