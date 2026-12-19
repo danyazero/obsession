@@ -167,6 +167,7 @@ public class JsExpressions {
             case LOCAL, EVENT, LOOP_ITEM -> JsNames.local(variable.name());
             case DERIVED -> JsNames.local(variable.name()) + "()";
             case FIELD -> throw new IllegalArgumentException("The browser cannot read the field '" + variable.name() + "', because it is not state and not a prop");
+            case BOUND -> throw new UnsupportedOperationException("The browser cannot read the bound field '" + variable.name() + "' yet");
         };
     }
 

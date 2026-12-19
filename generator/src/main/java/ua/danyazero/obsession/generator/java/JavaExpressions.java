@@ -89,7 +89,7 @@ public class JavaExpressions {
 
     private String variable(VariableExpression variable) {
         return switch (variable.kind()) {
-            case STATE, PROP, REACTIVE_PROP, FIELD -> "self." + variable.name();
+            case STATE, PROP, REACTIVE_PROP, BOUND, FIELD -> "self." + variable.name();
             case LOCAL, LOOP_ITEM -> name(variable.name());
             case EVENT -> throw handlerOnly(variable);
             case DERIVED -> name(variable.name());

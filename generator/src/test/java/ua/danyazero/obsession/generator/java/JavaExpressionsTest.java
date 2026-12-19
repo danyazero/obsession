@@ -24,6 +24,7 @@ public class JavaExpressionsTest {
             argumentSet("state", variable("count", VariableKind.STATE), "self.count"),
             argumentSet("prop", variable("title", VariableKind.PROP), "self.title"),
             argumentSet("reactive prop", variable("title", VariableKind.REACTIVE_PROP), "self.title"),
+            argumentSet("bound field", variable("value", VariableKind.BOUND), "self.value"),
             argumentSet("field", variable("limit", VariableKind.FIELD), "self.limit"),
             argumentSet("local", variable("total", VariableKind.LOCAL), "total$"),
             argumentSet("loop item", variable("task", VariableKind.LOOP_ITEM), "task$"),

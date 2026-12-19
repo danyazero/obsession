@@ -60,6 +60,7 @@ class BlueprintCodecTest {
 
         assertTrue(json.contains("{\"t\":\"prop\",\"field\":\"label\"}"), json);
         assertTrue(json.contains("{\"t\":\"seed\",\"field\":\"count\"}"), json);
+        assertTrue(json.contains("{\"t\":\"bound\",\"field\":\"value\"}"), json);
     }
 
     @Test
@@ -142,7 +143,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":32,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":33,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\

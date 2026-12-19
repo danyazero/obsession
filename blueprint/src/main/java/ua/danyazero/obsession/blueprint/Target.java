@@ -8,4 +8,6 @@ public sealed interface Target {
 
     record StateSeed(String field) implements Target { }
 
+    record Bound(String field) implements Target { }
+
 }

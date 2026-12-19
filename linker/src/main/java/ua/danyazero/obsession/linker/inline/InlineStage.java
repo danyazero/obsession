@@ -244,7 +244,7 @@ public class InlineStage {
     private static boolean isVariableOfTheView(VariableExpression variable) {
         return switch (variable.kind()) {
             case DERIVED, LOOP_ITEM, LOCAL, EVENT -> true;
-            case STATE, PROP, REACTIVE_PROP, FIELD -> false;
+            case STATE, PROP, REACTIVE_PROP, BOUND, FIELD -> false;
         };
     }
 

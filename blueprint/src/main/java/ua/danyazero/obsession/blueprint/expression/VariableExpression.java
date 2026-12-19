@@ -25,6 +25,7 @@ public record VariableExpression(
         return switch (kind) {
             case STATE -> "state:" + name;
             case PROP, REACTIVE_PROP -> "prop:" + name;
+            case BOUND -> "bound:" + name;
             case FIELD -> "field:" + name;
             case LOCAL -> "parameter:" + name;
             case EVENT -> "event:" + name;
@@ -36,7 +37,7 @@ public record VariableExpression(
     @Override
     public Set<String> reactiveRefs() {
         return switch (kind) {
-            case STATE, REACTIVE_PROP, DERIVED -> Set.of(ref());
+            case STATE, REACTIVE_PROP, BOUND, DERIVED -> Set.of(ref());
             case PROP, FIELD, LOCAL, EVENT, LOOP_ITEM -> Set.of();
         };
     }

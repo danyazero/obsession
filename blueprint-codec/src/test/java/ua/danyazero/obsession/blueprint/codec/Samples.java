@@ -18,11 +18,12 @@ final class Samples {
 
     static final List<ConstructorBinding> CONSTRUCTORS = List.of(
             new ConstructorBinding(
-                    List.of("java.lang.String", "java.lang.Runnable", "int"),
+                    List.of("java.lang.String", "java.lang.Runnable", "int", "java.lang.String"),
                     List.of(
                             ParameterBinding.of(new Target.Prop("label")),
                             ParameterBinding.of(new Target.Prop("onDone")),
-                            ParameterBinding.of(new Target.StateSeed("count"))
+                            ParameterBinding.of(new Target.StateSeed("count")),
+                            ParameterBinding.of(new Target.Bound("value"))
                     )
             ),
             new ConstructorBinding(
@@ -93,7 +94,8 @@ final class Samples {
                         List.of(
                                 new Argument("java.lang.String", ONE, List.of(new Target.Prop("label"))),
                                 new Argument("int", COUNT, List.of(new Target.StateSeed("seed"), new Target.Prop("start"))),
-                                new Argument("int", ONE, List.of())
+                                new Argument("int", ONE, List.of()),
+                                new Argument("java.lang.String", new VariableExpression("value", VariableKind.BOUND, AT), List.of(new Target.Bound("text")))
                         ),
                         AT
                 ),

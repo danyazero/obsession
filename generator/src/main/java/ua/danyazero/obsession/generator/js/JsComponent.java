@@ -264,6 +264,8 @@ public class JsComponent {
                             case Target.StateSeed(var field) ->
                                     seeds.add(field + ": " + expressions.value(value.value()));
                             case Target.Prop(var field) -> props.add(Map.entry(field, value.value()));
+                            case Target.Bound(var field) -> throw new UnsupportedOperationException(
+                                    "The browser cannot pass a place to the bound field '" + field + "' yet");
                         }
                     }
                 }

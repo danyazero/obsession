@@ -16,6 +16,7 @@ public class VariableExpressionTest {
             "STATE,         state:x,     true",
             "PROP,          prop:x,      false",
             "REACTIVE_PROP, prop:x,      true",
+            "BOUND,         bound:x,     true",
             "FIELD,         field:x,     false",
             "LOCAL,         parameter:x, false",
             "EVENT,         event:x,     false",

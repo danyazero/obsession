@@ -83,7 +83,8 @@ final class Mixins {
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
     @JsonSubTypes({
             @Type(value = Target.Prop.class, name = "prop"),
-            @Type(value = Target.StateSeed.class, name = "seed")
+            @Type(value = Target.StateSeed.class, name = "seed"),
+            @Type(value = Target.Bound.class, name = "bound")
     })
     interface TargetMixin {
     }

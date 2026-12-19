@@ -31,7 +31,7 @@ public class ListLowering {
     static boolean hasOwner(Expression list) {
         return switch (list) {
             case VariableExpression variable -> switch (variable.kind()) {
-                case STATE, PROP, REACTIVE_PROP, DERIVED -> true;
+                case STATE, PROP, REACTIVE_PROP, BOUND, DERIVED -> true;
                 case FIELD, LOCAL, LOOP_ITEM, EVENT -> false;
             };
             case ListQuery query -> hasOwner(query.root());
