@@ -10,6 +10,7 @@ import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.LocalBinding;
 import ua.danyazero.obsession.blueprint.RefFacet;
+import ua.danyazero.obsession.blueprint.StatusFacet;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -176,6 +177,17 @@ public class InlineStageTest {
                 component("app.Button"));
 
         assertEquals(List.of("app.Home", "app.Remove"), List.copyOf(inlined.views().keySet()));
+        assertInstanceOf(ComponentReference.class, ((ElementNode) inlined.viewOf("app.Home")).children().getFirst());
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void componentThatReadsAStatus_staysAReference_soItsStatusIsNotTheStatusOfTheParent() {
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Saving", 1)),
+                component("app.Saving", text(new StatusRead("save", StatusFacet.PENDING, at(2)))));
+
+        assertEquals(List.of("app.Home", "app.Saving"), List.copyOf(inlined.views().keySet()));
         assertInstanceOf(ComponentReference.class, ((ElementNode) inlined.viewOf("app.Home")).children().getFirst());
         assertEquals(List.of(), diagnostics.problems());
     }

@@ -73,6 +73,26 @@ public enum ErrorCode {
             + "and ends with save() or value(): task.edit().with(TaskData::data, text).save(). It cannot be "
             + "kept in a variable, and save() needs at least one with(...)."),
 
+    VALUE_STATUS_NOT_A_METHOD(
+            "%s is not a method of this component. A status function reads the status of a handler, written as "
+            + "this::name. A lambda has no name, so the browser keeps no status for it. Move the lambda into a "
+            + "method and pass this::name to the element and to the status function."),
+
+    VALUE_STATUS_NOT_A_HANDLER(
+            "Method '%1$s' is not a handler of this component, so it has no status. A method has a status when "
+            + "the component passes this::%1$s to an element or a component where a handler of api.action is "
+            + "expected, such as onClick(this::%1$s). A status function itself does not make it a handler."),
+
+    VALUE_STATUS_WITHOUT_RUN(
+            "Method '%1$s' has no run on the server, so its status never changes: isPending(this::%1$s) is always "
+            + "false, and errorOf(this::%1$s) is always null. A handler sends a request when the component passes "
+            + "it as a server handler and its body uses a dependency."),
+
+    VALUE_STATUS_TYPE_NOT_LITERAL(
+            "%s is not a class literal. failedWith and detailsOf take the type of the exception as a class "
+            + "literal, such as LimitException.class, because the compiler writes the name of the class into "
+            + "the page."),
+
     VALUE_LIST_PREDICATE_UNSUPPORTED(
             "%s cannot be the condition of where(...). The condition must be a lambda with one parameter and "
             + "an expression, such as t -> t.status() == filter, because it is compiled to JavaScript and "

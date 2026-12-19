@@ -8,6 +8,7 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.Frame;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.ServerRun;
+import ua.danyazero.obsession.blueprint.expression.StatusExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 import java.util.ArrayDeque;
@@ -49,6 +50,11 @@ public class Units {
     public static boolean hasServerRun(Unit unit) {
         return nodesOf(viewOf(unit)).stream()
                 .anyMatch(ServerRun.class::isInstance);
+    }
+
+    public static boolean hasStatus(Unit unit) {
+        return nodesOf(viewOf(unit)).stream()
+                .anyMatch(StatusExpression.class::isInstance);
     }
 
     public static List<VariableExpression> fieldReadsOf(Expression expression) {

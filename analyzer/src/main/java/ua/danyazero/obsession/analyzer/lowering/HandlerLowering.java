@@ -89,7 +89,7 @@ public class HandlerLowering {
         if (!isBindable(method, refScope)) return Expression.ERROR;
         
         var declaration = javac.declarationOf(method);
-        var declarationScope = scope.at(declaration).insideHandler(dependenciesOf(method.getParameters(), isServerHandler(attribute)));
+        var declarationScope = scope.at(declaration).insideHandler(dependenciesOf(javac, method.getParameters(), isServerHandler(javac, attribute)));
         var body = javac.bodyOf(declaration);
         
         return new HandlerExpression(
@@ -105,7 +105,7 @@ public class HandlerLowering {
         var elements = lambda.getParameters().stream()
                 .map(it -> (VariableElement) javac.elementOf(at.at(it)))
                 .toList();
-        var lambdaScope = at.insideHandler(dependenciesOf(elements, isServerHandler(attribute)));
+        var lambdaScope = at.insideHandler(dependenciesOf(javac, elements, isServerHandler(javac, attribute)));
         var parameters = new ArrayList<VariableExpression>();
         for (var parameter : lambda.getParameters()) {
             if (lambdaScope.isDependency(javac.elementOf(lambdaScope.at(parameter)))) continue;
@@ -137,7 +137,7 @@ public class HandlerLowering {
         return List.of();
     }
 
-    private Set<VariableElement> dependenciesOf(List<? extends VariableElement> parameters, boolean isServer) {
+    static Set<VariableElement> dependenciesOf(Javac javac, List<? extends VariableElement> parameters, boolean isServer) {
         if (!isServer) return Set.of();
 
         return parameters.stream()
@@ -174,7 +174,7 @@ public class HandlerLowering {
         return true;
     }
 
-    private boolean isServerHandler(TypeMirror attribute) {
+    static boolean isServerHandler(Javac javac, TypeMirror attribute) {
         return javac.isAssignable(attribute, SERVER_SIDE)
                || javac.isAssignable(attribute, UNARY_HANDLER) && !javac.isAssignable(attribute, BROWSER_EVENT_HANDLER);
     }

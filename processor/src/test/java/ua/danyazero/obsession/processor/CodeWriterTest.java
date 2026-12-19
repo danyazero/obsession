@@ -969,6 +969,37 @@ public class CodeWriterTest {
     }
 
     @Test
+    void statusOfAServerHandler_isReadFromTheQueueInTheBundle_andIsIdleInTheRenderer() throws IOException {
+        var result = Compilation.run(processor, HEADER + """
+                import static ua.danyazero.obsession.api.action.HandlerStatus.*;
+                interface Notes { int add(String text); }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State String draft = "";
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(this::add),
+                                Text.of(isPending(this::add) ? "Saving" : "Save"),
+                                Text.of(errorOf(this::add)));
+                    }
+                    void add(Notes notes) {
+                        notes.add(draft);
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("const status$add = queue.status(\"add\");\n"), bundle);
+        assertTrue(bundle.contains("u.listen(e0, \"click\", queue(status$add, async () => {\n"), bundle);
+        assertTrue(bundle.contains("u.text(0, () => status$add.pending() ? \"Saving\" : \"Save\");\n"), bundle);
+        assertTrue(bundle.contains("u.text(1, () => status$add.error());\n"), bundle);
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("ctx.text(false ? \"Saving\" : \"Save\");\n"), renderer);
+        assertTrue(renderer.contains("ctx.text(((String) null));\n"), renderer);
+    }
+
+    @Test
     void componentWithoutAPage_getsItsActionsClass_andACompilationWithoutServerHandlers_writesNoActionIndex() {
         var withActions = Compilation.run(processor, HEADER + """
                 interface Notes { void clear(); }

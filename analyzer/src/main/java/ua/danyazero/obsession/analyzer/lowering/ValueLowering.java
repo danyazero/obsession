@@ -32,6 +32,7 @@ public class ValueLowering {
     private final ListLowering lists;
     private final HelperLowering helpers;
     private final RunLowering runs;
+    private final StatusLowering statuses;
     private final VariableLowering variables;
     private final LiteralLowering literals;
     private final Diagnostics diagnostics;
@@ -45,6 +46,7 @@ public class ValueLowering {
         this.refs = new RefLowering(javac, this, variables, diagnostics);
         this.helpers = new HelperLowering(javac, this, diagnostics);
         this.runs = new RunLowering(javac, this, diagnostics);
+        this.statuses = new StatusLowering(javac, diagnostics);
     }
 
     public Expression lower(Tree tree, Scope scope) {
@@ -71,7 +73,7 @@ public class ValueLowering {
 
     boolean isBrowserCall(MethodInvocationTree invocation, Scope scope) {
         return switch (callOf(invocation, scope)) {
-            case HELPER, LIST_ADD, EDIT_STEP, REF_ACTION, CALLBACK -> true;
+            case HELPER, STATUS, LIST_ADD, EDIT_STEP, REF_ACTION, CALLBACK -> true;
             case LIST_OF, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, RECORD_ACCESSOR, OTHER -> false;
         };
     }
@@ -79,6 +81,7 @@ public class ValueLowering {
     private Call callOf(MethodInvocationTree invocation, Scope scope) {
         if (!(javac.elementOf(scope) instanceof ExecutableElement method)) return Call.OTHER;
         if (javac.isListOf(method)) return Call.LIST_OF;
+        if (StatusLowering.isStatusFunction(method)) return Call.STATUS;
         if (helpers.isHelperCall(invocation, scope)) return Call.HELPER;
         if (!(invocation.getMethodSelect() instanceof MemberSelectTree select)) return Call.OTHER;
 
@@ -142,6 +145,7 @@ public class ValueLowering {
         return switch (call) {
             case LIST_OF -> listOf(invocation, scope);
             case HELPER -> helpers.lower(invocation, scope);
+            case STATUS -> statuses.lower(invocation, scope);
             case OTHER -> diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, invocation);
             default -> memberCall(call, invocation, (MemberSelectTree) invocation.getMethodSelect(), scope);
         };
@@ -162,7 +166,7 @@ public class ValueLowering {
             case REF_ACTION -> refs.action(invocation, select, method.getAnnotation(RefActions.class).value(), scope);
             case RECORD_ACCESSOR -> memberAccess(select, scope);
             case CALLBACK -> callbackCall(invocation, select, scope);
-            case LIST_OF, HELPER, OTHER -> throw new IllegalStateException("A call without a receiver is not a member call, but it is " + call);
+            case LIST_OF, HELPER, STATUS, OTHER -> throw new IllegalStateException("A call without a receiver is not a member call, but it is " + call);
         };
     }
 
