@@ -1169,6 +1169,52 @@ public class CodeWriterTest {
     }
 
     @Test
+    void componentThatWritesAComponentOfARowItem_isInlined_andChangesTheItemOfTheRow() throws IOException {
+        var result = Compilation.run(processor, HEADER + """
+                record Meta(String note, int views) { }
+                record TaskData(int id, String title, Meta meta, int count) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> div(new Title(task.get().title()), new Counter(task.get().count()),
+                                new Views(task.get().meta().views()), new Whole(task.get()))));
+                    }
+                }
+                class Title implements ReactiveComponent {
+                    @ua.danyazero.obsession.api.Bound String value;
+                    Title(String value) { this.value = value; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> value = value + "!"), Text.of(value)); }
+                }
+                class Counter implements ReactiveComponent {
+                    @ua.danyazero.obsession.api.Bound int value;
+                    Counter(int value) { this.value = value; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> { value += 2; int before = value++; }), Text.of(value)); }
+                }
+                class Views implements ReactiveComponent {
+                    @ua.danyazero.obsession.api.Bound int value;
+                    Views(int value) { this.value = value; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> value = 0), Text.of(value)); }
+                }
+                class Whole implements ReactiveComponent {
+                    @ua.danyazero.obsession.api.Bound TaskData value;
+                    Whole(TaskData value) { this.value = value; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> value = new TaskData(value.id(), "", value.meta(), 0)), Text.of(value.title())); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertFalse(bundle.contains("u.component("), bundle);
+        assertTrue(bundle.contains("task$.patch({ title: task$.value().title + \"!\" });"), bundle);
+        assertTrue(bundle.contains("task$.patch({ count: task$.value().count + 2 });"), bundle);
+        assertTrue(bundle.contains("let before$ = postStep(itemPlace(task$, \"count\"), 1);"), bundle);
+        assertTrue(bundle.contains("task$.patch({ meta: { ...task$.value().meta, views: 0 } });"), bundle);
+        assertTrue(bundle.contains("task$.replace({ id: task$.value().id, title: \"\", meta: task$.value().meta, count: 0 });"), bundle);
+        assertTrue(bundle.contains("text(e2, task$.value().meta.views);"), bundle);
+    }
+
+    @Test
     void statusOfAServerHandler_isReadFromTheQueueInTheBundle_andIsIdleInTheRenderer() throws IOException {
         var result = Compilation.run(processor, HEADER + """
                 import static ua.danyazero.obsession.api.action.HandlerStatus.*;

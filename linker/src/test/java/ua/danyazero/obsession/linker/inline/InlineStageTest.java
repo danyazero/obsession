@@ -243,6 +243,21 @@ public class InlineStageTest {
     }
 
     @Test
+    void boundFieldGivenAComponentOfARowItem_becomesThatPlaceOfTheRow_inReadsAndWrites() {
+        var title = new ItemPlace(item("task", 1), List.of("title"), at(1));
+        var value = bound("value", 3);
+        var handler = new HandlerExpression(null, List.of(), new AssignmentExpression(value, lit("x"), at(3)), at(3));
+        var inlined = inline("app.Home",
+                stateful("app.Home", row("task", ref("app.TextField", 1, place("value", title)))),
+                component("app.TextField", text(value), ref("app.Input", 3, arg("onInput", handler))),
+                stateful("app.Input"));
+
+        var assigned = new HandlerExpression(null, List.of(), new AssignmentExpression(title, lit("x"), at(3)), at(3));
+        assertEquals(div(row("task", div(text(title), ref("app.Input", 3, arg("onInput", assigned))))), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
     void views_areTheRootAndTheBoundariesOnly() {
         var inlined = inline("app.Home",
                 component("app.Home", ref("app.Badge", 1), ref("app.Counter", 2)),
@@ -598,7 +613,7 @@ public class InlineStageTest {
                 inlined.viewOf("app.Home"));
     }
 
-    private static Argument place(String field, VariableExpression owner) {
+    private static Argument place(String field, Expression owner) {
         return new Argument("java.lang.String", owner, List.of(new Target.Bound(field)));
     }
 

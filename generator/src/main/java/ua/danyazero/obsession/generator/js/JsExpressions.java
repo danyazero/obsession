@@ -38,6 +38,10 @@ public class JsExpressions {
     }
 
     void write(JsWriter js, Expression over, Expression value) {
+        if (over instanceof ItemPlace place) {
+            writeItemPlace(js, place, value);
+            return;
+        }
         if (isSignal(over)) {
             js.write(signal(over) + "(");
             value(js, value);
@@ -148,7 +152,38 @@ public class JsExpressions {
     }
 
     boolean isSignal(Expression place) {
-        return is(place, VariableKind.STATE) || is(place, VariableKind.BOUND);
+        return place instanceof ItemPlace || is(place, VariableKind.STATE) || is(place, VariableKind.BOUND);
+    }
+
+    private void writeItemPlace(JsWriter js, ItemPlace place, Expression value) {
+        value(js, place.ref());
+        if (place.path().isEmpty()) {
+            js.write(".replace(");
+            value(js, value);
+            js.write(")");
+            return;
+        }
+
+        js.write(".patch(");
+        patch(js, place, 0, value);
+        js.write(")");
+    }
+
+    private void patch(JsWriter js, ItemPlace place, int depth, Expression value) {
+        js.write("{ ");
+        if (depth > 0) {
+            js.write("...");
+            value(js, new ItemPlace(place.ref(), place.path().subList(0, depth), place.position()).read());
+            js.write(", ");
+        }
+
+        js.write(place.path().get(depth) + ": ");
+        if (depth == place.path().size() - 1) {
+            value(js, value);
+        } else {
+            patch(js, place, depth + 1, value);
+        }
+        js.write(" }");
     }
 
     private String itemPlace(ItemPlace place) {
@@ -434,7 +469,7 @@ public class JsExpressions {
     }
 
     private static IllegalArgumentException notWritable(Expression over) {
-        return new IllegalArgumentException("A handler can write only a @State field, a @Bound field or a local variable, but it writes " + over);
+        return new IllegalArgumentException("A handler can write only a @State field, a @Bound field, a local variable or a component of a row item, but it writes " + over);
     }
 
     private static IllegalArgumentException lines(Expression expression) {
