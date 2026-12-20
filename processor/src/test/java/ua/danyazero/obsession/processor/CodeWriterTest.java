@@ -1,6 +1,8 @@
 package ua.danyazero.obsession.processor;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import ua.danyazero.obsession.runtime.ActionIndex;
 import ua.danyazero.obsession.runtime.PageIndex;
 
@@ -1212,6 +1214,30 @@ public class CodeWriterTest {
         assertTrue(bundle.contains("task$.patch({ meta: { ...task$.value().meta, views: 0 } });"), bundle);
         assertTrue(bundle.contains("task$.replace({ id: task$.value().id, title: \"\", meta: task$.value().meta, count: 0 });"), bundle);
         assertTrue(bundle.contains("text(e2, task$.value().meta.views);"), bundle);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Text.of(count++)", "Text.of(count = 1)", "Text.of(name += \"!\")", "Text.of(--value)"})
+    void writeInRender_isReported_atTheWrite(String child) throws IOException {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    @State String name = "";
+                    public ReactiveView render() { return div(new Field(count), Text.of(name)); }
+                }
+                class Field implements ReactiveComponent {
+                    @ua.danyazero.obsession.api.Bound int value;
+                    @State int count;
+                    @State String name = "";
+                    Field(int value) { this.value = value; }
+                    public ReactiveView render() { return div(%s); }
+                }
+                """.formatted(child));
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        var write = child.substring("Text.of(".length(), child.length() - 1);
+        assertTrue(result.errors().getFirst().startsWith("OBS-VALUE-WRITE-OUTSIDE-HANDLER: '" + write + "' changes a value"), result.errors().toString());
     }
 
     @Test

@@ -6,6 +6,8 @@ import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import ua.danyazero.obsession.analyzer.Scope;
@@ -804,6 +806,33 @@ public class ValueLoweringTest {
         assertEquals(Set.of("state:on"), result.reactiveRefs());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"++a", "a--", "a = 2", "a += 2", "-(a = 2)"})
+    void writeOutsideAHandler_isReported_becauseRenderRunsAgain(String write) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
+
+        var result = lowerOutsideHandler("""
+                class T { int a = 1; int b = %s; }
+                """.formatted(write), "b", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_WRITE_OUTSIDE_HANDLER), any(Tree.class));
+        verifyNoMoreInteractions(diagnostics);
+    }
+
+    @Test
+    void readOutsideAHandler_isNotAWrite() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+
+        var result = lowerOutsideHandler("""
+                class T { final int a = 1; int b = -a + 1; }
+                """, "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertInstanceOf(BinaryExpression.class, result);
+    }
+
     @Test
     void unary_prefixIncrement_mapsToPreIncrement() throws Exception {
         var diagnostics = mock(Diagnostics.class);
@@ -1227,30 +1256,37 @@ public class ValueLoweringTest {
         verify(diagnostics, times(2)).error(any(), eq(ErrorCode.VALUE_NEW_UNSUPPORTED), any(Object[].class));
     }
 
+    private static Expression lowerOutsideHandler(String source, String target, Diagnostics diagnostics) throws Exception {
+        var fx = JavacFixture.compile(source);
+        var scope = fx.scopeOfInitializer(target);
+
+        return valueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
+    }
+
     private static Expression lowerDeclaration(String source, String target, Diagnostics diagnostics) throws Exception {
         var fx = JavacFixture.compile(source);
-        var scope = fx.scopeOfDeclaration(target);
+        var scope = fx.scopeOfDeclaration(target).insideHandler(Set.of());
 
         return valueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
     }
 
     private static Expression lowerAssignment(String source, Diagnostics diagnostics) throws Exception {
         var fx = JavacFixture.compile(source);
-        var scope = fx.scopeOfAssignment();
+        var scope = fx.scopeOfAssignment().insideHandler(Set.of());
 
         return valueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
     }
 
     private static Expression lowerCompoundAssignment(String source, Diagnostics diagnostics) throws Exception {
         var fx = JavacFixture.compile(source);
-        var scope = fx.scopeOfCompoundAssignment();
+        var scope = fx.scopeOfCompoundAssignment().insideHandler(Set.of());
 
         return valueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
     }
 
     private static Expression lower(String source, String target, Diagnostics diagnostics) throws Exception {
         var fx = JavacFixture.compile(source);
-        var scope = fx.scopeOfInitializer(target);
+        var scope = fx.scopeOfInitializer(target).insideHandler(Set.of());
 
         return valueLowering(fx.javac, diagnostics).lower(scope.path().getLeaf(), scope);
     }

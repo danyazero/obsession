@@ -13,6 +13,8 @@ import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.UnaryExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.Mockito.mock;
@@ -92,7 +94,7 @@ class PositionTest {
                     int y = %s;
                 }
                 """.formatted(initializer));
-        var scope = fx.scopeOfDeclaration("y");
+        var scope = fx.scopeOfDeclaration("y").insideHandler(Set.of());
         var tree = ((VariableTree) scope.path().getLeaf()).getInitializer();
 
         return values(fx).lower(tree, scope);

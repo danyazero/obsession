@@ -47,6 +47,12 @@ public enum ErrorCode {
             + "compiled into the page and runs again whenever a value changes, so a call there would repeat. "
             + "Call it from onClick(...) or another handler."),
 
+    VALUE_WRITE_OUTSIDE_HANDLER(
+            "'%s' changes a value, so it can only be in an event handler. render() is compiled into the page and "
+            + "runs again whenever a value changes, so the change would repeat. To show another value, read it, "
+            + "for example 'count + 1'. To start with another value, give it in the declaration of the field or in a "
+            + "@Load method. To change the value, do it in onClick(...) or another handler."),
+
     VALUE_HELPER_CALL_OUTSIDE_HANDLER(
             "'%s' calls a method of the component, and only an event handler can call one. An event handler "
             + "inlines the body of the method. render() and other values contain only expressions."),

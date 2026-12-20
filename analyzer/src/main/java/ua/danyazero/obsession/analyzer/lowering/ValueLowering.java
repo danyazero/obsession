@@ -244,6 +244,10 @@ public class ValueLowering {
     }
 
     private Expression lowerUnary(UnaryTree tree, Scope scope) {
+        if (isStep(tree) && !scope.inHandler()) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_WRITE_OUTSIDE_HANDLER, tree);
+        }
+
         var operandScope = scope.at(tree.getExpression());
         var operand = lower(tree.getExpression(), operandScope);
 
@@ -273,6 +277,9 @@ public class ValueLowering {
     }
 
     private Expression lowerCompoundAssignment(CompoundAssignmentTree tree, Scope scope) {
+        if (!scope.inHandler()) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_WRITE_OUTSIDE_HANDLER, tree);
+        }
         var target = lowerAssignmentTarget(tree.getVariable(), scope);
         if (target.isError()) return target;
 
@@ -290,6 +297,9 @@ public class ValueLowering {
     }
 
     private Expression lowerAssignment(AssignmentTree tree, Scope scope) {
+        if (!scope.inHandler()) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_WRITE_OUTSIDE_HANDLER, tree);
+        }
         var target = lowerAssignmentTarget(tree.getVariable(), scope);
         if (target.isError()) return target;
 
@@ -387,6 +397,13 @@ public class ValueLowering {
             case LESS_THAN_EQUAL -> BinaryOperator.LESS_EQUAL;
             default -> null;
         });
+    }
+
+    private static boolean isStep(UnaryTree tree) {
+        return switch (tree.getKind()) {
+            case PREFIX_INCREMENT, PREFIX_DECREMENT, POSTFIX_INCREMENT, POSTFIX_DECREMENT -> true;
+            default -> false;
+        };
     }
 
     private boolean isCatchParameter(Scope scope) {
