@@ -84,7 +84,7 @@ public class InlineStage {
 
         return switch (node) {
             case ComponentReference reference -> place(reference, args, names);
-            case VariableExpression variable when args != null && isProp(variable) -> substitute(variable, args);
+            case VariableExpression variable when args != null && isFromArgument(variable) -> substitute(variable, args);
             case VariableExpression variable when args != null && isVariableOfTheView(variable) -> renamed(variable, args);
             case SlotExpression slot when args != null -> args.getOrDefault(slot.name(), slot);
             case LetExpression let when args != null -> let(let, args, names);
@@ -186,8 +186,8 @@ public class InlineStage {
         var target = closure.units().get(reference.qualifiedName());
         if (target == null) return kept;
 
-        var props = propsOf(kept);
-        checkContent(reference, props.keySet(), target);
+        var values = valuesOf(kept);
+        checkContent(reference, values.keySet(), target);
 
         if (!inlinable.contains(target.qualifiedName())) return kept;
 
@@ -197,21 +197,25 @@ public class InlineStage {
 
         trail.enter(reference.qualifiedName(), reference.position());
         try {
-            return expand(viewOf(target), props, names);
+            return expand(viewOf(target), values, names);
         } finally {
             trail.leave();
         }
     }
 
-    private static Map<String, Expression> propsOf(ComponentReference reference) {
-        var props = new HashMap<String, Expression>();
+    private static Map<String, Expression> valuesOf(ComponentReference reference) {
+        var values = new HashMap<String, Expression>();
         for (var argument : reference.arguments()) {
             for (var target : argument.targets()) {
-                if (target instanceof Target.Prop(String field)) props.put(field, argument.value());
+                switch (target) {
+                    case Target.Prop(String field) -> values.put(field, argument.value());
+                    case Target.Bound(String field) -> values.put(field, argument.value());
+                    case Target.StateSeed ignored -> { }
+                }
             }
         }
 
-        return props;
+        return values;
     }
 
     private static Set<String> namesOf(Expression view) {
@@ -248,8 +252,11 @@ public class InlineStage {
         };
     }
 
-    private boolean isProp(VariableExpression variable) {
-        return variable.kind() == VariableKind.PROP || variable.kind() == VariableKind.REACTIVE_PROP;
+    private boolean isFromArgument(VariableExpression variable) {
+        return switch (variable.kind()) {
+            case PROP, REACTIVE_PROP, BOUND -> true;
+            case STATE, DERIVED, LOOP_ITEM, LOCAL, EVENT, FIELD -> false;
+        };
     }
 
     private void checkContent(ComponentReference reference, Set<String> given, Unit target) {

@@ -11,6 +11,7 @@ import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.LocalBinding;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.StatusFacet;
+import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -202,6 +203,42 @@ public class InlineStageTest {
         var reference = (ComponentReference) ((ElementNode) ((ElementNode) inlined.viewOf("app.Home")).children().getFirst())
                 .children().getFirst();
         assertEquals(List.of(arg("start", lit("t"))), reference.arguments());
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void readAndAssignmentOfABoundField_becomeOperationsOnThePlaceOfTheParent() {
+        var value = bound("value", 3);
+        var handler = new HandlerExpression(null, List.of(), new AssignmentExpression(value, lit("x"), at(3)), at(3));
+        var inlined = inline("app.Profile",
+                stateful("app.Profile", ref("app.TextField", 1, place("value", TITLE))),
+                component("app.TextField", text(value), ref("app.Input", 3, arg("onInput", handler))),
+                stateful("app.Input"));
+
+        var assigned = new HandlerExpression(null, List.of(), new AssignmentExpression(TITLE, lit("x"), at(3)), at(3));
+        assertEquals(div(div(text(TITLE), ref("app.Input", 3, arg("onInput", assigned)))), inlined.viewOf("app.Profile"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void boundFieldPassedOn_isThePlaceOfTheFirstOwner_atEveryLevel() {
+        var inlined = inline("app.Profile",
+                stateful("app.Profile", ref("app.LabeledField", 1, place("value", TITLE))),
+                component("app.LabeledField", ref("app.TextField", 2, place("value", bound("value", 2)))),
+                component("app.TextField", text(bound("value", 3))));
+
+        assertEquals(div(div(div(text(TITLE)))), inlined.viewOf("app.Profile"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
+    void boundFieldOfABoundary_staysItsOwnPlace_inThePlacedChild() {
+        var inlined = inline("app.Profile",
+                stateful("app.Profile", ref("app.Form", 1, place("value", TITLE))),
+                stateful("app.Form", ref("app.TextField", 2, place("value", bound("value", 2)))),
+                component("app.TextField", text(bound("value", 3))));
+
+        assertEquals(div(div(text(bound("value", 2)))), inlined.viewOf("app.Form"));
         assertEquals(List.of(), diagnostics.problems());
     }
 
@@ -559,6 +596,14 @@ public class InlineStageTest {
                 new BinaryExpression(parameter("t2", 8), BinaryOperator.EQUAL, item("t", 5), at(8)), at(8));
         assertEquals(row("t", div(text(new ListSize(renamedWhere, at(9))), ref("app.Counter", 8, arg("onPress", renamedHandler)))),
                 inlined.viewOf("app.Home"));
+    }
+
+    private static Argument place(String field, VariableExpression owner) {
+        return new Argument("java.lang.String", owner, List.of(new Target.Bound(field)));
+    }
+
+    private static VariableExpression bound(String name, int line) {
+        return new VariableExpression(name, VariableKind.BOUND, at(line));
     }
 
     private static EachNode row(String item, Expression body) {
