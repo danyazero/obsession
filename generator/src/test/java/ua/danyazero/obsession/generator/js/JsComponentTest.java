@@ -392,6 +392,25 @@ public class JsComponentTest {
     }
 
     @Test
+    void childComponent_getsThePlaceOfAComponentOfTheRowItem_asASignalOfTheRuntime() {
+        var child = new ComponentPlan("app.TextField", new BoundaryId(0), List.of(
+                new ValueArgument("java.lang.String", new ItemPlace(variable("task", VariableKind.PROP), List.of("title"), Position.NONE),
+                        List.of(new Target.Bound("value")))));
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.TextField", "t3x7f"))
+                .function(js, component("app.TaskRow", List.of()), UnitName.of("k3f9a"), unit("app.TaskRow", child));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  u.component(0, D_t3x7f, U_t3x7f, {
+                    value: itemPlace(p.task, "title"),
+                  });
+                };
+                """, js.finish());
+    }
+
+    @Test
     void rowThatGetsAPlace_isRejected() {
         var row = new RowComponent("app.Row", List.of(
                 new ValueArgument("java.lang.String", variable("name", VariableKind.STATE), List.of(new Target.Bound("value")))));

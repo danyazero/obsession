@@ -67,6 +67,13 @@ public class ChildrenTest {
     }
 
     @Test
+    void itemPlace_listsItsRef() {
+        var item = new VariableExpression("task", VariableKind.LOOP_ITEM, at(1));
+
+        assertEquals(List.of(item), Children.of(new ItemPlace(item, List.of("title"), at(1))));
+    }
+
+    @Test
     void refAction_listsItsRefItsChangesThenItsValue_andSkipsAMissingValue() {
         assertEquals(List.of(ONE, TWO), Children.of(RefAction.patch(ONE, List.of(new FieldValue("data", TWO)), at(1))));
         assertEquals(List.of(ONE, TWO), Children.of(RefAction.replace(ONE, TWO, at(1))));

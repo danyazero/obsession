@@ -69,6 +69,7 @@ public class JsExpressions {
             case ListValue list -> listValue(js, list);
             case RecordPatch patch -> recordPatch(js, patch);
             case RefRead read -> refRead(js, read);
+            case ItemPlace place -> value(js, place.read());
             case ListQuery query -> lists.query(js, query);
             case ListSize size -> lists.size(js, size);
             case CallbackCall call -> callbackCall(js, call);
@@ -124,6 +125,9 @@ public class JsExpressions {
     }
 
     String signal(Expression place) {
+        if (place instanceof ItemPlace item) {
+            return itemPlace(item);
+        }
         if (place instanceof VariableExpression variable) {
             switch (variable.kind()) {
                 case STATE -> {
@@ -136,7 +140,7 @@ public class JsExpressions {
             }
         }
 
-        throw new IllegalArgumentException("Only a @State or a @Bound field has a signal, but the place is " + place);
+        throw new IllegalArgumentException("Only a @State field, a @Bound field or a component of a row item has a signal, but the place is " + place);
     }
 
     static boolean isStep(UnaryOperator operator) {
@@ -145,6 +149,15 @@ public class JsExpressions {
 
     boolean isSignal(Expression place) {
         return is(place, VariableKind.STATE) || is(place, VariableKind.BOUND);
+    }
+
+    private String itemPlace(ItemPlace place) {
+        var arguments = new StringBuilder(value(place.ref()));
+        for (var component : place.path()) {
+            arguments.append(", ").append(JsWriter.string(component));
+        }
+
+        return runtime(RuntimeName.ITEM_PLACE) + "(" + arguments + ")";
     }
 
     private void listValue(JsWriter js, ListValue list) {

@@ -66,6 +66,7 @@ public class JsExpressionsTest {
             argumentSet("index of an item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.INDEX), "task$.index()"),
             argumentSet("first of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.FIRST), "p.task.first()"),
             argumentSet("last of an item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.LAST), "task$.last()"),
+            argumentSet("component of an item as a place", place(variable("task", VariableKind.LOOP_ITEM), "meta", "note"), "task$.value().meta.note"),
 
             argumentSet("size", new ListSize(variable("tasks", VariableKind.STATE), AT), "$tasks().length"),
             argumentSet("size of a prop that can be null", new ListSize(variable("tasks", VariableKind.PROP), AT), "(p.tasks ?? []).length"),
@@ -456,6 +457,16 @@ public class JsExpressionsTest {
 
     private static BinaryExpression binary(Expression left, BinaryOperator operator, Expression right) {
         return new BinaryExpression(left, operator, right, AT);
+    }
+
+    @Test
+    void signalOfAComponentOfARowItem_isAPlaceThatTheRuntimeMakesFromTheItemAndThePath() {
+        assertEquals("itemPlace(task$, \"meta\", \"note\")", expressions.signal(place(variable("task", VariableKind.LOOP_ITEM), "meta", "note")));
+        assertEquals("itemPlace(p.task)", expressions.signal(place(variable("task", VariableKind.PROP))));
+    }
+
+    private static ItemPlace place(Expression ref, String... path) {
+        return new ItemPlace(ref, List.of(path), AT);
     }
 
     private static RefRead read(Expression ref, RefFacet facet) {

@@ -34,6 +34,7 @@ public class JavaExpressions {
             case ListSize size -> listSize(size);
             case ListQuery query -> listQuery(query);
             case RefRead read -> refRead(read);
+            case ItemPlace place -> print(place.read());
             case HandlerExpression handler -> handler(handler);
             case CallbackCall call -> throw handlerOnly(call);
             case StatusRead read -> idle(read);

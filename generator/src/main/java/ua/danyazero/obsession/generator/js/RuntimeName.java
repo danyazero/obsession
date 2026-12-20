@@ -16,6 +16,7 @@ public enum RuntimeName {
     REVERSED("reversed"),
     FIELD("field"),
     STATE_OWNER("stateOwner"),
+    ITEM_PLACE("itemPlace"),
     SIGNAL("signal"),
     DESCRIPTOR("descriptor"),
     TEMPLATE("template"),

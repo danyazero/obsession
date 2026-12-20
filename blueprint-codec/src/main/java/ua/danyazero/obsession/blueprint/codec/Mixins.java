@@ -42,6 +42,7 @@ final class Mixins {
             @Type(value = EachNode.class, name = "each"),
             @Type(value = LetExpression.class, name = "let"),
             @Type(value = RefRead.class, name = "read"),
+            @Type(value = ItemPlace.class, name = "place"),
             @Type(value = RefAction.class, name = "action"),
             @Type(value = RecordPatch.class, name = "patch"),
             @Type(value = ListQuery.class, name = "query"),

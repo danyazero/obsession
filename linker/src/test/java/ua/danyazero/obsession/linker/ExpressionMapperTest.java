@@ -57,6 +57,13 @@ public class ExpressionMapperTest {
     }
 
     @Test
+    void itemPlace_keepsItsPathAndPosition_andMapsItsRef() {
+        var place = new ItemPlace(ONE, List.of("meta", "note"), at(5));
+
+        assertEquals(new ItemPlace(TWO, List.of("meta", "note"), at(5)), ExpressionMapper.map(place, it -> it == ONE ? TWO : it));
+    }
+
+    @Test
     void refAction_keepsItsKind_andMapsItsRefItsChangesAndItsValue() {
         Function<Expression, Expression> replace = it -> it == ONE ? TWO : it;
         var patch = RefAction.patch(ONE, List.of(new FieldValue("data", ONE)), at(5));

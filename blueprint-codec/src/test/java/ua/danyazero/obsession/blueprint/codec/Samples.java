@@ -107,6 +107,7 @@ final class Samples {
                         AT
                 ),
                 refRead(RefFacet.VALUE),
+                new ItemPlace(ITEM, List.of("meta", "note"), AT),
                 RefAction.patch(ITEM, List.of(new FieldValue("data", ONE)), AT),
                 RefAction.replace(ITEM, recordPatch(), AT),
                 RefAction.remove(ITEM, AT),

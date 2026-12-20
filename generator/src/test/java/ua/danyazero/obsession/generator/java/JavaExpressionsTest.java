@@ -65,6 +65,10 @@ public class JavaExpressionsTest {
             argumentSet("value of a loop item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task$"),
             argumentSet("value of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.VALUE), "self.task.get()"),
             argumentSet("index of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.INDEX), "self.task.index()"),
+            argumentSet("component of a ref prop as a place",
+                    new ItemPlace(variable("task", VariableKind.PROP), List.of("meta", "note"), AT), "self.task.get().meta().note()"),
+            argumentSet("component of a loop item as a place",
+                    new ItemPlace(variable("task", VariableKind.LOOP_ITEM), List.of("title"), AT), "task$.title()"),
 
             argumentSet("callback", new HandlerExpression(null, List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)), new BlockExpression(List.of(), AT), AT), "($p0, $p1) -> { }"),
             argumentSet("callback without parameters", new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), "() -> { }"),

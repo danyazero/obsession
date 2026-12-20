@@ -32,6 +32,7 @@ public class ExpressionMapper {
             case EachNode it -> each(f, it);
             case LetExpression it -> let(f, it);
             case RefRead it -> refRead(f, it);
+            case ItemPlace it -> itemPlace(f, it);
             case RefAction it -> refAction(f, it);
             case RecordPatch it -> recordPatch(f, it);
             case ListQuery it -> listQuery(f, it);
@@ -132,6 +133,10 @@ public class ExpressionMapper {
 
     private static RefRead refRead(Function<Expression, Expression> f, RefRead refRead) {
         return new RefRead(f.apply(refRead.ref()), refRead.facet(), refRead.position());
+    }
+
+    private static ItemPlace itemPlace(Function<Expression, Expression> f, ItemPlace place) {
+        return new ItemPlace(f.apply(place.ref()), place.path(), place.position());
     }
 
     private static RefAction refAction(Function<Expression, Expression> f, RefAction it) {
