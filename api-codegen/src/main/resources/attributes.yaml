@@ -79,6 +79,7 @@
   js: "style"
   type: "Style"
   attributeType: "STYLE"
+  varargs: true
   on: ["*"]
 - method: "ariaLabel"
   html: "aria-label"

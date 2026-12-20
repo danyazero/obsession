@@ -73,11 +73,12 @@ public class AttributesLowering {
 
 	private void style(MethodInvocationTree tree, Scope scope, Session session) {
 	    if (tree.getArguments().isEmpty()) {
-			diagnostics.error(scope.path(), ErrorCode.VIEW_ATTRIBUTE_UNSUPPORTED, tree.getMethodSelect());
+			diagnostics.error(scope.path(), ErrorCode.VIEW_STYLE_EMPTY, tree);
 			return;
 		}
 
-		var style = tree.getArguments().getFirst();
-		session.include(style, scope.at(style));
+		for (var style : tree.getArguments()) {
+			session.include(style, scope.at(style));
+		}
 	}
 }

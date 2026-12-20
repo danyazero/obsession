@@ -80,6 +80,9 @@ class AttributesCodegen {
     private static void add(JavaClass target, AttributesReader.Attribute attribute, Problems problems) {
         var out = new StringBuilder();
 
+        if (attribute.varargs() && attribute.type() == null) {
+            problems.error("attributes.yaml", "Attribute method '" + target.name() + "." + attribute.method() + "' takes varargs, but has no parameter type.");
+        }
         if (attribute.type() != null) {
             if (attribute.kind() != null && attribute.kind().equals("BOOLEAN") && !attribute.type().equals("boolean")) {
                 problems.error("attributes.yaml", "Attribute method '" + target.name() + "." + attribute.method() + "' marked as BOOLEAN, but has '" + attribute.type() + "' parameter.");
@@ -101,6 +104,8 @@ class AttributesCodegen {
         out.append("\tpublic ").append(target.self()).append(" ").append(attribute.method());
 
         if (attribute.type() == null) out.append("() {\n");
+        else if (attribute.varargs()) out.append("(").append(attribute.type()).append("... ").append(attribute.method())
+                .append(") {\n");
         else out.append("(").append(attribute.type()).append(" ").append(attribute.method()).append(") {\n");
 
         out.append("\t\treturn self();\n").append("\t}\n\n");

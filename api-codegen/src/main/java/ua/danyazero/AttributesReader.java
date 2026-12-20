@@ -28,6 +28,7 @@ class AttributesReader extends Reader<List<AttributesReader.Attribute>> {
             String type,
             String attributeType,
             String kind,
+            boolean varargs,
             List<String> on
     ) { }
     

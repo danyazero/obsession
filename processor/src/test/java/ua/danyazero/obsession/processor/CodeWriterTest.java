@@ -1254,6 +1254,44 @@ public class CodeWriterTest {
     }
 
     @Test
+    void severalStyleFieldsInOneStyleCall_areMerged_andTheLaterOneWins() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.style.*;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State boolean done;
+                    final Style ROW = s -> s.color(NamedColor.RED).fontWeight(FontWeight.BOLD);
+                    final Style DONE = s -> s.when(done, st -> st.color(NamedColor.BLUE));
+                    public ReactiveView render() {
+                        return div(a -> a.style(ROW, DONE), Text.of("task"));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var stylesheet = result.resource(result.files().stream().filter(it -> it.endsWith(".css")).findFirst().orElseThrow()).orElseThrow();
+        assertTrue(stylesheet.contains("{font-weight:bold}\n"), stylesheet);
+        assertTrue(stylesheet.contains("{color:red}\n"), stylesheet);
+        assertTrue(stylesheet.contains("{color:blue}\n"), stylesheet);
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.matches("(?s).*property\\(e0, \"className\", \"o\\w+\" \\+ \\(\\$done\\(\\) \\? \" o\\w+\" : \" o\\w+\"\\)\\)\\);.*"), bundle);
+    }
+
+    @Test
+    void styleWithoutAStyle_isReported() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    public ReactiveView render() { return div(a -> a.style(), Text.of("task")); }
+                }
+                """);
+
+        assertEquals(List.of("OBS-VIEW-STYLE-EMPTY: 'a.style()' gives no style. Give it one or more styles, for example "
+                + "'style(ROW)' or 'style(ROW, DONE)'. When there are more styles, the later style wins for the same property."),
+                result.errors());
+    }
+
+    @Test
     void statusOfAServerHandler_isReadFromTheQueueInTheBundle_andIsIdleInTheRenderer() throws IOException {
         var result = Compilation.run(processor, HEADER + """
                 import static ua.danyazero.obsession.api.action.HandlerStatus.*;

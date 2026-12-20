@@ -243,6 +243,10 @@ public enum ErrorCode {
             + "list.stream().map(...).toList() pipeline. Nothing here is executed, so a child cannot be "
             + "computed by a call."),
 
+    VIEW_STYLE_EMPTY(
+            "'%s' gives no style. Give it one or more styles, for example 'style(ROW)' or 'style(ROW, DONE)'. "
+            + "When there are more styles, the later style wins for the same property."),
+
     VIEW_ATTRIBUTE_UNSUPPORTED(
             "'%s' is not an attribute. Inside an attribute lambda only the builder's own attribute methods may be "
             + "called. Each one is declared with @AttributeDetails, so an attribute the framework does not have yet "

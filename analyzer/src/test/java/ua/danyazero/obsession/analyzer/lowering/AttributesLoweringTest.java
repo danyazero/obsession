@@ -38,7 +38,7 @@ class AttributesLoweringTest {
                     Attrs hidden(boolean value);
 
                     @AttributeDetails(value = "style", jsValue = "style", type = AttributeType.STYLE)
-                    Attrs style(Style value);
+                    Attrs style(Style... value);
                     
                     @AttributeDetails(value = "class", jsValue = "className", type = AttributeType.STATIC, kind = AttributeKind.CLASS)
                     Attrs cls(String value);
@@ -173,6 +173,34 @@ class AttributesLoweringTest {
     
         assertEquals(1, styles.rulesOf("T").size());
         assertEquals("blue", styles.rulesOf("T").getFirst().value());
+    }
+
+    @Test
+    void severalStylesInOneCall_areMergedInSourceOrder() throws Exception {
+        var result = lower("Object x = div(a -> a.style(s -> s.color(NamedColor.RED), s -> s.color(NamedColor.GREEN), s -> s.color(NamedColor.BLUE)));");
+
+        assertEquals(1, result.attributes().size());
+        assertEquals(1, styles.rulesOf("T").size());
+        assertEquals("blue", styles.rulesOf("T").getFirst().value());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void styleWithoutAStyle_isReported() throws Exception {
+        var result = lower("Object x = div(a -> a.style().id(\"main\"));");
+
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_STYLE_EMPTY), any(Object[].class));
+        assertTrue(styles.rulesOf("T").isEmpty());
+        assertEquals(1, result.attributes().size());
+    }
+
+    @Test
+    void dynamicStyleInALaterArgument_becomesAStyleVariable() throws Exception {
+        var result = lower("String gap; Object x = div(a -> a.style(s -> s.color(NamedColor.RED), s -> s.custom(\"--gap\", gap)));");
+
+        assertEquals(1, result.styles().size());
+        assertEquals(1, result.attributes().size());
+        verifyNoInteractions(diagnostics);
     }
 
     @Test

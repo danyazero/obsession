@@ -31,7 +31,7 @@ public class Attributes<T extends Attributes<T>> {
 	}
 
 	@AttributeDetails(value = "style", jsValue = "style", type = AttributeType.STYLE)
-	public T style(Style style) {
+	public T style(Style... style) {
 		return self();
 	}
 
