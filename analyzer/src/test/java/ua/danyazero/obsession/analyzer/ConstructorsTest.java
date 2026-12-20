@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ConstructorsTest {
     private static final String PRELUDE = """
+            import ua.danyazero.obsession.api.Bound;
             import ua.danyazero.obsession.api.State;
             import java.util.function.Consumer;
 
@@ -41,6 +42,17 @@ class ConstructorsTest {
                 """);
 
         assertEquals(List.of(ParameterBinding.of(new Target.StateSeed("count"))), constructors.getFirst().parameters());
+    }
+
+    @Test
+    void assignedParameter_ofBoundField_bindsToThePlace_andTheFieldIsNotAProp() throws Exception {
+        var compiled = compile("""
+                @Bound String value;
+                T(String value) { this.value = value; }
+                """);
+
+        assertEquals(List.of(ParameterBinding.of(new Target.Bound("value"))), compiled.bindings().getFirst().parameters());
+        assertEquals(Map.of(), compiled.props());
     }
 
     @Test

@@ -2,11 +2,14 @@ package ua.danyazero.obsession.analyzer.lowering;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
 
+import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.NewClassTree;
 
@@ -30,6 +33,7 @@ public class ComponentRefLowering {
 	private final ValueLowering values;
 	private final Constructors constructors;
 	private final HandlerLowering handlers;
+	private final PlaceLowering places;
 	private final Diagnostics diagnostics;
 
 
@@ -46,6 +50,7 @@ public class ComponentRefLowering {
 		this.values = values;
 		this.constructors = constructors;
 		this.handlers = handlers;
+		this.places = new PlaceLowering(javac);
 		this.diagnostics = diagnostics;
 	}
 
@@ -64,6 +69,11 @@ public class ComponentRefLowering {
 
 		var binding = constructors.bindingOf(constructor);
 		if (binding.isEmpty()) return unavailable(type, scope);
+		var bound = boundFieldOf(binding.get().parameters().getFirst().targets());
+		if (bound.isPresent()) {
+			return diagnostics.error(scope.path(), ErrorCode.VIEW_BOUND_ARGUMENT_UNSUPPORTED,
+					"The Ref of a row", bound.get(), type.getQualifiedName().toString());
+		}
 
 		var argument = new Argument(
 				binding.get().parameterTypes().getFirst(),
@@ -102,8 +112,11 @@ public class ComponentRefLowering {
 
 			var parameterType = constructor.getParameters().get(i).asType();
 
+			var bound = boundFieldOf(targets);
 			final Expression value;
-			if (javac.isElement(parameterType)) {
+			if (bound.isPresent()) {
+				value = place(argument, type, bound.get(), at);
+			} else if (javac.isElement(parameterType)) {
 				value = views.lower(argument, at);
 				if (forwardsSlot(value)) {
 					return diagnostics.error(at.at(argument).path(), ErrorCode.VIEW_SLOT_FORWARDED, slotNameIn(value));
@@ -128,6 +141,35 @@ public class ComponentRefLowering {
 			arguments,
 			javac.positionOf(at.path())
 		);
+	}
+
+	private Expression place(ExpressionTree argument, TypeElement type, String field, Scope scope) {
+		var argumentScope = scope.at(argument);
+		var place = places.lower(argument, scope);
+		if (place.isEmpty()) {
+			return diagnostics.error(argumentScope.path(), ErrorCode.VIEW_BOUND_ARGUMENT_UNSUPPORTED,
+					argument, field, type.getQualifiedName().toString());
+		}
+
+		var placeType = javac.typeOf(argumentScope);
+		for (var declared : ElementFilter.fieldsIn(type.getEnclosedElements())) {
+			if (!declared.getSimpleName().contentEquals(field)) continue;
+
+			var fieldType = javac.memberTypeOf(javac.typeOf(scope), declared);
+			if (!javac.isSameType(placeType, fieldType)) {
+				return diagnostics.error(argumentScope.path(), ErrorCode.VIEW_BOUND_TYPE_MISMATCH,
+						place.get().name(), javac.printedName(placeType), field, javac.printedName(fieldType));
+			}
+		}
+
+		return place.get();
+	}
+
+	private static Optional<String> boundFieldOf(List<Target> targets) {
+		return targets.stream()
+				.filter(it -> it instanceof Target.Bound)
+				.map(Target::field)
+				.findFirst();
 	}
 
 	private static String slotNameIn(Expression value) {

@@ -3,11 +3,14 @@ package ua.danyazero.obsession.analyzer.lowering;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.VariableTree;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.Argument;
 import ua.danyazero.obsession.blueprint.Target;
+import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
@@ -25,6 +28,7 @@ class ViewLoweringTest {
     { when(attributes.lower(any(), any())).thenReturn(ElementAttributes.EMPTY); }
 
     private static final String HEADER = """
+            import ua.danyazero.obsession.api.Bound;
             import ua.danyazero.obsession.api.State;
             import ua.danyazero.obsession.api.component.ReactiveComponent;
             import ua.danyazero.obsession.api.component.StaticComponent;
@@ -52,6 +56,16 @@ class ViewLoweringTest {
             class Counter implements ReactiveComponent {
                 @State int count;
                 Counter(int start) { this.count = start; }
+                public ReactiveView render() { return null; }
+            }
+            class TextField implements ReactiveComponent {
+                @Bound String value;
+                TextField(String value) { this.value = value; }
+                public ReactiveView render() { return null; }
+            }
+            class Box<V> implements ReactiveComponent {
+                @Bound V value;
+                Box(V value) { this.value = value; }
                 public ReactiveView render() { return null; }
             }
             """;
@@ -203,6 +217,92 @@ class ViewLoweringTest {
                 """));
     
         assertTrue(node.isReactive());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"name", "this.name"})
+    void stateFieldGivenToABoundParameter_isItsPlace(String argument) throws Exception {
+        var node = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + """
+                class T {
+                    @State String name;
+                    Object x = f(new TextField(%s));
+                    static Object f(Object... children) { return null; }
+                }
+                """.formatted(argument)));
+
+        var place = assertInstanceOf(VariableExpression.class, node.arguments().getFirst().value());
+        assertEquals("name", place.name());
+        assertEquals(VariableKind.STATE, place.kind());
+        assertEquals(List.of(new Target.Bound("value")), node.arguments().getFirst().targets());
+        assertTrue(node.isReactive());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void boundFieldGivenToABoundParameter_isPassedOn() throws Exception {
+        var node = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + """
+                class T {
+                    @Bound String note;
+                    Object x = f(new TextField(note));
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+
+        var place = assertInstanceOf(VariableExpression.class, node.arguments().getFirst().value());
+        assertEquals("note", place.name());
+        assertEquals(VariableKind.BOUND, place.kind());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void placeOfAGenericChild_hasTheTypeOfItsArgument() throws Exception {
+        var node = assertInstanceOf(ComponentReference.class, lowerChild(HEADER + """
+                class T {
+                    @State String name;
+                    Object x = f(new Box<>(name));
+                    static Object f(Object... children) { return null; }
+                }
+                """));
+
+        assertEquals(List.of(new Target.Bound("value")), node.arguments().getFirst().targets());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"x\"", "name + \"!\"", "name.trim()", "label", "shared", "copy.name", "this.copy.name"})
+    void argumentOfABoundParameterThatIsNotAPlace_isReported(String argument) throws Exception {
+        stubErrors();
+
+        var result = lowerChild(HEADER + """
+                class T {
+                    @State String name;
+                    String label;
+                    @State static String shared;
+                    T copy;
+                    Object x = f(new TextField(%s));
+                    static Object f(Object... children) { return null; }
+                }
+                """.formatted(argument));
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_BOUND_ARGUMENT_UNSUPPORTED), any(), eq("value"), eq("TextField"));
+    }
+
+    @Test
+    void placeOfAnotherType_isReported_evenWhereJavacAcceptsIt() throws Exception {
+        stubErrors();
+
+        var result = lowerChild(HEADER + """
+                class T {
+                    @State String name;
+                    Object x = f(new Box<Object>(name));
+                    static Object f(Object... children) { return null; }
+                }
+                """);
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_BOUND_TYPE_MISMATCH),
+                eq("name"), eq("java.lang.String"), eq("value"), eq("java.lang.Object"));
     }
 
     @Test

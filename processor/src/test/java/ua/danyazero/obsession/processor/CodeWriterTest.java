@@ -668,6 +668,79 @@ public class CodeWriterTest {
     }
 
     @Test
+    void placedComponentWithABoundField_readsAndWritesTheStateOfItsParent() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Profile implements ReactiveComponent {
+                    @State String name = "";
+                    public ReactiveView render() { return div(new TextField(name), Text.of("Hello, " + name)); }
+                }
+                class TextField implements ReactiveComponent {
+                    @ua.danyazero.obsession.api.Bound String value;
+                    TextField(String value) { this.value = value; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> value = ""), Text.of(value)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertTrue(result.generatedSource("TextField$$Renderer").isEmpty());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$name(\"\");"), bundle);
+    }
+
+    @Test
+    void boundFieldOfAComponentWithState_isTheSignalOfTheParent_andIsPassedOnToAPlacedChild() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Profile implements ReactiveComponent {
+                    @State String name = "";
+                    public ReactiveView render() { return div(new Form(name), Text.of("Hello, " + name)); }
+                }
+                class Form implements ReactiveComponent {
+                    @State int edits;
+                    @ua.danyazero.obsession.api.Bound String value;
+                    Form(String value) { this.value = value; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> edits++), new TextField(value), Text.of(edits)); }
+                }
+                class TextField implements ReactiveComponent {
+                    @ua.danyazero.obsession.api.Bound String value;
+                    TextField(String value) { this.value = value; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> value = ""), Text.of(value)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertTrue(result.generatedSource("Profile$$Renderer").orElseThrow()
+                .contains("Form$$Renderer.render(new Form(self.name), ctx, Boundary.id(0));"));
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("value: $name,"), bundle);
+        assertTrue(bundle.contains("p.value(\"\");"), bundle);
+    }
+
+    @Test
+    void rowThatGetsItsRefAsABoundField_isAnError_becauseTheItemOfAListIsNotAPlace() {
+        var result = Compilation.run(processor, HEADER + """
+                record TaskData(int id, String title) { }
+                class Row implements ReactiveComponent {
+                    @ua.danyazero.obsession.api.Bound Ref<TaskData> task;
+                    Row(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() { return div(Text.of(task.get().title())); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, Row::new), tasks.each(TaskData::id, task -> new Row(task)));
+                    }
+                }
+                """);
+
+        assertEquals(2, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().get(0).contains("The Ref of a row is given to 'task', which is @Bound in 'Row'."), result.errors().toString());
+        assertTrue(result.errors().get(1).contains(": task is given to 'task', which is @Bound in 'Row'."), result.errors().toString());
+    }
+
+    @Test
     void wrapperWithState_writesTheContentOfTheCaller_andBindsItAtItsSlot() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/")

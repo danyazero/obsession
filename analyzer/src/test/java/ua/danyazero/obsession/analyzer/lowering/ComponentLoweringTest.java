@@ -280,6 +280,22 @@ class ComponentLoweringTest {
     }
 
     @Test
+    void loaderThatAssignsABoundField_isReported_asForAProp() throws Exception {
+        lower("""
+                import ua.danyazero.obsession.api.Load;
+
+                class T implements ReactiveComponent {
+                    @Bound String value;
+                    T(String value) { this.value = value; }
+                    @Load void load() { value = "a"; }
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_LOADER_PROP_ASSIGNED), eq("load"), eq("value"));
+    }
+
+    @Test
     void loaderThatCallsOrReferencesALoader_isReported() throws Exception {
         lower("""
                 import ua.danyazero.obsession.api.Load;

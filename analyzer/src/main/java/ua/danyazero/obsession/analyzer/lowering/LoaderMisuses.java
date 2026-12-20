@@ -16,6 +16,7 @@ import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
+import ua.danyazero.obsession.api.Bound;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 
@@ -97,7 +98,7 @@ class LoaderMisuses extends TreePathScanner<Void, Void> {
         return element instanceof VariableElement field
                && field.getKind() == ElementKind.FIELD
                && owner.equals(field.getEnclosingElement())
-               && constructors.propOf(owner, field.getSimpleName().toString()).isPresent();
+               && (constructors.propOf(owner, field.getSimpleName().toString()).isPresent() || field.getAnnotation(Bound.class) != null);
     }
 
     private static boolean isStep(Tree.Kind kind) {

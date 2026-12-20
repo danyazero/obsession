@@ -9,6 +9,7 @@ import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.StatementTree;
 import com.sun.source.util.TreePath;
 import ua.danyazero.obsession.blueprint.*;
+import ua.danyazero.obsession.api.Bound;
 import ua.danyazero.obsession.api.State;
 
 import javax.lang.model.element.ExecutableElement;
@@ -56,12 +57,12 @@ public final class Constructors {
 
     private Map<String, PropField> collectProps(TypeElement owner) {
         if (isForeign(owner)) return foreignProps(owner);
-        var bound = boundFields(of(owner));
+        var fromParameters = propFields(of(owner));
         var props = new LinkedHashMap<String, PropField>();
 
         for (var field : ElementFilter.fieldsIn(owner.getEnclosedElements())) {
             var name = nameOf(field);
-            if (bound.contains(name)) props.put(name, prop(field));
+            if (fromParameters.contains(name)) props.put(name, prop(field));
         }
 
         return Collections.unmodifiableMap(props);
@@ -246,9 +247,10 @@ public final class Constructors {
     }
 
     private static Target targetOf(VariableElement field) {
-        return field.getAnnotation(State.class) != null
-                ? new Target.StateSeed(nameOf(field))
-                : new Target.Prop(nameOf(field));
+        if (field.getAnnotation(State.class) != null) return new Target.StateSeed(nameOf(field));
+        if (field.getAnnotation(Bound.class) != null) return new Target.Bound(nameOf(field));
+
+        return new Target.Prop(nameOf(field));
     }
 
     private static Optional<VariableElement> parameterOf(ExpressionTree value, ExecutableElement constructor) {
@@ -274,7 +276,7 @@ public final class Constructors {
                 ? Optional.of(call) : Optional.empty();
     }
 
-    private static Set<String> boundFields(List<ConstructorBinding> constructors) {
+    private static Set<String> propFields(List<ConstructorBinding> constructors) {
         return constructors.stream()
                 .flatMap(constructor -> constructor.parameters().stream())
                 .flatMap(parameter -> parameter.targets().stream())

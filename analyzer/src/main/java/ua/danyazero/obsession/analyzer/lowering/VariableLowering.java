@@ -7,6 +7,7 @@ import com.sun.source.tree.VariableTree;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.api.Bound;
 import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -40,6 +41,52 @@ public class VariableLowering {
         };
     }
 
+    public Expression lowerVariable(VariableElement variable, Scope scope) {
+        if (scope.isDependency(variable)) {
+            return diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED, variable.getSimpleName());
+        }
+        var local = scope.owner().readOf(variable, javac.positionOf(scope.path()));
+        if (local.isPresent()) {
+            return local.get();
+        }
+        if (isEnumConstant(variable)) {
+            return enumConstant(variable, scope);
+        }
+        if (isConstantField(variable)) {
+            return literals.lower(variable.getConstantValue(), scope);
+        }
+        if (isStaticField(variable)) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT, variable.getSimpleName());
+        }
+
+        return new VariableExpression(variable.getSimpleName().toString(), variableKind(variable), javac.positionOf(scope.path()));
+    }
+
+    VariableKind variableKind(VariableElement variable) {
+        if (isEventParameter(variable)) return VariableKind.EVENT;
+        if (javac.isEachItem(variable)) return VariableKind.LOOP_ITEM;
+        if (isLocal(variable)) return VariableKind.LOCAL;
+        var place = placeKindOf(variable);
+        if (place.isPresent()) return place.get();
+        var prop = propOf(variable);
+        if (prop.isPresent()) return prop.get();
+        if (isPlainField(variable)) return VariableKind.FIELD;
+
+        throw new IllegalStateException("Cannot classify the variable '" + variable.getSimpleName() + "' of kind " + variable.getKind());
+    }
+
+    static Optional<VariableKind> placeKindOf(VariableElement variable) {
+        if (variable.getKind() != ElementKind.FIELD) return Optional.empty();
+        if (variable.getAnnotation(State.class) != null) return Optional.of(VariableKind.STATE);
+        if (variable.getAnnotation(Bound.class) != null) return Optional.of(VariableKind.BOUND);
+
+        return Optional.empty();
+    }
+
+    public static boolean isInlinedConstant(VariableElement variable) {
+        return isEnumConstant(variable) || isConstantField(variable);
+    }
+
     private Expression lowerVariable(VariableTree tree, Scope scope) {
         if (!(javac.elementOf(scope) instanceof VariableElement variable)) {
             throw new IllegalStateException("Cannot resolve the variable read as '" + tree.getName() + "' at " + javac.positionOf(scope.path()).toString());
@@ -62,45 +109,12 @@ public class VariableLowering {
         return lowerVariable(variable, scope);
     }
 
-    public Expression lowerVariable(VariableElement variable, Scope scope) {
-        if (scope.isDependency(variable)) {
-            return diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED, variable.getSimpleName());
-        }
-        var local = scope.owner().readOf(variable, javac.positionOf(scope.path()));
-        if (local.isPresent()) {
-            return local.get();
-        }
-        if (isEnumConstant(variable)) {
-            return enumConstant(variable, scope);
-        }
-        if (isConstantField(variable)) {
-            return literals.lower(variable.getConstantValue(), scope);
-        }
-        if (isStaticField(variable)) {
-            return diagnostics.error(scope.path(), ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT, variable.getSimpleName());
-        }
-
-        return new VariableExpression(variable.getSimpleName().toString(), variableKind(variable), javac.positionOf(scope.path()));
-    }
-
     private static TypeElement ownerOf(VariableElement local) {
         var element = local.getEnclosingElement();
         while (!(element instanceof TypeElement type)) {
             element = element.getEnclosingElement();
         }
         return type;
-    }
-
-    VariableKind variableKind(VariableElement variable) {
-        if (isEventParameter(variable)) return VariableKind.EVENT;
-        if (javac.isEachItem(variable)) return VariableKind.LOOP_ITEM;
-        if (isLocal(variable)) return VariableKind.LOCAL;
-        if (isStateField(variable)) return VariableKind.STATE;
-        var prop = propOf(variable);
-        if (prop.isPresent()) return prop.get();
-        if (isPlainField(variable)) return VariableKind.FIELD;
-
-        throw new IllegalStateException("Cannot classify the variable '" + variable.getSimpleName() + "' of kind " + variable.getKind());
     }
 
     private Optional<VariableKind> propOf(VariableElement field) {
@@ -127,14 +141,6 @@ public class VariableLowering {
         return variable.getKind() == ElementKind.LOCAL_VARIABLE 
             || variable.getKind() == ElementKind.PARAMETER
             || variable.getKind() == ElementKind.EXCEPTION_PARAMETER;
-    }
-    
-    private static boolean isStateField(VariableElement variable) {
-        return variable.getKind() == ElementKind.FIELD && variable.getAnnotation(State.class) != null;
-    }
-
-    public static boolean isInlinedConstant(VariableElement variable) {
-        return isEnumConstant(variable) || isConstantField(variable);
     }
 
     private static boolean isEnumConstant(VariableElement variable) {

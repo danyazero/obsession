@@ -279,6 +279,14 @@ public enum ErrorCode {
             + "implements ReactiveComponent or StaticComponent, with a constructor that is not varargs, and "
             + "without a class body."),
 
+    VIEW_BOUND_ARGUMENT_UNSUPPORTED(
+            "%s is given to '%s', which is @Bound in '%s'. A @Bound field changes the field that it gets, so "
+            + "pass a @State or @Bound field of this component, written as 'name' or 'this.name'."),
+
+    VIEW_BOUND_TYPE_MISMATCH(
+            "Field '%1$s' is of type '%2$s', and @Bound field '%3$s' is of type '%4$s'. Javac accepts it, but the "
+            + "child could write a value that '%1$s' cannot keep. Make both fields the same type."),
+
     VIEW_SHAPE(
             "render() may contain local variable declarations and one return of a view at the end. It is "
             + "compiled to HTML and JavaScript rather than executed, so other statements cannot be part of it. "

@@ -380,6 +380,14 @@ public class Javac {
         return types.erasure(accessor.getReturnType());
     }
 
+    public boolean isSameType(TypeMirror type, TypeMirror other) {
+        return types.isSameType(type, other);
+    }
+
+    public TypeMirror memberTypeOf(TypeMirror owner, Element member) {
+        return owner instanceof DeclaredType declared ? types.asMemberOf(declared, member) : member.asType();
+    }
+
     public boolean isAssignable(TypeMirror value, TypeMirror target) {
         if (target.getKind().isPrimitive() && !value.getKind().isPrimitive()) return false;
 
