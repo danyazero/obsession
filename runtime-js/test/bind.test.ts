@@ -6,7 +6,7 @@ import {start} from "../src/start.ts";
 import {type Descriptor, descriptor} from "../src/descriptor.ts";
 import {delegateEvents, fragment, listen, template, text} from "../src/dom.ts";
 import type {Signal} from "../src/signals.ts";
-import {field, type ListState, listState} from "../src/list-state.ts";
+import {field, itemPlace, type ListState, listState} from "../src/list-state.ts";
 import {query, reversed} from "../src/query.ts";
 
 let errors: HydrationError[];
@@ -1002,6 +1002,31 @@ describe("list", () => {
             gone.patch({title: "x"});
             gone.replace({id: 1, title: "y"});
             gone.remove();
+
+            expect(errors).toEqual([]);
+            expect(tasks()).toEqual([{id: 2, title: "b"}]);
+        });
+
+        test("a place of a component of the item writes through the row, and the row keeps its nodes", () => {
+            const tasks = two();
+            run(server, descriptor(0, "l"), list(tasks, false, U_a));
+            const before = items();
+
+            itemPlace(rows[1], "title")("x");
+
+            expect(errors).toEqual([]);
+            expect(tasks()).toEqual([{id: 1, title: "x"}, {id: 2, title: "b"}]);
+            expect(items()).toEqual(before);
+            expect(before[0].textContent).toBe("x");
+        });
+
+        test("a place of a row that left its list changes nothing", () => {
+            const tasks = two();
+            run(server, descriptor(0, "l"), list(tasks, false, U_a));
+            const title = itemPlace(rows[1], "title");
+            rows[1].remove();
+
+            title("x");
 
             expect(errors).toEqual([]);
             expect(tasks()).toEqual([{id: 2, title: "b"}]);

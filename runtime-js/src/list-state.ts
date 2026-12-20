@@ -1,4 +1,4 @@
-import {signal} from "alien-signals";
+import {computed, signal} from "alien-signals";
 import type {Signal} from "./signals.ts";
 
 export interface ListOwner<T> {
@@ -17,6 +17,10 @@ interface Owner {
     value(): unknown;
 
     patch(changes: object): void;
+}
+
+interface Item extends Owner {
+    replace(value: unknown): void;
 }
 
 const owners = new WeakMap<readonly unknown[], ListOwner<unknown>>();
@@ -47,6 +51,18 @@ export function stateOwner(state: Signal<unknown>): Owner {
     };
 }
 
+export function itemPlace(item: Item, ...path: string[]): Signal<unknown> {
+    const value = computed(() => path.reduce((record, name) => (record as Record<string, unknown>)[name], item.value()));
+
+    return function (...args: [] | [unknown]) {
+        if (args.length === 0) return value();
+        if (path.length === 0) return item.replace(args[0]);
+
+        const [name, ...rest] = path;
+        item.patch({[name]: put((item.value() as Record<string, unknown>)[name], rest, args[0])});
+    } as Signal<unknown>;
+}
+
 export function ownerOf(items: readonly unknown[]): ListOwner<unknown> | undefined {
     return owners.get(items);
 }
@@ -71,11 +87,11 @@ function read(value: unknown, path: readonly string[]): readonly unknown[] | und
     return (value ?? undefined) as readonly unknown[] | undefined;
 }
 
-function put(value: unknown, path: readonly string[], items: readonly unknown[]): unknown {
-    if (path.length === 0) return items;
+function put(value: unknown, path: readonly string[], next: unknown): unknown {
+    if (path.length === 0) return next;
 
     const [name, ...rest] = path;
-    return {...(value as object), [name]: put((value as Record<string, unknown>)[name], rest, items)};
+    return {...(value as object), [name]: put((value as Record<string, unknown>)[name], rest, next)};
 }
 
 export function derive<T>(items: readonly T[], from: readonly unknown[], at: readonly number[]): readonly T[] {
