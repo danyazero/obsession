@@ -23,9 +23,11 @@ public class ServerRunTest {
     }
 
     @Test
-    void writesOnlyStateOrALocalVariable() {
+    void writesOnlyStateABoundFieldOrALocalVariable() {
+        var value = new VariableExpression("value", VariableKind.BOUND, Position.NONE);
         assertEquals(SAVED, new RunWrite("saved", SAVED).target());
         assertEquals(DRAFT, new RunWrite("draft", DRAFT).target());
+        assertEquals(value, new RunWrite("value", value).target());
         for (var kind : List.of(VariableKind.PROP, VariableKind.FIELD, VariableKind.LOOP_ITEM, VariableKind.EVENT)) {
             var target = new VariableExpression("x", kind, Position.NONE);
             assertThrows(IllegalArgumentException.class, () -> new RunWrite("x", target));

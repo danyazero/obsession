@@ -172,7 +172,11 @@ public class JsComponent {
             switch (argument) {
                 case ValueArgument value -> {
                     for (var to : value.targets()) {
-                        if (to instanceof Target.Prop(var field)) props.add(Map.entry(field, value.value()));
+                        switch (to) {
+                            case Target.Prop(var field) -> props.add(Map.entry(field, value.value()));
+                            case Target.Bound(var field) -> throw new IllegalArgumentException("The row of " + name + " gets a place for the bound field '" + field + "', but an item of a list is not a place");
+                            default -> { }
+                        }
                     }
                 }
                 case ViewArgument view -> contents.addAll(view.contents());
@@ -255,6 +259,7 @@ public class JsComponent {
         var props = new ArrayList<Map.Entry<String, Expression>>();
         var contents = new ArrayList<String>();
         var seeds = new ArrayList<String>();
+        var places = new ArrayList<String>();
 
         for (var argument : child.arguments()) {
             switch (argument) {
@@ -264,8 +269,7 @@ public class JsComponent {
                             case Target.StateSeed(var field) ->
                                     seeds.add(field + ": " + expressions.value(value.value()));
                             case Target.Prop(var field) -> props.add(Map.entry(field, value.value()));
-                            case Target.Bound(var field) -> throw new UnsupportedOperationException(
-                                    "The browser cannot pass a place to the bound field '" + field + "' yet");
+                            case Target.Bound(var field) -> places.add(field + ": " + expressions.signal(value.value()) + ",");
                         }
                     }
                 }
@@ -276,7 +280,7 @@ public class JsComponent {
                 }
             }
         }
-        var hasProps = !props.isEmpty() || !contents.isEmpty();
+        var hasProps = !props.isEmpty() || !places.isEmpty() || !contents.isEmpty();
 
         var tail = seeds.isEmpty() ? ");" : ", { " + String.join(", ", seeds) + " });";
         if (!hasProps) {
@@ -288,6 +292,7 @@ public class JsComponent {
         for (var prop : props) {
             prop(js, prop.getKey(), prop.getValue());
         }
+        places.forEach(js::line);
         for (
                 var content : contents) {
             js.line(content);

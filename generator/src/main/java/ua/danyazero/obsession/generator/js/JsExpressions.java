@@ -38,7 +38,7 @@ public class JsExpressions {
     }
 
     void write(JsWriter js, Expression over, Expression value) {
-        if (is(over, VariableKind.STATE)) {
+        if (isSignal(over)) {
             js.write(signal(over) + "(");
             value(js, value);
             js.write(")");
@@ -123,8 +123,28 @@ public class JsExpressions {
         return imports.runtime(name);
     }
 
+    String signal(Expression place) {
+        if (place instanceof VariableExpression variable) {
+            switch (variable.kind()) {
+                case STATE -> {
+                    return JsNames.state(variable.name());
+                }
+                case BOUND -> {
+                    return "p." + variable.name();
+                }
+                default -> { }
+            }
+        }
+
+        throw new IllegalArgumentException("Only a @State or a @Bound field has a signal, but the place is " + place);
+    }
+
     static boolean isStep(UnaryOperator operator) {
         return operator != UnaryOperator.NOT && operator != UnaryOperator.NEGATE;
+    }
+
+    boolean isSignal(Expression place) {
+        return is(place, VariableKind.STATE) || is(place, VariableKind.BOUND);
     }
 
     private void listValue(JsWriter js, ListValue list) {
@@ -167,7 +187,7 @@ public class JsExpressions {
             case LOCAL, EVENT, LOOP_ITEM -> JsNames.local(variable.name());
             case DERIVED -> JsNames.local(variable.name()) + "()";
             case FIELD -> throw new IllegalArgumentException("The browser cannot read the field '" + variable.name() + "', because it is not state and not a prop");
-            case BOUND -> throw new UnsupportedOperationException("The browser cannot read the bound field '" + variable.name() + "' yet");
+            case BOUND -> signal(variable) + "()";
         };
     }
 
@@ -210,7 +230,7 @@ public class JsExpressions {
 
     private void assignment(JsWriter js, AssignmentExpression assignment) {
         var over = assignment.over();
-        if (is(over, VariableKind.STATE)) {
+        if (isSignal(over)) {
             js.write(runtime(RuntimeName.SET_VALUE) + "(" + signal(over) + ", ");
             value(js, assignment.expression());
             js.write(")");
@@ -327,7 +347,7 @@ public class JsExpressions {
         var prefix = unary.operator() == UnaryOperator.PREFIX_INCREMENT
                      || unary.operator() == UnaryOperator.PREFIX_DECREMENT;
 
-        if (is(operand, VariableKind.STATE)) {
+        if (isSignal(operand)) {
             var delta = isIncrement(unary.operator()) ? "1" : "-1";
 
             return runtime(prefix ? RuntimeName.PRE_STEP : RuntimeName.POST_STEP) + "(" + signal(operand) + ", " + delta + ")";
@@ -381,14 +401,6 @@ public class JsExpressions {
         return Double.toString(value);
     }
 
-    private String signal(Expression state) {
-        if (state instanceof VariableExpression variable) {
-            return JsNames.state(variable.name());
-        }
-
-        throw new IllegalArgumentException();
-    }
-
     private boolean startsWithMinus(Expression operand) {
         return switch (operand) {
             case LiteralExpression literal -> literal(literal).startsWith("-");
@@ -409,7 +421,7 @@ public class JsExpressions {
     }
 
     private static IllegalArgumentException notWritable(Expression over) {
-        return new IllegalArgumentException("A handler can write only state or a local variable, but it writes " + over);
+        return new IllegalArgumentException("A handler can write only a @State field, a @Bound field or a local variable, but it writes " + over);
     }
 
     private static IllegalArgumentException lines(Expression expression) {

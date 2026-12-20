@@ -205,6 +205,28 @@ public class JsServerHandlerTest {
     }
 
     @Test
+    void runThatWritesABoundField_writesTheSignalOfTheOwner_inABatch() {
+        var value = variable("value", VariableKind.BOUND);
+        var handler = handler(run("load", 0, 0, List.of(), List.of(new RunWrite("value", value)), false));
+
+        assertEquals("""
+                onClick: async () => {
+                  let r$0;
+                  r$0 = await call(null, "k3f9a", [
+                    { action: "load", args: () => ({}), writes: ["value"] }
+                  ]);
+                  const v$0_0 = await run(r$0, 0);
+                  startBatch();
+                  try {
+                    p.value(v$0_0.set.value);
+                  } finally {
+                    endBatch();
+                  }
+                },
+                """, print(handler));
+    }
+
+    @Test
     void helperWithARun_isAnAsynchronousFunction_withItsOwnLocalsAndBatches() {
         var name = variable("name", VariableKind.LOCAL);
         var helper = new HandlerExpression(null, List.of(name), block(

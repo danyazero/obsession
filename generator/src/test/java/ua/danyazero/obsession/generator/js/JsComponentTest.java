@@ -367,6 +367,42 @@ public class JsComponentTest {
                 """, js.finish());
     }
 
+    @Test
+    void childComponent_getsThePlaceOfABoundField_asTheSignalOfItsOwner() {
+        var child = new ComponentPlan("app.TextField", new BoundaryId(0), List.of(
+                new ValueArgument("java.lang.String", variable("name", VariableKind.STATE), List.of(new Target.Bound("value"))),
+                new ValueArgument("java.lang.String", variable("note", VariableKind.BOUND), List.of(new Target.Bound("hint"))),
+                new ValueArgument("java.lang.String", variable("note", VariableKind.BOUND), List.of(new Target.Prop("label")))));
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.TextField", "t3x7f"))
+                .function(js, component("app.Profile", List.of(new StateField("name", "java.lang.String", null))), UnitName.of("k3f9a"),
+                        unit("app.Profile", child));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const $name = signal(s.name);
+                  u.component(0, D_t3x7f, U_t3x7f, {
+                    label: () => p.note(),
+                    value: $name,
+                    hint: p.note,
+                  });
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void rowThatGetsAPlace_isRejected() {
+        var row = new RowComponent("app.Row", List.of(
+                new ValueArgument("java.lang.String", variable("name", VariableKind.STATE), List.of(new Target.Bound("value")))));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Row", "r0w12"));
+
+        assertThrows(IllegalArgumentException.class, () -> printer.function(new JsWriter(), component("app.Home", List.of()), UnitName.of("k3f9a"),
+                unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list)))));
+    }
+
     static List<Arguments> childArguments = List.of(
             argumentSet("without props and seeds", List.of(), "u.component(0, D_h77c1, U_h77c1);"),
             argumentSet("with seeds only", List.of(new ValueArgument("int", integer(1), List.of(new Target.StateSeed("start")))),

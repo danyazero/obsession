@@ -140,8 +140,8 @@ final class JsServerHandler {
         js.line("const " + result + " = " + invocation + ";");
         for (var write : run.writes()) {
             var value = result + ".set." + write.key();
-            if (write.target().kind() == VariableKind.STATE) {
-                batch.add(it -> it.line(JsNames.state(write.target().name()) + "(" + value + ");"));
+            if (expressions.isSignal(write.target())) {
+                batch.add(it -> it.line(expressions.signal(write.target()) + "(" + value + ");"));
             } else {
                 js.line(expressions.value(write.target()) + " = " + value + ";");
             }
