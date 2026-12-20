@@ -1131,6 +1131,44 @@ public class CodeWriterTest {
     }
 
     @Test
+    void componentOfARowItem_isGivenToABoundField_asAPlaceOfTheRow() throws IOException {
+        var result = Compilation.run(processor, HEADER + """
+                interface Titles { String load(); }
+                record TaskData(int id, String title) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, TaskRow::new), tasks.each(TaskData::id, task -> div(new TitleField(task.get().title()))));
+                    }
+                }
+                class TaskRow implements ReactiveComponent {
+                    final Ref<TaskData> task;
+                    @State boolean open;
+                    TaskRow(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> open = !open), new TitleField(task.get().title())); }
+                }
+                class TitleField implements ReactiveComponent {
+                    @ua.danyazero.obsession.api.Bound String value;
+                    @State int edits;
+                    TitleField(String value) { this.value = value; }
+                    public ReactiveView render() { return div(it -> it.onClick(this::load), Text.of(value + edits)); }
+                    void load(Titles titles) { value = titles.load(); edits++; }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertTrue(result.generatedSource("TaskRow$$Renderer").orElseThrow()
+                .contains("TitleField$$Renderer.render(new TitleField(self.task.get().title()), ctx, Boundary.id(0));"));
+        assertTrue(result.generatedSource("Home$$Renderer").orElseThrow()
+                .contains("TitleField$$Renderer.render(new TitleField(task$.title()), ctx, Boundary.id(0));"));
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("value: itemPlace(p.task(), \"title\"),"), bundle);
+        assertTrue(bundle.contains("value: itemPlace(task$, \"title\"),"), bundle);
+        assertTrue(bundle.matches("(?s).*p\\.value\\(v\\$\\d+_0\\.set\\.value\\);.*"), bundle);
+    }
+
+    @Test
     void statusOfAServerHandler_isReadFromTheQueueInTheBundle_andIsIdleInTheRenderer() throws IOException {
         var result = Compilation.run(processor, HEADER + """
                 import static ua.danyazero.obsession.api.action.HandlerStatus.*;

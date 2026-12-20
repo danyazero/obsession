@@ -56,8 +56,8 @@ public enum ErrorCode {
             + "shared code into a method without @Load and call that method."),
 
     VALUE_REF_ACTION_STATIC(
-            "'%s' cannot be called in '%s'. A static component is rendered once on the server, so its Ref can "
-            + "only be read. Make the component a ReactiveComponent to change the item."),
+            "'%s' changes the item of a Ref, but '%s' is a static component. A static component is rendered once on "
+            + "the server, so its Ref can only be read. Make the component a ReactiveComponent to change the item."),
 
     VALUE_REF_FIELD_UNSUPPORTED(
             "%s does not name a field of the item. The field to set must be a component of the record, written "
@@ -281,10 +281,11 @@ public enum ErrorCode {
 
     VIEW_BOUND_ARGUMENT_UNSUPPORTED(
             "%s is given to '%s', which is @Bound in '%s'. A @Bound field changes the field that it gets, so "
-            + "pass a @State or @Bound field of this component, written as 'name' or 'this.name'."),
+            + "pass a @State or @Bound field of this component, written as 'name' or 'this.name', or a component "
+            + "of the item of a row, written as 'task.get().title()'."),
 
     VIEW_BOUND_TYPE_MISMATCH(
-            "Field '%1$s' is of type '%2$s', and @Bound field '%3$s' is of type '%4$s'. Javac accepts it, but the "
+            "'%1$s' is of type '%2$s', and @Bound field '%3$s' is of type '%4$s'. Javac accepts it, but the "
             + "child could write a value that '%1$s' cannot keep. Make both fields the same type."),
 
     VIEW_SHAPE(

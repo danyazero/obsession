@@ -29,6 +29,7 @@ public class ValueLowering {
 
     private final Javac javac;
     private final RefLowering refs;
+    private final PlaceLowering places;
     private final ListLowering lists;
     private final HelperLowering helpers;
     private final RunLowering runs;
@@ -44,6 +45,7 @@ public class ValueLowering {
         this.diagnostics = diagnostics;
         this.lists = new ListLowering(javac, this, diagnostics);
         this.refs = new RefLowering(javac, this, variables, diagnostics);
+        this.places = new PlaceLowering(javac, variables);
         this.helpers = new HelperLowering(javac, this, diagnostics);
         this.runs = new RunLowering(javac, this, diagnostics);
         this.statuses = new StatusLowering(javac, diagnostics);
@@ -127,6 +129,10 @@ public class ValueLowering {
 
     public Expression lowerRef(Tree tree, Scope scope) {
         return refs.ref(tree, scope);
+    }
+
+    Optional<Expression> lowerPlace(ExpressionTree tree, Scope scope) {
+        return places.lower(tree, scope);
     }
 
     private Expression lowerIdentifier(IdentifierTree identifier, Scope scope) {

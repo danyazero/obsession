@@ -24,7 +24,9 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.ItemPlace;
 import ua.danyazero.obsession.blueprint.expression.SlotExpression;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 public class ComponentRefLowering {
 
@@ -33,7 +35,6 @@ public class ComponentRefLowering {
 	private final ValueLowering values;
 	private final Constructors constructors;
 	private final HandlerLowering handlers;
-	private final PlaceLowering places;
 	private final Diagnostics diagnostics;
 
 
@@ -50,7 +51,6 @@ public class ComponentRefLowering {
 		this.values = values;
 		this.constructors = constructors;
 		this.handlers = handlers;
-		this.places = new PlaceLowering(javac);
 		this.diagnostics = diagnostics;
 	}
 
@@ -145,10 +145,15 @@ public class ComponentRefLowering {
 
 	private Expression place(ExpressionTree argument, TypeElement type, String field, Scope scope) {
 		var argumentScope = scope.at(argument);
-		var place = places.lower(argument, scope);
+		var place = values.lowerPlace(argument, scope);
 		if (place.isEmpty()) {
 			return diagnostics.error(argumentScope.path(), ErrorCode.VIEW_BOUND_ARGUMENT_UNSUPPORTED,
 					argument, field, type.getQualifiedName().toString());
+		}
+		if (place.get().isError()) return Expression.ERROR;
+		if (place.get() instanceof ItemPlace && !scope.owner().isReactive()) {
+			return diagnostics.error(argumentScope.path(), ErrorCode.VALUE_REF_ACTION_STATIC,
+					argument, scope.owner().getQualifiedName());
 		}
 
 		var placeType = javac.typeOf(argumentScope);
@@ -158,11 +163,15 @@ public class ComponentRefLowering {
 			var fieldType = javac.memberTypeOf(javac.typeOf(scope), declared);
 			if (!javac.isSameType(placeType, fieldType)) {
 				return diagnostics.error(argumentScope.path(), ErrorCode.VIEW_BOUND_TYPE_MISMATCH,
-						place.get().name(), javac.printedName(placeType), field, javac.printedName(fieldType));
+						nameOf(place.get(), argument), javac.printedName(placeType), field, javac.printedName(fieldType));
 			}
 		}
 
 		return place.get();
+	}
+
+	private static String nameOf(Expression place, ExpressionTree argument) {
+		return place instanceof VariableExpression variable ? variable.name() : argument.toString();
 	}
 
 	private static Optional<String> boundFieldOf(List<Target> targets) {

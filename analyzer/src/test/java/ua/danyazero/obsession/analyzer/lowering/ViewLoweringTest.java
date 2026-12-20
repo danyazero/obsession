@@ -7,6 +7,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
+import ua.danyazero.obsession.analyzer.Owner;
+import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.Argument;
 import ua.danyazero.obsession.blueprint.Target;
@@ -303,6 +305,64 @@ class ViewLoweringTest {
         assertTrue(result.isError());
         verify(diagnostics).error(any(), eq(ErrorCode.VIEW_BOUND_TYPE_MISMATCH),
                 eq("name"), eq("java.lang.String"), eq("value"), eq("java.lang.Object"));
+    }
+
+    private static final String ROW = "import ua.danyazero.obsession.api.list.Ref;\n" + HEADER + """
+            record Meta(String note) { }
+            record Task(String title, Meta meta) {
+                String label() { return title; }
+            }
+            class T {
+                Ref<Task> task;
+                T copy;
+                T(Ref<Task> task) { this.task = task; }
+                Object x = f(%s);
+                static Object f(Object... children) { return null; }
+            }
+            """;
+
+    @ParameterizedTest
+    @ValueSource(strings = {"new TextField(task.get().title())", "new TextField(this.task.get().meta().note())", "new Box<>(task.get())"})
+    void componentOfTheRowItem_isAPlace_throughTheRefOfTheRow(String child) throws Exception {
+        var node = assertInstanceOf(ComponentReference.class, lowerChild(ROW.formatted(child), true));
+
+        var place = assertInstanceOf(ItemPlace.class, node.arguments().getFirst().value());
+        assertEquals(new VariableExpression("task", VariableKind.REACTIVE_PROP, place.ref().position()), place.ref());
+        assertEquals(child.contains("meta") ? List.of("meta", "note") : child.contains("title") ? List.of("title") : List.of(), place.path());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"new TextField(task.get().title().trim())", "new TextField(task.get().label())", "new Box<>(task.index())",
+            "new TextField(copy.task.get().title())", "new TextField(task.get().title() + \"!\")"})
+    void readOfTheRowItemThatIsNotAComponent_isNotAPlace(String child) throws Exception {
+        stubErrors();
+
+        var result = lowerChild(ROW.formatted(child), true);
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_BOUND_ARGUMENT_UNSUPPORTED), any(), eq("value"), any());
+    }
+
+    @Test
+    void componentOfTheRowItemOfAnotherType_isReported_withTheSourceOfThePlace() throws Exception {
+        stubErrors();
+
+        var result = lowerChild(ROW.formatted("new Box<Object>(task.get().title())"), true);
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VIEW_BOUND_TYPE_MISMATCH),
+                eq("task.get().title()"), eq("java.lang.String"), eq("value"), eq("java.lang.Object"));
+    }
+
+    @Test
+    void componentOfTheRowItem_inAStaticComponent_isReported_becauseItsRefCanOnlyBeRead() throws Exception {
+        stubErrors();
+
+        var result = lowerChild(ROW.formatted("new TextField(task.get().title())"), false);
+
+        assertTrue(result.isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_REF_ACTION_STATIC), any(), eq("T"));
     }
 
     @Test
@@ -622,8 +682,12 @@ class ViewLoweringTest {
     }
 
     private Expression lowerChild(String source) throws Exception {
+        return lowerChild(source, false);
+    }
+
+    private Expression lowerChild(String source, boolean reactive) throws Exception {
         var fx = JavacFixture.compile(source);
-        var scope = fx.scopeOfDeclaration("x");
+        var scope = new Scope(new Owner("T", reactive), fx.scopeOfDeclaration("x").path());
 
         if (scope.path().getLeaf() instanceof VariableTree variable
             && variable.getInitializer() instanceof MethodInvocationTree invocation) {
