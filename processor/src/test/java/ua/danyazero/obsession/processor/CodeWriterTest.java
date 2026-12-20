@@ -1241,6 +1241,19 @@ public class CodeWriterTest {
     }
 
     @Test
+    void voidElementWithAChild_isAnErrorOfJavac_andNotOfTheProcessor() throws IOException {
+        var result = Compilation.run(processor, HEADER + """
+                import static ua.danyazero.obsession.api.elements.ReactiveElements.br;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    public ReactiveView render() { return div(br(Text.of("a"))); }
+                }
+                """);
+
+        assertFalse(result.errors().isEmpty());
+    }
+
+    @Test
     void statusOfAServerHandler_isReadFromTheQueueInTheBundle_andIsIdleInTheRenderer() throws IOException {
         var result = Compilation.run(processor, HEADER + """
                 import static ua.danyazero.obsession.api.action.HandlerStatus.*;

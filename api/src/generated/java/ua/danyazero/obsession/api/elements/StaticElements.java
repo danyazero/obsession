@@ -80,26 +80,6 @@ public class StaticElements {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
-	@ElementFactory(value = "br", kind = TagKind.VOID)
-	public static StaticView br(Consumer<StaticAttributes> attribute, StaticChild... children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "br", kind = TagKind.VOID)
-	public static StaticView br(StaticChild... children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "br", kind = TagKind.VOID)
-	public static <T extends StaticChild> StaticView br(Consumer<StaticAttributes> attribute, List<T> children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "br", kind = TagKind.VOID)
-	public static <T extends StaticChild> StaticView br(List<T> children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
 	@ElementFactory(value = "a", kind = TagKind.NORMAL)
 	public static StaticView a() {
 		throw new AssertException("Element factories are compiled, never executed");
@@ -800,26 +780,6 @@ public class StaticElements {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
-	@ElementFactory(value = "hr", kind = TagKind.VOID)
-	public static StaticView hr(Consumer<StaticAttributes> attribute, StaticChild... children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "hr", kind = TagKind.VOID)
-	public static StaticView hr(StaticChild... children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "hr", kind = TagKind.VOID)
-	public static <T extends StaticChild> StaticView hr(Consumer<StaticAttributes> attribute, List<T> children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "hr", kind = TagKind.VOID)
-	public static <T extends StaticChild> StaticView hr(List<T> children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
 	@ElementFactory(value = "img", kind = TagKind.VOID)
 	public static StaticView img() {
 		throw new AssertException("Element factories are compiled, never executed");
@@ -827,26 +787,6 @@ public class StaticElements {
 
 	@ElementFactory(value = "img", kind = TagKind.VOID)
 	public static StaticView img(Consumer<ImageAttributes> attribute) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "img", kind = TagKind.VOID)
-	public static StaticView img(Consumer<ImageAttributes> attribute, StaticChild... children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "img", kind = TagKind.VOID)
-	public static StaticView img(StaticChild... children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "img", kind = TagKind.VOID)
-	public static <T extends StaticChild> StaticView img(Consumer<ImageAttributes> attribute, List<T> children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "img", kind = TagKind.VOID)
-	public static <T extends StaticChild> StaticView img(List<T> children) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
@@ -887,26 +827,6 @@ public class StaticElements {
 
 	@ElementFactory(value = "input", kind = TagKind.VOID)
 	public static StaticView input(Consumer<InputAttributes> attribute) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "input", kind = TagKind.VOID)
-	public static StaticView input(Consumer<InputAttributes> attribute, StaticChild... children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "input", kind = TagKind.VOID)
-	public static StaticView input(StaticChild... children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "input", kind = TagKind.VOID)
-	public static <T extends StaticChild> StaticView input(Consumer<InputAttributes> attribute, List<T> children) {
-		throw new AssertException("Element factories are compiled, never executed");
-	}
-
-	@ElementFactory(value = "input", kind = TagKind.VOID)
-	public static <T extends StaticChild> StaticView input(List<T> children) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 

@@ -35,6 +35,8 @@ class ElementsCodegen {
         for (var element : elements) {
             emptyTemplate(out, element, returnType);
             attributesOnlyTemplate(out, element, returnType, reactive);
+            if (element.kind().equals("VOID")) continue;
+
             defaultTemplate(out, element, returnType, reactive, childType);
             templateWithoutAttributes(out, element, returnType, childType);
             defaultListTemplate(out, element, returnType, reactive, childType);
