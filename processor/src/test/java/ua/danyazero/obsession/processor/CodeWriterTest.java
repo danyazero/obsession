@@ -1106,6 +1106,31 @@ public class CodeWriterTest {
     }
 
     @Test
+    void serverHandlerThatWritesABoundField_writesTheStateOfEachParentThatGaveIt() throws IOException {
+        var result = Compilation.run(processor, HEADER + """
+                interface Names { String load(); }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Profile implements ReactiveComponent {
+                    @State String name = "";
+                    public ReactiveView render() { return div(new NameField(name), new NameField(name), Text.of("Hello, " + name)); }
+                }
+                class NameField implements ReactiveComponent {
+                    @ua.danyazero.obsession.api.Bound String value;
+                    NameField(String value) { this.value = value; }
+                    public ReactiveView render() { return div(it -> it.onClick(this::load), Text.of(value)); }
+                    void load(Names names) { value = names.load(); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertTrue(result.generatedSource("NameField$$Actions").orElseThrow().contains("return names$.load();"));
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertEquals(2, bundle.split("value: \\$name,").length - 1, bundle);
+        assertTrue(bundle.contains("writes: [\"value\"]"), bundle);
+        assertTrue(bundle.matches("(?s).*p\\.value\\(v\\$\\d+_0\\.set\\.value\\);.*"), bundle);
+    }
+
+    @Test
     void statusOfAServerHandler_isReadFromTheQueueInTheBundle_andIsIdleInTheRenderer() throws IOException {
         var result = Compilation.run(processor, HEADER + """
                 import static ua.danyazero.obsession.api.action.HandlerStatus.*;

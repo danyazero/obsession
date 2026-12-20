@@ -115,7 +115,9 @@ class RunLowering {
         if (target.isError()) return Expression.ERROR;
 
         return switch (target) {
-            case VariableExpression read when read.kind() == VariableKind.STATE || read.kind() == VariableKind.LOCAL -> read;
+            case VariableExpression read when read.kind() == VariableKind.STATE
+                                              || read.kind() == VariableKind.BOUND
+                                              || read.kind() == VariableKind.LOCAL -> read;
             case VariableExpression read when read.kind() == VariableKind.PROP || read.kind() == VariableKind.REACTIVE_PROP ->
                     diagnostics.error(at.advance(variable), ErrorCode.VALUE_PROP_ASSIGNED, read.name());
             default -> diagnostics.error(at.advance(variable), ErrorCode.STMT_RUN_WRITE_TARGET, variable);

@@ -25,9 +25,9 @@ public enum ErrorCode {
             + "compiled, not executed, so it can only read @State fields, props, and constants such as a 'static final int' or 'static final String'."),
 
     VALUE_PROP_ASSIGNED(
-            "Prop '%s' cannot be assigned: it belongs to the parent, and the component only reads the value its "
-            + "constructor was given. Make it a @State field seeded from the constructor, or, to change the "
-            + "parent's value, take a callback prop that assigns the parent's own @State."),
+            "Prop '%s' cannot be assigned: it belongs to the parent, and the component only reads it. To change "
+            + "the value of the parent, mark the field @Bound. To keep a value of its own, make it a @State field "
+            + "seeded from the constructor."),
 
     VALUE_REF_BARE(
             "'%s' is a Ref, and a Ref is not a value by itself. Read it with get(), index(), isFirst() "

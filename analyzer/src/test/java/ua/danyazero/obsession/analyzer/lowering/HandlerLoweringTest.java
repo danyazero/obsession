@@ -344,6 +344,17 @@ class HandlerLoweringTest {
     }
 
     @Test
+    void runThatWritesABoundField_writesThePlace_asForState() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("onServer", "(Repo repo) -> value = repo.count()",
+                SERVER + "@ua.danyazero.obsession.api.Bound int value;"));
+
+        var run = assertInstanceOf(ServerRun.class, handler.body());
+        assertEquals(List.of("value"), run.writes().stream().map(RunWrite::key).toList());
+        assertEquals(VariableKind.BOUND, run.writes().getFirst().target().kind());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
     void runThatWritesAFieldWithoutState_isReported() throws Exception {
         stubErrors();
 
