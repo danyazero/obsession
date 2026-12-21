@@ -1,0 +1,45 @@
+export function formatDouble(value: number | null): string {
+    if (value === null) return "null";
+    if (Number.isNaN(value)) return "NaN";
+    if (value === Infinity) return "Infinity";
+    if (value === -Infinity) return "-Infinity";
+
+    const sign = value < 0 || Object.is(value, -0) ? "-" : "";
+    if (value === 0) return sign + "0.0";
+
+    const [digits, exponent] = shortest(Math.abs(value));
+
+    return sign + (exponent >= -3 && exponent < 7 ? plain(digits, exponent) : scientific(digits, exponent));
+}
+
+function shortest(value: number): [string, number] {
+    const shortest = decimal(value.toString());
+    if (shortest[0].length > 1) return shortest;
+
+    const twoDigits = value.toExponential(1);
+
+    return Number(twoDigits) === value ? decimal(twoDigits) : shortest;
+}
+
+function decimal(text: string): [string, number] {
+    const [mantissa, power = "0"] = text.split("e");
+    const point = mantissa.indexOf(".");
+    const whole = point < 0 ? mantissa : mantissa.slice(0, point);
+    const all = point < 0 ? mantissa : whole + mantissa.slice(point + 1);
+    const leadingZeros = all.length - all.replace(/^0+/, "").length;
+    const digits = all.slice(leadingZeros).replace(/0+$/, "");
+
+    return [digits, Number(power) + whole.length - 1 - leadingZeros];
+}
+
+function plain(digits: string, exponent: number): string {
+    if (exponent < 0) return "0." + "0".repeat(-exponent - 1) + digits;
+
+    const whole = digits.padEnd(exponent + 1, "0");
+
+    return whole.slice(0, exponent + 1) + "." + (whole.slice(exponent + 1) || "0");
+}
+
+function scientific(digits: string, exponent: number): string {
+    return digits[0] + "." + (digits.slice(1) || "0") + "E" + exponent;
+}

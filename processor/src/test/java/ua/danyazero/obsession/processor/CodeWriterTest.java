@@ -69,6 +69,27 @@ public class CodeWriterTest {
     }
 
     @Test
+    void doubleInText_isWrittenInTheBrowserAsJavaWritesIt() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State double price = 2.5;
+                    @State String last = "";
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(() -> last = "was " + price), Text.of("price " + price), Text.of(last));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$last(\"was \" + formatDouble($price()));"), bundle);
+        assertTrue(bundle.contains("\"price \" + formatDouble($price())"), bundle);
+    }
+
+    @Test
     void listOfAPropThatAHandlerChanges_isAnError_andNotAPageWithoutCode() {
         var result = Compilation.run(processor, HEADER + """
                 record Comment(int id, String text) { }
