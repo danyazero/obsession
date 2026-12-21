@@ -53,7 +53,7 @@ public final class BlueprintCodec {
     }
 
 	public static String path(String qualifiedName) {
-		return "META-INF/obsession/" + qualifiedName + ".json";
+		return qualifiedName.replace('.', '/') + ".obsession.json";
 	}
 
 	private static JsonNode unitNode(JsonNode tree) {

@@ -13,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -86,6 +88,18 @@ public class LibraryTest {
         var home = assertInstanceOf(ElementNode.class, link.viewOf("Home"));
         var badge = assertInstanceOf(ElementNode.class, home.children().getFirst());
         assertEquals("p", badge.tag());
+    }
+
+    @Test
+    void componentOfALibraryJar_isLinkedIntoThePage() throws IOException {
+        buildLibrary(true, "Counter", COUNTER);
+        var jar = jar(library);
+
+        var result = Compilation.run(processor, List.of("-classpath", jar + File.pathSeparator + System.getProperty("java.class.path")), HOME_WITH_COUNTER);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        assertTrue(result.generatedSource("Home$$Renderer").orElseThrow().contains("Counter$$Renderer.render(new Counter(5, () -> { }), ctx, Boundary.id(0));"));
     }
 
     @Test
@@ -213,6 +227,19 @@ public class LibraryTest {
 
     private Path blueprint(String qualifiedName) {
         return library.resolve(BlueprintCodec.path(qualifiedName));
+    }
+
+    private static Path jar(Path directory) throws IOException {
+        var jar = Files.createTempFile("library", ".jar");
+        try (var out = new JarOutputStream(Files.newOutputStream(jar)); var files = Files.walk(directory)) {
+            for (var file : files.filter(Files::isRegularFile).filter(it -> !it.toString().endsWith(".java")).toList()) {
+                out.putNextEntry(new JarEntry(directory.relativize(file).toString().replace(File.separatorChar, '/')));
+                out.write(Files.readAllBytes(file));
+                out.closeEntry();
+            }
+        }
+
+        return jar;
     }
 
     private List<String> classpath() {

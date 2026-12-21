@@ -154,7 +154,7 @@ public class ObsessionProcessorTest {
 
         assertTrue(result.errors().isEmpty(), result.errors().toString());
 
-        var json = result.resource("META-INF/obsession/Page.json").orElseThrow();
+        var json = result.resource("Page.obsession.json").orElseThrow();
         assertEquals(BlueprintCodec.decode(json.getBytes(StandardCharsets.UTF_8)), processor.getUnits().get("Page"));
 
         var marker = result.generatedSource("Page$$Blueprint").orElseThrow();
@@ -166,7 +166,7 @@ public class ObsessionProcessorTest {
     void emit_isOffByDefault() {
         var result = Compilation.run(processor, HEADER + ROW + PAGE);
 
-        assertTrue(result.resource("META-INF/obsession/Page.json").isEmpty());
+        assertTrue(result.resource("Page.obsession.json").isEmpty());
         assertTrue(result.generatedSource("Page$$Blueprint").isEmpty());
     }
 
@@ -181,7 +181,7 @@ public class ObsessionProcessorTest {
         var result = Compilation.run(processor, EMIT, component);
 
         assertTrue(result.errors().isEmpty(), result.errors().toString());
-        assertTrue(result.resource("META-INF/obsession/app.ui.Card.json").isPresent());
+        assertTrue(result.resource("app/ui/Card.obsession.json").isPresent());
         assertTrue(result.generatedSource("app.ui.Card$$Blueprint").orElseThrow().startsWith("package app.ui;"));
     }
 
@@ -205,9 +205,9 @@ public class ObsessionProcessorTest {
     void emit_skipsBrokenComponents() {
         var result = Compilation.run(processor, EMIT, HEADER + ROW + BROKEN);
 
-        assertTrue(result.resource("META-INF/obsession/Broken.json").isEmpty());
+        assertTrue(result.resource("Broken.obsession.json").isEmpty());
         assertTrue(result.generatedSource("Broken$$Blueprint").isEmpty());
-        assertTrue(result.resource("META-INF/obsession/Row.json").isPresent());
+        assertTrue(result.resource("Row.obsession.json").isPresent());
     }
 
     @Test
@@ -216,7 +216,7 @@ public class ObsessionProcessorTest {
 
         assertTrue(result.notes().stream().anyMatch(it -> it.contains("\"qualifiedName\":\"Row\"")),
                 result.notes().toString());
-        assertTrue(result.resource("META-INF/obsession/Row.json").isEmpty());
+        assertTrue(result.resource("Row.obsession.json").isEmpty());
     }
 
     @Test
@@ -225,7 +225,7 @@ public class ObsessionProcessorTest {
         var second = Compilation.run(new ObsessionProcessor(), EMIT, HEADER + "\n\n\n" + ROW);
 
         assertEquals(first.generatedSource("Row$$Blueprint"), second.generatedSource("Row$$Blueprint"));
-        assertNotEquals(first.resource("META-INF/obsession/Row.json"), second.resource("META-INF/obsession/Row.json"));
+        assertNotEquals(first.resource("Row.obsession.json"), second.resource("Row.obsession.json"));
     }
 
 }
