@@ -20,6 +20,11 @@ public enum ErrorCode {
             "A literal of type '%s' is outside the subset of Java a component may contain. A literal may be a "
             + "String, an int, a long, a float, a double, a boolean, or null."),
 
+    VALUE_TEXT_OBJECT(
+            "'%s' has the type '%s', so it cannot be written as text. Java writes an object with its toString() "
+            + "method, and the browser does not have this method, so the page would show a different text. "
+            + "Write as text only a String, a number, a boolean, or a constant of an enum without its own toString()."),
+
     VALUE_STATIC_FIELD_NOT_CONSTANT(
             "Static field '%s' is not a compile-time constant, so it cannot be read here. A component's code is "
             + "compiled, not executed, so it can only read @State fields, props, and constants such as a 'static final int' or 'static final String'."),

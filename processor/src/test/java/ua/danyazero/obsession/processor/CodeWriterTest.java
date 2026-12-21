@@ -90,6 +90,44 @@ public class CodeWriterTest {
     }
 
     @Test
+    void ternaryOfADoubleAndAStringInText_writesTheDoubleAsJavaWritesIt() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State Double price;
+                    @State boolean flag;
+                    public ReactiveView render() {
+                        return div(Text.of("price " + (flag ? price : "none")));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("\"price \" + ($flag() ? formatDouble($price()) : \"none\")"), bundle);
+    }
+
+    @Test
+    void recordInText_isAnError() {
+        var result = Compilation.run(processor, HEADER + """
+                record Item(int id) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State Item item = new Item(1);
+                    public ReactiveView render() {
+                        return div(Text.of("item " + item));
+                    }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-VALUE-TEXT-OBJECT: 'item' has the type 'Item'"), result.errors().getFirst());
+        assertTrue(bundles(result).isEmpty());
+    }
+
+    @Test
     void listOfAPropThatAHandlerChanges_isAnError_andNotAPageWithoutCode() {
         var result = Compilation.run(processor, HEADER + """
                 record Comment(int id, String text) { }

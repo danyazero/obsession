@@ -333,6 +333,22 @@ public class Javac {
         return unboxed(type).getKind().isPrimitive() || isString(type);
     }
 
+    public boolean hasSameTextInBrowser(TypeMirror type) {
+        if (type.getKind() == TypeKind.NULL || isPrimitiveOrString(type)) return true;
+
+        return typeOf(type)
+                .filter(it -> it.getKind() == ElementKind.ENUM)
+                .filter(this::keepsTheTextOfEnum)
+                .isPresent();
+    }
+
+    private boolean keepsTheTextOfEnum(TypeElement type) {
+        return ElementFilter.methodsIn(elements.getAllMembers(type)).stream()
+                .filter(it -> it.getSimpleName().contentEquals("toString") && it.getParameters().isEmpty())
+                .allMatch(it -> it.getEnclosingElement() instanceof TypeElement owner
+                        && owner.getQualifiedName().contentEquals("java.lang.Enum"));
+    }
+
     public boolean isRecordAccessor(ExecutableElement method) {
         return method.getParameters().isEmpty()
                 && !method.getModifiers().contains(Modifier.STATIC)

@@ -324,10 +324,38 @@ public class ValueLowering {
 
     public Expression lowerText(Tree tree, Scope scope) {
         var operandScope = scope.at(tree);
+        var type = javac.typeOf(operandScope);
+        var hasSameText = javac.hasSameTextInBrowser(type);
+
+        if (!hasSameText && tree instanceof ParenthesizedTree parenthesized)
+            return textInParentheses(parenthesized, operandScope);
+        if (!hasSameText && tree instanceof ConditionalExpressionTree conditional)
+            return textCondition(conditional, operandScope);
+
         var expression = lower(tree, operandScope);
         if (expression.isError()) return Expression.ERROR;
 
-        return javac.isFloating(javac.typeOf(operandScope)) ? new JavaDouble(expression) : expression;
+        if (!hasSameText)
+            return diagnostics.error(operandScope.path(), ErrorCode.VALUE_TEXT_OBJECT, tree, javac.printedName(type));
+
+        return javac.isFloating(type) ? new JavaDouble(expression) : expression;
+    }
+
+    private Expression textCondition(ConditionalExpressionTree tree, Scope scope) {
+        var condition = lower(tree.getCondition(), scope);
+        var whenTrue = lowerText(tree.getTrueExpression(), scope);
+        var whenFalse = lowerText(tree.getFalseExpression(), scope);
+
+        if (condition.isError() || whenTrue.isError() || whenFalse.isError()) return Expression.ERROR;
+
+        return new ConditionExpression(condition, whenTrue, whenFalse, javac.positionOf(scope.path()));
+    }
+
+    private Expression textInParentheses(ParenthesizedTree tree, Scope scope) {
+        var expression = lowerText(tree.getExpression(), scope);
+        if (expression.isError()) return Expression.ERROR;
+
+        return new ParenthesisExpression(expression);
     }
 
     private Expression combine(Expression left, BinaryOperator kind, Expression right, Scope scope) {

@@ -578,6 +578,136 @@ public class ValueLoweringTest {
         assertInstanceOf(VariableExpression.class, bin.right());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "int n = 1; String s = \"a\" + n;",
+            "Integer n = 1; String s = \"a\" + n;",
+            "boolean b = true; String s = \"a\" + b;",
+            "String t = \"b\"; String s = t + \"a\";",
+            "String s = \"a\" + null;",
+            "Mood m = Mood.HAPPY; String s = \"a\" + m;",
+            "boolean f; int n = 1; String s = \"a\" + (f ? n : \"x\");",
+            "boolean f; Mood m; String s = \"a\" + (f ? m : \"x\");",
+            "boolean f; boolean g; int n = 1; String s = \"a\" + (f ? (g ? n : \"y\") : \"x\");",
+            "boolean f; boolean g; int n = 1; String s = \"a\" + (f ? \"x\" : g ? true : n);",
+            "boolean f; int n = 1; String s = \"a\" + (f ? n : null);",
+            "boolean f; Item i; String s = \"a\" + (f ? i.id() : \"x\");",
+    })
+    void binary_stringConcat_ofAValueWithTheSameTextInTheBrowser_isLowered(String members) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        lower("enum Mood { HAPPY } record Item(int id) {} class T { " + members + " }", "s", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Item i = new Item(1); String s = \"a\" + i;|i|Item",
+            "java.util.List<String> l = null; String s = l + \"a\";|l|java.util.List<java.lang.String>",
+            "Named n = Named.ANN; String s = \"a\" + n;|n|Named",
+            "java.time.Instant t = null; String s = \"a\" + t;|t|java.time.Instant",
+            "Object o = null; String s = \"a\" + o;|o|java.lang.Object",
+            "Item i; String s = \"a\" + ((i));|i|Item",
+            "boolean f; Item i; String s = \"a\" + (f ? i : \"x\");|i|Item",
+            "boolean f; Item i; String s = \"a\" + (f ? \"x\" : i);|i|Item",
+            "boolean f; boolean g; Item i; String s = \"a\" + (f ? (g ? 1 : i) : \"x\");|i|Item",
+            "boolean f; Named n; String s = \"a\" + (f ? n : \"x\");|n|Named",
+    })
+    void binary_stringConcat_ofAnObject_reportsError(String row) throws Exception {
+        var parts = row.split("\\|");
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_TEXT_OBJECT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("""
+                record Item(int id) {}
+                enum Named { ANN; @Override public String toString() { return "Ann"; } }
+                class T { %s }
+                """.formatted(parts[0]), "s", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        var captor = ArgumentCaptor.forClass(Object[].class);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_TEXT_OBJECT), captor.capture());
+        assertEquals(parts[1], captor.getValue()[0].toString());
+        assertEquals(parts[2], captor.getValue()[1]);
+    }
+
+    @Test
+    void binary_stringConcat_ofATernaryOfObjects_reportsEveryBranch() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_TEXT_OBJECT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("""
+                record Item(int id) {}
+                class T { boolean f; Item i; java.time.Instant t; String s = "a" + (f ? i : t); }
+                """, "s", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        var captor = ArgumentCaptor.forClass(Object[].class);
+        verify(diagnostics, times(2)).error(any(TreePath.class), eq(ErrorCode.VALUE_TEXT_OBJECT), captor.capture());
+        assertEquals("i", captor.getAllValues().get(0)[0].toString());
+        assertEquals("t", captor.getAllValues().get(1)[0].toString());
+    }
+
+    @Test
+    void binary_stringConcat_ofATernaryOfANumberAndAString_writesEachBranchAsText() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { boolean f; double d; int n; String s = "a" + (f ? d : (n)); String t = "a" + (f ? d : "x"); }
+                """, "t", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var concat = assertInstanceOf(BinaryExpression.class, result);
+        var parenthesis = assertInstanceOf(ParenthesisExpression.class, concat.right());
+        var condition = assertInstanceOf(ConditionExpression.class, parenthesis.expression());
+        assertInstanceOf(VariableExpression.class, condition.condition());
+        assertInstanceOf(VariableExpression.class, assertInstanceOf(JavaDouble.class, condition.left()).value());
+        assertEquals("x", assertInstanceOf(LiteralExpression.class, condition.right()).value());
+    }
+
+    @Test
+    void binary_stringConcat_ofANumericTernary_isWrittenAsOneNumber() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                class T { boolean f; double d; int n; String s = "a" + (f ? d : n); }
+                """, "s", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var concat = assertInstanceOf(BinaryExpression.class, result);
+        var number = assertInstanceOf(JavaDouble.class, concat.right());
+        var parenthesis = assertInstanceOf(ParenthesisExpression.class, number.value());
+        var condition = assertInstanceOf(ConditionExpression.class, parenthesis.expression());
+        assertInstanceOf(VariableExpression.class, condition.right());
+    }
+
+    @Test
+    void compoundAssignment_ofATernaryOfANumberAndAString_isLowered() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerCompoundAssignment("""
+                class T { boolean f; double d; void m() { String s = ""; s += f ? d : "x"; } }
+                """, diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var concat = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        var parenthesis = assertInstanceOf(ParenthesisExpression.class, concat.right());
+        var condition = assertInstanceOf(ConditionExpression.class, parenthesis.expression());
+        assertInstanceOf(JavaDouble.class, condition.left());
+    }
+
+    @Test
+    void compoundAssignment_ofAnObjectToAString_reportsError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_TEXT_OBJECT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lowerCompoundAssignment("""
+                record Item(int id) {}
+                class T { Item i = new Item(1); void m() { String s = ""; s += i; } }
+                """, diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_TEXT_OBJECT), any(Object[].class));
+    }
+
     @Test
     void binary_unsupportedOperator_reportsError() throws Exception {
         var diagnostics = mock(Diagnostics.class);
