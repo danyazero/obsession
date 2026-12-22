@@ -156,13 +156,19 @@ public class JavaExpressions {
         var arguments = call.arguments().stream().skip(1).map(this::print).collect(Collectors.joining(", "));
 
         return receiver + "." + switch (call.function()) {
-            case STRING_LENGTH -> "length";
-            case STRING_IS_EMPTY -> "isEmpty";
-            case STRING_CONTAINS -> "contains";
-            case STRING_STARTS_WITH -> "startsWith";
-            case STRING_ENDS_WITH -> "endsWith";
-            case EQUALS -> "equals";
-        } + "(" + arguments + ")";
+            case STRING_LENGTH -> "length()";
+            case STRING_IS_EMPTY -> "isEmpty()";
+            case STRING_CONTAINS -> "contains(" + arguments + ")";
+            case STRING_STARTS_WITH -> "startsWith(" + arguments + ")";
+            case STRING_ENDS_WITH -> "endsWith(" + arguments + ")";
+            case STRING_TRIM -> "trim()";
+            case STRING_STRIP -> "strip()";
+            case STRING_IS_BLANK -> "isBlank()";
+            case STRING_TO_UPPER_CASE -> "toUpperCase(java.util.Locale.ROOT)";
+            case STRING_TO_LOWER_CASE -> "toLowerCase(java.util.Locale.ROOT)";
+            case STRING_EQUALS_IGNORE_CASE -> "equalsIgnoreCase(" + arguments + ")";
+            case EQUALS -> "equals(" + arguments + ")";
+        };
     }
 
     private String member(MemberExpression member) {

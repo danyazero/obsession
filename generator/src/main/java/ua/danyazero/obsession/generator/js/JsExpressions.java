@@ -355,6 +355,12 @@ public class JsExpressions {
             case STRING_CONTAINS -> method(js, "includes", arguments);
             case STRING_STARTS_WITH -> method(js, "startsWith", arguments);
             case STRING_ENDS_WITH -> method(js, "endsWith", arguments);
+            case STRING_TO_UPPER_CASE -> method(js, "toUpperCase", arguments);
+            case STRING_TO_LOWER_CASE -> method(js, "toLowerCase", arguments);
+            case STRING_TRIM -> helper(js, RuntimeName.TRIM, arguments);
+            case STRING_STRIP -> helper(js, RuntimeName.STRIP, arguments);
+            case STRING_IS_BLANK -> helper(js, RuntimeName.IS_BLANK, arguments);
+            case STRING_EQUALS_IGNORE_CASE -> helper(js, RuntimeName.EQUALS_IGNORE_CASE, arguments);
             case EQUALS -> {
                 js.write("Object.is(");
                 value(js, arguments.getFirst());
@@ -363,6 +369,15 @@ public class JsExpressions {
                 js.write(")");
             }
         }
+    }
+
+    private void helper(JsWriter js, RuntimeName name, List<Expression> arguments) {
+        js.write(runtime(name) + "(");
+        for (int i = 0; i < arguments.size(); i++) {
+            if (i > 0) js.write(", ");
+            value(js, arguments.get(i));
+        }
+        js.write(")");
     }
 
     private void method(JsWriter js, String name, List<Expression> arguments) {

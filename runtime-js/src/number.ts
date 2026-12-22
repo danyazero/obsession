@@ -1,5 +1,13 @@
 export function formatDouble(value: number | null): string {
     if (value === null) return "null";
+
+    const size = Math.abs(value);
+    if (size >= 1e-3 && size < 1e7) {
+        const text = String(value);
+
+        return text.includes(".") ? text : text + ".0";
+    }
+
     if (Number.isNaN(value)) return "NaN";
     if (value === Infinity) return "Infinity";
     if (value === -Infinity) return "-Infinity";
