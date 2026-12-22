@@ -30,6 +30,12 @@ public enum ErrorCode {
             + "have the methods of Java, so Obsession writes each supported method again in JavaScript, with the "
             + "same result as in Java. The supported methods of this type are: %s."),
 
+    VALUE_REFERENCE_COMPARISON(
+            "'%s' compares two values of the type '%s' with == or !=. Java then tells if the two values are the "
+            + "same object, and the browser compares the values, so the page can show a different result. Compare a "
+            + "String, an Integer, a Long, a Double or a Boolean with equals: a.equals(b), or a != null && "
+            + "a.equals(b) if 'a' can be null. Compare two records by their components."),
+
     VALUE_EQUALS_TYPE_MISMATCH(
             "'%s' compares a '%s' with a '%s'. A component compares only values of the same type, because Java and "
             + "the browser compare values of different types in different ways. Make the two values the same type."),

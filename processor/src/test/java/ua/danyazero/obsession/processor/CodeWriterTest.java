@@ -131,6 +131,26 @@ public class CodeWriterTest {
     }
 
     @Test
+    void stringComparedWithEqualsSign_inAPredicate_isAnError() {
+        var result = Compilation.run(processor, HEADER + """
+                record Task(int id, String title) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Task> tasks;
+                    @State String name = "";
+                    public ReactiveView render() {
+                        return div(tasks.where(t -> t.title() == name).each(Task::id, task -> div(Text.of(task.get().title()))));
+                    }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        var error = result.errors().getFirst();
+        assertTrue(error.startsWith("OBS-VALUE-REFERENCE-COMPARISON: 't.title() == name' compares two values of the type 'java.lang.String'"), error);
+        assertTrue(bundles(result).isEmpty());
+    }
+
+    @Test
     void stringMethodOutsideTheSubset_isAnError_thatNamesTheSupportedMethods() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/")

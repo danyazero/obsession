@@ -19,6 +19,7 @@ import ua.danyazero.obsession.blueprint.expression.*;
 
 import javax.lang.model.element.*;
 import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
 import java.util.ArrayList;
 import java.util.Optional;
 
@@ -75,6 +76,33 @@ public class ValueLowering {
         };
     }
 
+    public Expression lowerText(Tree tree, Scope scope) {
+        var operandScope = scope.at(tree);
+        var type = javac.typeOf(operandScope);
+        var hasSameText = javac.hasSameTextInBrowser(type);
+
+        if (!hasSameText && tree instanceof ParenthesizedTree parenthesized)
+            return textInParentheses(parenthesized, operandScope);
+        if (!hasSameText && tree instanceof ConditionalExpressionTree conditional)
+            return textCondition(conditional, operandScope);
+
+        var expression = lower(tree, operandScope);
+        if (expression.isError()) return Expression.ERROR;
+
+        if (!hasSameText)
+            return diagnostics.error(operandScope.path(), ErrorCode.VALUE_TEXT_OBJECT, tree, javac.printedName(type));
+
+        return javac.isFloating(type) ? new JavaDouble(expression) : expression;
+    }
+
+    Optional<Expression> lowerPlace(ExpressionTree tree, Scope scope) {
+        return places.lower(tree, scope);
+    }
+
+    public Expression lowerRef(Tree tree, Scope scope) {
+        return refs.ref(tree, scope);
+    }
+
     boolean isBrowserCall(MethodInvocationTree invocation, Scope scope) {
         return switch (callOf(invocation, scope)) {
             case HELPER, STATUS, LIST_ADD, EDIT_STEP, REF_ACTION, CALLBACK -> true;
@@ -128,14 +156,6 @@ public class ValueLowering {
                 fields,
                 javac.positionOf(scope.path())
         );
-    }
-
-    public Expression lowerRef(Tree tree, Scope scope) {
-        return refs.ref(tree, scope);
-    }
-
-    Optional<Expression> lowerPlace(ExpressionTree tree, Scope scope) {
-        return places.lower(tree, scope);
     }
 
     private Expression lowerIdentifier(IdentifierTree identifier, Scope scope) {
@@ -323,26 +343,15 @@ public class ValueLowering {
         var left = isText ? lowerText(tree.getLeftOperand(), scope) : lower(tree.getLeftOperand(), scope);
         var right = isText ? lowerText(tree.getRightOperand(), scope) : lower(tree.getRightOperand(), scope);
 
+        if (isEquality(operatorKind.get()) && !left.isError() && !right.isError()) {
+            var leftType = javac.typeOf(scope.at(tree.getLeftOperand()));
+            var rightType = javac.typeOf(scope.at(tree.getRightOperand()));
+            if (isReferenceComparison(leftType, rightType)) {
+                return diagnostics.error(scope.path(), ErrorCode.VALUE_REFERENCE_COMPARISON, tree, javac.printedName(leftType));
+            }
+        }
+
         return combine(left, operatorKind.get(), right, scope);
-    }
-
-    public Expression lowerText(Tree tree, Scope scope) {
-        var operandScope = scope.at(tree);
-        var type = javac.typeOf(operandScope);
-        var hasSameText = javac.hasSameTextInBrowser(type);
-
-        if (!hasSameText && tree instanceof ParenthesizedTree parenthesized)
-            return textInParentheses(parenthesized, operandScope);
-        if (!hasSameText && tree instanceof ConditionalExpressionTree conditional)
-            return textCondition(conditional, operandScope);
-
-        var expression = lower(tree, operandScope);
-        if (expression.isError()) return Expression.ERROR;
-
-        if (!hasSameText)
-            return diagnostics.error(operandScope.path(), ErrorCode.VALUE_TEXT_OBJECT, tree, javac.printedName(type));
-
-        return javac.isFloating(type) ? new JavaDouble(expression) : expression;
     }
 
     private Expression textCondition(ConditionalExpressionTree tree, Scope scope) {
@@ -429,6 +438,18 @@ public class ValueLowering {
             case LESS_THAN_EQUAL -> BinaryOperator.LESS_EQUAL;
             default -> null;
         });
+    }
+
+    private boolean isReferenceComparison(TypeMirror left, TypeMirror right) {
+        return isReference(left) && isReference(right) && !javac.isEnum(left);
+    }
+
+    private static boolean isReference(TypeMirror type) {
+        return !type.getKind().isPrimitive() && type.getKind() != TypeKind.NULL;
+    }
+
+    private static boolean isEquality(BinaryOperator kind) {
+        return kind == BinaryOperator.EQUAL || kind == BinaryOperator.NOT_EQUAL;
     }
 
     private static boolean isStep(UnaryTree tree) {

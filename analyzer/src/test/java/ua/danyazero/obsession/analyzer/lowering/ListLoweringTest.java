@@ -35,12 +35,12 @@ public class ListLoweringTest {
 
     @Test
     void where_becomesAQueryOfTheList_withThePredicateOverItsItem() throws Exception {
-        var query = queryOf("tasks.where(t -> t.data() == filter)");
+        var query = queryOf("tasks.where(t -> t.data().equals(filter))");
         var where = assertInstanceOf(ListStage.Where.class, query.stages().getFirst());
 
         assertEquals("tasks", assertInstanceOf(VariableExpression.class, query.root()).name());
         assertEquals(new VariableExpression("t", VariableKind.LOCAL, where.item().position()), where.item());
-        assertInstanceOf(BinaryExpression.class, where.predicate());
+        assertInstanceOf(StandardCall.class, where.predicate());
         assertEquals(Set.of("state:tasks", "state:filter"), query.reactiveRefs());
         verifyNoInteractions(diagnostics);
     }
@@ -151,7 +151,7 @@ public class ListLoweringTest {
 
     @Test
     void count_isTheSizeOfTheListFilteredByItsPredicate() throws Exception {
-        var count = assertInstanceOf(ListSize.class, lower("tasks.count(t -> t.data() == filter)"));
+        var count = assertInstanceOf(ListSize.class, lower("tasks.count(t -> t.data().equals(filter))"));
         var query = assertInstanceOf(ListQuery.class, count.list());
 
         assertEquals("tasks", assertInstanceOf(VariableExpression.class, query.root()).name());

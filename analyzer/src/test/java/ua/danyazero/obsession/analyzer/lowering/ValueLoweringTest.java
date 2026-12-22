@@ -829,6 +829,65 @@ public class ValueLoweringTest {
         assertEquals(right, captor.getValue()[2]);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "boolean r = n == 1;",
+            "boolean r = i == n;",
+            "boolean r = n != i;",
+            "boolean r = d == 0.5;",
+            "boolean r = f == true;",
+            "boolean r = m == Mood.SAD;",
+            "boolean r = m != o;",
+            "boolean r = s == null;",
+            "boolean r = null != a;",
+            "boolean r = i == null;",
+    })
+    void equality_ofPrimitivesEnumsOrNull_isABinaryExpression(String member) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("record Item(int id) {} enum Mood { HAPPY, SAD } class T { int n = 1; Integer i = 1; double d = 1; "
+                + "boolean f; String s = \"a\"; Item a = new Item(1); Mood m; Mood o; " + member + " }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertInstanceOf(BinaryExpression.class, result);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "boolean r = s == q;   | java.lang.String",
+            "boolean r = s != q;   | java.lang.String",
+            "boolean r = i == j;   | java.lang.Integer",
+            "boolean r = l == k;   | java.lang.Long",
+            "boolean r = d == e;   | java.lang.Double",
+            "boolean r = f == g;   | java.lang.Boolean",
+            "boolean r = a == c;   | Item",
+            "boolean r = x != y;   | java.util.List<java.lang.String>",
+    })
+    void equality_ofTwoReferences_reportsError(String member, String type) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_REFERENCE_COMPARISON), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("record Item(int id) {} class T { String s = \"a\"; String q = \"b\"; Integer i = 1; Integer j = 2; "
+                + "Long l = 1L; Long k = 2L; Double d = 1.0; Double e = 2.0; Boolean f = true; Boolean g = false; "
+                + "Item a = new Item(1); Item c = new Item(1); java.util.List<String> x; java.util.List<String> y; " + member + " }",
+                "r", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        var captor = ArgumentCaptor.forClass(Object[].class);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_REFERENCE_COMPARISON), captor.capture());
+        assertEquals(type, captor.getValue()[1]);
+    }
+
+    @Test
+    void equality_ofTwoReferences_withAnOperandThatIsAnError_reportsOnlyTheOperand() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), any(ErrorCode.class), any(Object[].class))).thenReturn(Expression.ERROR);
+        var result = lower("class T { static String q = \"b\"; String s = \"a\"; boolean r = s == q; }", "r", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class));
+        verify(diagnostics, never()).error(any(TreePath.class), eq(ErrorCode.VALUE_REFERENCE_COMPARISON), any(Object[].class));
+    }
+
     @Test
     void objectsEquals_isOutsideTheSubset() throws Exception {
         var diagnostics = mock(Diagnostics.class);
