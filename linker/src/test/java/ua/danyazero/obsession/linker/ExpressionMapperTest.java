@@ -57,6 +57,11 @@ public class ExpressionMapperTest {
     }
 
     @Test
+    void nonNull_mapsItsValue() {
+        assertEquals(new NonNull(TWO), ExpressionMapper.map(new NonNull(ONE), it -> it == ONE ? TWO : it));
+    }
+
+    @Test
     void standardCall_keepsItsFunctionAndPosition_andMapsItsArguments() {
         var call = new StandardCall(StandardFunction.STRING_CONTAINS, List.of(ONE, ONE), at(5));
 

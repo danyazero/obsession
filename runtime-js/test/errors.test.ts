@@ -1,7 +1,32 @@
 import { describe, expect, test } from "vitest";
-import { caught, JavaException } from "../src/errors.ts";
+import { caught, JavaException, nonNull, NULL_POINTER } from "../src/errors.ts";
 
 const INVALID = ["app.Invalid", "java.lang.RuntimeException", "java.lang.Exception", "java.lang.Throwable", "java.lang.Object"];
+
+describe("nonNull", () => {
+    test("returns a value that is not null", () => {
+        for (const value of ["", "a", 0, -0, NaN, false, { title: "a" }]) {
+            expect(nonNull(value)).toBe(value);
+        }
+    });
+
+    test("throws NullPointerException for null and undefined", () => {
+        for (const value of [null, undefined]) {
+            expect(() => nonNull(value)).toThrow(JavaException);
+            try {
+                nonNull(value);
+            } catch (error) {
+                expect(caught(error, ["java.lang.NullPointerException"])).toBe(true);
+                expect(caught(error, ["java.lang.RuntimeException"])).toBe(true);
+                expect(caught(error, ["java.lang.IllegalStateException"])).toBe(false);
+            }
+        }
+    });
+
+    test("has the types that the server sends for NullPointerException", () => {
+        expect(NULL_POINTER).toEqual(["java.lang.NullPointerException", "java.lang.RuntimeException", "java.lang.Exception", "java.lang.Throwable"]);
+    });
+});
 
 describe("caught", () => {
     test("matches the class of the exception", () => {

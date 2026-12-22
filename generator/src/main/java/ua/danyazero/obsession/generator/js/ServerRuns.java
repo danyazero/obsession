@@ -111,6 +111,7 @@ final class ServerRuns {
                 collect(divide.right(), parts, helpers);
             }
             case JavaDouble number -> collect(number.value(), parts, helpers);
+            case NonNull check -> collect(check.value(), parts, helpers);
             case LiteralExpression ignored -> { }
             case VariableExpression ignored -> { }
             case EnumConstantExpression ignored -> { }

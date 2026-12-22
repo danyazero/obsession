@@ -15,6 +15,7 @@ public class ExpressionMapper {
             case BinaryExpression it -> binary(f, it);
             case TruncatingDivide it -> truncatingDivide(f, it);
             case JavaDouble it -> javaDouble(f, it);
+            case NonNull it -> new NonNull(f.apply(it.value()));
             case AssignmentExpression it -> assignment(f, it);
             case ConditionExpression it -> condition(f, it);
             case ParenthesisExpression it -> parenthesis(f, it);

@@ -68,6 +68,7 @@ public class JsExpressions {
             case ParenthesisExpression parenthesis -> parenthesis(js, parenthesis);
             case TruncatingDivide divide -> divide(js, divide);
             case JavaDouble value -> javaDouble(js, value);
+            case NonNull check -> nonNull(js, check);
             case MemberExpression member -> member(js, member);
             case RecordValue record -> record(js, record);
             case ListValue list -> listValue(js, list);
@@ -395,6 +396,12 @@ public class JsExpressions {
             if (i > 1) js.write(", ");
             value(js, arguments.get(i));
         }
+        js.write(")");
+    }
+
+    private void nonNull(JsWriter js, NonNull check) {
+        js.write(runtime(RuntimeName.NON_NULL) + "(");
+        value(js, check.value() instanceof ParenthesisExpression parenthesis ? parenthesis.expression() : check.value());
         js.write(")");
     }
 

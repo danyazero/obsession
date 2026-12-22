@@ -49,6 +49,10 @@ public class JsExpressionsTest {
                     new TruncatingDivide(new ParenthesisExpression(binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, literal(1, LiteralKind.INT))), literal(2, LiteralKind.INT), AT),
                     "Math.trunc(($a() + 1) / 2)"),
             argumentSet("java double", new JavaDouble(variable("ratio", VariableKind.STATE)), "formatDouble($ratio())"),
+            argumentSet("non-null", new NonNull(variable("name", VariableKind.STATE)), "nonNull($name())"),
+            argumentSet("member of a non-null condition",
+                    new MemberExpression("title", new NonNull(new ConditionExpression(variable("open", VariableKind.STATE), variable("a", VariableKind.STATE), variable("b", VariableKind.STATE), AT)), AT),
+                    "nonNull($open() ? $a() : $b()).title"),
 
             argumentSet("length of a string", standard(StandardFunction.STRING_LENGTH, variable("name", VariableKind.STATE)), "$name().length"),
             argumentSet("length of a concatenation",

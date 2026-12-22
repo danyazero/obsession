@@ -30,6 +30,7 @@ public class JavaExpressions {
             case ParenthesisExpression parenthesis -> parenthesis(parenthesis);
             case TruncatingDivide divide -> divide(divide);
             case JavaDouble value -> javaDouble(value);
+            case NonNull check -> print(check.value());
             case MemberExpression member -> member(member);
             case StandardCall call -> standardCall(call);
             case ListSize size -> listSize(size);

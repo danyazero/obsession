@@ -73,6 +73,7 @@ final class Samples {
                 new BinaryExpression(COUNT, BinaryOperator.ADD, ONE, AT),
                 new TruncatingDivide(COUNT, ONE, AT),
                 new JavaDouble(ONE),
+                new NonNull(COUNT),
                 new LiteralExpression("s", LiteralKind.STRING, AT),
                 COUNT,
                 new AssignmentExpression(COUNT, ONE, AT),
