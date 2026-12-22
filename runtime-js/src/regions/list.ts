@@ -10,6 +10,7 @@ import type { Props } from "../state.ts";
 import { Keys } from "../escape.ts";
 import { effect } from "../scope.ts";
 import { ownerOf, positionIn, type ListOwner } from "../list-state.ts";
+import { nonNull } from "../errors.ts";
 
 interface Row {
     readonly value: Signal<unknown>;
@@ -78,9 +79,12 @@ export function bindList(
             patch: (changes: object) => edit(row, (items, at) => {
                 put(row, items, at, { ...(items[at] as object), ...changes });
             }),
-            replace: (next: unknown) => edit(row, (items, at) => {
-                put(row, items, at, next);
-            }),
+            replace: (next: unknown) => {
+                const value = nonNull(next);
+                edit(row, (items, at) => {
+                    put(row, items, at, value);
+                });
+            },
             remove: () => edit(row, (items, at) => {
                 leaving.add(row);
                 items.splice(at, 1);

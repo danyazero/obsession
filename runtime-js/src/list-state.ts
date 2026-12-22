@@ -1,5 +1,6 @@
 import {computed, signal} from "alien-signals";
 import type {Signal} from "./signals.ts";
+import {nonNull} from "./errors.ts";
 
 export interface ListOwner<T> {
     (): readonly T[];
@@ -31,12 +32,12 @@ export function listState<T>(first: readonly T[] | null | undefined): ListState<
     const state = function (...args: [] | [readonly T[] | null | undefined]) {
         if (args.length === 0) return items();
 
-        const next = Object.freeze([...(args[0] ?? [])]);
+        const next = Object.freeze([...(args[0] ?? [])].map(item => nonNull(item)));
         owners.set(next, state as ListState<unknown>);
         items(next);
     } as ListState<T>;
     state.add = (item: T) => {
-        state([...state(), item]);
+        state([...state(), nonNull(item)]);
         return true;
     };
     state(first);

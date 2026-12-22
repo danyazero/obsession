@@ -8,6 +8,7 @@ import {delegateEvents, fragment, listen, template, text} from "../src/dom.ts";
 import type {Signal} from "../src/signals.ts";
 import {field, itemPlace, type ListState, listState} from "../src/list-state.ts";
 import {query, reversed} from "../src/query.ts";
+import {JavaException} from "../src/errors.ts";
 
 let errors: HydrationError[];
 let failures: HandlerError[];
@@ -919,6 +920,15 @@ describe("list", () => {
 
             expect(tasks()).toEqual([{id: 1, title: "a"}, {id: 2, title: "y"}]);
             expect(items().map((it) => it.textContent)).toEqual(["a", "y"]);
+        });
+
+        test("replace with null throws NullPointerException and changes nothing", () => {
+            const tasks = two();
+            run(server, descriptor(0, "l"), list(tasks, false, U_a));
+
+            expect(() => rows[2].replace(null)).toThrow(JavaException);
+
+            expect(tasks()).toEqual([{id: 1, title: "a"}, {id: 2, title: "b"}]);
         });
 
         test("remove takes the item out of its list, and its row goes away", () => {

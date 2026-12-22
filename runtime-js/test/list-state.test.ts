@@ -3,6 +3,7 @@ import {effect, own} from "../src/scope.ts";
 import {signal} from "alien-signals";
 import {field, itemPlace, listState, ownerOf, stateOwner} from "../src/list-state.ts";
 import {postStep, setValue, type Signal} from "../src/signals.ts";
+import {JavaException} from "../src/errors.ts";
 
 describe("list state", () => {
     test("holds a frozen copy of the first items, and an empty array for no items", () => {
@@ -34,6 +35,17 @@ describe("list state", () => {
 
         expect(tasks.add(2)).toBe(true);
         expect(tasks()).toEqual([1, 2]);
+    });
+
+    test("never holds null, as a ReactiveList on the server: the items and add throw NullPointerException", () => {
+        const tasks = listState([1]);
+
+        for (const value of [null, undefined]) {
+            expect(() => listState<unknown>([1, value])).toThrow(JavaException);
+            expect(() => tasks([value as unknown as number])).toThrow(JavaException);
+            expect(() => tasks.add(value as unknown as number)).toThrow(JavaException);
+        }
+        expect(tasks()).toEqual([1]);
     });
 
     test("is the owner of each array that it holds, and of no other array", () => {

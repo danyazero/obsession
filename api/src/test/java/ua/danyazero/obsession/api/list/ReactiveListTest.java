@@ -3,6 +3,7 @@ package ua.danyazero.obsession.api.list;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,9 +25,25 @@ public class ReactiveListTest {
     }
 
     @Test
-    void of_acceptsNullItems_andNothing() {
+    void of_acceptsNothing() {
         assertEquals(List.of(), ReactiveList.of());
-        assertNull(ReactiveList.of("a", null).get(1));
+    }
+
+    @Test
+    void list_neverHoldsNull() {
+        var tasks = ReactiveList.of(A, B);
+        var withNull = Arrays.asList(C, null);
+
+        assertThrows(NullPointerException.class, () -> ReactiveList.of(A, null));
+        assertThrows(NullPointerException.class, () -> ReactiveList.copyOf(withNull));
+        assertThrows(NullPointerException.class, () -> tasks.add(null));
+        assertThrows(NullPointerException.class, () -> tasks.add(0, null));
+        assertThrows(NullPointerException.class, () -> tasks.set(0, null));
+        assertThrows(NullPointerException.class, () -> tasks.addAll(withNull));
+        assertThrows(NullPointerException.class, () -> tasks.addAll(0, withNull));
+        assertThrows(NullPointerException.class, () -> tasks.replaceAll(it -> null));
+        assertThrows(NullPointerException.class, () -> tasks.listIterator().add(null));
+        assertEquals(List.of(A, B), tasks);
     }
 
     @Test
