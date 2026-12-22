@@ -18,12 +18,13 @@ public class ListLowering {
     private final Javac javac;
     private final ValueLowering values;
     private final RecordAccessors accessors;
+    private final NullChecks nulls;
     private final Diagnostics diagnostics;
 
-
-    public ListLowering(Javac javac, ValueLowering values, Diagnostics diagnostics) {
+    ListLowering(Javac javac, ValueLowering values, NullChecks nulls, Diagnostics diagnostics) {
         this.javac = javac;
         this.values = values;
+        this.nulls = nulls;
         this.diagnostics = diagnostics;
         this.accessors = new RecordAccessors(javac);
     }
@@ -110,7 +111,7 @@ public class ListLowering {
         }
 
         var lambdaScope = scope.at(lambda);
-        var predicate = values.lower(lambda.getBody(), lambdaScope);
+        var predicate = values.lowerUnboxed(lambda.getBody(), lambdaScope);
         if (
                 predicate.isError()
                 || !(values.lower(lambda.getParameters().getFirst(), lambdaScope) instanceof VariableExpression item)
@@ -123,18 +124,17 @@ public class ListLowering {
 
     private Optional<ListStage> whereField(MemberReferenceTree reference, Scope scope) {
         var at = scope.at(reference);
-        var field =accessors.fieldOf(reference, at);
-        if (field.isEmpty()) {
+        var accessor = accessors.accessorOf(reference, at);
+        if (accessor.isEmpty()) {
             diagnostics.error(at.path(), ErrorCode.VALUE_LIST_PREDICATE_UNSUPPORTED, reference);
             return Optional.empty();
         }
 
         var position = javac.positionOf(at.path());
         var item = new VariableExpression(scope.owner().nextSyntheticName(), VariableKind.LOCAL, position);
+        var field = new MemberExpression(accessor.get().getSimpleName().toString(), item, position);
 
-        return Optional.of(
-                new ListStage.Where(item, new MemberExpression(field.get(), item, position))
-        );
+        return Optional.of(new ListStage.Where(item, nulls.unboxed(field, accessor.get().getReturnType())));
     }
 
     private Optional<ListStage> sortedBy(ExpressionTree tree, Scope scope) {

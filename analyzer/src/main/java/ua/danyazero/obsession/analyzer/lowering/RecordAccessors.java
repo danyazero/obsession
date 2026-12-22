@@ -16,10 +16,6 @@ public class RecordAccessors {
         this.javac = javac;
     }
 
-    Optional<String> fieldOf(ExpressionTree tree, Scope scope) {
-        return accessorOf(tree, scope).map(it -> it.getSimpleName().toString());
-    }
-
     Optional<ExecutableElement> accessorOf(ExpressionTree tree, Scope scope) {
         var accessor = switch (tree) {
             case MemberReferenceTree ignored -> javac.elementOf(scope);

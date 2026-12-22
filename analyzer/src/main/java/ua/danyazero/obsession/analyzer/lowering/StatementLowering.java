@@ -87,7 +87,7 @@ public class StatementLowering {
         var conditionTree = tree.getCondition() instanceof ParenthesizedTree parenthesized
                 ? parenthesized.getExpression()
                 : tree.getCondition();
-        var condition = values.lower(conditionTree, at);
+        var condition = values.lowerUnboxed(conditionTree, at);
         var then = branch(tree.getThenStatement(), at);
         var otherwise = tree.getElseStatement() == null ? null : branch(tree.getElseStatement(), at);
         if (condition.isError() || then.isError() || otherwise != null && otherwise.isError()) return Expression.ERROR;

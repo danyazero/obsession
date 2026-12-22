@@ -47,7 +47,7 @@ public class ValueLowering {
         this.literals = literals;
         this.diagnostics = diagnostics;
         this.nulls = new NullChecks(javac);
-        this.lists = new ListLowering(javac, this, diagnostics);
+        this.lists = new ListLowering(javac, this, nulls, diagnostics);
         this.refs = new RefLowering(javac, this, variables, diagnostics);
         this.places = new PlaceLowering(javac, variables);
         this.helpers = new HelperLowering(javac, this, diagnostics);
@@ -76,6 +76,10 @@ public class ValueLowering {
             case NewClassTree created -> lowerRecord(created, advancedScope);
             default -> diagnostics.error(scope.advance(tree), ErrorCode.VALUE_UNSUPPORTED, tree);
         };
+    }
+
+    public Expression lowerUnboxed(Tree tree, Scope scope) {
+        return nulls.unboxed(lower(tree, scope), scope.at(tree));
     }
 
     public Expression lowerText(Tree tree, Scope scope) {
@@ -285,17 +289,19 @@ public class ValueLowering {
             case PREFIX_DECREMENT -> mutate(operand, UnaryOperator.PREFIX_DECREMENT, operandScope, scope);
             case POSTFIX_INCREMENT -> mutate(operand, UnaryOperator.POSTFIX_INCREMENT, operandScope, scope);
             case POSTFIX_DECREMENT -> mutate(operand, UnaryOperator.POSTFIX_DECREMENT, operandScope, scope);
-            case LOGICAL_COMPLEMENT -> new UnaryExpression(UnaryOperator.NOT, operand, javac.positionOf(scope.path()));
-            case UNARY_MINUS -> new UnaryExpression(UnaryOperator.NEGATE, operand, javac.positionOf(scope.path()));
-            case UNARY_PLUS -> operand;
+            case LOGICAL_COMPLEMENT ->
+                    new UnaryExpression(UnaryOperator.NOT, nulls.unboxed(operand, operandScope), javac.positionOf(scope.path()));
+            case UNARY_MINUS ->
+                    new UnaryExpression(UnaryOperator.NEGATE, nulls.unboxed(operand, operandScope), javac.positionOf(scope.path()));
+            case UNARY_PLUS -> nulls.unboxed(operand, operandScope);
             default -> diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
         };
     }
 
     private Expression lowerConditional(ConditionalExpressionTree tree, Scope scope) {
-        var condition = lower(tree.getCondition(), scope);
-        var whenTrue = lower(tree.getTrueExpression(), scope);
-        var whenFalse = lower(tree.getFalseExpression(), scope);
+        var condition = lowerUnboxed(tree.getCondition(), scope);
+        var whenTrue = branch(tree.getTrueExpression(), scope);
+        var whenFalse = branch(tree.getFalseExpression(), scope);
 
         if (condition.isError() || whenTrue.isError() || whenFalse.isError()) return Expression.ERROR;
 
@@ -316,7 +322,10 @@ public class ValueLowering {
         var isText = isTextConcat(operatorKind.get(), scope);
         var right = isText ? lowerText(tree.getExpression(), scope) : lower(tree.getExpression(), scope);
 
-        var operation = combine(target, operatorKind.get(), right.parenthesized(), scope);
+        var operation = isText
+                ? combine(target, operatorKind.get(), right.parenthesized(), scope)
+                : combine(nulls.unboxed(target, scope.at(tree.getVariable())), operatorKind.get(),
+                          nulls.unboxed(right, scope.at(tree.getExpression())).parenthesized(), scope);
         if (operation.isError()) return operation;
 
         return new AssignmentExpression(target, operation, javac.positionOf(scope.path()));
@@ -353,11 +362,26 @@ public class ValueLowering {
             }
         }
 
+        if (unboxesOperands(tree, scope)) {
+            return combine(
+                    nulls.unboxed(left, scope.at(tree.getLeftOperand())),
+                    operatorKind.get(),
+                    nulls.unboxed(right, scope.at(tree.getRightOperand())),
+                    scope
+            );
+        }
+
         return combine(left, operatorKind.get(), right, scope);
     }
 
+    private Expression branch(Tree tree, Scope scope) {
+        var value = lower(tree, scope);
+
+        return javac.typeOf(scope).getKind().isPrimitive() ? nulls.unboxed(value, scope.at(tree)) : value;
+    }
+
     private Expression textCondition(ConditionalExpressionTree tree, Scope scope) {
-        var condition = lower(tree.getCondition(), scope);
+        var condition = lowerUnboxed(tree.getCondition(), scope);
         var whenTrue = lowerText(tree.getTrueExpression(), scope);
         var whenFalse = lowerText(tree.getFalseExpression(), scope);
 
@@ -441,6 +465,18 @@ public class ValueLowering {
             case LESS_THAN_EQUAL -> BinaryOperator.LESS_EQUAL;
             default -> null;
         });
+    }
+
+    private boolean unboxesOperands(BinaryTree tree, Scope scope) {
+        return switch (tree.getKind()) {
+            case PLUS -> !javac.isString(javac.typeOf(scope));
+            case EQUAL_TO, NOT_EQUAL_TO -> isPrimitive(tree.getLeftOperand(), scope) || isPrimitive(tree.getRightOperand(), scope);
+            default -> true;
+        };
+    }
+
+    private boolean isPrimitive(Tree operand, Scope scope) {
+        return javac.typeOf(scope.at(operand)).getKind().isPrimitive();
     }
 
     private boolean isReferenceComparison(TypeMirror left, TypeMirror right) {

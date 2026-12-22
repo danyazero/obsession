@@ -28,7 +28,7 @@ public class ListLoweringTest {
                 static boolean matches(TaskData task) { return true; }
                 
                  record TaskData(int id, String data, boolean done, java.time.LocalDate day, java.time.Instant at,
-                                            java.time.OffsetDateTime when, Thread.State state) { }
+                                            java.time.OffsetDateTime when, Thread.State state, Boolean open) { }
             """;
 
     private final Diagnostics diagnostics = mock(Diagnostics.class);
@@ -61,6 +61,18 @@ public class ListLoweringTest {
 
         assertEquals(VariableKind.LOCAL, where.item().kind());
         assertEquals(new MemberExpression("done", where.item(), where.item().position()), where.predicate());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void where_checksAWrapperThatJavaUnboxes_givenAsALambdaOrAsAReference() throws Exception {
+        var lambda = assertInstanceOf(ListStage.Where.class, queryOf("tasks.where(t -> t.open())").stages().getFirst());
+        var reference = assertInstanceOf(ListStage.Where.class, queryOf("tasks.where(TaskData::open)").stages().getFirst());
+
+        var fromLambda = assertInstanceOf(MemberExpression.class, assertInstanceOf(NonNull.class, lambda.predicate()).value());
+        assertEquals(lambda.item().name(), assertInstanceOf(VariableExpression.class, fromLambda.of()).name());
+        assertEquals("open", fromLambda.member());
+        assertEquals(new NonNull(new MemberExpression("open", reference.item(), reference.item().position())), reference.predicate());
         verifyNoInteractions(diagnostics);
     }
 

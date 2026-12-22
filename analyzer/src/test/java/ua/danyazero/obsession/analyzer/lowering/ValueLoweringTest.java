@@ -22,8 +22,10 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -919,6 +921,52 @@ public class ValueLoweringTest {
         var captor = ArgumentCaptor.forClass(Object[].class);
         verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_REFERENCE_COMPARISON), captor.capture());
         assertEquals(type, captor.getValue()[1]);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "int r = i + 1;          | i",
+            "int r = i + j;          | i j",
+            "int r = (i) * 2;        | i",
+            "boolean r = i < n;      | i",
+            "boolean r = i == 3;     | i",
+            "boolean r = n != i;     | i",
+            "boolean r = i == null;  | ''",
+            "boolean r = f && b;     | f",
+            "'boolean r = b || f;'   | f",
+            "boolean r = !f;         | f",
+            "int r = -i;             | i",
+            "int r = +i;             | i",
+            "int r = f ? 1 : 2;      | f",
+            "int r = b ? i : 0;      | i",
+            "Integer r = b ? i : j;  | ''",
+            "String r = f ? s : \"\";  | f",
+            "String r = s + i;       | ''",
+            "int r = n + 1;          | ''",
+    })
+    void wrapper_thatJavaUnboxes_isChecked_andNothingElse(String member, String checked) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { Integer i = 1; Integer j = 2; int n = 1; Boolean f = true; boolean b = true; String s = \"a\"; "
+                + member + " }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertEquals(checked, String.join(" ", checked(result)));
+    }
+
+    private static List<String> checked(Expression value) {
+        return switch (value) {
+            case NonNull check when unwrapped(check.value()) instanceof VariableExpression variable -> List.of(variable.name());
+            case BinaryExpression binary -> Stream.of(binary.left(), binary.right()).flatMap(it -> checked(it).stream()).toList();
+            case ConditionExpression condition -> Stream.of(condition.condition(), condition.left(), condition.right())
+                    .flatMap(it -> checked(it).stream()).toList();
+            case UnaryExpression unary -> checked(unary.operand());
+            case ParenthesisExpression parenthesis -> checked(parenthesis.expression());
+            default -> List.of();
+        };
+    }
+
+    private static Expression unwrapped(Expression value) {
+        return value instanceof ParenthesisExpression parenthesis ? unwrapped(parenthesis.expression()) : value;
     }
 
     @Test

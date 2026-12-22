@@ -6,6 +6,7 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.NonNull;
 
 import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.TypeMirror;
 
 class NullChecks {
 
@@ -16,9 +17,19 @@ class NullChecks {
     }
 
     Expression checked(Expression value, Scope at) {
-        if (value.isError() || value.isNeverNull() || isNeverNull(at)) return value;
+        return isNeverNull(at) ? value : checked(value);
+    }
 
-        return new NonNull(value);
+    Expression unboxed(Expression value, Scope at) {
+        return isNeverNull(at) ? value : unboxed(value, javac.typeOf(at));
+    }
+
+    Expression unboxed(Expression value, TypeMirror type) {
+        return javac.isBoxed(type) ? checked(value) : value;
+    }
+
+    private static Expression checked(Expression value) {
+        return value.isError() || value.isNeverNull() ? value : new NonNull(value);
     }
 
     private boolean isNeverNull(Scope at) {

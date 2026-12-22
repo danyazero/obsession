@@ -131,6 +131,38 @@ public class CodeWriterTest {
     }
 
     @Test
+    void wrapperThatJavaUnboxes_isCheckedInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                record Task(String title, Boolean done) {}
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State Integer value = null;
+                    @State Boolean open = true;
+                    @State String last = "";
+                    @State ReactiveList<Task> tasks = ReactiveList.of();
+                    public ReactiveView render() {
+                        var done = tasks.where(t -> t.done());
+                        var shown = tasks.where(Task::done);
+                        return div(it -> it.onClick(() -> { if (open) last = String.valueOf(value == 3); value += 1; }),
+                                Text.of(!open ? "closed" : done.size() + " done"),
+                                Text.of(open ? "shown: " + shown.size() : "hidden"));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("if (nonNull($open())) {"), bundle);
+        assertTrue(bundle.contains("$last(\"\" + (nonNull($value()) === 3));"), bundle);
+        assertTrue(bundle.contains("$value(nonNull($value()) + 1);"), bundle);
+        assertTrue(bundle.contains("!nonNull($open()) ? \"closed\" : "), bundle);
+        assertTrue(bundle.contains("nonNull($open()) ? \"shown: \" + "), bundle);
+        assertTrue(bundle.contains("where((t$) => nonNull(t$.done))"), bundle);
+    }
+
+    @Test
     void stringComparedWithEqualsSign_inAPredicate_isAnError() {
         var result = Compilation.run(processor, HEADER + """
                 record Task(int id, String title) { }

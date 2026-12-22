@@ -255,6 +255,10 @@ public class Javac {
         return type instanceof PrimitiveType primitive ? types.boxedClass(primitive).asType() : type;
     }
 
+    public boolean isBoxed(TypeMirror type) {
+        return type.getKind() == TypeKind.DECLARED && unboxed(type).getKind().isPrimitive();
+    }
+
     public boolean isEnum(TypeMirror type) {
         return typeOf(type).filter(it -> it.getKind() == ElementKind.ENUM).isPresent();
     }
