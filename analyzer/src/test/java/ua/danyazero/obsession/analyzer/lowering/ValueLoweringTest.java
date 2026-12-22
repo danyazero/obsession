@@ -1396,6 +1396,18 @@ public class ValueLoweringTest {
         assertEquals(VariableKind.STATE, target.kind());
     }
 
+    @ParameterizedTest
+    @CsvSource({"++i, true", "i--, true", "++n, false", "n--, false"})
+    void step_ofAWrapper_checksTheValueThatItReads(String step, boolean checked) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { void m() { Integer i = 1; int n = 1; var r = " + step + "; } }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var unary = assertInstanceOf(UnaryExpression.class, result);
+        assertEquals(checked, unary.operand() instanceof NonNull);
+        assertInstanceOf(VariableExpression.class, unary.operand().unchecked());
+    }
+
     @Test
     void unary_unsupportedOperator_reportsError() throws Exception {
         var diagnostics = mock(Diagnostics.class);

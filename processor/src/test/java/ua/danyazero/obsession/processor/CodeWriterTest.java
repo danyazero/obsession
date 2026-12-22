@@ -163,6 +163,38 @@ public class CodeWriterTest {
     }
 
     @Test
+    void stepOfAWrapper_isCheckedInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State Integer value = null;
+                    @State int count = 0;
+                    @State String last = "";
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(() -> {
+                                    value++;
+                                    count++;
+                                    last = "" + --value;
+                                    Integer n = value;
+                                    n++;
+                                    last = "" + n--;
+                                }), Text.of(last));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$value(nonNull($value()) + 1);"), bundle);
+        assertTrue(bundle.contains("$count($count() + 1);"), bundle);
+        assertTrue(bundle.contains("(nonNull($value()), preStep($value, -1))"), bundle);
+        assertTrue(bundle.contains("n$ = nonNull(n$) + 1;"), bundle);
+        assertTrue(bundle.contains("(nonNull(n$), n$--)"), bundle);
+    }
+
+    @Test
     void stringComparedWithEqualsSign_inAPredicate_isAnError() {
         var result = Compilation.run(processor, HEADER + """
                 record Task(int id, String title) { }

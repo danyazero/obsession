@@ -421,7 +421,7 @@ public class ValueLowering {
     
     private Expression mutate(Expression operand, UnaryOperator operator, Scope operandScope, Scope unaryScope) {
         return requireAssignable(operand, operandScope)
-            .orElseGet(() -> new UnaryExpression(operator, operand, javac.positionOf(unaryScope.path())));
+            .orElseGet(() -> new UnaryExpression(operator, nulls.unboxed(operand, operandScope), javac.positionOf(unaryScope.path())));
     }
 
     private Optional<Expression> requireAssignable(Expression expression, Scope scope) {

@@ -457,18 +457,22 @@ public class JsExpressions {
     }
 
     private String step(UnaryExpression unary) {
-        var operand = unary.operand();
-        var prefix = unary.operator() == UnaryOperator.PREFIX_INCREMENT
-                     || unary.operator() == UnaryOperator.PREFIX_DECREMENT;
+        var step = step(unary.operator(), unary.operand().unchecked());
+
+        return unary.operand() instanceof NonNull check ? "(" + value(check) + ", " + step + ")" : step;
+    }
+
+    private String step(UnaryOperator operator, Expression operand) {
+        var prefix = operator == UnaryOperator.PREFIX_INCREMENT || operator == UnaryOperator.PREFIX_DECREMENT;
 
         if (isSignal(operand)) {
-            var delta = isIncrement(unary.operator()) ? "1" : "-1";
+            var delta = isIncrement(operator) ? "1" : "-1";
 
             return runtime(prefix ? RuntimeName.PRE_STEP : RuntimeName.POST_STEP) + "(" + signal(operand) + ", " + delta + ")";
         }
 
         if (is(operand, VariableKind.LOCAL)) {
-            var symbol = unary.operator().symbol();
+            var symbol = operator.symbol();
 
             return prefix ? symbol + value(operand) : value(operand) + symbol;
         }
