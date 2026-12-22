@@ -60,7 +60,7 @@ class HelperLowering {
                 continue;
             }
 
-            var value = values.lower(argument, scope);
+            var value = values.lowerAssigned(argument, method.getParameters().get(i).asType(), scope);
             if (value.isError()) return Expression.ERROR;
 
             arguments.add(value);

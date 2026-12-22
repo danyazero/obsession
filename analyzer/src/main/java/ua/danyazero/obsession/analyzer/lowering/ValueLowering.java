@@ -82,6 +82,10 @@ public class ValueLowering {
         return nulls.unboxed(lower(tree, scope), scope.at(tree));
     }
 
+    public Expression lowerAssigned(Tree tree, TypeMirror target, Scope scope) {
+        return nulls.assigned(lower(tree, scope), scope.at(tree), target);
+    }
+
     public Expression lowerText(Tree tree, Scope scope) {
         var operandScope = scope.at(tree);
         var type = javac.typeOf(operandScope);
@@ -151,7 +155,7 @@ public class ValueLowering {
 
         var fields = new ArrayList<FieldValue>();
         for (int i = 0; i < tree.getArguments().size(); i++) {
-            var value = lower(tree.getArguments().get(i), scope);
+            var value = lowerAssigned(tree.getArguments().get(i), constructor.getParameters().get(i).asType(), scope);
             if (value.isError()) return Expression.ERROR;
 
             fields.add(new FieldValue(constructor.getParameters().get(i).getSimpleName().toString(), value));
@@ -243,9 +247,10 @@ public class ValueLowering {
             return  diagnostics.error(scope.path(), ErrorCode.VALUE_CALLBACK_CALL_OUTSIDE_HANDLER, invocation);
         }
 
+        var parameters = javac.methodOf(scope).getParameters();
         var arguments = new ArrayList<Expression>();
-        for (var argument : invocation.getArguments()) {
-            var value = lower(argument, scope);
+        for (int i = 0; i < invocation.getArguments().size(); i++) {
+            var value = lowerAssigned(invocation.getArguments().get(i), parameters.get(i).asType(), scope);
             if (value.isError()) return Expression.ERROR;
 
             arguments.add(value);
@@ -338,7 +343,7 @@ public class ValueLowering {
         var target = lowerAssignmentTarget(tree.getVariable(), scope);
         if (target.isError()) return target;
 
-        var value = lower(tree.getExpression(), scope);
+        var value = lowerAssigned(tree.getExpression(), javac.typeOf(scope.at(tree.getVariable())), scope);
         if (value.isError()) return value;
 
         return new AssignmentExpression(target, value, javac.positionOf(scope.path()));

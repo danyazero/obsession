@@ -1396,6 +1396,17 @@ public class ValueLoweringTest {
         assertEquals(VariableKind.STATE, target.kind());
     }
 
+    @Test
+    void wrapper_passedToAPrimitiveComponentOfARecord_isChecked() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("record P(int a, Integer b) {} class T { Integer i = 1; P r = new P(i, i); }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var record = assertInstanceOf(RecordValue.class, result);
+        assertInstanceOf(NonNull.class, record.fields().get(0).value());
+        assertInstanceOf(VariableExpression.class, record.fields().get(1).value());
+    }
+
     @ParameterizedTest
     @CsvSource({"++i, true", "i--, true", "++n, false", "n--, false"})
     void step_ofAWrapper_checksTheValueThatItReads(String step, boolean checked) throws Exception {

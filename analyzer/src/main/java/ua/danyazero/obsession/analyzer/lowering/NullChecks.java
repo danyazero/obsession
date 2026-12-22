@@ -24,6 +24,10 @@ class NullChecks {
         return isNeverNull(at) ? value : unboxed(value, javac.typeOf(at));
     }
 
+    Expression assigned(Expression value, Scope at, TypeMirror target) {
+        return target.getKind().isPrimitive() ? unboxed(value, at) : value;
+    }
+
     Expression unboxed(Expression value, TypeMirror type) {
         return javac.isBoxed(type) ? checked(value) : value;
     }

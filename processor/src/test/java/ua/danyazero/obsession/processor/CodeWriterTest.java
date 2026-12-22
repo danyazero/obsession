@@ -195,6 +195,54 @@ public class CodeWriterTest {
     }
 
     @Test
+    void wrapperAssignedToAPrimitive_isCheckedInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                record Point(int x, Integer y) {}
+                interface Pick { void pick(int n); }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State Integer value = null;
+                    @State int count = 0;
+                    @State Point point = new Point(0, 0);
+                    public ReactiveView render() {
+                        int shown = value;
+                        return div(it -> it.onClick(() -> {
+                                    count = value;
+                                    int n = value;
+                                    count = twice(value) + first();
+                                    point = new Point(value, value);
+                                }),
+                                Text.of(shown),
+                                new Badge(value, c -> count = c));
+                    }
+                    int twice(int x) { return x * 2; }
+                    int first() { return value; }
+                }
+                class Badge implements ReactiveComponent {
+                    final int count;
+                    @State Integer chosen = null;
+                    Pick onPick;
+                    Badge(int count, Pick onPick) { this.count = count; this.onPick = onPick; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> onPick.pick(chosen)), Text.of(count)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("const shown$ = u.computed(() => nonNull($value()));"), bundle);
+        assertTrue(bundle.contains("$count(nonNull($value()));"), bundle);
+        assertTrue(bundle.contains("let n$ = nonNull($value());"), bundle);
+        assertTrue(bundle.contains("})(nonNull($value())) + (() => {"), bundle);
+        assertTrue(bundle.contains("return nonNull($value());"), bundle);
+        assertTrue(bundle.contains("$point({ x: nonNull($value()), y: $value() });"), bundle);
+        assertTrue(bundle.contains("count: () => nonNull($value()),"), bundle);
+        assertTrue(bundle.contains("$count(c$);"), bundle);
+        assertTrue(bundle.contains("p.onPick(nonNull($chosen()));"), bundle);
+    }
+
+    @Test
     void stringComparedWithEqualsSign_inAPredicate_isAnError() {
         var result = Compilation.run(processor, HEADER + """
                 record Task(int id, String title) { }

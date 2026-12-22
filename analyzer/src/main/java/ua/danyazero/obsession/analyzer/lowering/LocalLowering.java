@@ -44,7 +44,7 @@ class LocalLowering {
                 continue;
             }
 
-            var value = valueOf(declaration, at);
+            var value = valueOf(declaration, local, at);
             if (javac.isReactiveList(local.asType()) && !value.isError() && !ListLowering.hasOwner(value)) {
                 var error = diagnostics.error(at.path(), ErrorCode.VALUE_LIST_WITHOUT_OWNER, declaration.getInitializer());
                 scope.owner().declareConstant(local, error);
@@ -61,13 +61,13 @@ class LocalLowering {
         return bindings;
     }
 
-    private Expression valueOf(VariableTree declaration, Scope at) {
+    private Expression valueOf(VariableTree declaration, VariableElement local, Scope at) {
         var initializer = declaration.getInitializer();
         if (initializer == null) {
             return diagnostics.error(at.path(), ErrorCode.VIEW_LOCAL_NO_INITIALIZER, declaration.getName().toString());
         }
 
-        return values.lower(initializer, at.at(initializer));
+        return values.lowerAssigned(initializer, local.asType(), at);
     }
 
     private boolean isValueType(TypeMirror type) {

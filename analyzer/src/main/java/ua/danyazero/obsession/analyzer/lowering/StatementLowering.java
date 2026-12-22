@@ -66,7 +66,7 @@ public class StatementLowering {
 
     private Expression returned(ReturnTree tree, Scope scope) {
         var at = scope.at(tree);
-        var value = tree.getExpression() == null ? null : values.lower(tree.getExpression(), at);
+        var value = tree.getExpression() == null ? null : values.lowerAssigned(tree.getExpression(), javac.enclosingMethodOf(at.path()).getReturnType(), at);
         if (value != null && value.isError()) return Expression.ERROR;
 
         return new ReturnStatement(value, javac.positionOf(at.path()));
@@ -75,7 +75,7 @@ public class StatementLowering {
     private Expression local(VariableTree tree, Scope scope) {
         var at = scope.at(tree);
         var initializer = tree.getInitializer();
-        var value = initializer == null ? null : values.lower(initializer, at);
+        var value = initializer == null ? null : values.lowerAssigned(initializer, javac.typeOf(at), at);
         if (value != null && value.isError()) return Expression.ERROR;
         if (!(values.lower(tree, scope) instanceof VariableExpression variable)) return Expression.ERROR;
 

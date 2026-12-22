@@ -89,6 +89,10 @@ public class Javac {
         throw new IllegalStateException("A compiled call resolves to no method: " + scope.path().getLeaf());
     }
 
+    public ExecutableElement enclosingMethodOf(TreePath path) {
+        return trees.getScope(path).getEnclosingMethod();
+    }
+
     public TreePath declarationOf(ExecutableElement method) {
         var declaration = pathOf(method);
         if (declaration != null && declaration.getLeaf() instanceof MethodTree) return declaration;

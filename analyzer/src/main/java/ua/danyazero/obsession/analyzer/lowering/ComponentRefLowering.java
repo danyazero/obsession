@@ -126,7 +126,7 @@ public class ComponentRefLowering {
 			} else if (isCallback(type, targets)) {
 				value = handlers.lower(argument, parameterType, at);
 			} else {
-				value = values.lower(argument, at);
+				value = values.lowerAssigned(argument, parameterType, at);
 			}
 			if (value.isError()) return Expression.ERROR;
 			if (isListProp(parameterType, targets) && !ListLowering.hasOwner(value)) {
