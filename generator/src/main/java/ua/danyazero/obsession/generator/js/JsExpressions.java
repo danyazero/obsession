@@ -334,11 +334,15 @@ public class JsExpressions {
     }
 
     private void divide(JsWriter js, TruncatingDivide divide) {
-        js.write("Math.trunc(");
-        value(js, divide.left());
-        js.write(" / ");
-        value(js, divide.right());
+        js.write(runtime(RuntimeName.INT_DIVIDE) + "(");
+        value(js, argument(divide.left()));
+        js.write(", ");
+        value(js, argument(divide.right()));
         js.write(")");
+    }
+
+    private static Expression argument(Expression value) {
+        return value instanceof ParenthesisExpression parenthesis ? argument(parenthesis.expression()) : value;
     }
 
     private void standardCall(JsWriter js, StandardCall call) {
@@ -401,7 +405,7 @@ public class JsExpressions {
 
     private void nonNull(JsWriter js, NonNull check) {
         js.write(runtime(RuntimeName.NON_NULL) + "(");
-        value(js, check.value() instanceof ParenthesisExpression parenthesis ? parenthesis.expression() : check.value());
+        value(js, argument(check.value()));
         js.write(")");
     }
 

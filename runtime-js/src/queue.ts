@@ -1,3 +1,4 @@
+import { JavaException } from "./errors.ts";
 import type { Page } from "./page.ts";
 import { HandlerStatus } from "./status.ts";
 
@@ -41,7 +42,10 @@ export function queued(queue: Queue, page: Page): Queued {
                 status?.clear();
                 return handler(...args);
             })
-                .then(() => {}, (error: unknown) => page.fail(status?.handler ?? null, error))
+                .then(() => {}, (error: unknown) => {
+                    if (error instanceof JavaException) status?.fail(error);
+                    page.fail(status?.handler ?? null, error);
+                })
                 .finally(() => status?.leave());
         };
 

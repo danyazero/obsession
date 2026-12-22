@@ -8,6 +8,7 @@ public enum RuntimeName {
     RUN("run"),
     END_BATCH("endBatch"),
     FORMAT_DOUBLE("formatDouble"),
+    INT_DIVIDE("intDivide"),
     TRIM("trim"),
     STRIP("strip"),
     IS_BLANK("isBlank"),

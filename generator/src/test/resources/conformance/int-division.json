@@ -1,0 +1,86 @@
+[
+    {
+        "name": "exact",
+        "dividend": 6,
+        "divisor": 3,
+        "quotient": 2
+    },
+    {
+        "name": "truncates a positive quotient",
+        "dividend": 7,
+        "divisor": 2,
+        "quotient": 3
+    },
+    {
+        "name": "truncates a negative dividend toward zero",
+        "dividend": -7,
+        "divisor": 2,
+        "quotient": -3
+    },
+    {
+        "name": "truncates a negative divisor toward zero",
+        "dividend": 7,
+        "divisor": -2,
+        "quotient": -3
+    },
+    {
+        "name": "two negatives",
+        "dividend": -7,
+        "divisor": -2,
+        "quotient": 3
+    },
+    {
+        "name": "smaller dividend",
+        "dividend": 1,
+        "divisor": 3,
+        "quotient": 0
+    },
+    {
+        "name": "negative smaller dividend gives zero",
+        "dividend": -1,
+        "divisor": 3,
+        "quotient": 0
+    },
+    {
+        "name": "zero dividend",
+        "dividend": 0,
+        "divisor": 5,
+        "quotient": 0
+    },
+    {
+        "name": "largest int",
+        "dividend": 2147483647,
+        "divisor": 2,
+        "quotient": 1073741823
+    },
+    {
+        "name": "smallest int",
+        "dividend": -2147483648,
+        "divisor": 2,
+        "quotient": -1073741824
+    },
+    {
+        "name": "by one",
+        "dividend": 123456789,
+        "divisor": 1,
+        "quotient": 123456789
+    },
+    {
+        "name": "zero divided by zero",
+        "dividend": 0,
+        "divisor": 0,
+        "quotient": null
+    },
+    {
+        "name": "positive by zero",
+        "dividend": 5,
+        "divisor": 0,
+        "quotient": null
+    },
+    {
+        "name": "negative by zero",
+        "dividend": -5,
+        "divisor": 0,
+        "quotient": null
+    }
+]

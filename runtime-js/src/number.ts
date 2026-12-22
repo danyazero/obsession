@@ -1,3 +1,5 @@
+import { ARITHMETIC, JavaException } from "./errors.ts";
+
 export function formatDouble(value: number | null): string {
     if (value === null) return "null";
 
@@ -50,4 +52,12 @@ function plain(digits: string, exponent: number): string {
 
 function scientific(digits: string, exponent: number): string {
     return digits[0] + "." + (digits.slice(1) || "0") + "E" + exponent;
+}
+
+export function intDivide(dividend: number, divisor: number): number {
+    if (divisor === 0) throw new JavaException("/ by zero", ARITHMETIC);
+
+    const quotient = Math.trunc(dividend / divisor);
+
+    return quotient === 0 ? 0 : quotient;
 }

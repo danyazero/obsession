@@ -17,6 +17,13 @@ export const NULL_POINTER = Object.freeze([
     "java.lang.Throwable",
 ]);
 
+export const ARITHMETIC = Object.freeze([
+    "java.lang.ArithmeticException",
+    "java.lang.RuntimeException",
+    "java.lang.Exception",
+    "java.lang.Throwable",
+]);
+
 export function nonNull<T>(value: T | null | undefined): T {
     if (value === null || value === undefined) throw new JavaException("The value is null", NULL_POINTER);
     return value;

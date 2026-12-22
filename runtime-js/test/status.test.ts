@@ -179,6 +179,20 @@ describe("queued", () => {
         expect(status.pending()).toBe(false);
     });
 
+    test("keeps a Java exception that the browser throws and the handler does not catch in the status, as a failure of the server", async () => {
+        const { page: p, fail } = page();
+        const handlers = queued(new Queue(), p);
+        const status = handlers.status("save");
+        const error = new JavaException("/ by zero", ["java.lang.ArithmeticException", "java.lang.RuntimeException"]);
+
+        await handlers(status, async () => { throw error; })();
+
+        expect(fail).toHaveBeenCalledExactlyOnceWith("save", error);
+        expect(status.failed()).toBe(true);
+        expect(status.error()).toBe("/ by zero");
+        expect(status.failedWith("java.lang.ArithmeticException")).toBe(true);
+    });
+
     test("reports a failure of a handler without a status with no name", async () => {
         const { page: p, fail } = page();
         const error = new JavaException("No", INVALID);
