@@ -68,7 +68,7 @@ public class ChildrenTest {
 
     @Test
     void standardCall_listsItsArgumentsInOrder() {
-        assertEquals(List.of(ONE, TWO), Children.of(new StandardCall(StandardFunction.EQUALS, List.of(ONE, TWO), at(1))));
+        assertEquals(List.of(ONE, TWO), Children.of(new StandardCall(StandardFunction.STRING_EQUALS, List.of(ONE, TWO), at(1))));
     }
 
     @Test

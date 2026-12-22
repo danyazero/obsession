@@ -414,7 +414,7 @@ class ViewLoweringTest {
     
         var result = lowerChild(HEADER + """
                 class T {
-                    Object x = f(new Card(String.valueOf(1), 1));
+                    Object x = f(new Card(System.getProperty("a"), 1));
                     static Object f(Object... children) { return null; }
                 }
                 """);
@@ -636,7 +636,7 @@ class ViewLoweringTest {
 
         assertTrue(lowerChild(HEADER + """
                 class T {
-                    Object x = f(new Card("hi", Integer.parseInt("1")));
+                    Object x = f(new Card("hi", Math.floorMod(1, 2)));
                     static Object f(Object... children) { return null; }
                 }
                 """).isError());

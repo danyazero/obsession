@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -45,6 +46,8 @@ class StandardLowering {
 
     Expression lower(MethodInvocationTree invocation, MemberSelectTree select, Scope scope) {
         var method = javac.methodOf(scope);
+        if (isValueOf(method)) return valueOf(invocation, scope);
+
         var function = FUNCTIONS.get(methodOf(method));
         if (function == null) {
             var owner = ownerOf(method);
@@ -59,13 +62,10 @@ class StandardLowering {
         }
         if (arguments.stream().anyMatch(Expression::isError)) return Expression.ERROR;
 
-        if (function == StandardFunction.EQUALS) {
-            var argument = invocation.getArguments().getFirst();
-            var type = javac.typeOf(scope.at(argument));
-            if (type.getKind() != TypeKind.NULL && !javac.isString(type)) {
-                return diagnostics.error(scope.at(argument).path(), ErrorCode.VALUE_EQUALS_TYPE_MISMATCH,
-                        invocation, function.owner().getCanonicalName(), javac.printedName(type));
-            }
+        if (isEquals(function)) {
+            var receiver = scope.at(select).at(select.getExpression());
+            var error = equalsError(invocation, receiver, scope.at(invocation.getArguments().getFirst()));
+            if (error.isPresent()) return error.get();
         }
 
         return new StandardCall(function, arguments, javac.positionOf(scope.path()));
@@ -73,6 +73,24 @@ class StandardLowering {
 
     boolean isStandard(ExecutableElement method) {
         return OWNERS.contains(ownerOf(method));
+    }
+
+    private Expression valueOf(MethodInvocationTree invocation, Scope scope) {
+        var text = values.lowerText(invocation.getArguments().getFirst(), scope);
+        if (text.isError()) return Expression.ERROR;
+
+        return Concat.join(Concat.string(""), text);
+    }
+
+    private Optional<Expression> equalsError(MethodInvocationTree invocation, Scope receiver, Scope argument) {
+        var receiverType = javac.typeOf(receiver);
+        var argumentType = javac.typeOf(argument);
+        if (argumentType.getKind() == TypeKind.NULL || javac.isSameType(receiverType, javac.boxed(argumentType))) {
+            return Optional.empty();
+        }
+
+        return Optional.of(diagnostics.error(argument.path(), ErrorCode.VALUE_EQUALS_TYPE_MISMATCH,
+                invocation, javac.printedName(receiverType), javac.printedName(argumentType)));
     }
 
     private String ownerOf(ExecutableElement method) {
@@ -114,6 +132,17 @@ class StandardLowering {
                 .toList();
 
         return new Method(function.owner().getCanonicalName(), function.method(), parameters);
+    }
+
+    private static boolean isEquals(StandardFunction function) {
+        return function.method().equals("equals");
+    }
+
+    private boolean isValueOf(ExecutableElement method) {
+        return method.getSimpleName().contentEquals("valueOf")
+               && method.getParameters().size() == 1
+               && method.getParameters().getFirst().asType().getKind() != TypeKind.ARRAY
+               && isType(ownerOf(method), String.class);
     }
 
     private static boolean isType(String name, Class<?> type) {

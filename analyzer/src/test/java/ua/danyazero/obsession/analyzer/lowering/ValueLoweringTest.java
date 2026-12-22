@@ -722,8 +722,8 @@ public class ValueLoweringTest {
             "boolean r = s.contains(q);          | STRING_CONTAINS           | 2",
             "boolean r = s.startsWith(q);        | STRING_STARTS_WITH        | 2",
             "boolean r = s.endsWith(q);          | STRING_ENDS_WITH          | 2",
-            "boolean r = s.equals(q);            | EQUALS                    | 2",
-            "boolean r = s.equals(null);         | EQUALS                    | 2",
+            "boolean r = s.equals(q);            | STRING_EQUALS             | 2",
+            "boolean r = s.equals(null);         | STRING_EQUALS             | 2",
             "boolean r = s.equalsIgnoreCase(q);  | STRING_EQUALS_IGNORE_CASE | 2",
     })
     void stringMethod_isAStandardCall_withItsReceiverFirst(String member, StandardFunction function, int arity) throws Exception {
@@ -761,7 +761,10 @@ public class ValueLoweringTest {
             "String r = s.substring(1);                            | substring(int)",
             "String r = s.replace(\"a\", \"b\");                   | replace(CharSequence, CharSequence)",
             "boolean r = s.startsWith(\"a\", 1);                    | startsWith(String, int)",
-            "String r = String.valueOf(1);                         | valueOf(int)",
+            "String r = s.repeat(2);                               | repeat(int)",
+            "String r = String.valueOf(new char[0], 0, 0);         | valueOf(char[], int, int)",
+            "String r = String.valueOf(new char[0]);               | valueOf(char[])",
+            "String r = String.valueOf(null);                      | valueOf(char[])",
             "int r = s.hashCode();                                 | hashCode()",
     })
     void stringMethodOutsideTheTable_reportsError_withTheSupportedMethods(String member, String signature) throws Exception {
@@ -781,21 +784,133 @@ public class ValueLoweringTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "Integer n = 1; boolean r = s.equals(n);   | java.lang.Integer",
-            "Object o = null; boolean r = s.equals(o); | java.lang.Object",
-            "Mood m; boolean r = s.equals(m);          | Mood",
+            "boolean r = i.equals(2);                 | INTEGER_EQUALS | 2",
+            "boolean r = i.equals(n);                 | INTEGER_EQUALS | 2",
+            "boolean r = l.equals(2L);                | LONG_EQUALS    | 2",
+            "boolean r = d.equals(0.5);               | DOUBLE_EQUALS  | 2",
+            "boolean r = b.equals(false);             | BOOLEAN_EQUALS | 2",
+            "boolean r = m.equals(Mood.SAD);          | ENUM_EQUALS    | 2",
+            "boolean r = m.equals(null);              | ENUM_EQUALS    | 2",
+            "String r = m.name();                     | ENUM_NAME      | 1",
     })
-    void stringEquals_withAValueOfAnotherType_reportsError(String members, String type) throws Exception {
+    void equalsOfAWrapperOrAnEnum_andNameOfAnEnum_areStandardCalls(String member, StandardFunction function, int arity) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("enum Mood { HAPPY, SAD } class T { String s = \"a\"; int n = 1; Integer i = 1; "
+                + "Long l = 1L; Double d = 1.0; Boolean b = true; Mood m = Mood.HAPPY; " + member + " }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var call = assertInstanceOf(StandardCall.class, result);
+        assertEquals(function, call.function());
+        assertEquals(arity, call.arguments().size());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "boolean r = s.equals(i);                 | java.lang.String  | java.lang.Integer",
+            "Object o = null; boolean r = s.equals(o); | java.lang.String | java.lang.Object",
+            "boolean r = s.equals(m);                 | java.lang.String  | Mood",
+            "boolean r = i.equals(l);                 | java.lang.Integer | java.lang.Long",
+            "boolean r = i.equals(2L);                | java.lang.Integer | long",
+            "boolean r = d.equals(1);                 | java.lang.Double  | int",
+            "boolean r = m.equals(\"HAPPY\");         | Mood              | java.lang.String",
+            "boolean r = m.equals(Other.HAPPY);       | Mood              | Other",
+    })
+    void equals_withAValueOfAnotherType_reportsError(String members, String left, String right) throws Exception {
         var diagnostics = mock(Diagnostics.class);
         when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_EQUALS_TYPE_MISMATCH), any(Object[].class)))
                 .thenReturn(Expression.ERROR);
-        var result = lower("enum Mood { HAPPY } class T { String s = \"a\"; " + members + " }", "r", diagnostics);
+        var result = lower("enum Mood { HAPPY } enum Other { HAPPY } class T { String s = \"a\"; "
+                + "int n = 1; Integer i = 1; Long l = 1L; Double d = 1.0; Mood m; " + members + " }", "r", diagnostics);
 
         assertSame(Expression.ERROR, result);
         var captor = ArgumentCaptor.forClass(Object[].class);
         verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_EQUALS_TYPE_MISMATCH), captor.capture());
-        assertEquals("java.lang.String", captor.getValue()[1]);
-        assertEquals(type, captor.getValue()[2]);
+        assertEquals(left, captor.getValue()[1]);
+        assertEquals(right, captor.getValue()[2]);
+    }
+
+    @Test
+    void objectsEquals_isOutsideTheSubset() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("class T { String s = \"a\"; boolean r = java.util.Objects.equals(s, \"a\"); }", "r", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "int r = m.ordinal();               | ordinal()       | java.lang.Enum    | equals(Object), name()",
+            "int r = Integer.parseInt(\"1\");   | parseInt(String) | java.lang.Integer | equals(Object)",
+    })
+    void otherMethodOfAWrapperOrAnEnum_reportsError_withTheSupportedMethods(String member, String signature, String owner,
+                                                                                  String supported) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STANDARD_CALL_UNSUPPORTED), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("enum Mood { HAPPY } class T { Mood m; " + member + " }", "r", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        var captor = ArgumentCaptor.forClass(Object[].class);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_STANDARD_CALL_UNSUPPORTED), captor.capture());
+        assertEquals(signature, captor.getValue()[0]);
+        assertEquals(owner, captor.getValue()[1].toString());
+        assertEquals(supported, captor.getValue()[2]);
+    }
+
+    @Test
+    void equalsOfARecord_reportsError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("record Item(int id) {} class T { Item a = new Item(1); boolean r = a.equals(new Item(1)); }", "r", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void stringValueOf_isAConcatenationWithAnEmptyString() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { int n = 1; String r = String.valueOf(n); }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var concat = assertInstanceOf(BinaryExpression.class, result);
+        assertEquals("", assertInstanceOf(LiteralExpression.class, concat.left()).value());
+        assertEquals(BinaryOperator.ADD, concat.kind());
+        assertEquals("n", assertInstanceOf(VariableExpression.class, concat.right()).name());
+    }
+
+    @Test
+    void stringValueOf_ofADouble_writesItAsJavaWritesIt() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { double d = 1; String r = String.valueOf(d); }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var concat = assertInstanceOf(BinaryExpression.class, result);
+        assertInstanceOf(JavaDouble.class, concat.right());
+    }
+
+    @Test
+    void stringValueOf_ofALiteral_isTheTextOfTheLiteral() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { String r = String.valueOf(true); }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertEquals("true", assertInstanceOf(LiteralExpression.class, result).value());
+    }
+
+    @Test
+    void stringValueOf_ofARecord_reportsError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_TEXT_OBJECT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("record Item(int id) {} class T { Item a = new Item(1); String r = String.valueOf(a); }", "r", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_TEXT_OBJECT), any(Object[].class));
     }
 
     @Test

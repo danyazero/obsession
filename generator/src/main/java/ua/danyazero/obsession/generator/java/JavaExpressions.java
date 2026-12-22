@@ -155,19 +155,21 @@ public class JavaExpressions {
         var receiver = print(call.arguments().getFirst().parenthesized());
         var arguments = call.arguments().stream().skip(1).map(this::print).collect(Collectors.joining(", "));
 
-        return receiver + "." + switch (call.function()) {
-            case STRING_LENGTH -> "length()";
-            case STRING_IS_EMPTY -> "isEmpty()";
-            case STRING_CONTAINS -> "contains(" + arguments + ")";
-            case STRING_STARTS_WITH -> "startsWith(" + arguments + ")";
-            case STRING_ENDS_WITH -> "endsWith(" + arguments + ")";
-            case STRING_TRIM -> "trim()";
-            case STRING_STRIP -> "strip()";
-            case STRING_IS_BLANK -> "isBlank()";
-            case STRING_TO_UPPER_CASE -> "toUpperCase(java.util.Locale.ROOT)";
-            case STRING_TO_LOWER_CASE -> "toLowerCase(java.util.Locale.ROOT)";
-            case STRING_EQUALS_IGNORE_CASE -> "equalsIgnoreCase(" + arguments + ")";
-            case EQUALS -> "equals(" + arguments + ")";
+        return switch (call.function()) {
+            case STRING_LENGTH -> receiver + ".length()";
+            case STRING_IS_EMPTY -> receiver + ".isEmpty()";
+            case STRING_CONTAINS -> receiver + ".contains(" + arguments + ")";
+            case STRING_STARTS_WITH -> receiver + ".startsWith(" + arguments + ")";
+            case STRING_ENDS_WITH -> receiver + ".endsWith(" + arguments + ")";
+            case STRING_TRIM -> receiver + ".trim()";
+            case STRING_STRIP -> receiver + ".strip()";
+            case STRING_IS_BLANK -> receiver + ".isBlank()";
+            case STRING_TO_UPPER_CASE -> receiver + ".toUpperCase(java.util.Locale.ROOT)";
+            case STRING_TO_LOWER_CASE -> receiver + ".toLowerCase(java.util.Locale.ROOT)";
+            case STRING_EQUALS_IGNORE_CASE -> receiver + ".equalsIgnoreCase(" + arguments + ")";
+            case STRING_EQUALS, INTEGER_EQUALS, LONG_EQUALS, DOUBLE_EQUALS, BOOLEAN_EQUALS, ENUM_EQUALS ->
+                    receiver + ".equals(" + arguments + ")";
+            case ENUM_NAME -> receiver + ".name()";
         };
     }
 

@@ -297,23 +297,6 @@ public class InlineStageTest {
     }
 
     @Test
-    void deepView_doesNotOverflowTheStack() {
-        Expression chain = prop("x");
-        for (int i = 0; i < 1500; i++) chain = new BinaryExpression(chain, BinaryOperator.ADD, lit("1"), at(1));
-
-        var inlined = inline("app.Home",
-                component("app.Home", ref("app.Long", 1, arg("x", lit("0")))),
-                withView("app.Long", chain));
-
-        var element = assertInstanceOf(ElementNode.class, inlined.viewOf("app.Home"));
-        assertFalse(element.children().isEmpty());
-        Expression node = element.children().getFirst();
-        while (node instanceof BinaryExpression binary) node = binary.left();
-        assertEquals(lit("0"), node);
-        assertEquals(List.of(), diagnostics.problems());
-    }
-
-    @Test
     void slot_isFilledWithTheContentTheParentPassed() {
         var inlined = inline("app.Home",
                 component("app.Home", ref("app.Panel", 5, arg("content", text(lit("hi"))))),

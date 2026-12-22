@@ -25,6 +25,6 @@ class StandardFunctionTest {
     void signature_hasTheSimpleNamesOfTheParameters() {
         assertEquals("length()", StandardFunction.STRING_LENGTH.signature());
         assertEquals("contains(CharSequence)", StandardFunction.STRING_CONTAINS.signature());
-        assertEquals("equals(Object)", StandardFunction.EQUALS.signature());
+        assertEquals("equals(Object)", StandardFunction.STRING_EQUALS.signature());
     }
 }

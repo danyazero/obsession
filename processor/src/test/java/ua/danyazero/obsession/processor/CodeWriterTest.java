@@ -102,6 +102,35 @@ public class CodeWriterTest {
     }
 
     @Test
+    void equalsOfWrappersAndEnums_nameAndValueOf_areWrittenOnTheServerAndInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                enum Mood { HAPPY, SAD }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State Mood mood = Mood.HAPPY;
+                    @State Integer count = 0;
+                    @State Double price = 0.5;
+                    @State String last = "";
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(() -> { if (count.equals(3) || price.equals(0.5)) last = mood.name() + String.valueOf(count); }),
+                                Text.of(mood.equals(Mood.SAD) || count.equals(3) ? "sad" : String.valueOf(price)));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("ctx.text(self.mood.equals(Mood.SAD) || self.count.equals(3) ? \"sad\" : \"\" + self.price);"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("($mood() === \"SAD\") || ($count() === 3) ? \"sad\" : \"\" + formatDouble($price())"), bundle);
+        assertTrue(bundle.contains("if (($count() === 3) || Object.is($price(), 0.5)) {"), bundle);
+        assertTrue(bundle.contains("$last($mood() + (\"\" + $count()));"), bundle);
+    }
+
+    @Test
     void stringMethodOutsideTheSubset_isAnError_thatNamesTheSupportedMethods() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/")

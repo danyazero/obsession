@@ -250,6 +250,10 @@ public class Javac {
             || (name.equals("toString") && parameterCount == 0);
     }
 
+    public TypeMirror boxed(TypeMirror type) {
+        return type instanceof PrimitiveType primitive ? types.boxedClass(primitive).asType() : type;
+    }
+
     private TypeMirror unboxed(TypeMirror type) {
         try {
             return type.getKind() == TypeKind.DECLARED ? types.unboxedType(type) : type;

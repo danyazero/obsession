@@ -26,7 +26,7 @@ public class StandardCallTest {
     @Test
     void call_keepsACopyOfItsArguments() {
         var arguments = new ArrayList<Expression>(List.of(NAME, QUERY));
-        var call = new StandardCall(StandardFunction.EQUALS, arguments, Position.NONE);
+        var call = new StandardCall(StandardFunction.STRING_EQUALS, arguments, Position.NONE);
         arguments.clear();
 
         assertEquals(List.of(NAME, QUERY), call.arguments());

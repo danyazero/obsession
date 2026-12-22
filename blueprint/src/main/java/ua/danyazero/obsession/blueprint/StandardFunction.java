@@ -16,7 +16,13 @@ public enum StandardFunction {
     STRING_TO_UPPER_CASE(String.class, "toUpperCase"),
     STRING_TO_LOWER_CASE(String.class, "toLowerCase"),
     STRING_EQUALS_IGNORE_CASE(String.class, "equalsIgnoreCase", String.class),
-    EQUALS(String.class, "equals", Object.class);
+    STRING_EQUALS(String.class, "equals", Object.class),
+    INTEGER_EQUALS(Integer.class, "equals", Object.class),
+    LONG_EQUALS(Long.class, "equals", Object.class),
+    DOUBLE_EQUALS(Double.class, "equals", Object.class),
+    BOOLEAN_EQUALS(Boolean.class, "equals", Object.class),
+    ENUM_EQUALS(Enum.class, "equals", Object.class),
+    ENUM_NAME(Enum.class, "name");
 
     private final Class<?> owner;
     private final String method;

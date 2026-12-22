@@ -361,13 +361,21 @@ public class JsExpressions {
             case STRING_STRIP -> helper(js, RuntimeName.STRIP, arguments);
             case STRING_IS_BLANK -> helper(js, RuntimeName.IS_BLANK, arguments);
             case STRING_EQUALS_IGNORE_CASE -> helper(js, RuntimeName.EQUALS_IGNORE_CASE, arguments);
-            case EQUALS -> {
+            case STRING_EQUALS, INTEGER_EQUALS, LONG_EQUALS, BOOLEAN_EQUALS, ENUM_EQUALS -> {
+                js.write("(");
+                value(js, arguments.getFirst().parenthesized());
+                js.write(" === ");
+                value(js, arguments.get(1).parenthesized());
+                js.write(")");
+            }
+            case DOUBLE_EQUALS -> {
                 js.write("Object.is(");
                 value(js, arguments.getFirst());
                 js.write(", ");
                 value(js, arguments.get(1));
                 js.write(")");
             }
+            case ENUM_NAME -> value(js, arguments.getFirst().parenthesized());
         }
     }
 
