@@ -31,6 +31,7 @@ public class JavaExpressions {
             case TruncatingDivide divide -> divide(divide);
             case JavaDouble value -> javaDouble(value);
             case MemberExpression member -> member(member);
+            case StandardCall call -> standardCall(call);
             case ListSize size -> listSize(size);
             case ListQuery query -> listQuery(query);
             case RefRead read -> refRead(read);
@@ -148,6 +149,20 @@ public class JavaExpressions {
 
     private String javaDouble(JavaDouble value) {
         return print(value.value());
+    }
+
+    private String standardCall(StandardCall call) {
+        var receiver = print(call.arguments().getFirst().parenthesized());
+        var arguments = call.arguments().stream().skip(1).map(this::print).collect(Collectors.joining(", "));
+
+        return receiver + "." + switch (call.function()) {
+            case STRING_LENGTH -> "length";
+            case STRING_IS_EMPTY -> "isEmpty";
+            case STRING_CONTAINS -> "contains";
+            case STRING_STARTS_WITH -> "startsWith";
+            case STRING_ENDS_WITH -> "endsWith";
+            case EQUALS -> "equals";
+        } + "(" + arguments + ")";
     }
 
     private String member(MemberExpression member) {

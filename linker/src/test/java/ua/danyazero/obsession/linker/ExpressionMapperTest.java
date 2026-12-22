@@ -57,6 +57,13 @@ public class ExpressionMapperTest {
     }
 
     @Test
+    void standardCall_keepsItsFunctionAndPosition_andMapsItsArguments() {
+        var call = new StandardCall(StandardFunction.STRING_CONTAINS, List.of(ONE, ONE), at(5));
+
+        assertEquals(new StandardCall(StandardFunction.STRING_CONTAINS, List.of(TWO, TWO), at(5)), ExpressionMapper.map(call, it -> it == ONE ? TWO : it));
+    }
+
+    @Test
     void itemPlace_keepsItsPathAndPosition_andMapsItsRef() {
         var place = new ItemPlace(ONE, List.of("meta", "note"), at(5));
 

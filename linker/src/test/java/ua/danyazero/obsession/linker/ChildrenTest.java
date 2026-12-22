@@ -67,6 +67,11 @@ public class ChildrenTest {
     }
 
     @Test
+    void standardCall_listsItsArgumentsInOrder() {
+        assertEquals(List.of(ONE, TWO), Children.of(new StandardCall(StandardFunction.EQUALS, List.of(ONE, TWO), at(1))));
+    }
+
+    @Test
     void itemPlace_listsItsRef() {
         var item = new VariableExpression("task", VariableKind.LOOP_ITEM, at(1));
 

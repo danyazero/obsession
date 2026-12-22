@@ -48,6 +48,17 @@ public class JavaExpressionsTest {
                     "(self.a + 1) / 2"),
             argumentSet("java double", new JavaDouble(variable("ratio", VariableKind.STATE)), "self.ratio"),
 
+            argumentSet("length of a string", standard(StandardFunction.STRING_LENGTH, variable("name", VariableKind.STATE)), "self.name.length()"),
+            argumentSet("length of a concatenation",
+                    standard(StandardFunction.STRING_LENGTH, binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, variable("b", VariableKind.STATE))),
+                    "(self.a + self.b).length()"),
+            argumentSet("empty string", standard(StandardFunction.STRING_IS_EMPTY, variable("name", VariableKind.STATE)), "self.name.isEmpty()"),
+            argumentSet("contains", standard(StandardFunction.STRING_CONTAINS, variable("title", VariableKind.STATE), variable("query", VariableKind.STATE)), "self.title.contains(self.query)"),
+            argumentSet("starts with", standard(StandardFunction.STRING_STARTS_WITH, literal("abc", LiteralKind.STRING), variable("query", VariableKind.STATE)), "\"abc\".startsWith(self.query)"),
+            argumentSet("ends with a condition",
+                    standard(StandardFunction.STRING_ENDS_WITH, variable("title", VariableKind.STATE), new ConditionExpression(variable("open", VariableKind.STATE), literal("a", LiteralKind.STRING), literal("b", LiteralKind.STRING), AT)),
+                    "self.title.endsWith(self.open ? \"a\" : \"b\")"),
+            argumentSet("equals", standard(StandardFunction.EQUALS, variable("name", VariableKind.STATE), literal("Ann", LiteralKind.STRING)), "self.name.equals(\"Ann\")"),
             argumentSet("member", new MemberExpression("title", variable("task", VariableKind.LOOP_ITEM), AT), "task$.title()"),
             argumentSet("member of a condition",
                     new MemberExpression("title", new ConditionExpression(variable("open", VariableKind.STATE), variable("a", VariableKind.STATE), variable("b", VariableKind.STATE), AT), AT),
@@ -140,6 +151,10 @@ public class JavaExpressionsTest {
 
     private static LiteralExpression literal(Object value, LiteralKind kind) {
         return new LiteralExpression(value, kind, AT);
+    }
+
+    private static StandardCall standard(StandardFunction function, Expression... arguments) {
+        return new StandardCall(function, List.of(arguments), AT);
     }
 
     private static BinaryExpression binary(Expression left, BinaryOperator operator, Expression right) {

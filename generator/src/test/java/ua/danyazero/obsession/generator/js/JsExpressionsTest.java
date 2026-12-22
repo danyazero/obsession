@@ -50,6 +50,23 @@ public class JsExpressionsTest {
                     "Math.trunc(($a() + 1) / 2)"),
             argumentSet("java double", new JavaDouble(variable("ratio", VariableKind.STATE)), "formatDouble($ratio())"),
 
+            argumentSet("length of a string", standard(StandardFunction.STRING_LENGTH, variable("name", VariableKind.STATE)), "$name().length"),
+            argumentSet("length of a concatenation",
+                    standard(StandardFunction.STRING_LENGTH, binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, variable("b", VariableKind.STATE))),
+                    "($a() + $b()).length"),
+            argumentSet("empty string", standard(StandardFunction.STRING_IS_EMPTY, variable("name", VariableKind.STATE)), "($name().length === 0)"),
+            argumentSet("not an empty string",
+                    new UnaryExpression(UnaryOperator.NOT, standard(StandardFunction.STRING_IS_EMPTY, variable("name", VariableKind.STATE)), AT),
+                    "!($name().length === 0)"),
+            argumentSet("contains", standard(StandardFunction.STRING_CONTAINS, variable("title", VariableKind.STATE), variable("query", VariableKind.STATE)), "$title().includes($query())"),
+            argumentSet("starts with", standard(StandardFunction.STRING_STARTS_WITH, literal("abc", LiteralKind.STRING), variable("query", VariableKind.STATE)), "\"abc\".startsWith($query())"),
+            argumentSet("ends with a condition",
+                    standard(StandardFunction.STRING_ENDS_WITH, variable("title", VariableKind.STATE), new ConditionExpression(variable("open", VariableKind.STATE), literal("a", LiteralKind.STRING), literal("b", LiteralKind.STRING), AT)),
+                    "$title().endsWith($open() ? \"a\" : \"b\")"),
+            argumentSet("equals", standard(StandardFunction.EQUALS, variable("name", VariableKind.STATE), literal("Ann", LiteralKind.STRING)), "Object.is($name(), \"Ann\")"),
+            argumentSet("not equals",
+                    new UnaryExpression(UnaryOperator.NOT, standard(StandardFunction.EQUALS, variable("name", VariableKind.STATE), literal("Ann", LiteralKind.STRING)), AT),
+                    "!Object.is($name(), \"Ann\")"),
             argumentSet("member", new MemberExpression("title", variable("task", VariableKind.LOOP_ITEM), AT), "task$.title"),
             argumentSet("member of a condition",
                     new MemberExpression("title", new ConditionExpression(variable("open", VariableKind.STATE), variable("a", VariableKind.STATE), variable("b", VariableKind.STATE), AT), AT),
@@ -466,6 +483,10 @@ public class JsExpressionsTest {
 
     private static LiteralExpression literal(Object value, LiteralKind kind) {
         return new LiteralExpression(value, kind, AT);
+    }
+
+    private static StandardCall standard(StandardFunction function, Expression... arguments) {
+        return new StandardCall(function, List.of(arguments), AT);
     }
 
     private static BinaryExpression binary(Expression left, BinaryOperator operator, Expression right) {

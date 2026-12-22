@@ -143,7 +143,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":34,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":35,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
@@ -349,6 +349,14 @@ class BlueprintCodecTest {
 
         assertTrue(before.contains("\"line\":1"), before);
         assertTrue(after.contains("\"line\":40"), after);
+    }
+
+    @Test
+    void standardCall_isWrittenWithItsFunctionAndItsArguments() {
+        var call = new StandardCall(StandardFunction.STRING_STARTS_WITH, List.of(Samples.ITEM, Samples.ONE), Position.NONE);
+        var json = BlueprintCodec.dump(Samples.unitWith(call));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"std\",\"function\":\"STRING_STARTS_WITH\",\"arguments\":[{\"t\":\"var\",\"name\":\"task\""), json);
     }
 
     @Test

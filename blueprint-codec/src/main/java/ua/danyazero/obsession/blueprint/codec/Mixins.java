@@ -51,6 +51,7 @@ final class Mixins {
             @Type(value = ListAdd.class, name = "add"),
             @Type(value = CallbackCall.class, name = "callback"),
             @Type(value = ListValue.class, name = "listv"),
+            @Type(value = StandardCall.class, name = "std"),
             @Type(value = LocalDeclaration.class, name = "local"),
             @Type(value = IfStatement.class, name = "if"),
             @Type(value = ReturnStatement.class, name = "return"),

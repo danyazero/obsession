@@ -77,6 +77,7 @@ public class JsExpressions {
             case ListQuery query -> lists.query(js, query);
             case ListSize size -> lists.size(js, size);
             case CallbackCall call -> callbackCall(js, call);
+            case StandardCall call -> standardCall(js, call);
 
             case AssignmentExpression assignment -> assignment(js, assignment);
             case RefAction action -> refAction(js, action);
@@ -336,6 +337,41 @@ public class JsExpressions {
         value(js, divide.left());
         js.write(" / ");
         value(js, divide.right());
+        js.write(")");
+    }
+
+    private void standardCall(JsWriter js, StandardCall call) {
+        var arguments = call.arguments();
+        switch (call.function()) {
+            case STRING_LENGTH -> {
+                value(js, arguments.getFirst().parenthesized());
+                js.write(".length");
+            }
+            case STRING_IS_EMPTY -> {
+                js.write("(");
+                value(js, arguments.getFirst().parenthesized());
+                js.write(".length === 0)");
+            }
+            case STRING_CONTAINS -> method(js, "includes", arguments);
+            case STRING_STARTS_WITH -> method(js, "startsWith", arguments);
+            case STRING_ENDS_WITH -> method(js, "endsWith", arguments);
+            case EQUALS -> {
+                js.write("Object.is(");
+                value(js, arguments.getFirst());
+                js.write(", ");
+                value(js, arguments.get(1));
+                js.write(")");
+            }
+        }
+    }
+
+    private void method(JsWriter js, String name, List<Expression> arguments) {
+        value(js, arguments.getFirst().parenthesized());
+        js.write("." + name + "(");
+        for (int i = 1; i < arguments.size(); i++) {
+            if (i > 1) js.write(", ");
+            value(js, arguments.get(i));
+        }
         js.write(")");
     }
 

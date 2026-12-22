@@ -39,6 +39,7 @@ public class ExpressionMapper {
             case ListSize it -> listSize(f, it);
             case RecordValue it -> recordValue(f, it);
             case ListValue it -> listValue(f, it);
+            case StandardCall it -> standardCall(f, it);
             case ListAdd it -> listAdd(f, it);
             case CallbackCall it -> callbackCall(f, it);
             case LocalDeclaration it -> local(f, it);
@@ -97,6 +98,10 @@ public class ExpressionMapper {
 
     private static Expression listValue(Function<Expression, Expression> f, ListValue listValue) {
         return new ListValue(listValue.items().stream().map(f).toList(), listValue.position());
+    }
+
+    private static StandardCall standardCall(Function<Expression, Expression> f, StandardCall call) {
+        return new StandardCall(call.function(), call.arguments().stream().map(f).toList(), call.position());
     }
 
     private static Expression callbackCall(Function<Expression, Expression> f, CallbackCall call) {
