@@ -1,0 +1,124 @@
+package ua.danyazero.obsession.analyzer.lowering;
+
+import com.sun.source.tree.MemberSelectTree;
+import com.sun.source.tree.MethodInvocationTree;
+import ua.danyazero.obsession.analyzer.Javac;
+import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.blueprint.StandardFunction;
+import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.StandardCall;
+
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.type.ArrayType;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+class StandardLowering {
+
+    private static final Set<String> OWNERS = Arrays.stream(StandardFunction.values())
+            .map(StandardFunction::owner)
+            .map(Class::getCanonicalName)
+            .collect(Collectors.toUnmodifiableSet());
+
+    private static final Map<Method, StandardFunction> FUNCTIONS = Arrays.stream(StandardFunction.values())
+            .collect(Collectors.toUnmodifiableMap(StandardLowering::methodOf, Function.identity()));
+
+    private final Javac javac;
+    private final ValueLowering values;
+    private final Diagnostics diagnostics;
+
+    StandardLowering(Javac javac, ValueLowering values, Diagnostics diagnostics) {
+        this.javac = javac;
+        this.values = values;
+        this.diagnostics = diagnostics;
+    }
+
+    Expression lower(MethodInvocationTree invocation, MemberSelectTree select, Scope scope) {
+        var method = javac.methodOf(scope);
+        var function = FUNCTIONS.get(methodOf(method));
+        if (function == null) {
+            var owner = ownerOf(method);
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_STANDARD_CALL_UNSUPPORTED, signatureOf(method),
+                    owner, supportedMethodsOf(owner));
+        }
+
+        var arguments = new ArrayList<Expression>();
+        arguments.add(values.lower(select.getExpression(), scope.at(select)));
+        for (var argument : invocation.getArguments()) {
+            arguments.add(values.lower(argument, scope));
+        }
+        if (arguments.stream().anyMatch(Expression::isError)) return Expression.ERROR;
+
+        if (function == StandardFunction.EQUALS) {
+            var argument = invocation.getArguments().getFirst();
+            var type = javac.typeOf(scope.at(argument));
+            if (type.getKind() != TypeKind.NULL && !javac.isString(type)) {
+                return diagnostics.error(scope.at(argument).path(), ErrorCode.VALUE_EQUALS_TYPE_MISMATCH,
+                        invocation, function.owner().getCanonicalName(), javac.printedName(type));
+            }
+        }
+
+        return new StandardCall(function, arguments, javac.positionOf(scope.path()));
+    }
+
+    boolean isStandard(ExecutableElement method) {
+        return OWNERS.contains(ownerOf(method));
+    }
+
+    private String ownerOf(ExecutableElement method) {
+        return javac.erasedName(method.getEnclosingElement().asType());
+    }
+
+    private String supportedMethodsOf(String owner) {
+        return Arrays.stream(StandardFunction.values())
+                .filter(it -> isType(owner, it.owner()))
+                .map(StandardFunction::signature)
+                .collect(Collectors.joining(", "));
+    }
+
+    private static String signatureOf(ExecutableElement method) {
+        return method.getSimpleName() + method.getParameters().stream()
+                .map(it -> simpleName(it.asType()))
+                .collect(Collectors.joining(", ", "(", ")"));
+    }
+
+    private static String simpleName(TypeMirror type) {
+        return switch (type) {
+            case DeclaredType declared -> declared.asElement().getSimpleName().toString();
+            case ArrayType array -> simpleName(array.getComponentType()) + "[]";
+            default -> type.toString();
+        };
+    }
+
+    private Method methodOf(ExecutableElement method) {
+        var parameters = method.getParameters().stream()
+                .map(it -> javac.erasedName(it.asType()))
+                .toList();
+
+        return new Method(ownerOf(method), method.getSimpleName().toString(), parameters);
+    }
+
+    private static Method methodOf(StandardFunction function) {
+        var parameters = function.parameters().stream()
+                .map(Class::getCanonicalName)
+                .toList();
+
+        return new Method(function.owner().getCanonicalName(), function.method(), parameters);
+    }
+
+    private static boolean isType(String name, Class<?> type) {
+        return name.equals(type.getCanonicalName());
+    }
+
+    private record Method(String owner, String name, List<String> parameters) { }
+}

@@ -13,6 +13,7 @@ enum Call {
     REF_READ,
     REF_ACTION,
     RECORD_ACCESSOR,
+    STANDARD,
     CALLBACK,
     OTHER
 }

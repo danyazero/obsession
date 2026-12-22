@@ -69,6 +69,58 @@ public class CodeWriterTest {
     }
 
     @Test
+    void stringMethods_areWrittenOnTheServerAndInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                record Task(int id, String title) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Task> tasks;
+                    @State String query = "";
+                    @State String name = "";
+                    public ReactiveView render() {
+                        var found = tasks.where(t -> t.title().toLowerCase().contains(query.trim().toLowerCase()));
+                        return div(it -> it.onClick(() -> { if (name.equalsIgnoreCase("ann") || name.isBlank()) name = name.strip(); }),
+                                Text.of(name.isEmpty() ? "nobody" : name.toUpperCase()),
+                                found.each(Task::id, task -> div(Text.of(task.get().title()))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("Lists.orEmpty(self.tasks).where(t$ -> t$.title().toLowerCase(java.util.Locale.ROOT)"
+                + ".contains(self.query.trim().toLowerCase(java.util.Locale.ROOT)));"), renderer);
+        assertTrue(renderer.contains("ctx.text(self.name.isEmpty() ? \"nobody\" : self.name.toUpperCase(java.util.Locale.ROOT));"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("where((t$) => t$.title.toLowerCase().includes(trim($query()).toLowerCase()))"), bundle);
+        assertTrue(bundle.contains("() => ($name().length === 0) ? \"nobody\" : $name().toUpperCase()"), bundle);
+        assertTrue(bundle.contains("if (equalsIgnoreCase($name(), \"ann\") || isBlank($name())) {"), bundle);
+        assertTrue(bundle.contains("$name(strip($name()));"), bundle);
+    }
+
+    @Test
+    void stringMethodOutsideTheSubset_isAnError_thatNamesTheSupportedMethods() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State String name = "";
+                    public ReactiveView render() {
+                        return div(Text.of(name.replace("a", "b")));
+                    }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        var error = result.errors().getFirst();
+        assertTrue(error.startsWith("OBS-VALUE-STANDARD-CALL-UNSUPPORTED: Method 'replace(CharSequence, CharSequence)' of 'java.lang.String'"), error);
+        assertTrue(error.contains("The supported methods of this type are: length(), isEmpty(),"), error);
+        assertTrue(bundles(result).isEmpty());
+    }
+
+    @Test
     void doubleInText_isWrittenInTheBrowserAsJavaWritesIt() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/")

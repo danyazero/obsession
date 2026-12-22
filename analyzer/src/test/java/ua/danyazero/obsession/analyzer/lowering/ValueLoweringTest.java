@@ -7,6 +7,7 @@ import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
@@ -14,6 +15,7 @@ import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.Owner;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.StandardFunction;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -706,6 +708,104 @@ public class ValueLoweringTest {
 
         assertSame(Expression.ERROR, result);
         verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_TEXT_OBJECT), any(Object[].class));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "int r = s.length();                 | STRING_LENGTH             | 1",
+            "boolean r = s.isEmpty();            | STRING_IS_EMPTY           | 1",
+            "boolean r = s.isBlank();            | STRING_IS_BLANK           | 1",
+            "String r = s.trim();                | STRING_TRIM               | 1",
+            "String r = s.strip();               | STRING_STRIP              | 1",
+            "String r = s.toUpperCase();         | STRING_TO_UPPER_CASE      | 1",
+            "String r = s.toLowerCase();         | STRING_TO_LOWER_CASE      | 1",
+            "boolean r = s.contains(q);          | STRING_CONTAINS           | 2",
+            "boolean r = s.startsWith(q);        | STRING_STARTS_WITH        | 2",
+            "boolean r = s.endsWith(q);          | STRING_ENDS_WITH          | 2",
+            "boolean r = s.equals(q);            | EQUALS                    | 2",
+            "boolean r = s.equals(null);         | EQUALS                    | 2",
+            "boolean r = s.equalsIgnoreCase(q);  | STRING_EQUALS_IGNORE_CASE | 2",
+    })
+    void stringMethod_isAStandardCall_withItsReceiverFirst(String member, StandardFunction function, int arity) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { String s = \"a\"; String q = \"b\"; " + member + " }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var call = assertInstanceOf(StandardCall.class, result);
+        assertEquals(function, call.function());
+        assertEquals(arity, call.arguments().size());
+        assertEquals("s", assertInstanceOf(VariableExpression.class, call.arguments().getFirst()).name());
+    }
+
+    @Test
+    void stringMethod_ofAConcatenationAndOfAnotherCall_keepsTheReceiverAsItIs() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { String a; String b; boolean r = (a + b).trim().toUpperCase().startsWith(\"X\"); }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var startsWith = assertInstanceOf(StandardCall.class, result);
+        assertEquals(StandardFunction.STRING_STARTS_WITH, startsWith.function());
+        var upper = assertInstanceOf(StandardCall.class, startsWith.arguments().getFirst());
+        assertEquals(StandardFunction.STRING_TO_UPPER_CASE, upper.function());
+        var trim = assertInstanceOf(StandardCall.class, upper.arguments().getFirst());
+        assertEquals(StandardFunction.STRING_TRIM, trim.function());
+        var parenthesis = assertInstanceOf(ParenthesisExpression.class, trim.arguments().getFirst());
+        assertInstanceOf(BinaryExpression.class, parenthesis.expression());
+        assertEquals("X", assertInstanceOf(LiteralExpression.class, startsWith.arguments().get(1)).value());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "char r = s.charAt(0);                                 | charAt(int)",
+            "String r = s.toUpperCase(java.util.Locale.ROOT);      | toUpperCase(Locale)",
+            "String r = s.substring(1);                            | substring(int)",
+            "String r = s.replace(\"a\", \"b\");                   | replace(CharSequence, CharSequence)",
+            "boolean r = s.startsWith(\"a\", 1);                    | startsWith(String, int)",
+            "String r = String.valueOf(1);                         | valueOf(int)",
+            "int r = s.hashCode();                                 | hashCode()",
+    })
+    void stringMethodOutsideTheTable_reportsError_withTheSupportedMethods(String member, String signature) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STANDARD_CALL_UNSUPPORTED), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("class T { String s = \"a\"; " + member + " }", "r", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        var captor = ArgumentCaptor.forClass(Object[].class);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_STANDARD_CALL_UNSUPPORTED), captor.capture());
+        assertEquals(signature, captor.getValue()[0]);
+        assertEquals("java.lang.String", captor.getValue()[1].toString());
+        assertEquals("length(), isEmpty(), contains(CharSequence), startsWith(String), endsWith(String), trim(), strip(), "
+                + "isBlank(), toUpperCase(), toLowerCase(), equalsIgnoreCase(String), equals(Object)", captor.getValue()[2]);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Integer n = 1; boolean r = s.equals(n);   | java.lang.Integer",
+            "Object o = null; boolean r = s.equals(o); | java.lang.Object",
+            "Mood m; boolean r = s.equals(m);          | Mood",
+    })
+    void stringEquals_withAValueOfAnotherType_reportsError(String members, String type) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_EQUALS_TYPE_MISMATCH), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("enum Mood { HAPPY } class T { String s = \"a\"; " + members + " }", "r", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        var captor = ArgumentCaptor.forClass(Object[].class);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_EQUALS_TYPE_MISMATCH), captor.capture());
+        assertEquals("java.lang.String", captor.getValue()[1]);
+        assertEquals(type, captor.getValue()[2]);
+    }
+
+    @Test
+    void stringMethod_withAnArgumentThatIsAnError_isAnError() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+        var result = lower("class T { static String q = \"b\"; String s = \"a\"; boolean r = s.contains(q); }", "r", diagnostics);
+
+        assertSame(Expression.ERROR, result);
     }
 
     @Test

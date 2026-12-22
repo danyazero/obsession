@@ -25,6 +25,15 @@ public enum ErrorCode {
             + "method, and the browser does not have this method, so the page would show a different text. "
             + "Write as text only a String, a number, a boolean, or a constant of an enum without its own toString()."),
 
+    VALUE_STANDARD_CALL_UNSUPPORTED(
+            "Method '%s' of '%s' is outside the subset of Java that a component may contain. The browser does not "
+            + "have the methods of Java, so Obsession writes each supported method again in JavaScript, with the "
+            + "same result as in Java. The supported methods of this type are: %s."),
+
+    VALUE_EQUALS_TYPE_MISMATCH(
+            "'%s' compares a '%s' with a '%s'. A component compares only values of the same type, because Java and "
+            + "the browser compare values of different types in different ways. Make the two values the same type."),
+
     VALUE_STATIC_FIELD_NOT_CONSTANT(
             "Static field '%s' is not a compile-time constant, so it cannot be read here. A component's code is "
             + "compiled, not executed, so it can only read @State fields, props, and constants such as a 'static final int' or 'static final String'."),

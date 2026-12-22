@@ -34,6 +34,7 @@ public class ValueLowering {
     private final HelperLowering helpers;
     private final RunLowering runs;
     private final StatusLowering statuses;
+    private final StandardLowering standards;
     private final VariableLowering variables;
     private final LiteralLowering literals;
     private final Diagnostics diagnostics;
@@ -49,6 +50,7 @@ public class ValueLowering {
         this.helpers = new HelperLowering(javac, this, diagnostics);
         this.runs = new RunLowering(javac, this, diagnostics);
         this.statuses = new StatusLowering(javac, diagnostics);
+        this.standards = new StandardLowering(javac, this, diagnostics);
     }
 
     public Expression lower(Tree tree, Scope scope) {
@@ -76,7 +78,7 @@ public class ValueLowering {
     boolean isBrowserCall(MethodInvocationTree invocation, Scope scope) {
         return switch (callOf(invocation, scope)) {
             case HELPER, STATUS, LIST_ADD, EDIT_STEP, REF_ACTION, CALLBACK -> true;
-            case LIST_OF, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, RECORD_ACCESSOR, OTHER -> false;
+            case LIST_OF, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, RECORD_ACCESSOR, STANDARD, OTHER -> false;
         };
     }
 
@@ -98,6 +100,7 @@ public class ValueLowering {
         if (method.getAnnotation(RefReads.class) != null) return Call.REF_READ;
         if (method.getAnnotation(RefActions.class) != null) return Call.REF_ACTION;
         if (javac.isRecordAccessor(method)) return Call.RECORD_ACCESSOR;
+        if (standards.isStandard(method)) return Call.STANDARD;
         if (isCallbackMethod(method)) return Call.CALLBACK;
 
         return Call.OTHER;
@@ -171,6 +174,7 @@ public class ValueLowering {
             case REF_READ -> refs.read(select, method.getAnnotation(RefReads.class).value(), scope);
             case REF_ACTION -> refs.action(invocation, select, method.getAnnotation(RefActions.class).value(), scope);
             case RECORD_ACCESSOR -> memberAccess(select, scope);
+            case STANDARD -> standards.lower(invocation, select, scope);
             case CALLBACK -> callbackCall(invocation, select, scope);
             case LIST_OF, HELPER, STATUS, OTHER -> throw new IllegalStateException("A call without a receiver is not a member call, but it is " + call);
         };
