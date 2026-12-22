@@ -95,10 +95,10 @@ public class CodeWriterTest {
         assertTrue(renderer.contains("ctx.text(self.name.isEmpty() ? \"nobody\" : self.name.toUpperCase(java.util.Locale.ROOT));"), renderer);
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
-        assertTrue(bundle.contains("where((t$) => t$.title.toLowerCase().includes(trim($query()).toLowerCase()))"), bundle);
-        assertTrue(bundle.contains("() => ($name().length === 0) ? \"nobody\" : $name().toUpperCase()"), bundle);
-        assertTrue(bundle.contains("if (equalsIgnoreCase($name(), \"ann\") || isBlank($name())) {"), bundle);
-        assertTrue(bundle.contains("$name(strip($name()));"), bundle);
+        assertTrue(bundle.contains("where((t$) => nonNull(t$.title).toLowerCase().includes(trim(nonNull($query())).toLowerCase()))"), bundle);
+        assertTrue(bundle.contains("() => (nonNull($name()).length === 0) ? \"nobody\" : nonNull($name()).toUpperCase()"), bundle);
+        assertTrue(bundle.contains("if (equalsIgnoreCase(nonNull($name()), \"ann\") || isBlank(nonNull($name()))) {"), bundle);
+        assertTrue(bundle.contains("$name(strip(nonNull($name())));"), bundle);
     }
 
     @Test
@@ -125,9 +125,9 @@ public class CodeWriterTest {
         assertTrue(renderer.contains("ctx.text(self.mood.equals(Mood.SAD) || self.count.equals(3) ? \"sad\" : \"\" + self.price);"), renderer);
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
-        assertTrue(bundle.contains("($mood() === \"SAD\") || ($count() === 3) ? \"sad\" : \"\" + formatDouble($price())"), bundle);
-        assertTrue(bundle.contains("if (($count() === 3) || Object.is($price(), 0.5)) {"), bundle);
-        assertTrue(bundle.contains("$last($mood() + (\"\" + $count()));"), bundle);
+        assertTrue(bundle.contains("(nonNull($mood()) === \"SAD\") || (nonNull($count()) === 3) ? \"sad\" : \"\" + formatDouble($price())"), bundle);
+        assertTrue(bundle.contains("if ((nonNull($count()) === 3) || Object.is(nonNull($price()), 0.5)) {"), bundle);
+        assertTrue(bundle.contains("$last(nonNull($mood()) + (\"\" + $count()));"), bundle);
     }
 
     @Test
@@ -1371,9 +1371,9 @@ public class CodeWriterTest {
         assertTrue(bundle.contains("task$.patch({ title: task$.value().title + \"!\" });"), bundle);
         assertTrue(bundle.contains("task$.patch({ count: task$.value().count + 2 });"), bundle);
         assertTrue(bundle.contains("let before$ = postStep(itemPlace(task$, \"count\"), 1);"), bundle);
-        assertTrue(bundle.contains("task$.patch({ meta: { ...task$.value().meta, views: 0 } });"), bundle);
+        assertTrue(bundle.contains("task$.patch({ meta: { ...nonNull(task$.value().meta), views: 0 } });"), bundle);
         assertTrue(bundle.contains("task$.replace({ id: task$.value().id, title: \"\", meta: task$.value().meta, count: 0 });"), bundle);
-        assertTrue(bundle.contains("text(e2, task$.value().meta.views);"), bundle);
+        assertTrue(bundle.contains("text(e2, nonNull(task$.value().meta).views);"), bundle);
     }
 
     @ParameterizedTest

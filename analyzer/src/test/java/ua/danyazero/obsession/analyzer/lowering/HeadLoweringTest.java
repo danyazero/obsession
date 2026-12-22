@@ -13,6 +13,7 @@ import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HeadNode;
 import ua.danyazero.obsession.blueprint.expression.MemberExpression;
+import ua.danyazero.obsession.blueprint.expression.NonNull;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
@@ -85,7 +86,8 @@ class HeadLoweringTest {
         assertEquals("title", title.tag());
         var text = assertInstanceOf(TextNode.class, title.children().getFirst());
         var name = assertInstanceOf(MemberExpression.class, text.value());
-        assertEquals(VariableKind.STATE, assertInstanceOf(VariableExpression.class, name.of()).kind());
+        var product = assertInstanceOf(NonNull.class, name.of());
+        assertEquals(VariableKind.STATE, assertInstanceOf(VariableExpression.class, product.value()).kind());
 
         var meta = assertInstanceOf(ElementNode.class, head.children().get(1));
         assertEquals("meta", meta.tag());

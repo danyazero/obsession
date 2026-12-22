@@ -17,6 +17,7 @@ import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,13 +35,18 @@ class StandardLowering {
     private static final Map<Method, StandardFunction> FUNCTIONS = Arrays.stream(StandardFunction.values())
             .collect(Collectors.toUnmodifiableMap(StandardLowering::methodOf, Function.identity()));
 
+    private static final Set<StandardFunction> NON_NULL_ARGUMENT = EnumSet.of(
+            StandardFunction.STRING_CONTAINS, StandardFunction.STRING_STARTS_WITH, StandardFunction.STRING_ENDS_WITH);
+
     private final Javac javac;
     private final ValueLowering values;
+    private final NullChecks nulls;
     private final Diagnostics diagnostics;
 
-    StandardLowering(Javac javac, ValueLowering values, Diagnostics diagnostics) {
+    StandardLowering(Javac javac, ValueLowering values, NullChecks nulls, Diagnostics diagnostics) {
         this.javac = javac;
         this.values = values;
+        this.nulls = nulls;
         this.diagnostics = diagnostics;
     }
 
@@ -55,15 +61,16 @@ class StandardLowering {
                     owner, supportedMethodsOf(owner));
         }
 
+        var receiver = scope.at(select).at(select.getExpression());
         var arguments = new ArrayList<Expression>();
-        arguments.add(values.lower(select.getExpression(), scope.at(select)));
+        arguments.add(nulls.checked(values.lower(select.getExpression(), scope.at(select)), receiver));
         for (var argument : invocation.getArguments()) {
-            arguments.add(values.lower(argument, scope));
+            var value = values.lower(argument, scope);
+            arguments.add(NON_NULL_ARGUMENT.contains(function) ? nulls.checked(value, scope.at(argument)) : value);
         }
         if (arguments.stream().anyMatch(Expression::isError)) return Expression.ERROR;
 
         if (isEquals(function)) {
-            var receiver = scope.at(select).at(select.getExpression());
             var error = equalsError(invocation, receiver, scope.at(invocation.getArguments().getFirst()));
             if (error.isPresent()) return error.get();
         }

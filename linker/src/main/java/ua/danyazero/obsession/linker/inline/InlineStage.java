@@ -8,6 +8,7 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LetExpression;
 import ua.danyazero.obsession.blueprint.expression.ListQuery;
+import ua.danyazero.obsession.blueprint.expression.NonNull;
 import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.linker.Children;
@@ -91,8 +92,13 @@ public class InlineStage {
             case EachNode each when args != null -> each(each, args, names);
             case ListQuery query when args != null -> query(query, args, names);
             case HandlerExpression handler when args != null -> handler(handler, args, names);
+            case NonNull check when args != null -> checked(expand(check.value(), args, names));
             default -> ExpressionMapper.map(node, child -> expand(child, args, names));
         };
+    }
+
+    private static Expression checked(Expression value) {
+        return value.isNeverNull() ? value : new NonNull(value);
     }
 
     private Expression let(LetExpression let, Map<String, Expression> args, Set<String> names) {

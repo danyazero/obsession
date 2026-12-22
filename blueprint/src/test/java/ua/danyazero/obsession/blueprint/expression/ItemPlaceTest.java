@@ -18,12 +18,25 @@ public class ItemPlaceTest {
     private static final VariableExpression PROP = new VariableExpression("task", VariableKind.REACTIVE_PROP, Position.NONE);
 
     @Test
-    void read_isTheValueOfTheItem_thenEachComponentOfThePath() {
+    void read_isTheValueOfTheItem_thenEachComponentOfThePath_andEachRecordOnThePathIsChecked() {
         var value = new RefRead(ITEM, RefFacet.VALUE, AT);
-        var meta = new MemberExpression("meta", value, AT);
+        var meta = new NonNull(new MemberExpression("meta", value, AT));
 
         assertEquals(new MemberExpression("note", meta, AT), new ItemPlace(ITEM, List.of("meta", "note"), AT).read());
+        assertEquals(new MemberExpression("title", value, AT), new ItemPlace(ITEM, List.of("title"), AT).read());
         assertEquals(value, new ItemPlace(ITEM, List.of(), AT).read());
+    }
+
+    @Test
+    void holder_isTheRecordThatHoldsTheComponentAtTheDepth() {
+        var value = new RefRead(ITEM, RefFacet.VALUE, AT);
+        var meta = new NonNull(new MemberExpression("meta", value, AT));
+        var author = new NonNull(new MemberExpression("author", meta, AT));
+        var place = new ItemPlace(ITEM, List.of("meta", "author", "name"), AT);
+
+        assertEquals(value, place.holder(0));
+        assertEquals(meta, place.holder(1));
+        assertEquals(author, place.holder(2));
     }
 
     @Test

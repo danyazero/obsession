@@ -4,6 +4,7 @@ import com.sun.source.tree.*;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.Trees;
 
+import ua.danyazero.obsession.api.list.ListStep;
 import ua.danyazero.obsession.blueprint.Position;
 
 import java.io.IOException;
@@ -288,16 +289,36 @@ public class Javac {
     }
 
     public boolean isEachItem(VariableElement variable) {
-        if (variable.getKind() != ElementKind.PARAMETER) return false;
+        return lambdaOf(variable)
+                .filter(lambda -> lambda.getParentPath().getLeaf() instanceof MethodInvocationTree call
+                                  && call.getArguments().getLast() == lambda.getLeaf())
+                .map(lambda -> elementOf(lambda.getParentPath()))
+                .filter(method -> method instanceof ExecutableElement each && isEach(each))
+                .isPresent();
+    }
+
+    public boolean isQueryItem(VariableElement variable) {
+        return lambdaOf(variable)
+                .filter(lambda -> lambda.getParentPath().getLeaf() instanceof MethodInvocationTree)
+                .map(lambda -> elementOf(lambda.getParentPath()))
+                .filter(method -> method.getAnnotation(ListStep.class) != null)
+                .isPresent();
+    }
+
+    public boolean isEventTarget(VariableElement variable) {
+        return variable.getKind() == ElementKind.FIELD
+               && variable.getSimpleName().contentEquals("target")
+               && isEvent(variable.getEnclosingElement().asType());
+    }
+
+    private Optional<TreePath> lambdaOf(VariableElement variable) {
+        if (variable.getKind() != ElementKind.PARAMETER) return Optional.empty();
 
         var path = pathOf(variable);
-        if (path == null || !(path.getParentPath().getLeaf() instanceof LambdaExpressionTree lambda)) return false;
-        if (!(path.getParentPath().getParentPath().getLeaf() instanceof MethodInvocationTree call)) return false;
-        if (call.getArguments().isEmpty() || call.getArguments().getLast() != lambda) return false;
 
-        var method = elementOf(path.getParentPath().getParentPath());
-
-        return method instanceof ExecutableElement each && isEach(each);
+        return path != null && path.getParentPath().getLeaf() instanceof LambdaExpressionTree
+                ? Optional.of(path.getParentPath())
+                : Optional.empty();
     }
 
     public boolean isEach(ExecutableElement method) {

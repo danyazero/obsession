@@ -8,6 +8,7 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.MemberExpression;
+import ua.danyazero.obsession.blueprint.expression.NonNull;
 import ua.danyazero.obsession.blueprint.expression.RefRead;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
@@ -69,11 +70,12 @@ public class RefLoweringTest {
     }
 
     @Test
-    void accessorOfAPlainRecord_becomesAMember() throws Exception {
+    void accessorOfAPlainRecord_becomesAMember_ofTheCheckedRecord() throws Exception {
         var member = assertInstanceOf(MemberExpression.class, lower("plain.data()"));
 
         assertEquals("data", member.member());
-        assertEquals("plain", assertInstanceOf(VariableExpression.class, member.of()).name());
+        var plain = assertInstanceOf(NonNull.class, member.of());
+        assertEquals("plain", assertInstanceOf(VariableExpression.class, plain.value()).name());
     }
 
     @Test

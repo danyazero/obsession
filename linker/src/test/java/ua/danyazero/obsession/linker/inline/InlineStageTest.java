@@ -102,6 +102,21 @@ public class InlineStageTest {
     }
 
     @Test
+    void checkOfAProp_isLeftOut_whenTheValueThatTheParentPassedIsNeverNull() {
+        var title = new MemberExpression("title", new NonNull(prop("task")), at(8));
+
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Card", 5, arg("task", TITLE)), ref("app.Card", 6, arg("task", valueOf("task", 6)))),
+                component("app.Card", text(title)));
+
+        var expected = div(
+                div(text(new MemberExpression("title", new NonNull(TITLE), at(8)))),
+                div(text(new MemberExpression("title", valueOf("task", 6), at(8)))));
+        assertEquals(expected, inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
     void compoundValue_isParenthesizedWhereItIsPlaced() {
         var a = new VariableExpression("a", VariableKind.LOCAL, at(7));
         var sum = new BinaryExpression(a, BinaryOperator.ADD, a, at(7));

@@ -17,12 +17,18 @@ public record ItemPlace(
     }
 
     public Expression read() {
-        Expression read = new RefRead(ref, RefFacet.VALUE, position);
-        for (var component : path) {
-            read = new MemberExpression(component, read, position);
+        return path.isEmpty()
+                ? holder(0)
+                : new MemberExpression(path.getLast(), holder(path.size() - 1), position);
+    }
+
+    public Expression holder(int depth) {
+        Expression holder = new RefRead(ref, RefFacet.VALUE, position);
+        for (var component : path.subList(0, depth)) {
+            holder = new NonNull(new MemberExpression(component, holder, position));
         }
 
-        return read;
+        return holder;
     }
 
     @Override

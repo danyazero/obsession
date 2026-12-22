@@ -734,7 +734,51 @@ public class ValueLoweringTest {
         var call = assertInstanceOf(StandardCall.class, result);
         assertEquals(function, call.function());
         assertEquals(arity, call.arguments().size());
-        assertEquals("s", assertInstanceOf(VariableExpression.class, call.arguments().getFirst()).name());
+        assertEquals("s", assertInstanceOf(VariableExpression.class, assertInstanceOf(NonNull.class, call.arguments().getFirst()).value()).name());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "int r = s.length();                   | true",
+            "String r = i.name();                  | true",
+            "int r = i.name().length();            | true",
+            "int r = (f ? s : \"x\").length();     | true",
+            "int r = \"a\".length();               | false",
+            "int r = (s + q).length();             | false",
+            "int r = s.trim().length();            | false",
+            "String r = Mood.SAD.name();           | false",
+            "String r = new Item(\"a\").name();    | false",
+            "int r = (f ? \"y\" : \"x\").length(); | false",
+    })
+    void receiver_isChecked_unlessItIsNeverNull(String member, boolean isChecked) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("record Item(String name) {} enum Mood { SAD } class T { String s = \"a\"; String q = \"b\"; boolean f; "
+                + "Item i = new Item(\"a\"); " + member + " }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var receiver = switch (result) {
+            case StandardCall call -> call.arguments().getFirst();
+            case MemberExpression access -> access.of();
+            default -> throw new AssertionError(result);
+        };
+        assertEquals(isChecked, receiver instanceof NonNull);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "boolean r = s.contains(q);          | true",
+            "boolean r = s.startsWith(q);        | true",
+            "boolean r = s.endsWith(q);          | true",
+            "boolean r = s.contains(\"x\");      | false",
+            "boolean r = s.equals(q);            | false",
+            "boolean r = s.equalsIgnoreCase(q);  | false",
+    })
+    void argument_isChecked_onlyIfJavaDoesNotTakeNull(String member, boolean isChecked) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { String s = \"a\"; String q = \"b\"; " + member + " }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertEquals(isChecked, assertInstanceOf(StandardCall.class, result).arguments().get(1) instanceof NonNull);
     }
 
     @Test
@@ -1472,7 +1516,7 @@ public class ValueLoweringTest {
         verifyNoInteractions(diagnostics);
         var member = assertInstanceOf(MemberExpression.class, result);
         assertEquals("x", member.member());
-        var of = assertInstanceOf(VariableExpression.class, member.of());
+        var of = assertInstanceOf(VariableExpression.class, assertInstanceOf(NonNull.class, member.of()).value());
         assertEquals("p", of.name());
         assertEquals(VariableKind.FIELD, of.kind());
     }
@@ -1503,9 +1547,9 @@ public class ValueLoweringTest {
         verifyNoInteractions(diagnostics);
         var outer = assertInstanceOf(MemberExpression.class, result);
         assertEquals("y", outer.member());
-        var inner = assertInstanceOf(MemberExpression.class, outer.of());
+        var inner = assertInstanceOf(MemberExpression.class, assertInstanceOf(NonNull.class, outer.of()).value());
         assertEquals("q", inner.member());
-        assertInstanceOf(VariableExpression.class, inner.of());
+        assertInstanceOf(VariableExpression.class, assertInstanceOf(NonNull.class, inner.of()).value());
     }
 
     @Test
@@ -1519,7 +1563,7 @@ public class ValueLoweringTest {
         verifyNoInteractions(diagnostics);
         var member = assertInstanceOf(MemberExpression.class, result);
         assertEquals("x", member.member());
-        var of = assertInstanceOf(VariableExpression.class, member.of());
+        var of = assertInstanceOf(VariableExpression.class, assertInstanceOf(NonNull.class, member.of()).value());
         assertEquals("p", of.name());
         assertEquals(VariableKind.FIELD, of.kind());
     }

@@ -36,6 +36,7 @@ public class ValueLowering {
     private final RunLowering runs;
     private final StatusLowering statuses;
     private final StandardLowering standards;
+    private final NullChecks nulls;
     private final VariableLowering variables;
     private final LiteralLowering literals;
     private final Diagnostics diagnostics;
@@ -45,13 +46,14 @@ public class ValueLowering {
         this.variables = variables;
         this.literals = literals;
         this.diagnostics = diagnostics;
+        this.nulls = new NullChecks(javac);
         this.lists = new ListLowering(javac, this, diagnostics);
         this.refs = new RefLowering(javac, this, variables, diagnostics);
         this.places = new PlaceLowering(javac, variables);
         this.helpers = new HelperLowering(javac, this, diagnostics);
         this.runs = new RunLowering(javac, this, diagnostics);
         this.statuses = new StatusLowering(javac, diagnostics);
-        this.standards = new StandardLowering(javac, this, diagnostics);
+        this.standards = new StandardLowering(javac, this, nulls, diagnostics);
     }
 
     public Expression lower(Tree tree, Scope scope) {
@@ -409,7 +411,8 @@ public class ValueLowering {
         var target = lower(tree.getExpression(), scope);
         if (target.isError()) return Expression.ERROR;
 
-        return new MemberExpression(tree.getIdentifier().toString(), target, javac.positionOf(scope.path()));
+        return new MemberExpression(tree.getIdentifier().toString(), nulls.checked(target, scope.at(tree.getExpression())),
+                javac.positionOf(scope.path()));
     }
 
     private static Optional<BinaryOperator> compoundOperatorKind(CompoundAssignmentTree node) {

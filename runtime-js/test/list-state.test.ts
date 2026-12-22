@@ -96,6 +96,20 @@ describe("list state", () => {
         expect(empty).toEqual([]);
         expect(ownerOf(empty)).toBeUndefined();
     });
+
+    test("a list in a field of a null record throws NullPointerException, as in Java", () => {
+        const patches: object[] = [];
+        let project: unknown = {meta: {nums: [1]}};
+        const nums = field({value: () => project, patch: (changes) => patches.push(changes)}, "meta", "nums");
+
+        expect(() => field({value: () => ({meta: null}), patch: () => {}}, "meta", "nums")).toThrow(JavaException);
+        expect(() => field({value: () => null, patch: () => {}}, "nums")).toThrow(JavaException);
+
+        project = {meta: null};
+        expect(() => ownerOf(nums)!()).toThrow(JavaException);
+        expect(() => ownerOf(nums)!([2])).toThrow(JavaException);
+        expect(patches).toEqual([]);
+    });
 });
 
 describe("place of a row item", () => {
@@ -168,11 +182,11 @@ describe("place of a row item", () => {
         expect(task.value()).toEqual({id: 1, title: "b", count: 4});
     });
 
-    test("a component of a null record cannot be read or written, as in Java", () => {
+    test("a component of a null record cannot be read or written: it throws NullPointerException, as in Java", () => {
         const task = item({id: 1, meta: null});
 
-        expect(() => itemPlace(task, "meta", "note")()).toThrow(TypeError);
-        expect(() => itemPlace(task, "meta", "note")("x")).toThrow(TypeError);
+        expect(() => itemPlace(task, "meta", "note")()).toThrow(JavaException);
+        expect(() => itemPlace(task, "meta", "note")("x")).toThrow(JavaException);
         expect(task.writes).toEqual([]);
     });
 });

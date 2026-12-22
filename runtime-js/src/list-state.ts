@@ -53,7 +53,7 @@ export function stateOwner(state: Signal<unknown>): Owner {
 }
 
 export function itemPlace(item: Item, ...path: string[]): Signal<unknown> {
-    const value = computed(() => path.reduce((record, name) => (record as Record<string, unknown>)[name], item.value()));
+    const value = computed(() => path.reduce((record, name) => (nonNull(record) as Record<string, unknown>)[name], item.value()));
 
     return function (...args: [] | [unknown]) {
         if (args.length === 0) return value();
@@ -83,7 +83,7 @@ export function field(item: Owner, ...path: [string, ...string[]]): readonly unk
 }
 
 function read(value: unknown, path: readonly string[]): readonly unknown[] | undefined {
-    for (const name of path) value = (value as Record<string, unknown> | null | undefined)?.[name];
+    for (const name of path) value = (nonNull(value) as Record<string, unknown>)[name];
 
     return (value ?? undefined) as readonly unknown[] | undefined;
 }
@@ -91,8 +91,9 @@ function read(value: unknown, path: readonly string[]): readonly unknown[] | und
 function put(value: unknown, path: readonly string[], next: unknown): unknown {
     if (path.length === 0) return next;
 
+    const record = nonNull(value) as Record<string, unknown>;
     const [name, ...rest] = path;
-    return {...(value as object), [name]: put((value as Record<string, unknown>)[name], rest, next)};
+    return {...record, [name]: put(record[name], rest, next)};
 }
 
 export function derive<T>(items: readonly T[], from: readonly unknown[], at: readonly number[]): readonly T[] {

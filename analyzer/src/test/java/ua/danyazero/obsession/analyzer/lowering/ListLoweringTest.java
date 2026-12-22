@@ -46,6 +46,16 @@ public class ListLoweringTest {
     }
 
     @Test
+    void where_neverChecksItsItem_butChecksAComponentOfIt() throws Exception {
+        var where = assertInstanceOf(ListStage.Where.class, queryOf("tasks.where(t -> t.data().equals(filter))").stages().getFirst());
+
+        var equals = assertInstanceOf(StandardCall.class, where.predicate());
+        var data = assertInstanceOf(MemberExpression.class, assertInstanceOf(NonNull.class, equals.arguments().getFirst()).value());
+        assertEquals("t", assertInstanceOf(VariableExpression.class, data.of()).name());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
     void where_takesAFieldOfTheItemAsAReference() throws Exception {
         var where = assertInstanceOf(ListStage.Where.class, queryOf("tasks.where(TaskData::done)").stages().getFirst());
 

@@ -101,7 +101,7 @@ public class JsExpressionsTest {
             argumentSet("index of an item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.INDEX), "task$.index()"),
             argumentSet("first of a ref prop", read(variable("task", VariableKind.PROP), RefFacet.FIRST), "p.task.first()"),
             argumentSet("last of an item", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.LAST), "task$.last()"),
-            argumentSet("component of an item as a place", place(variable("task", VariableKind.LOOP_ITEM), "meta", "note"), "task$.value().meta.note"),
+            argumentSet("component of an item as a place", place(variable("task", VariableKind.LOOP_ITEM), "meta", "note"), "nonNull(task$.value().meta).note"),
 
             argumentSet("size", new ListSize(variable("tasks", VariableKind.STATE), AT), "$tasks().length"),
             argumentSet("size of a prop that can be null", new ListSize(variable("tasks", VariableKind.PROP), AT), "(p.tasks ?? []).length"),
@@ -110,6 +110,9 @@ public class JsExpressionsTest {
                     "query(p.tasks ?? [], [reversed])"),
             argumentSet("size of a list in a field of a state record",
                     new ListSize(new MemberExpression("tasks", new MemberExpression("team", variable("project", VariableKind.STATE), AT), AT), AT),
+                    "field(stateOwner($project), \"team\", \"tasks\").length"),
+            argumentSet("size of a list in a field of a checked state record",
+                    new ListSize(new MemberExpression("tasks", new NonNull(new MemberExpression("team", new NonNull(variable("project", VariableKind.STATE)), AT)), AT), AT),
                     "field(stateOwner($project), \"team\", \"tasks\").length"),
             argumentSet("size of a list in a field of an item", new ListSize(nums(variable("g", VariableKind.LOOP_ITEM)), AT), "field(g$, \"nums\").length"),
             argumentSet("query of a list in a field of a field of an item",
@@ -165,7 +168,8 @@ public class JsExpressionsTest {
             argumentSet("list in a field of an item", nums(variable("g", VariableKind.LOOP_ITEM)), "field(g$, \"nums\")"),
             argumentSet("list in a field of a state record", new MemberExpression("tasks", variable("project", VariableKind.STATE), AT),
                     "field(stateOwner($project), \"tasks\")"),
-            argumentSet("list in a field of a local", new MemberExpression("nums", variable("g", VariableKind.LOCAL), AT), "g$.nums")
+            argumentSet("list in a field of a local", new MemberExpression("nums", variable("g", VariableKind.LOCAL), AT), "g$.nums"),
+            argumentSet("list in a field of a checked local", new MemberExpression("nums", new NonNull(variable("g", VariableKind.LOCAL)), AT), "nonNull(g$).nums")
     );
 
     @ParameterizedTest
@@ -210,7 +214,7 @@ public class JsExpressionsTest {
                     "p.task().patch({ count: p.task().value().count + 1 });"),
             argumentSet("assignment of a nested component of a row item",
                     assign(place(variable("task", VariableKind.LOOP_ITEM), "meta", "author", "name"), variable("name", VariableKind.STATE)),
-                    "task$.patch({ meta: { ...task$.value().meta, author: { ...task$.value().meta.author, name: $name() } } });"),
+                    "task$.patch({ meta: { ...nonNull(task$.value().meta), author: { ...nonNull(nonNull(task$.value().meta).author), name: $name() } } });"),
             argumentSet("assignment of the whole row item", assign(place(variable("task", VariableKind.LOOP_ITEM)), variable("draft", VariableKind.STATE)),
                     "task$.replace($draft());"),
             argumentSet("increment of a local", step(UnaryOperator.PREFIX_INCREMENT, variable("i", VariableKind.LOCAL)), "i$ = i$ + 1;"),

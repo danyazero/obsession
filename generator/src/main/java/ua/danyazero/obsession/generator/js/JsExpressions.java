@@ -175,7 +175,7 @@ public class JsExpressions {
         js.write("{ ");
         if (depth > 0) {
             js.write("...");
-            value(js, new ItemPlace(place.ref(), place.path().subList(0, depth), place.position()).read());
+            value(js, place.holder(depth));
             js.write(", ");
         }
 

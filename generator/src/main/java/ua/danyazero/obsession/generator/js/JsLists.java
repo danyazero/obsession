@@ -88,10 +88,10 @@ final class JsLists {
 
     private Optional<String> field(Expression list) {
         var path = new ArrayList<String>();
-        var of = list;
+        var of = list.unchecked();
         while (of instanceof MemberExpression member) {
             path.addFirst(JsWriter.string(member.member()));
-            of = member.of();
+            of = member.of().unchecked();
         }
         var owner = owner(of);
         if (path.isEmpty() || owner.isEmpty()) return Optional.empty();

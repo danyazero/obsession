@@ -166,7 +166,7 @@ public class ListLowering {
     private static boolean isFieldOfOwner(MemberExpression member) {
         Expression of = member;
         while (of instanceof MemberExpression inner) {
-            of = inner.of();
+            of = inner.of().unchecked();
         }
 
         return of instanceof RefRead read && read.facet() == RefFacet.VALUE
