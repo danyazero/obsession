@@ -362,6 +362,7 @@ public class JsExpressions {
             case STRING_ENDS_WITH -> method(js, "endsWith", arguments);
             case STRING_TO_UPPER_CASE -> method(js, "toUpperCase", arguments);
             case STRING_TO_LOWER_CASE -> method(js, "toLowerCase", arguments);
+            case STRING_SUBSTRING_FROM, STRING_SUBSTRING -> helper(js, RuntimeName.SUBSTRING, arguments);
             case STRING_TRIM -> helper(js, RuntimeName.TRIM, arguments);
             case STRING_STRIP -> helper(js, RuntimeName.STRIP, arguments);
             case STRING_IS_BLANK -> helper(js, RuntimeName.IS_BLANK, arguments);

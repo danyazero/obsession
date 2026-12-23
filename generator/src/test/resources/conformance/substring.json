@@ -1,0 +1,114 @@
+[
+    {
+        "name": "the rest from a position",
+        "text": "abcdef",
+        "begin": 2,
+        "end": null,
+        "expected": "cdef",
+        "error": null
+    },
+    {
+        "name": "the rest from the start",
+        "text": "abc",
+        "begin": 0,
+        "end": null,
+        "expected": "abc",
+        "error": null
+    },
+    {
+        "name": "the rest from the end is empty",
+        "text": "abc",
+        "begin": 3,
+        "end": null,
+        "expected": "",
+        "error": null
+    },
+    {
+        "name": "a range",
+        "text": "abcdef",
+        "begin": 1,
+        "end": 4,
+        "expected": "bcd",
+        "error": null
+    },
+    {
+        "name": "an empty range",
+        "text": "abc",
+        "begin": 2,
+        "end": 2,
+        "expected": "",
+        "error": null
+    },
+    {
+        "name": "the whole text",
+        "text": "abc",
+        "begin": 0,
+        "end": 3,
+        "expected": "abc",
+        "error": null
+    },
+    {
+        "name": "counts UTF-16 units, as Java",
+        "text": "a\ud83d\ude00b",
+        "begin": 1,
+        "end": 3,
+        "expected": "\ud83d\ude00",
+        "error": null
+    },
+    {
+        "name": "can cut a surrogate pair, as Java",
+        "text": "a\ud83d\ude00b",
+        "begin": 0,
+        "end": 2,
+        "expected": "a\ud83d",
+        "error": null
+    },
+    {
+        "name": "of an empty text",
+        "text": "",
+        "begin": 0,
+        "end": 0,
+        "expected": "",
+        "error": null
+    },
+    {
+        "name": "a negative begin throws",
+        "text": "abc",
+        "begin": -1,
+        "end": null,
+        "expected": null,
+        "error": "Range [-1, 3) out of bounds for length 3"
+    },
+    {
+        "name": "a begin after the end of the text throws",
+        "text": "abc",
+        "begin": 4,
+        "end": null,
+        "expected": null,
+        "error": "Range [4, 3) out of bounds for length 3"
+    },
+    {
+        "name": "a begin after the end throws",
+        "text": "abc",
+        "begin": 2,
+        "end": 1,
+        "expected": null,
+        "error": "Range [2, 1) out of bounds for length 3"
+    },
+    {
+        "name": "an end after the text throws",
+        "text": "abc",
+        "begin": 0,
+        "end": 4,
+        "expected": null,
+        "error": "Range [0, 4) out of bounds for length 3"
+    },
+    {
+        "name": "a negative begin of a range throws",
+        "text": "abc",
+        "begin": -2,
+        "end": 1,
+        "expected": null,
+        "error": "Range [-2, 1) out of bounds for length 3"
+    }
+]

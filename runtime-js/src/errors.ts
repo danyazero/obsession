@@ -24,6 +24,14 @@ export const ARITHMETIC = Object.freeze([
     "java.lang.Throwable",
 ]);
 
+export const STRING_INDEX_OUT_OF_BOUNDS = Object.freeze([
+    "java.lang.StringIndexOutOfBoundsException",
+    "java.lang.IndexOutOfBoundsException",
+    "java.lang.RuntimeException",
+    "java.lang.Exception",
+    "java.lang.Throwable",
+]);
+
 export function nonNull<T>(value: T | null | undefined): T {
     if (value === null || value === undefined) throw new JavaException("The value is null", NULL_POINTER);
     return value;

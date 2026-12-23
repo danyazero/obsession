@@ -10,6 +10,8 @@ public enum StandardFunction {
     STRING_CONTAINS(String.class, "contains", CharSequence.class),
     STRING_STARTS_WITH(String.class, "startsWith", String.class),
     STRING_ENDS_WITH(String.class, "endsWith", String.class),
+    STRING_SUBSTRING_FROM(String.class, "substring", int.class),
+    STRING_SUBSTRING(String.class, "substring", int.class, int.class),
     STRING_TRIM(String.class, "trim"),
     STRING_STRIP(String.class, "strip"),
     STRING_IS_BLANK(String.class, "isBlank"),

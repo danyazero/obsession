@@ -1,3 +1,5 @@
+import { JavaException, STRING_INDEX_OUT_OF_BOUNDS } from "./errors.ts";
+
 export function trim(value: string): string {
     let start = 0;
     let end = value.length;
@@ -83,4 +85,12 @@ function single(text: string, code: number): number {
     const first = text.codePointAt(0)!;
 
     return text.length === (first > 0xffff ? 2 : 1) ? first : code;
+}
+
+export function substring(value: string, begin: number, end: number = value.length): string {
+    if (begin < 0 || begin > end || end > value.length) {
+        throw new JavaException(`Range [${begin}, ${end}) out of bounds for length ${value.length}`, STRING_INDEX_OUT_OF_BOUNDS);
+    }
+
+    return value.substring(begin, end);
 }

@@ -727,6 +727,8 @@ public class ValueLoweringTest {
             "boolean r = s.equals(q);            | STRING_EQUALS             | 2",
             "boolean r = s.equals(null);         | STRING_EQUALS             | 2",
             "boolean r = s.equalsIgnoreCase(q);  | STRING_EQUALS_IGNORE_CASE | 2",
+            "String r = s.substring(1);          | STRING_SUBSTRING_FROM     | 2",
+            "String r = s.substring(1, 2);       | STRING_SUBSTRING          | 3",
     })
     void stringMethod_isAStandardCall_withItsReceiverFirst(String member, StandardFunction function, int arity) throws Exception {
         var diagnostics = mock(Diagnostics.class);
@@ -774,10 +776,12 @@ public class ValueLoweringTest {
             "boolean r = s.contains(\"x\");      | false",
             "boolean r = s.equals(q);            | false",
             "boolean r = s.equalsIgnoreCase(q);  | false",
+            "String r = s.substring(i);          | true",
+            "String r = s.substring(n);          | false",
     })
     void argument_isChecked_onlyIfJavaDoesNotTakeNull(String member, boolean isChecked) throws Exception {
         var diagnostics = mock(Diagnostics.class);
-        var result = lower("class T { String s = \"a\"; String q = \"b\"; " + member + " }", "r", diagnostics);
+        var result = lower("class T { String s = \"a\"; String q = \"b\"; Integer i = 1; int n = 1; " + member + " }", "r", diagnostics);
 
         verifyNoInteractions(diagnostics);
         assertEquals(isChecked, assertInstanceOf(StandardCall.class, result).arguments().get(1) instanceof NonNull);
@@ -804,7 +808,6 @@ public class ValueLoweringTest {
     @CsvSource(delimiter = '|', value = {
             "char r = s.charAt(0);                                 | charAt(int)",
             "String r = s.toUpperCase(java.util.Locale.ROOT);      | toUpperCase(Locale)",
-            "String r = s.substring(1);                            | substring(int)",
             "String r = s.replace(\"a\", \"b\");                   | replace(CharSequence, CharSequence)",
             "boolean r = s.startsWith(\"a\", 1);                    | startsWith(String, int)",
             "String r = s.repeat(2);                               | repeat(int)",
@@ -824,7 +827,8 @@ public class ValueLoweringTest {
         verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_STANDARD_CALL_UNSUPPORTED), captor.capture());
         assertEquals(signature, captor.getValue()[0]);
         assertEquals("java.lang.String", captor.getValue()[1].toString());
-        assertEquals("length(), isEmpty(), contains(CharSequence), startsWith(String), endsWith(String), trim(), strip(), "
+        assertEquals("length(), isEmpty(), contains(CharSequence), startsWith(String), endsWith(String), substring(int), "
+                + "substring(int, int), trim(), strip(), "
                 + "isBlank(), toUpperCase(), toLowerCase(), equalsIgnoreCase(String), equals(Object)", captor.getValue()[2]);
     }
 

@@ -162,6 +162,7 @@ public class JavaExpressions {
             case STRING_CONTAINS -> receiver + ".contains(" + arguments + ")";
             case STRING_STARTS_WITH -> receiver + ".startsWith(" + arguments + ")";
             case STRING_ENDS_WITH -> receiver + ".endsWith(" + arguments + ")";
+            case STRING_SUBSTRING_FROM, STRING_SUBSTRING -> receiver + ".substring(" + arguments + ")";
             case STRING_TRIM -> receiver + ".trim()";
             case STRING_STRIP -> receiver + ".strip()";
             case STRING_IS_BLANK -> receiver + ".isBlank()";
