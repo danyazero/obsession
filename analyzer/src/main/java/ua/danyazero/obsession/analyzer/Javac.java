@@ -89,8 +89,20 @@ public class Javac {
         throw new IllegalStateException("A compiled call resolves to no method: " + scope.path().getLeaf());
     }
 
-    public ExecutableElement enclosingMethodOf(TreePath path) {
-        return trees.getScope(path).getEnclosingMethod();
+    public TypeMirror returnTypeAt(TreePath path) {
+        for (var at = path; at != null; at = at.getParentPath()) {
+            if (at.getLeaf() instanceof LambdaExpressionTree) return returnTypeOf(expressionTypeOf(at));
+            if (at.getLeaf() instanceof MethodTree && elementOf(at) instanceof ExecutableElement method) return method.getReturnType();
+        }
+
+        throw new IllegalStateException("A return statement is outside a method: " + path.getLeaf());
+    }
+
+    public TypeMirror returnTypeOf(TypeMirror function) {
+        return typeOf(function)
+                .flatMap(this::singleAbstractMethod)
+                .map(ExecutableElement::getReturnType)
+                .orElseThrow(() -> new IllegalStateException("The type is not a functional interface: " + function));
     }
 
     public TreePath declarationOf(ExecutableElement method) {

@@ -66,7 +66,7 @@ public class StatementLowering {
 
     private Expression returned(ReturnTree tree, Scope scope) {
         var at = scope.at(tree);
-        var value = tree.getExpression() == null ? null : values.lowerAssigned(tree.getExpression(), javac.enclosingMethodOf(at.path()).getReturnType(), at);
+        var value = tree.getExpression() == null ? null : values.lowerAssigned(tree.getExpression(), javac.returnTypeAt(at.path()), at);
         if (value != null && value.isError()) return Expression.ERROR;
 
         return new ReturnStatement(value, javac.positionOf(at.path()));

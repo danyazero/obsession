@@ -34,6 +34,7 @@ public class CallbackCallLoweringTest {
                 IntConsumer onChange;
                 Supplier<String> label;
                 Runnable plain;
+                Supplier<String> source;
 
                 T(Runnable onPress, IntConsumer onChange, Supplier<String> label) {
                     this.onPress = onPress;
@@ -47,6 +48,7 @@ public class CallbackCallLoweringTest {
     static List<Arguments> callArguments = List.of(
             argumentSet("without arguments", "() -> onPress.run()", "onPress", 0),
             argumentSet("with an argument", "() -> onChange.accept(count + 1)", "onChange", 1),
+            argumentSet("that returns a value", "() -> label.get()", "label", 0),
             argumentSet("through this", "() -> this.onPress.run()", "onPress", 0)
     );
 
@@ -70,7 +72,7 @@ public class CallbackCallLoweringTest {
     }
 
     static List<Arguments> unsupportedArguments = List.of(
-            argumentSet("call that returns a value", "() -> label.get()"),
+            argumentSet("call that returns a value, of a field that is not a prop", "() -> source.get()"),
             argumentSet("call of a field that is not a prop", "() -> plain.run()")
     );
 

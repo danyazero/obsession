@@ -3,7 +3,7 @@ package ua.danyazero.obsession.blueprint.diagnostics;
 public enum ErrorCode {
     VALUE_UNSUPPORTED(
             "%s cannot be written where a value is expected. A value may be a literal, a field or local read, "
-            + "an kind, a ternary, a record accessor, or a call from the supported set."),
+            + "an enum constant, a ternary, a record accessor, or a call from the supported set."),
 
     VALUE_NEW_UNSUPPORTED(
             "%s cannot be created where a value is expected. Only a record can be created in a component, with "
@@ -71,7 +71,8 @@ public enum ErrorCode {
     VALUE_CALLBACK_CALL_OUTSIDE_HANDLER(
             "'%s' calls a callback of the parent, so it can only be called from an event handler. render() is "
             + "compiled into the page and runs again whenever a value changes, so a call there would repeat. "
-            + "Call it from onClick(...) or another handler."),
+            + "Call it from onClick(...) or another handler. To show a value of the parent, pass the value and not a "
+            + "function."),
 
     VALUE_WRITE_OUTSIDE_HANDLER(
             "'%s' changes a value, so it can only be in an event handler. render() is compiled into the page and "

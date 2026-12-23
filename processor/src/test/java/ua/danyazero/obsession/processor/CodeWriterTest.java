@@ -2,7 +2,9 @@ package ua.danyazero.obsession.processor;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.FieldSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import ua.danyazero.obsession.runtime.ActionIndex;
 import ua.danyazero.obsession.runtime.PageIndex;
@@ -12,6 +14,7 @@ import java.util.List;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 public class CodeWriterTest {
 
@@ -1106,6 +1109,45 @@ public class CodeWriterTest {
         assertTrue(result.errors().getFirst().contains("OBS-STMT-HANDLER-REFERENCE-FOREIGN"), result.errors().toString());
     }
 
+    static List<Arguments> returningCallbacks = List.of(
+            argumentSet("supplier", "Supplier<Integer>", "() -> count + 1", "next.get()", "return ($count() + 1) | 0;"),
+            argumentSet("primitive supplier", "IntSupplier", "() -> boxed", "next.getAsInt()", "return nonNull($boxed());"),
+            argumentSet("block", "IntSupplier", "() -> { return boxed; }", "next.getAsInt()", "return nonNull($boxed());"),
+            argumentSet("method", "Supplier<Integer>", "this::following", "next.get()", "return ($count() + 1) | 0;"),
+            argumentSet("function", "Function<Integer, Integer>", "n -> { if (n > 3) return 0; return n + count; }",
+                    "next.apply(count)", "+ $count()) | 0;"),
+            argumentSet("operator", "UnaryOperator<Integer>", "n -> n", "next.apply(count)", "return n$;"),
+            argumentSet("action of a list", "Predicate<Integer>", "list::add", "next.test(count) ? 1 : 0", "return $list.add(")
+    );
+
+    @ParameterizedTest
+    @FieldSource("returningCallbacks")
+    void callbackThatReturnsAValue_isCalledInAHandler(String type, String argument, String call, String returned) {
+        for (var state : List.of("@State int count;", "int count;")) {
+            var result = Compilation.run(new ObsessionProcessor(), HEADER + returningCallback(type, argument, state,
+                    "it.onClick(() -> show.accept(" + call + "))"));
+
+            assertEquals(List.of(), result.errors());
+            assertEquals(List.of(), result.warnings());
+            var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+            assertTrue(bundle.contains(returned), bundle);
+            if (state.startsWith("@State")) {
+                assertTrue(bundle.contains("p.show(") && bundle.contains("p.next("), bundle);
+                var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+                assertTrue(renderer.contains("-> { throw new UnsupportedOperationException(); }"), renderer);
+            }
+        }
+    }
+
+    @Test
+    void callbackThatReturnsAValue_isAnErrorInRender() {
+        var result = Compilation.run(processor, HEADER + returningCallback("Supplier<Integer>", "() -> count + 1", "@State int count;",
+                "it.id(\"n\" + next.get())"));
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("OBS-VALUE-CALLBACK-CALL-OUTSIDE-HANDLER"), result.errors().toString());
+    }
+
     @Test
     void listWithAnEmptyView_calculatesItsQueryOneTime_onTheServerAndInTheBrowser() {
         var result = Compilation.run(processor, HEADER + """
@@ -2147,6 +2189,27 @@ public class CodeWriterTest {
         assertEquals(List.of(), result.warnings());
 
         return result.resource(bundles(result).getFirst()).orElseThrow();
+    }
+
+    private static String returningCallback(String type, String argument, String state, String attribute) {
+        return """
+                import java.util.function.*;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    @State Integer boxed;
+                    @State ReactiveList<Integer> list;
+                    int following() { return count + 1; }
+                    public ReactiveView render() { return div(new Child(count, %s, n -> count = n), Text.of(count)); }
+                }
+                class Child implements ReactiveComponent {
+                    %s
+                    %s next;
+                    IntConsumer show;
+                    Child(int count, %s next, IntConsumer show) { this.count = count; this.next = next; this.show = show; }
+                    public ReactiveView render() { return div(it -> %s, Text.of(count)); }
+                }
+                """.formatted(argument, state, type, type, attribute);
     }
 
     private static String optionalHandler(String argument, String state) {

@@ -142,7 +142,7 @@ public class ValueLowering {
         if (method.getAnnotation(RefActions.class) != null) return Call.REF_ACTION;
         if (javac.isRecordAccessor(method)) return Call.RECORD_ACCESSOR;
         if (standards.isStandard(method)) return Call.STANDARD;
-        if (isCallbackMethod(method)) return Call.CALLBACK;
+        if (isCallbackMethod(method, receiver)) return Call.CALLBACK;
 
         return Call.OTHER;
     }
@@ -598,9 +598,15 @@ public class ValueLowering {
                && variable.getKind() == ElementKind.EXCEPTION_PARAMETER;
     }
 
-    private boolean isCallbackMethod(ExecutableElement method) {
+    private boolean isCallbackMethod(ExecutableElement method, Scope receiver) {
         return method.getModifiers().contains(Modifier.ABSTRACT)
-                && method.getReturnType().getKind() == TypeKind.VOID;
+                && (method.getReturnType().getKind() == TypeKind.VOID || isFunctionOfAField(method, receiver));
+    }
+
+    private boolean isFunctionOfAField(ExecutableElement method, Scope receiver) {
+        return javac.elementOf(receiver) instanceof VariableElement field
+                && field.getKind() == ElementKind.FIELD
+                && javac.typeOf(field.asType()).flatMap(javac::singleAbstractMethod).filter(method::equals).isPresent();
     }
 
     private boolean isTextConcat(BinaryOperator kind, Scope scope) {

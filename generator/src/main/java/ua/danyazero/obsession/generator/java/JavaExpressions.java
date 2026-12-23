@@ -255,7 +255,9 @@ public class JavaExpressions {
     private String handler(HandlerExpression handler) {
         return IntStream.range(0, handler.parameters().size())
                 .mapToObj(i -> "$p" + i)
-                .collect(Collectors.joining(", ", "(", ") -> { }"));
+                .collect(Collectors.joining(", ", "(", returnsValue(handler.body())
+                        ? ") -> { throw new UnsupportedOperationException(); }"
+                        : ") -> { }"));
     }
 
     private String doubleLiteral(Double value) {
@@ -276,6 +278,19 @@ public class JavaExpressions {
         }
 
         return counter;
+    }
+
+    private static boolean returnsValue(Expression body) {
+        return switch (body) {
+            case ReturnStatement returned -> returned.value() != null;
+            case BlockExpression block -> block.statements().stream().anyMatch(JavaExpressions::returnsValue);
+            case IfStatement condition -> returnsValue(condition.then())
+                                          || condition.otherwise() != null && returnsValue(condition.otherwise());
+            case TryStatement attempt -> returnsValue(attempt.body())
+                                         || attempt.catches().stream().anyMatch(it -> returnsValue(it.body()))
+                                         || attempt.finallyBlock() != null && returnsValue(attempt.finallyBlock());
+            default -> false;
+        };
     }
 
     private static boolean isDerived(Expression list) {

@@ -31,6 +31,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
+import ua.danyazero.obsession.blueprint.expression.ReturnStatement;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 public class HandlerLowering {
@@ -107,7 +108,7 @@ public class HandlerLowering {
         
         var refScope = scope.at(ref);
         var method = javac.methodOf(refScope);
-        if (!isBindable(method, refScope)) return Expression.ERROR;
+        if (!isBindable(method, refScope, returnsValue(attribute))) return Expression.ERROR;
         
         var declaration = javac.declarationOf(method);
         var declarationScope = scope.at(declaration).insideHandler(dependenciesOf(javac, method.getParameters(), isServerHandler(javac, attribute)));
@@ -134,7 +135,10 @@ public class HandlerLowering {
             return diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_REFERENCE_FOREIGN, ref);
         }
 
-        return action.get().isError() ? Expression.ERROR : new HandlerExpression(null, parameters, action.get(), position);
+        if (action.get().isError()) return Expression.ERROR;
+        var body = returnsValue(attribute) ? new ReturnStatement(action.get(), position) : action.get();
+
+        return new HandlerExpression(null, parameters, body, position);
     }
 
     private Expression lambda(LambdaExpressionTree lambda, TypeMirror attribute, Scope scope) {
@@ -151,9 +155,17 @@ public class HandlerLowering {
             }
             parameters.add(variable);
         }
-        var body = RunJoining.join(statements.lower(lambda.getBody(), lambdaScope));
+        var body = lambda.getBody() instanceof ExpressionTree value && returnsValue(attribute)
+                ? returned(value, attribute, lambdaScope)
+                : RunJoining.join(statements.lower(lambda.getBody(), lambdaScope));
 
         return body.isError() ? Expression.ERROR : new HandlerExpression(null, parameters, body, javac.positionOf(lambdaScope.path()));
+    }
+
+    private Expression returned(ExpressionTree tree, TypeMirror attribute, Scope scope) {
+        var value = values.lowerAssigned(tree, javac.returnTypeOf(attribute), scope);
+
+        return value.isError() ? Expression.ERROR : new ReturnStatement(value, javac.positionOf(scope.advance(tree)));
     }
 
     private List<VariableExpression> parametersOf(TreePath declaration, Scope scope) {
@@ -182,7 +194,7 @@ public class HandlerLowering {
                 .collect(Collectors.toUnmodifiableSet());
     }
     
-    private boolean isBindable(ExecutableElement method, Scope scope) {
+    private boolean isBindable(ExecutableElement method, Scope scope, boolean returnsValue) {
         if (isInherited(method, scope)) {
             diagnostics.error(
                 scope.path(),
@@ -193,7 +205,7 @@ public class HandlerLowering {
             return false;
         }
 
-        if (method.getReturnType().getKind() != TypeKind.VOID) {
+        if (!returnsValue && method.getReturnType().getKind() != TypeKind.VOID) {
             diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_METHOD_NOT_VOID, method.getSimpleName());
             return false;
         }
@@ -209,6 +221,10 @@ public class HandlerLowering {
         }
 
         return true;
+    }
+
+    private boolean returnsValue(TypeMirror attribute) {
+        return javac.returnTypeOf(attribute).getKind() != TypeKind.VOID;
     }
 
     static boolean isServerHandler(Javac javac, TypeMirror attribute) {
