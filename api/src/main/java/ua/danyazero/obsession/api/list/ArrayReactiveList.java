@@ -5,6 +5,8 @@ import ua.danyazero.obsession.api.view.Element;
 import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
+import java.util.function.ToIntFunction;
 
 final class ArrayReactiveList<T> implements ReactiveList<T> {
 
@@ -62,6 +64,22 @@ final class ArrayReactiveList<T> implements ReactiveList<T> {
     @Override
     public int count(Predicate<? super T> predicate) {
         return (int) items.stream().filter(predicate).count();
+    }
+
+    @Override
+    public int sumOfInt(ToIntFunction<? super T> value) {
+        var sum = 0;
+        for (var item : items) sum += value.applyAsInt(item);
+
+        return sum;
+    }
+
+    @Override
+    public double sumOfDouble(ToDoubleFunction<? super T> value) {
+        var sum = 0.0;
+        for (var item : items) sum += value.applyAsDouble(item);
+
+        return sum;
     }
 
     @Override

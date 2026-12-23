@@ -1,0 +1,21 @@
+{
+    "int": [
+        {"name": "no items", "values": [], "sum": 0},
+        {"name": "items", "values": [1, 2, 3], "sum": 6},
+        {"name": "negative items", "values": [5, -7, -1], "sum": -3},
+        {"name": "overflow wraps", "values": [2147483647, 1], "sum": -2147483648},
+        {"name": "overflow wraps and comes back", "values": [2147483647, 1, -1], "sum": 2147483647},
+        {"name": "prices of a cart", "values": [900, 1299], "sum": 2199},
+        {"name": "underflow wraps", "values": [-2147483648, -1], "sum": 2147483647}
+    ],
+    "double": [
+        {"name": "no items", "values": [], "sum": "0.0"},
+        {"name": "in order, with the rounding of each step", "values": ["0.1", "0.2"], "sum": "0.30000000000000004"},
+        {"name": "no compensation, unlike DoubleStream.sum", "values": ["1.0E16", "1.0", "1.0", "1.0", "1.0"], "sum": "1.0E16"},
+        {"name": "negative zero becomes zero", "values": ["-0.0"], "sum": "0.0"},
+        {"name": "not a number", "values": ["NaN", "1.0"], "sum": "NaN"},
+        {"name": "infinities", "values": ["Infinity", "-Infinity"], "sum": "NaN"},
+        {"name": "overflow to infinity", "values": ["1.0E308", "1.0E308"], "sum": "Infinity"},
+        {"name": "fractions of a cart", "values": ["4.5", "12.99", "0.01"], "sum": "17.500000000000004"}
+    ]
+}

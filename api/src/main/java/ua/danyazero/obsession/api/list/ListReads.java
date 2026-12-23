@@ -14,6 +14,8 @@ public @interface ListReads {
     enum Kind {
         SIZE,
         EMPTY,
-        COUNT
+        COUNT,
+        SUM_OF_INT,
+        SUM_OF_DOUBLE
     }
 }

@@ -58,6 +58,27 @@ describe("query", () => {
         expect(ownerOf(query([{ id: 1 }], [reversed]))).toBeUndefined();
     });
 });
+type Sums = {
+    int: { name: string; values: number[]; sum: number }[];
+    double: { name: string; values: string[]; sum: string }[];
+};
+
+function sums(): Sums {
+    const url = new URL("../../escape/src/test/resources/conformance/list-sums.json", import.meta.url);
+
+    return JSON.parse(readFileSync(url, "utf8"));
+}
+
+describe("sum of a list, as in Java", () => {
+    test.each(sums().int)("int: $name", ({ values, sum }) => {
+        expect(sumOfInt(values, (value: number) => value)).toBe(sum);
+    });
+
+    test.each(sums().double)("double: $name", ({ values, sum }) => {
+        expect(sumOfDouble(values.map(Number), (value: number) => value)).toBe(Number(sum));
+    });
+});
+
 describe("sum of a list", () => {
     test("an int sum wraps on each item, as a loop over int in Java", () => {
         expect(sumOfInt([2147483647, 1, -1], (value: number) => value)).toBe(2147483647);

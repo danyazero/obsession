@@ -72,7 +72,15 @@ public class ListLowering {
             case COUNT -> where(invocation.getArguments().getFirst(), scope)
                     .<Expression>map(it -> new ListSize(new ListQuery(source, List.of(it), position), position))
                     .orElse(Expression.ERROR);
+            case SUM_OF_INT -> sum(invocation, source, NumericType.INT, scope);
+            case SUM_OF_DOUBLE -> sum(invocation, source, NumericType.DOUBLE, scope);
         };
+    }
+
+    private Expression sum(MethodInvocationTree invocation, Expression source, NumericType type, Scope scope) {
+        return itemFunction(invocation.getArguments().getFirst(), ErrorCode.VALUE_LIST_SUM_UNSUPPORTED, scope)
+                .<Expression>map(it -> new ListSum(source, it.item(), it.body(), type, javac.positionOf(scope.path())))
+                .orElse(Expression.ERROR);
     }
 
     Expression change(MethodInvocationTree invocation, MemberSelectTree select, ListChanges changes, Scope scope) {
@@ -109,33 +117,38 @@ public class ListLowering {
     }
 
     private Optional<ListStage.Where> where(ExpressionTree tree, Scope scope) {
-        if (tree instanceof MemberReferenceTree reference) return whereField(reference, scope);
+        return itemFunction(tree, ErrorCode.VALUE_LIST_PREDICATE_UNSUPPORTED, scope)
+                .map(it -> new ListStage.Where(it.item(), it.body()));
+    }
+
+    private Optional<ItemFunction> itemFunction(ExpressionTree tree, ErrorCode unsupported, Scope scope) {
+        if (tree instanceof MemberReferenceTree reference) return field(reference, unsupported, scope);
         if (
                 !(tree instanceof LambdaExpressionTree lambda)
                 || lambda.getParameters().size() != 1
                 || lambda.getBodyKind() != LambdaExpressionTree.BodyKind.EXPRESSION
         ) {
-            diagnostics.error(scope.advance(tree), ErrorCode.VALUE_LIST_PREDICATE_UNSUPPORTED, tree);
+            diagnostics.error(scope.advance(tree), unsupported, tree);
             return Optional.empty();
         }
 
         var lambdaScope = scope.at(lambda);
-        var predicate = values.lowerUnboxed(lambda.getBody(), lambdaScope);
+        var body = values.lowerUnboxed(lambda.getBody(), lambdaScope);
         if (
-                predicate.isError()
+                body.isError()
                 || !(values.lower(lambda.getParameters().getFirst(), lambdaScope) instanceof VariableExpression item)
         ) {
             return Optional.empty();
         }
 
-        return Optional.of(new ListStage.Where(item, predicate));
+        return Optional.of(new ItemFunction(item, body));
     }
 
-    private Optional<ListStage.Where> whereField(MemberReferenceTree reference, Scope scope) {
+    private Optional<ItemFunction> field(MemberReferenceTree reference, ErrorCode unsupported, Scope scope) {
         var at = scope.at(reference);
         var accessor = accessors.accessorOf(reference, at);
         if (accessor.isEmpty()) {
-            diagnostics.error(at.path(), ErrorCode.VALUE_LIST_PREDICATE_UNSUPPORTED, reference);
+            diagnostics.error(at.path(), unsupported, reference);
             return Optional.empty();
         }
 
@@ -143,7 +156,7 @@ public class ListLowering {
         var item = new VariableExpression(scope.owner().nextSyntheticName(), VariableKind.LOCAL, position);
         var field = new MemberExpression(accessor.get().getSimpleName().toString(), item, position);
 
-        return Optional.of(new ListStage.Where(item, nulls.unboxed(field, accessor.get().getReturnType())));
+        return Optional.of(new ItemFunction(item, nulls.unboxed(field, accessor.get().getReturnType())));
     }
 
     private Optional<ListStage> sortedBy(ExpressionTree tree, Scope scope) {
@@ -181,4 +194,6 @@ public class ListLowering {
         return of instanceof RefRead read && read.facet() == RefFacet.VALUE
                || of instanceof VariableExpression variable && variable.kind() == VariableKind.STATE;
     }
+
+    private record ItemFunction(VariableExpression item, Expression body) { }
 }

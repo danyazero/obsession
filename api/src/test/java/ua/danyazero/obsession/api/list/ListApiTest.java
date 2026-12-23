@@ -36,6 +36,8 @@ public class ListApiTest {
                 void use() {
                     ReactiveList<TaskData> visible = tasks.where(t -> t.status() == Status.OPEN).sortedBy(TaskData::data).reversed();
                     int n = visible.size() + visible.count(t -> t.id() > 3);
+                    int total = tasks.sumOfInt(TaskData::id) + tasks.sumOfInt(t -> t.id() * 2);
+                    double average = tasks.sumOfDouble(t -> t.id()) / tasks.size();
                 }"""));
     }
 

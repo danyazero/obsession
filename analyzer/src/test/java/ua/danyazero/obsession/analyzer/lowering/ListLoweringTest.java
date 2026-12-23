@@ -5,6 +5,7 @@ import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.ListStage;
+import ua.danyazero.obsession.blueprint.NumericType;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -191,6 +192,45 @@ public class ListLoweringTest {
         var data = assertInstanceOf(MemberExpression.class, assertInstanceOf(NonNull.class, equals.arguments().getFirst()).value());
         assertInstanceOf(VariableExpression.class, data.of());
         verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void sumOfInt_isAnIntSumOfTheValueOfEachItem_andReadsTheStateItUses() throws Exception {
+        var sum = assertInstanceOf(ListSum.class, lower("tasks.sumOfInt(t -> t.id() * filter.length())"));
+
+        assertEquals(NumericType.INT, sum.type());
+        assertEquals("tasks", assertInstanceOf(VariableExpression.class, sum.list()).name());
+        assertEquals("t", sum.item().name());
+        assertInstanceOf(ArithmeticResult.class, sum.value());
+        assertEquals(Set.of("state:tasks", "state:filter"), sum.reactiveRefs());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void sumOfDouble_takesAComponentOfTheItemAsAReference() throws Exception {
+        var sum = assertInstanceOf(ListSum.class, lower("tasks.where(t -> t.done()).sumOfDouble(TaskData::id)"));
+
+        assertEquals(NumericType.DOUBLE, sum.type());
+        assertInstanceOf(ListQuery.class, sum.list());
+        assertEquals(new MemberExpression("id", sum.item(), sum.item().position()), sum.value());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void sum_checksAWrapperThatJavaUnboxes() throws Exception {
+        var sum = assertInstanceOf(ListSum.class, lower("tasks.sumOfInt(t -> t.open() ? 1 : 0)"));
+
+        var condition = assertInstanceOf(ConditionExpression.class, sum.value());
+        assertInstanceOf(NonNull.class, condition.condition());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void sumWithAValueThatIsNotALambdaOrAComponent_isReported() throws Exception {
+        stubErrors();
+
+        assertSame(Expression.ERROR, lower("tasks.sumOfInt(t -> { return t.id(); })"));
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_SUM_UNSUPPORTED), any(Object[].class));
     }
 
     @Test

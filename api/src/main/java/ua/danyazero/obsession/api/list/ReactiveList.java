@@ -7,6 +7,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
+import java.util.function.ToIntFunction;
 
 public interface ReactiveList<T> extends Iterable<T> {
 
@@ -36,6 +38,12 @@ public interface ReactiveList<T> extends Iterable<T> {
 
     @ListReads(ListReads.Kind.COUNT)
     int count(Predicate<? super T> predicate);
+
+    @ListReads(ListReads.Kind.SUM_OF_INT)
+    int sumOfInt(ToIntFunction<? super T> value);
+
+    @ListReads(ListReads.Kind.SUM_OF_DOUBLE)
+    double sumOfDouble(ToDoubleFunction<? super T> value);
 
     @ListChanges(ListChanges.Kind.ADD)
     boolean add(T value);

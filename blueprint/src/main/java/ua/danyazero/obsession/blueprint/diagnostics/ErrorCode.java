@@ -130,6 +130,12 @@ public enum ErrorCode {
             + "an expression, such as t -> t.status() == filter, because it is compiled to JavaScript and "
             + "runs in the browser for every item."),
 
+    VALUE_LIST_SUM_UNSUPPORTED(
+            "%s cannot be the value of sumOfInt(...) or sumOfDouble(...). The value must be a lambda with one "
+            + "parameter and an expression, such as l -> l.qty() * l.price(), or a reference to a component of "
+            + "the record, such as Line::qty, because it is compiled to JavaScript and runs in the browser for "
+            + "every item."),
+
     VALUE_LIST_ACTION_OUTSIDE_HANDLER(
             "'%s' changes the list, so it can only be called from an event handler. render() is compiled into "
             + "the page and runs again whenever a value changes, so an action there would repeat. Call it from "

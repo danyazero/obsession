@@ -784,6 +784,32 @@ public class CodeWriterTest {
     }
 
     @Test
+    void sumOfAList_isTheSameOnTheServerAndInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                record Line(int id, int priceCents, int qty, double weight) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Line> lines = ReactiveList.of(new Line(1, 450, 2, 0.5));
+                    public ReactiveView render() {
+                        return div(Text.of("Total: " + lines.sumOfInt(l -> l.priceCents() * l.qty())),
+                                Text.of("Weight: " + lines.sumOfDouble(Line::weight)));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains(".sumOfInt(l$ -> l$.priceCents() * l$.qty())"), renderer);
+        assertTrue(renderer.contains(".sumOfDouble("), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("sumOfInt($lines(), (l$) => Math.imul(l$.priceCents, l$.qty))"), bundle);
+        assertTrue(bundle.contains("formatDouble(sumOfDouble($lines(), (s$0) => s$0.weight))"), bundle);
+    }
+
+    @Test
     void listActionOnALocal_isAnError_becauseTheLocalIsNotAState() {
         var result = Compilation.run(processor, HEADER + """
                 record Task(int id, String title, boolean done) { }
