@@ -75,6 +75,7 @@ final class Samples {
                 new JavaDouble(ONE),
                 new NonNull(COUNT),
                 new NumericCast(NumericType.DOUBLE, NumericType.INT, COUNT, AT),
+                new ArithmeticResult(NumericType.INT, COUNT),
                 new LiteralExpression("s", LiteralKind.STRING, AT),
                 COUNT,
                 new AssignmentExpression(COUNT, ONE, AT),

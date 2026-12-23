@@ -272,7 +272,7 @@ public class CodeWriterTest {
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("$count(toInt($price() * 3));"), bundle);
-        assertTrue(bundle.contains("$count(($total() | 0));"), bundle);
+        assertTrue(bundle.contains("$count($total() | 0);"), bundle);
         assertTrue(bundle.contains("$total(toLong($price()));"), bundle);
         assertTrue(bundle.contains("$total(nonNull($extra()));"), bundle);
         assertTrue(bundle.contains("$price($count() / 2);"), bundle);
@@ -305,7 +305,7 @@ public class CodeWriterTest {
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("$count(toInt($count() + 1.5));"), bundle);
         assertTrue(bundle.contains("$count(toInt($count() / 2.5));"), bundle);
-        assertTrue(bundle.contains("$count((($count() - $total()) | 0));"), bundle);
+        assertTrue(bundle.contains("$count(($count() - $total()) | 0);"), bundle);
         assertTrue(bundle.contains("$total(toLong($total() * 1.5));"), bundle);
         assertTrue(bundle.contains("$count($count() + 1);"), bundle);
     }

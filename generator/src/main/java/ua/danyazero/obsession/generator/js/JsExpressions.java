@@ -71,6 +71,7 @@ public class JsExpressions {
             case JavaDouble value -> javaDouble(js, value);
             case NonNull check -> nonNull(js, check);
             case NumericCast cast -> cast(js, cast);
+            case ArithmeticResult result -> arithmeticResult(js, result);
             case MemberExpression member -> member(js, member);
             case RecordValue record -> record(js, record);
             case ListValue list -> listValue(js, list);
@@ -260,9 +261,20 @@ public class JsExpressions {
             default -> binary.kind().symbol();
         };
 
-        value(js, binary.left());
+        operand(js, binary.left());
         js.write(" " + operator + " ");
-        value(js, binary.right());
+        operand(js, binary.right());
+    }
+
+    private void operand(JsWriter js, Expression operand) {
+        if (!isBitwiseOr(operand)) {
+            value(js, operand);
+            return;
+        }
+
+        js.write("(");
+        value(js, operand);
+        js.write(")");
     }
 
     private void unary(JsWriter js, UnaryExpression unary) {
@@ -273,7 +285,7 @@ public class JsExpressions {
             }
             case NEGATE -> {
                 js.write(startsWithMinus(unary.operand()) ? "- " : "-");
-                value(js, unary.operand());
+                operand(js, unary.operand());
             }
             case PREFIX_INCREMENT, PREFIX_DECREMENT,
                  POSTFIX_INCREMENT, POSTFIX_DECREMENT -> js.write(step(unary));
@@ -349,9 +361,8 @@ public class JsExpressions {
                 switch (cast.from()) {
                     case DOUBLE -> helper(js, RuntimeName.TO_INT, List.of(argument(cast.value())));
                     case LONG -> {
-                        js.write("(");
                         value(js, cast.value().parenthesized());
-                        js.write(" | 0)");
+                        js.write(" | 0");
                     }
                     case INT -> value(js, cast.value());
                 }
@@ -365,6 +376,20 @@ public class JsExpressions {
             }
             case DOUBLE -> value(js, cast.value());
         }
+    }
+
+    private void arithmeticResult(JsWriter js, ArithmeticResult result) {
+        if (argument(result.value()) instanceof BinaryExpression product && product.kind() == BinaryOperator.MULTIPLY) {
+            js.write("Math.imul(");
+            value(js, argument(product.left()));
+            js.write(", ");
+            value(js, argument(product.right()));
+            js.write(")");
+            return;
+        }
+
+        value(js, result.value().parenthesized());
+        js.write(" | 0");
     }
 
     private static Expression argument(Expression value) {
@@ -548,6 +573,20 @@ public class JsExpressions {
         }
 
         return Double.toString(value);
+    }
+
+    private static boolean isBitwiseOr(Expression value) {
+        return switch (value) {
+            case ArithmeticResult result -> !isProduct(result.value());
+            case NumericCast cast when cast.from() == NumericType.DOUBLE -> false;
+            case NumericCast cast when cast.from() == NumericType.LONG && cast.to() == NumericType.INT -> true;
+            case NumericCast cast -> isBitwiseOr(cast.value());
+            default -> false;
+        };
+    }
+
+    private static boolean isProduct(Expression value) {
+        return argument(value) instanceof BinaryExpression binary && binary.kind() == BinaryOperator.MULTIPLY;
     }
 
     private boolean startsWithMinus(Expression operand) {

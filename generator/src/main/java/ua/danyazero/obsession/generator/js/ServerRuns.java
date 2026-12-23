@@ -113,6 +113,7 @@ final class ServerRuns {
             case JavaDouble number -> collect(number.value(), parts, helpers);
             case NonNull check -> collect(check.value(), parts, helpers);
             case NumericCast cast -> collect(cast.value(), parts, helpers);
+            case ArithmeticResult result -> collect(result.value(), parts, helpers);
             case LiteralExpression ignored -> { }
             case VariableExpression ignored -> { }
             case EnumConstantExpression ignored -> { }

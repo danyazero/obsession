@@ -135,6 +135,13 @@ class BlueprintCodecTest {
     }
 
     @Test
+    void arithmeticResult_isWrittenWithItsType() {
+        var json = BlueprintCodec.dump(Samples.unitWith(new ArithmeticResult(NumericType.INT, Samples.ITEM)));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"arith\",\"type\":\"INT\",\"value\":{\"t\":\"var\",\"name\":\"task\""), json);
+    }
+
+    @Test
     void numericCast_isWrittenWithBothTypes() {
         var json = BlueprintCodec.dump(Samples.unitWith(new NumericCast(NumericType.DOUBLE, NumericType.INT, Samples.ITEM, Position.NONE)));
 
@@ -150,7 +157,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":36,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":37,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\

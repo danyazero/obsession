@@ -62,6 +62,11 @@ public class ExpressionMapperTest {
     }
 
     @Test
+    void arithmeticResult_keepsItsType_andMapsItsValue() {
+        assertEquals(new ArithmeticResult(NumericType.INT, TWO), ExpressionMapper.map(new ArithmeticResult(NumericType.INT, ONE), it -> it == ONE ? TWO : it));
+    }
+
+    @Test
     void numericCast_keepsItsTypesAndPosition_andMapsItsValue() {
         var cast = new NumericCast(NumericType.DOUBLE, NumericType.INT, ONE, at(5));
 

@@ -58,14 +58,46 @@ public class JsExpressionsTest {
                     cast(NumericType.DOUBLE, NumericType.INT, new ParenthesisExpression(binary(variable("ratio", VariableKind.STATE), BinaryOperator.MULTIPLY, literal(2.5, LiteralKind.DOUBLE)))),
                     "toInt($ratio() * 2.5)"),
             argumentSet("long cast of a double", cast(NumericType.DOUBLE, NumericType.LONG, variable("ratio", VariableKind.STATE)), "toLong($ratio())"),
-            argumentSet("int cast of a long", cast(NumericType.LONG, NumericType.INT, variable("total", VariableKind.STATE)), "($total() | 0)"),
+            argumentSet("int cast of a long", cast(NumericType.LONG, NumericType.INT, variable("total", VariableKind.STATE)), "$total() | 0"),
             argumentSet("int cast of a sum of longs",
                     cast(NumericType.LONG, NumericType.INT, new ParenthesisExpression(binary(variable("total", VariableKind.STATE), BinaryOperator.ADD, literal(1L, LiteralKind.LONG)))),
-                    "(($total() + 1) | 0)"),
+                    "($total() + 1) | 0"),
             argumentSet("int cast of a long in a sum",
                     binary(cast(NumericType.LONG, NumericType.INT, variable("total", VariableKind.STATE)), BinaryOperator.ADD, literal(1, LiteralKind.INT)),
                     "($total() | 0) + 1"),
+            argumentSet("int cast of a long in a comparison",
+                    binary(cast(NumericType.LONG, NumericType.INT, variable("total", VariableKind.STATE)), BinaryOperator.LESS, variable("count", VariableKind.STATE)),
+                    "($total() | 0) < $count()"),
             argumentSet("int cast of an int", cast(NumericType.INT, NumericType.INT, variable("count", VariableKind.STATE)), "$count()"),
+            argumentSet("long cast of an int cast of a long in a sum",
+                    binary(cast(NumericType.INT, NumericType.LONG, cast(NumericType.LONG, NumericType.INT, variable("total", VariableKind.STATE))), BinaryOperator.ADD, literal(1L, LiteralKind.LONG)),
+                    "($total() | 0) + 1"),
+
+            argumentSet("int sum", int32(binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, variable("b", VariableKind.STATE))), "($a() + $b()) | 0"),
+            argumentSet("int difference", int32(binary(variable("a", VariableKind.STATE), BinaryOperator.SUBTRACT, literal(1, LiteralKind.INT))), "($a() - 1) | 0"),
+            argumentSet("int product", int32(binary(variable("a", VariableKind.STATE), BinaryOperator.MULTIPLY, variable("b", VariableKind.STATE))), "Math.imul($a(), $b())"),
+            argumentSet("int product of a sum in parentheses",
+                    int32(binary(new ParenthesisExpression(int32(binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, literal(1, LiteralKind.INT)))), BinaryOperator.MULTIPLY, variable("b", VariableKind.STATE))),
+                    "Math.imul(($a() + 1) | 0, $b())"),
+            argumentSet("int negation", int32(new UnaryExpression(UnaryOperator.NEGATE, variable("a", VariableKind.STATE), AT)), "-$a() | 0"),
+            argumentSet("int sum in a comparison",
+                    binary(int32(binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, variable("b", VariableKind.STATE))), BinaryOperator.LESS, variable("c", VariableKind.STATE)),
+                    "(($a() + $b()) | 0) < $c()"),
+            argumentSet("int sum of an int sum",
+                    int32(binary(int32(binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, variable("b", VariableKind.STATE))), BinaryOperator.ADD, variable("c", VariableKind.STATE))),
+                    "((($a() + $b()) | 0) + $c()) | 0"),
+            argumentSet("int product in a sum",
+                    binary(int32(binary(variable("a", VariableKind.STATE), BinaryOperator.MULTIPLY, variable("b", VariableKind.STATE))), BinaryOperator.ADD, variable("c", VariableKind.STATE)),
+                    "Math.imul($a(), $b()) + $c()"),
+            argumentSet("negation of an int sum",
+                    new UnaryExpression(UnaryOperator.NEGATE, int32(binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, variable("b", VariableKind.STATE))), AT),
+                    "-(($a() + $b()) | 0)"),
+            argumentSet("int sum as an argument",
+                    new TruncatingDivide(int32(binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, variable("b", VariableKind.STATE))), literal(2, LiteralKind.INT), AT),
+                    "intDivide(($a() + $b()) | 0, 2)"),
+            argumentSet("int sum in a condition",
+                    new ConditionExpression(variable("open", VariableKind.STATE), int32(binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, literal(1, LiteralKind.INT))), variable("b", VariableKind.STATE), AT),
+                    "$open() ? ($a() + 1) | 0 : $b()"),
             argumentSet("long cast of an int", cast(NumericType.INT, NumericType.LONG, variable("count", VariableKind.STATE)), "$count()"),
             argumentSet("double cast of an int", cast(NumericType.INT, NumericType.DOUBLE, variable("count", VariableKind.STATE)), "$count()"),
             argumentSet("double cast of a long", cast(NumericType.LONG, NumericType.DOUBLE, variable("total", VariableKind.STATE)), "$total()"),
@@ -542,6 +574,10 @@ public class JsExpressionsTest {
 
     private static LiteralExpression literal(Object value, LiteralKind kind) {
         return new LiteralExpression(value, kind, AT);
+    }
+
+    private static ArithmeticResult int32(Expression value) {
+        return new ArithmeticResult(NumericType.INT, value);
     }
 
     private static NumericCast cast(NumericType from, NumericType to, Expression value) {

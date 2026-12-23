@@ -23,6 +23,7 @@ final class Mixins {
             @Type(value = JavaDouble.class, name = "jdbl"),
             @Type(value = NonNull.class, name = "nn"),
             @Type(value = NumericCast.class, name = "cast"),
+            @Type(value = ArithmeticResult.class, name = "arith"),
             @Type(value = LiteralExpression.class, name = "lit"),
             @Type(value = VariableExpression.class, name = "var"),
             @Type(value = AssignmentExpression.class, name = "asg"),

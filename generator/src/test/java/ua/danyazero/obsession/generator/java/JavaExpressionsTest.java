@@ -51,6 +51,8 @@ public class JavaExpressionsTest {
             argumentSet("member of a non-null condition",
                     new MemberExpression("title", new NonNull(new ConditionExpression(variable("open", VariableKind.STATE), variable("a", VariableKind.STATE), variable("b", VariableKind.STATE), AT)), AT),
                     "(self.open ? self.a : self.b).title()"),
+            argumentSet("int sum", new ArithmeticResult(NumericType.INT, binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, variable("b", VariableKind.STATE))), "self.a + self.b"),
+            argumentSet("int product", new ArithmeticResult(NumericType.INT, binary(variable("a", VariableKind.STATE), BinaryOperator.MULTIPLY, variable("b", VariableKind.STATE))), "self.a * self.b"),
             argumentSet("int cast of a double", cast(NumericType.DOUBLE, NumericType.INT, variable("ratio", VariableKind.STATE)), "(int) self.ratio"),
             argumentSet("long cast of a double", cast(NumericType.DOUBLE, NumericType.LONG, variable("ratio", VariableKind.STATE)), "(long) self.ratio"),
             argumentSet("double cast of an int", cast(NumericType.INT, NumericType.DOUBLE, variable("count", VariableKind.STATE)), "(double) self.count"),

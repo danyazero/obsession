@@ -17,6 +17,7 @@ public class ExpressionMapper {
             case JavaDouble it -> javaDouble(f, it);
             case NonNull it -> new NonNull(f.apply(it.value()));
             case NumericCast it -> new NumericCast(it.from(), it.to(), f.apply(it.value()), it.position());
+            case ArithmeticResult it -> new ArithmeticResult(it.type(), f.apply(it.value()));
             case AssignmentExpression it -> assignment(f, it);
             case ConditionExpression it -> condition(f, it);
             case ParenthesisExpression it -> parenthesis(f, it);

@@ -6,6 +6,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.NumericType;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.StandardFunction;
@@ -38,6 +39,8 @@ class NeverNullTest {
             argumentSet("a condition of two literals", new ConditionExpression(NAME, TEXT, TEXT, AT), true),
             argumentSet("a condition with a state", new ConditionExpression(NAME, TEXT, NAME, AT), false),
             argumentSet("a literal in parentheses", new ParenthesisExpression(TEXT), true),
+            argumentSet("an int result", new ArithmeticResult(NumericType.INT, new BinaryExpression(NAME, BinaryOperator.ADD, NAME, AT)), true),
+            argumentSet("a numeric cast", new NumericCast(NumericType.DOUBLE, NumericType.INT, NAME, AT), true),
             argumentSet("a state in parentheses", new ParenthesisExpression(NAME), false),
             argumentSet("a checked value", new NonNull(NAME), true)
     );

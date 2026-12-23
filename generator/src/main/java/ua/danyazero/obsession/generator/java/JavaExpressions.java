@@ -32,6 +32,7 @@ public class JavaExpressions {
             case JavaDouble value -> javaDouble(value);
             case NonNull check -> print(check.value());
             case NumericCast cast -> cast(cast);
+            case ArithmeticResult result -> print(result.value());
             case MemberExpression member -> member(member);
             case StandardCall call -> standardCall(call);
             case ListSize size -> listSize(size);

@@ -7,7 +7,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 
 public sealed interface Expression
-        permits AssignmentExpression, Attribute, BinaryExpression, BlockExpression, CallbackCall, ComponentReference, ConditionExpression, EachNode, ElementNode, EnumConstantExpression, ErrorExpression, EventAttribute, HandlerExpression, HeadNode, IfStatement, ItemPlace, JavaDouble, LetExpression, StandardCall, ListAdd, ListQuery, ListSize, ListValue, LiteralExpression, LocalDeclaration, MemberExpression, NonNull, NumericCast, ParenthesisExpression, RecordPatch, RecordValue, RefAction, RefRead, ReturnStatement, ServerRun, SlotExpression, StatusExpression, StyleVariable, TextNode, TruncatingDivide, TryStatement, UnaryExpression, VariableExpression {
+        permits ArithmeticResult, AssignmentExpression, Attribute, BinaryExpression, BlockExpression, CallbackCall, ComponentReference, ConditionExpression, EachNode, ElementNode, EnumConstantExpression, ErrorExpression, EventAttribute, HandlerExpression, HeadNode, IfStatement, ItemPlace, JavaDouble, LetExpression, StandardCall, ListAdd, ListQuery, ListSize, ListValue, LiteralExpression, LocalDeclaration, MemberExpression, NonNull, NumericCast, ParenthesisExpression, RecordPatch, RecordValue, RefAction, RefRead, ReturnStatement, ServerRun, SlotExpression, StatusExpression, StyleVariable, TextNode, TruncatingDivide, TryStatement, UnaryExpression, VariableExpression {
 
     ErrorExpression ERROR = new ErrorExpression();
 
@@ -30,6 +30,7 @@ public sealed interface Expression
             case BinaryExpression ignored -> new ParenthesisExpression(this);
             case ConditionExpression ignored -> new ParenthesisExpression(this);
             case AssignmentExpression ignored -> new ParenthesisExpression(this);
+            case ArithmeticResult ignored -> new ParenthesisExpression(this);
             case NonNull check -> new NonNull(check.value().parenthesized());
             default -> this;
         };
@@ -50,6 +51,7 @@ public sealed interface Expression
             case TruncatingDivide ignored -> true;
             case JavaDouble ignored -> true;
             case NumericCast ignored -> true;
+            case ArithmeticResult ignored -> true;
             case StandardCall ignored -> true;
             case EnumConstantExpression ignored -> true;
             case RecordValue ignored -> true;
