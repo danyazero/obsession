@@ -187,11 +187,11 @@ public class CodeWriterTest {
         assertEquals(List.of(), result.warnings());
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
-        assertTrue(bundle.contains("$value(nonNull($value()) + 1);"), bundle);
-        assertTrue(bundle.contains("$count($count() + 1);"), bundle);
-        assertTrue(bundle.contains("(nonNull($value()), preStep($value, -1))"), bundle);
-        assertTrue(bundle.contains("n$ = nonNull(n$) + 1;"), bundle);
-        assertTrue(bundle.contains("(nonNull(n$), n$--)"), bundle);
+        assertTrue(bundle.contains("$value((nonNull($value()) + 1) | 0);"), bundle);
+        assertTrue(bundle.contains("$count(($count() + 1) | 0);"), bundle);
+        assertTrue(bundle.contains("(nonNull($value()), preIntStep($value, -1))"), bundle);
+        assertTrue(bundle.contains("n$ = (nonNull(n$) + 1) | 0;"), bundle);
+        assertTrue(bundle.contains("(nonNull(n$), ((n$ = (n$ - 1) | 0) + 1) | 0)"), bundle);
     }
 
     @Test
@@ -343,6 +343,43 @@ public class CodeWriterTest {
         assertTrue(bundle.contains("$count(($count() + 5) | 0);"), bundle);
         assertTrue(bundle.contains("$total($total() + $count());"), bundle);
         assertTrue(bundle.contains("($count() + 1) | 0"), bundle);
+    }
+
+    @Test
+    void stepOfAnInt_wrapsInTheBrowserLikeJava() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count = 0;
+                    @State long total = 0;
+                    @State String last = "";
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(() -> {
+                                    count++;
+                                    total++;
+                                    int a = ++count;
+                                    int b = count--;
+                                    int n = a + b;
+                                    n++;
+                                    int c = ++n;
+                                    int d = n--;
+                                    last = "" + (c + d);
+                                }), Text.of(last));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$count(($count() + 1) | 0);"), bundle);
+        assertTrue(bundle.contains("$total($total() + 1);"), bundle);
+        assertTrue(bundle.contains("let a$ = preIntStep($count, 1);"), bundle);
+        assertTrue(bundle.contains("let b$ = postIntStep($count, -1);"), bundle);
+        assertTrue(bundle.contains("n$ = (n$ + 1) | 0;"), bundle);
+        assertTrue(bundle.contains("let c$ = (n$ = (n$ + 1) | 0);"), bundle);
+        assertTrue(bundle.contains("let d$ = ((n$ = (n$ - 1) | 0) + 1) | 0;"), bundle);
     }
 
     @Test
@@ -1585,7 +1622,7 @@ public class CodeWriterTest {
         assertFalse(bundle.contains("u.component("), bundle);
         assertTrue(bundle.contains("task$.patch({ title: task$.value().title + \"!\" });"), bundle);
         assertTrue(bundle.contains("task$.patch({ count: (task$.value().count + 2) | 0 });"), bundle);
-        assertTrue(bundle.contains("let before$ = postStep(itemPlace(task$, \"count\"), 1);"), bundle);
+        assertTrue(bundle.contains("let before$ = postIntStep(itemPlace(task$, \"count\"), 1);"), bundle);
         assertTrue(bundle.contains("task$.patch({ meta: { ...nonNull(task$.value().meta), views: 0 } });"), bundle);
         assertTrue(bundle.contains("task$.replace({ id: task$.value().id, title: \"\", meta: task$.value().meta, count: 0 });"), bundle);
         assertTrue(bundle.contains("text(e2, nonNull(task$.value().meta).views);"), bundle);

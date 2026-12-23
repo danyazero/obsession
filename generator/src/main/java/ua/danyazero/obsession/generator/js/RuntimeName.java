@@ -19,6 +19,8 @@ public enum RuntimeName {
     SET_VALUE("setValue"),
     PRE_STEP("preStep"),
     POST_STEP("postStep"),
+    PRE_INT_STEP("preIntStep"),
+    POST_INT_STEP("postIntStep"),
     QUERY("query"),
     WHERE("where"),
     SORTED_BY("sortedBy"),

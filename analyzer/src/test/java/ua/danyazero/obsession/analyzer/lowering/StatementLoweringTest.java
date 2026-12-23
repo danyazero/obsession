@@ -156,7 +156,7 @@ class StatementLoweringTest {
 
         var statement = assertInstanceOf(IfStatement.class, block.statements().getFirst());
         assertInstanceOf(AssignmentExpression.class, statement.then());
-        assertInstanceOf(UnaryExpression.class, statement.otherwise());
+        assertInstanceOf(UnaryExpression.class, assertInstanceOf(ArithmeticResult.class, statement.otherwise()).value());
         verifyNoInteractions(diagnostics);
     }
 
@@ -186,7 +186,7 @@ class StatementLoweringTest {
 
         var statement = assertInstanceOf(IfStatement.class, block.statements().getFirst());
         assertInstanceOf(ReturnStatement.class, statement.then());
-        assertInstanceOf(UnaryExpression.class, block.statements().get(1));
+        assertInstanceOf(UnaryExpression.class, assertInstanceOf(ArithmeticResult.class, block.statements().get(1)).value());
         verifyNoInteractions(diagnostics);
     }
 
@@ -213,7 +213,7 @@ class StatementLoweringTest {
                 lower("() -> { try { count++; } catch (IllegalStateException failure) { count = 0; } }"));
 
         var attempt = assertInstanceOf(TryStatement.class, block.statements().getFirst());
-        assertInstanceOf(UnaryExpression.class, attempt.body().statements().getFirst());
+        assertInstanceOf(UnaryExpression.class, assertInstanceOf(ArithmeticResult.class, attempt.body().statements().getFirst()).value());
         var clause = attempt.catches().getFirst();
         assertEquals(List.of("java.lang.IllegalStateException"), clause.types());
         assertEquals("failure", clause.variable().name());

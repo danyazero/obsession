@@ -13,6 +13,7 @@ import ua.danyazero.obsession.blueprint.action.ActionResult;
 import ua.danyazero.obsession.blueprint.action.ActionVariable;
 import ua.danyazero.obsession.blueprint.action.CodePart;
 import ua.danyazero.obsession.blueprint.RunWrite;
+import ua.danyazero.obsession.blueprint.expression.ArithmeticResult;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
 import ua.danyazero.obsession.blueprint.expression.ListAdd;
@@ -80,7 +81,7 @@ class HandlerLoweringTest {
 
         assertNull(handler.name());
         assertTrue(handler.parameters().isEmpty());
-        assertInstanceOf(UnaryExpression.class, handler.body());
+        assertInstanceOf(UnaryExpression.class, assertInstanceOf(ArithmeticResult.class, handler.body()).value());
         verifyNoInteractions(diagnostics);
     }
 

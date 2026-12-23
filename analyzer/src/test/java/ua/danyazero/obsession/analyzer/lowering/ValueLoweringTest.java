@@ -423,10 +423,15 @@ public class ValueLoweringTest {
             "int r = n / 2;          | true",
             "int r = -n;             | true",
             "int r = i + 1;          | true",
+            "int r = n++;            | true",
+            "int r = --n;            | true",
+            "int r = i++;            | true",
             "long r = l + 1;         | false",
             "long r = l * n;         | false",
             "long r = l / 2;         | false",
             "long r = -l;            | false",
+            "long r = l++;           | false",
+            "double r = --d;         | false",
             "double r = d * n;       | false",
             "boolean r = n < 1;      | false",
             "String r = s + n;       | false",
@@ -1472,7 +1477,7 @@ public class ValueLoweringTest {
                 """, "b", diagnostics);
 
         verifyNoInteractions(diagnostics);
-        var unary = assertInstanceOf(UnaryExpression.class, result);
+        var unary = assertInstanceOf(UnaryExpression.class, inInt(result));
         assertEquals(UnaryOperator.PREFIX_INCREMENT, unary.operator());
         var operand = assertInstanceOf(VariableExpression.class, unary.operand());
         assertEquals("a", operand.name());
@@ -1486,7 +1491,7 @@ public class ValueLoweringTest {
                 """, "b", diagnostics);
 
         verifyNoInteractions(diagnostics);
-        var unary = assertInstanceOf(UnaryExpression.class, result);
+        var unary = assertInstanceOf(UnaryExpression.class, inInt(result));
         assertEquals(UnaryOperator.PREFIX_DECREMENT, unary.operator());
     }
 
@@ -1498,7 +1503,7 @@ public class ValueLoweringTest {
                 """, "b", diagnostics);
 
         verifyNoInteractions(diagnostics);
-        var unary = assertInstanceOf(UnaryExpression.class, result);
+        var unary = assertInstanceOf(UnaryExpression.class, inInt(result));
         assertEquals(UnaryOperator.POSTFIX_INCREMENT, unary.operator());
         var operand = assertInstanceOf(VariableExpression.class, unary.operand());
         assertEquals("a", operand.name());
@@ -1513,7 +1518,7 @@ public class ValueLoweringTest {
                 """, "b", diagnostics);
 
         verifyNoInteractions(diagnostics);
-        var unary = assertInstanceOf(UnaryExpression.class, result);
+        var unary = assertInstanceOf(UnaryExpression.class, inInt(result));
         assertEquals(UnaryOperator.POSTFIX_DECREMENT, unary.operator());
     }
 
@@ -1526,7 +1531,7 @@ public class ValueLoweringTest {
                 """, "b", diagnostics);
 
         verifyNoInteractions(diagnostics);
-        var unary = assertInstanceOf(UnaryExpression.class, result);
+        var unary = assertInstanceOf(UnaryExpression.class, inInt(result));
         var target = assertInstanceOf(VariableExpression.class, unary.operand());
         assertEquals(VariableKind.STATE, target.kind());
     }
@@ -1549,7 +1554,7 @@ public class ValueLoweringTest {
         var result = lower("class T { void m() { Integer i = 1; int n = 1; var r = " + step + "; } }", "r", diagnostics);
 
         verifyNoInteractions(diagnostics);
-        var unary = assertInstanceOf(UnaryExpression.class, result);
+        var unary = assertInstanceOf(UnaryExpression.class, inInt(result));
         assertEquals(checked, unary.operand() instanceof NonNull);
         assertInstanceOf(VariableExpression.class, unary.operand().unchecked());
     }

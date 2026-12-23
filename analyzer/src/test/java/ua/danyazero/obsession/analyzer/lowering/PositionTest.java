@@ -56,7 +56,7 @@ class PositionTest {
 
     @Test
     void increment_pointsAtItself_notAtOperand() throws Exception {
-        var prefix = assertInstanceOf(UnaryExpression.class, lower("++count"));
+        var prefix = assertInstanceOf(UnaryExpression.class, assertInstanceOf(ArithmeticResult.class, lower("++count")).value());
 
         assertEquals(at(3, 13), prefix.position());
         assertEquals(at(3, 15), prefix.operand().position());

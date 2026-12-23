@@ -1,7 +1,7 @@
 import { endBatch, signal, startBatch } from "alien-signals";
 import { describe, expect, test } from "vitest";
 import { effect, own } from "../src/scope.ts";
-import { postStep, preStep, setValue } from "../src/signals.ts";
+import { postIntStep, postStep, preIntStep, preStep, setValue } from "../src/signals.ts";
 
 describe("writes in a value position", () => {
     test.each([
@@ -15,6 +15,29 @@ describe("writes in a value position", () => {
 
         expect(write(count)).toBe(result);
         expect(count()).toBe(after);
+    });
+
+    test.each([
+        ["preIntStep above the largest int", 2147483647, (count: ReturnType<typeof signal<number>>) => preIntStep(count, 1), -2147483648, -2147483648],
+        ["postIntStep above the largest int", 2147483647, (count: ReturnType<typeof signal<number>>) => postIntStep(count, 1), 2147483647, -2147483648],
+        ["preIntStep below the smallest int", -2147483648, (count: ReturnType<typeof signal<number>>) => preIntStep(count, -1), 2147483647, 2147483647],
+        ["postIntStep below the smallest int", -2147483648, (count: ReturnType<typeof signal<number>>) => postIntStep(count, -1), -2147483648, 2147483647],
+        ["preIntStep of a small int", 3, (count: ReturnType<typeof signal<number>>) => preIntStep(count, 1), 4, 4],
+        ["postIntStep of a small int", 3, (count: ReturnType<typeof signal<number>>) => postIntStep(count, -1), 3, 2],
+    ])("%s wraps like Java", (_, start, write, result, after) => {
+        const count = signal(start);
+
+        expect(write(count)).toBe(result);
+        expect(count()).toBe(after);
+    });
+
+    test("a step of an int local, as the generator prints it, wraps like Java", () => {
+        let n = 2147483647;
+        expect(((n = (n + 1) | 0) - 1) | 0).toBe(2147483647);
+        expect(n).toBe(-2147483648);
+        expect(((n = (n - 1) | 0) + 1) | 0).toBe(-2147483648);
+        expect(n).toBe(2147483647);
+        expect((n = (n + 1) | 0)).toBe(-2147483648);
     });
 
     test("runs the effects one time for the writes of one handler", () => {

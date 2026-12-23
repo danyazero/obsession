@@ -19,3 +19,15 @@ export function postStep(signal: Signal<number>, delta: number): number {
     signal(previous + delta);
     return previous;
 }
+
+export function preIntStep(signal: Signal<number>, delta: number): number {
+    const next = (signal() + delta) | 0;
+    signal(next);
+    return next;
+}
+
+export function postIntStep(signal: Signal<number>, delta: number): number {
+    const previous = signal();
+    signal((previous + delta) | 0);
+    return previous;
+}

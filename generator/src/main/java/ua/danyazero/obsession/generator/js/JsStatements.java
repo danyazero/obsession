@@ -55,6 +55,8 @@ final class JsStatements {
         switch (expression) {
             case AssignmentExpression assignment -> expressions.write(js, assignment.over(), assignment.expression());
             case UnaryExpression unary when JsExpressions.isStep(unary.operator()) -> expressions.write(js, unary.operand().unchecked(), JsExpressions.stepped(unary));
+            case ArithmeticResult result when result.value() instanceof UnaryExpression unary && JsExpressions.isStep(unary.operator()) ->
+                    expressions.write(js, unary.operand().unchecked(), new ArithmeticResult(result.type(), JsExpressions.stepped(unary)));
             default -> expressions.value(js, expression);
         }
         js.write(";");

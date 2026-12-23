@@ -379,6 +379,10 @@ public class JsExpressions {
     }
 
     private void arithmeticResult(JsWriter js, ArithmeticResult result) {
+        if (result.value() instanceof UnaryExpression step && isStep(step.operator())) {
+            js.write(intStep(step));
+            return;
+        }
         if (argument(result.value()) instanceof BinaryExpression product && product.kind() == BinaryOperator.MULTIPLY) {
             js.write("Math.imul(");
             value(js, argument(product.left()));
@@ -513,13 +517,38 @@ public class JsExpressions {
     }
 
     private String step(UnaryExpression unary) {
-        var step = step(unary.operator(), unary.operand().unchecked());
+        return checked(unary, step(unary.operator(), unary.operand().unchecked()));
+    }
 
+    private String intStep(UnaryExpression unary) {
+        return checked(unary, intStep(unary.operator(), unary.operand().unchecked()));
+    }
+
+    private String checked(UnaryExpression unary, String step) {
         return unary.operand() instanceof NonNull check ? "(" + value(check) + ", " + step + ")" : step;
     }
 
+    private String intStep(UnaryOperator operator, Expression operand) {
+        var prefix = isPrefix(operator);
+
+        if (isSignal(operand)) {
+            var delta = isIncrement(operator) ? "1" : "-1";
+
+            return runtime(prefix ? RuntimeName.PRE_INT_STEP : RuntimeName.POST_INT_STEP) + "(" + signal(operand) + ", " + delta + ")";
+        }
+
+        if (is(operand, VariableKind.LOCAL)) {
+            var name = value(operand);
+            var written = "(" + name + " = (" + name + (isIncrement(operator) ? " + 1" : " - 1") + ") | 0)";
+
+            return prefix ? written : "(" + written + (isIncrement(operator) ? " - 1" : " + 1") + ") | 0";
+        }
+
+        throw notWritable(operand);
+    }
+
     private String step(UnaryOperator operator, Expression operand) {
-        var prefix = operator == UnaryOperator.PREFIX_INCREMENT || operator == UnaryOperator.PREFIX_DECREMENT;
+        var prefix = isPrefix(operator);
 
         if (isSignal(operand)) {
             var delta = isIncrement(operator) ? "1" : "-1";
@@ -577,6 +606,8 @@ public class JsExpressions {
 
     private static boolean isBitwiseOr(Expression value) {
         return switch (value) {
+            case ArithmeticResult result when result.value() instanceof UnaryExpression step && isStep(step.operator()) ->
+                    !isPrefix(step.operator()) && step.operand() instanceof VariableExpression variable && variable.kind() == VariableKind.LOCAL;
             case ArithmeticResult result -> !isProduct(result.value());
             case NumericCast cast when cast.from() == NumericType.DOUBLE -> false;
             case NumericCast cast when cast.from() == NumericType.LONG && cast.to() == NumericType.INT -> true;
@@ -602,6 +633,10 @@ public class JsExpressions {
 
     private boolean is(Expression over, VariableKind kind) {
         return over instanceof VariableExpression variable && variable.kind() == kind;
+    }
+
+    private static boolean isPrefix(UnaryOperator operator) {
+        return operator == UnaryOperator.PREFIX_INCREMENT || operator == UnaryOperator.PREFIX_DECREMENT;
     }
 
     private static boolean isIncrement(UnaryOperator operator) {
