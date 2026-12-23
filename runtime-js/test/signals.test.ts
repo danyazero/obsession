@@ -24,6 +24,10 @@ describe("writes in a value position", () => {
         ["postIntStep below the smallest int", -2147483648, (count: ReturnType<typeof signal<number>>) => postIntStep(count, -1), -2147483648, 2147483647],
         ["preIntStep of a small int", 3, (count: ReturnType<typeof signal<number>>) => preIntStep(count, 1), 4, 4],
         ["postIntStep of a small int", 3, (count: ReturnType<typeof signal<number>>) => postIntStep(count, -1), 3, 2],
+        ["preIntStep above the largest short", 32767, (count: ReturnType<typeof signal<number>>) => preIntStep(count, 1, 16), -32768, -32768],
+        ["postIntStep below the smallest short", -32768, (count: ReturnType<typeof signal<number>>) => postIntStep(count, -1, 16), -32768, 32767],
+        ["preIntStep below the smallest byte", -128, (count: ReturnType<typeof signal<number>>) => preIntStep(count, -1, 24), 127, 127],
+        ["postIntStep above the largest byte", 127, (count: ReturnType<typeof signal<number>>) => postIntStep(count, 1, 24), 127, -128],
     ])("%s wraps like Java", (_, start, write, result, after) => {
         const count = signal(start);
 

@@ -446,9 +446,30 @@ public class ValueLoweringTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
+            "short r = s++;          | SHORT",
+            "short r = --s;          | SHORT",
+            "byte r = b--;           | BYTE",
+            "short r = h++;          | SHORT",
+            "int r = s + b;          | INT",
+            "int r = -b;             | INT",
+    })
+    void resultOfAShortOrAByte_isWrappedToTheTypeThatJavaGives(String member, NumericType type) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { short s = 1; byte b = 1; Short h = 1; " + member + " }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertEquals(type, assertInstanceOf(ArithmeticResult.class, result).type());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
             "int a = 1; a += 1.5;     | DOUBLE | INT  | BinaryExpression",
             "int a = 1; a -= l;       | LONG   | INT  | BinaryExpression",
             "long a = 1; a *= 1.5;    | DOUBLE | LONG | BinaryExpression",
+            "short a = 1; a += 1;     | INT    | SHORT | ArithmeticResult",
+            "short a = 1; a *= 1.5;   | DOUBLE | SHORT | BinaryExpression",
+            "byte a = 1; a -= l;      | LONG   | BYTE  | BinaryExpression",
+            "byte a = 1; a /= 2;      | INT    | BYTE  | ArithmeticResult",
             "int a = 1; a /= 2.5;     | DOUBLE | INT  | BinaryExpression",
             "int a = 1; a /= l;       | LONG   | INT  | TruncatingDivide",
     })
@@ -603,10 +624,17 @@ public class ValueLoweringTest {
             "double r = (double) i;  | INT    | DOUBLE | true",
             "long r = (long) w;      | LONG   | LONG   | true",
             "double r = (double) v;  | DOUBLE | DOUBLE | true",
+            "short r = (short) n;    | INT    | SHORT  | false",
+            "byte r = (byte) d;      | DOUBLE | BYTE   | false",
+            "byte r = (byte) s;      | SHORT  | BYTE   | false",
+            "short r = (short) b;    | BYTE   | SHORT  | false",
+            "int r = (int) s;        | SHORT  | INT    | false",
+            "long r = (long) b;      | BYTE   | LONG   | false",
+            "int r = (int) h;        | SHORT  | INT    | true",
     })
     void cast_ofANumber_isANumericCast_thatChecksAWrapper(String member, NumericType from, NumericType to, boolean isChecked) throws Exception {
         var diagnostics = mock(Diagnostics.class);
-        var result = lower("class T { int n = 1; long l = 1L; double d = 1.5; Integer i = 1; Long w = 1L; Double v = 1.5; "
+        var result = lower("class T { int n = 1; long l = 1L; double d = 1.5; short s = 1; byte b = 1; Integer i = 1; Long w = 1L; Double v = 1.5; Short h = 1; "
                 + member + " }", "r", diagnostics);
 
         verifyNoInteractions(diagnostics);
@@ -630,8 +658,6 @@ public class ValueLoweringTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "short r = (short) n;",
-            "byte r = (byte) n;",
             "char r = (char) n;",
             "float r = (float) d;",
             "int r = (int) c;",

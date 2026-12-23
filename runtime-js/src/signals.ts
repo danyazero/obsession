@@ -20,14 +20,14 @@ export function postStep(signal: Signal<number>, delta: number): number {
     return previous;
 }
 
-export function preIntStep(signal: Signal<number>, delta: number): number {
-    const next = (signal() + delta) | 0;
+export function preIntStep(signal: Signal<number>, delta: number, shift = 0): number {
+    const next = ((signal() + delta) << shift) >> shift;
     signal(next);
     return next;
 }
 
-export function postIntStep(signal: Signal<number>, delta: number): number {
+export function postIntStep(signal: Signal<number>, delta: number, shift = 0): number {
     const previous = signal();
-    signal((previous + delta) | 0);
+    signal(((previous + delta) << shift) >> shift);
     return previous;
 }

@@ -383,6 +383,43 @@ public class CodeWriterTest {
     }
 
     @Test
+    void shortAndByte_wrapInTheBrowserLikeJava() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State short size = 0;
+                    @State byte small = 0;
+                    @State int count = 0;
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(() -> {
+                                    size++;
+                                    small--;
+                                    size += 300;
+                                    small = (byte) (small * 2);
+                                    short before = size++;
+                                    count = (short) count + before;
+                                }),
+                                Text.of("" + size));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("self.size"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$size((($size() + 1) << 16) >> 16);"), bundle);
+        assertTrue(bundle.contains("$small((($small() - 1) << 24) >> 24);"), bundle);
+        assertTrue(bundle.contains("$size((($size() + 300) << 16) >> 16);"), bundle);
+        assertTrue(bundle.contains("$small((Math.imul($small(), 2) << 24) >> 24);"), bundle);
+        assertTrue(bundle.contains("let before$ = postIntStep($size, 1, 16);"), bundle);
+        assertTrue(bundle.contains("$count(((($count() << 16) >> 16) + before$) | 0);"), bundle);
+    }
+
+    @Test
     void stringComparedWithEqualsSign_inAPredicate_isAnError() {
         var result = Compilation.run(processor, HEADER + """
                 record Task(int id, String title) { }

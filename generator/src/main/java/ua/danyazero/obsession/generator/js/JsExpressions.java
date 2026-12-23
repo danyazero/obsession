@@ -360,41 +360,87 @@ public class JsExpressions {
             case VALUE -> value(js, cast.value());
             case TO_INT -> helper(js, RuntimeName.TO_INT, List.of(argument(cast.value())));
             case TO_LONG -> helper(js, RuntimeName.TO_LONG, List.of(argument(cast.value())));
-            case LOW_32_BITS -> {
-                value(js, cast.value().parenthesized());
-                js.write(" | 0");
-            }
-            case LOW_16_BITS -> lowBits(js, cast, 16);
-            case LOW_8_BITS -> lowBits(js, cast, 24);
+            case LOW_32_BITS, LOW_16_BITS, LOW_8_BITS -> lowBits(js, cast);
         }
     }
 
-    private void lowBits(JsWriter js, NumericCast cast, int shift) {
-        js.write("(");
-        if (cast.from() == NumericType.DOUBLE) {
-            helper(js, RuntimeName.TO_INT, List.of(argument(cast.value())));
-        } else {
-            value(js, cast.value().parenthesized());
-        }
-        js.write(" << " + shift + ") >> " + shift);
+    private void lowBits(JsWriter js, NumericCast cast) {
+        wrapped(js, cast.to(), () -> {
+            if (cast.from() == NumericType.DOUBLE) {
+                helper(js, RuntimeName.TO_INT, List.of(argument(cast.value())));
+            } else {
+                grouped(js, cast.value());
+            }
+        });
     }
 
     private void arithmeticResult(JsWriter js, ArithmeticResult result) {
         if (result.value() instanceof UnaryExpression step && isStep(step.operator())) {
-            js.write(intStep(step));
+            js.write(intStep(step, result.type()));
             return;
         }
         if (argument(result.value()) instanceof BinaryExpression product && product.kind() == BinaryOperator.MULTIPLY) {
-            js.write("Math.imul(");
-            value(js, argument(product.left()));
-            js.write(", ");
-            value(js, argument(product.right()));
-            js.write(")");
+            if (result.type() == NumericType.INT) {
+                imul(js, product);
+            } else {
+                wrapped(js, result.type(), () -> imul(js, product));
+            }
             return;
         }
 
-        value(js, result.value().parenthesized());
-        js.write(" | 0");
+        wrapped(js, result.type(), () -> grouped(js, result.value()));
+    }
+
+    private void imul(JsWriter js, BinaryExpression product) {
+        js.write("Math.imul(");
+        value(js, argument(product.left()));
+        js.write(", ");
+        value(js, argument(product.right()));
+        js.write(")");
+    }
+
+    private void grouped(JsWriter js, Expression value) {
+        var inner = argument(value);
+        if (inner instanceof ArithmeticResult result && result.type() == NumericType.INT && isWrappedSum(result)) {
+            inner = argument(result.value());
+        }
+
+        if (inner instanceof BinaryExpression || inner instanceof ConditionExpression || isBitwise(inner)) {
+            js.write("(");
+            value(js, inner);
+            js.write(")");
+        } else {
+            value(js, inner);
+        }
+    }
+
+    private static void wrapped(JsWriter js, NumericType type, Runnable value) {
+        var shift = shift(type);
+        if (shift == 0) {
+            value.run();
+            js.write(" | 0");
+            return;
+        }
+
+        js.write("(");
+        value.run();
+        js.write(" << " + shift + ") >> " + shift);
+    }
+
+    private static String wrapped(String value, NumericType type) {
+        var js = new JsWriter();
+        wrapped(js, type, () -> js.write(value));
+
+        return js.text();
+    }
+
+    private static int shift(NumericType type) {
+        return switch (type) {
+            case INT -> 0;
+            case SHORT -> 16;
+            case BYTE -> 24;
+            case LONG, DOUBLE -> throw new IllegalArgumentException("Java does not wrap a " + type.keyword() + " to fewer bits");
+        };
     }
 
     private static Expression argument(Expression value) {
@@ -521,28 +567,29 @@ public class JsExpressions {
         return checked(unary, step(unary.operator(), unary.operand().unchecked()));
     }
 
-    private String intStep(UnaryExpression unary) {
-        return checked(unary, intStep(unary.operator(), unary.operand().unchecked()));
+    private String intStep(UnaryExpression unary, NumericType type) {
+        return checked(unary, intStep(unary.operator(), unary.operand().unchecked(), type));
     }
 
     private String checked(UnaryExpression unary, String step) {
         return unary.operand() instanceof NonNull check ? "(" + value(check) + ", " + step + ")" : step;
     }
 
-    private String intStep(UnaryOperator operator, Expression operand) {
+    private String intStep(UnaryOperator operator, Expression operand, NumericType type) {
         var prefix = isPrefix(operator);
 
         if (isSignal(operand)) {
             var delta = isIncrement(operator) ? "1" : "-1";
+            var shift = shift(type) == 0 ? "" : ", " + shift(type);
 
-            return runtime(prefix ? RuntimeName.PRE_INT_STEP : RuntimeName.POST_INT_STEP) + "(" + signal(operand) + ", " + delta + ")";
+            return runtime(prefix ? RuntimeName.PRE_INT_STEP : RuntimeName.POST_INT_STEP) + "(" + signal(operand) + ", " + delta + shift + ")";
         }
 
         if (is(operand, VariableKind.LOCAL)) {
             var name = value(operand);
-            var written = "(" + name + " = (" + name + (isIncrement(operator) ? " + 1" : " - 1") + ") | 0)";
+            var written = "(" + name + " = " + wrapped("(" + name + (isIncrement(operator) ? " + 1" : " - 1") + ")", type) + ")";
 
-            return prefix ? written : "(" + written + (isIncrement(operator) ? " - 1" : " + 1") + ") | 0";
+            return prefix ? written : wrapped("(" + written + (isIncrement(operator) ? " - 1" : " + 1") + ")", type);
         }
 
         throw notWritable(operand);
@@ -605,11 +652,15 @@ public class JsExpressions {
         return Double.toString(value);
     }
 
+    private static boolean isWrappedSum(ArithmeticResult result) {
+        return !isProduct(result.value()) && !(result.value() instanceof UnaryExpression step && isStep(step.operator()));
+    }
+
     private static boolean isBitwise(Expression value) {
         return switch (value) {
             case ArithmeticResult result when result.value() instanceof UnaryExpression step && isStep(step.operator()) ->
                     !isPrefix(step.operator()) && step.operand() instanceof VariableExpression variable && variable.kind() == VariableKind.LOCAL;
-            case ArithmeticResult result -> !isProduct(result.value());
+            case ArithmeticResult result -> result.type() != NumericType.INT || !isProduct(result.value());
             case NumericCast cast -> switch (CastForm.of(cast)) {
                 case VALUE -> isBitwise(cast.value());
                 case TO_INT, TO_LONG -> false;

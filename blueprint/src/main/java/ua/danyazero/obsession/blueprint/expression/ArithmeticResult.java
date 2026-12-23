@@ -10,8 +10,8 @@ public record ArithmeticResult(
         Expression value
 ) implements Expression {
     public ArithmeticResult {
-        if (type != NumericType.INT) {
-            throw new IllegalArgumentException("Only the result of an int operator differs between Java and the browser, but the type is " + type);
+        if (type != NumericType.INT && type != NumericType.SHORT && type != NumericType.BYTE) {
+            throw new IllegalArgumentException("Java wraps only an int, a short or a byte to its bits, but the type is " + type);
         }
     }
 

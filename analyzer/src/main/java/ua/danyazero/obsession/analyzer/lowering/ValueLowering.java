@@ -323,6 +323,8 @@ public class ValueLowering {
 
     private static NumericType numericType(TypeMirror type) {
         return switch (type.getKind()) {
+            case BYTE -> NumericType.BYTE;
+            case SHORT -> NumericType.SHORT;
             case INT -> NumericType.INT;
             case LONG -> NumericType.LONG;
             case DOUBLE -> NumericType.DOUBLE;
@@ -470,7 +472,12 @@ public class ValueLowering {
     }
 
     private static Expression inJavaType(Expression result, TypeMirror type) {
-        return type.getKind() == TypeKind.INT ? new ArithmeticResult(NumericType.INT, result) : result;
+        return switch (type.getKind()) {
+            case INT -> new ArithmeticResult(NumericType.INT, result);
+            case SHORT -> new ArithmeticResult(NumericType.SHORT, result);
+            case BYTE -> new ArithmeticResult(NumericType.BYTE, result);
+            default -> result;
+        };
     }
 
     private Expression lowerAssignmentTarget(Tree variable, Scope scope) {

@@ -23,8 +23,8 @@ public enum ErrorCode {
     VALUE_CAST_UNSUPPORTED(
             "'%s' is outside the subset of Java that a component may contain. The browser has only one type of "
             + "number, so Obsession writes each cast again in JavaScript, with the same result as in Java. A component "
-            + "may cast only to int, long or double, and only an int, a long, a double, an Integer, a Long or a Double. "
-            + "Use one of these types in place of short, byte, char or float, and do not cast an object."),
+            + "may cast only to byte, short, int, long or double, and only a number of these types or its wrapper, "
+            + "such as an Integer. Use one of these types in place of char or float, and do not cast an object."),
 
     VALUE_TEXT_OBJECT(
             "'%s' has the type '%s', so it cannot be written as text. Java writes an object with its toString() "
