@@ -349,16 +349,35 @@ public class ValueLowering {
         if (operatorKind.isEmpty())
             return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
 
-        var isText = isTextConcat(operatorKind.get(), scope);
-        var right = isText ? lowerText(tree.getExpression(), scope) : lower(tree.getExpression(), scope);
+        if (isTextConcat(operatorKind.get(), scope)) {
+            var text = combine(target, operatorKind.get(), lowerText(tree.getExpression(), scope).parenthesized(), scope);
+            if (text.isError()) return text;
 
-        var operation = isText
-                ? combine(target, operatorKind.get(), right.parenthesized(), scope)
-                : combine(nulls.unboxed(target, scope.at(tree.getVariable())), operatorKind.get(),
-                          nulls.unboxed(right, scope.at(tree.getExpression())).parenthesized(), scope);
-        if (operation.isError()) return operation;
+            return new AssignmentExpression(target, text, javac.positionOf(scope.path()));
+        }
 
-        return new AssignmentExpression(target, operation, javac.positionOf(scope.path()));
+        var targetScope = scope.at(tree.getVariable());
+        var rightScope = scope.at(tree.getExpression());
+        var right = lower(tree.getExpression(), scope);
+        if (right.isError()) return Expression.ERROR;
+
+        var type = javac.promoted(javac.typeOf(targetScope), javac.typeOf(rightScope));
+        var operation = arithmetic(new BinaryExpression(
+                nulls.unboxed(target, targetScope),
+                operatorKind.get(),
+                nulls.unboxed(right, rightScope).parenthesized(),
+                javac.positionOf(scope.path())
+        ), type);
+
+        return new AssignmentExpression(target, narrowed(operation, type, scope), javac.positionOf(scope.path()));
+    }
+
+    private Expression narrowed(Expression operation, TypeMirror type, Scope scope) {
+        var from = numericType(type);
+        var to = numericType(javac.unboxed(javac.typeOf(scope)));
+        if (from == null || to == null || from == to) return operation;
+
+        return new NumericCast(from, to, operation, javac.positionOf(scope.path()));
     }
 
     private Expression lowerAssignment(AssignmentTree tree, Scope scope) {
@@ -435,11 +454,15 @@ public class ValueLowering {
             return Concat.join(left, right);
         }
 
-        if (kind == BinaryOperator.DIVIDE && javac.isIntegral(javac.typeOf(scope))) {
-            return new TruncatingDivide(left, right, javac.positionOf(scope.path()));
+        return arithmetic(new BinaryExpression(left, kind, right, javac.positionOf(scope.path())), javac.typeOf(scope));
+    }
+
+    private Expression arithmetic(BinaryExpression operation, TypeMirror type) {
+        if (operation.kind() == BinaryOperator.DIVIDE && javac.isIntegral(type)) {
+            return new TruncatingDivide(operation.left(), operation.right(), operation.position());
         }
 
-        return new BinaryExpression(left, kind, right, javac.positionOf(scope.path()));
+        return operation;
     }
 
     private Expression lowerAssignmentTarget(Tree variable, Scope scope) {

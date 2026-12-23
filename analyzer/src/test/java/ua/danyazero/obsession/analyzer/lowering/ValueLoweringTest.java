@@ -415,6 +415,45 @@ public class ValueLoweringTest {
         assertEquals(BinaryOperator.DIVIDE, bin.kind());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "int a = 1; a += 1.5;     | DOUBLE | INT  | BinaryExpression",
+            "int a = 1; a -= l;       | LONG   | INT  | BinaryExpression",
+            "long a = 1; a *= 1.5;    | DOUBLE | LONG | BinaryExpression",
+            "int a = 1; a /= 2.5;     | DOUBLE | INT  | BinaryExpression",
+            "int a = 1; a /= l;       | LONG   | INT  | TruncatingDivide",
+    })
+    void compoundAssignment_toANarrowerNumber_castsTheResult_likeJava(String statements, NumericType from, NumericType to, String operation) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerCompoundAssignment("class T { long l = 2; void m() { " + statements + " } }", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        var cast = assertInstanceOf(NumericCast.class, assignment.expression());
+        assertEquals(from, cast.from());
+        assertEquals(to, cast.to());
+        assertEquals(operation, cast.value().getClass().getSimpleName());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "int a = 1; a += 1;      | BinaryExpression",
+            "int a = 1; a /= 2;      | TruncatingDivide",
+            "long a = 1; a += 1;     | BinaryExpression",
+            "long a = 1; a /= 2;     | TruncatingDivide",
+            "double a = 1; a += 1;   | BinaryExpression",
+            "double a = 1; a /= l;   | BinaryExpression",
+            "Integer a = 1; a += 1;  | BinaryExpression",
+    })
+    void compoundAssignment_toAWiderOrTheSameNumber_isNotCast(String statements, String operation) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lowerCompoundAssignment("class T { long l = 2; void m() { " + statements + " } }", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var assignment = assertInstanceOf(AssignmentExpression.class, result);
+        assertEquals(operation, assignment.expression().getClass().getSimpleName());
+    }
+
     @Test
     void compoundAssignment_stringConcat_wrapsDoubleOperand() throws Exception {
         var diagnostics = mock(Diagnostics.class);

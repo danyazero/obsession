@@ -9,6 +9,7 @@ import ua.danyazero.obsession.blueprint.Position;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -198,6 +199,15 @@ public class Javac {
             case INT, LONG, SHORT, BYTE -> true;
             default -> false;
         };
+    }
+
+    public TypeMirror promoted(TypeMirror left, TypeMirror right) {
+        var kinds = EnumSet.of(unboxed(left).getKind(), unboxed(right).getKind());
+        if (kinds.contains(TypeKind.DOUBLE)) return types.getPrimitiveType(TypeKind.DOUBLE);
+        if (kinds.contains(TypeKind.FLOAT)) return types.getPrimitiveType(TypeKind.FLOAT);
+        if (kinds.contains(TypeKind.LONG)) return types.getPrimitiveType(TypeKind.LONG);
+
+        return types.getPrimitiveType(TypeKind.INT);
     }
 
     public boolean isString(Scope scope) {

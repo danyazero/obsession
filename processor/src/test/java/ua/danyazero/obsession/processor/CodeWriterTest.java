@@ -280,6 +280,37 @@ public class CodeWriterTest {
     }
 
     @Test
+    void compoundAssignmentToANarrowerNumber_isCastInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count = 0;
+                    @State long total = 0;
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(() -> {
+                                    count += 1.5;
+                                    count /= 2.5;
+                                    count -= total;
+                                    total *= 1.5;
+                                    count += 1;
+                                }),
+                                Text.of(count));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$count(toInt($count() + 1.5));"), bundle);
+        assertTrue(bundle.contains("$count(toInt($count() / 2.5));"), bundle);
+        assertTrue(bundle.contains("$count((($count() - $total()) | 0));"), bundle);
+        assertTrue(bundle.contains("$total(toLong($total() * 1.5));"), bundle);
+        assertTrue(bundle.contains("$count($count() + 1);"), bundle);
+    }
+
+    @Test
     void stringComparedWithEqualsSign_inAPredicate_isAnError() {
         var result = Compilation.run(processor, HEADER + """
                 record Task(int id, String title) { }
