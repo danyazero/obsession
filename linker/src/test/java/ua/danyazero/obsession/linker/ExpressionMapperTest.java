@@ -62,6 +62,13 @@ public class ExpressionMapperTest {
     }
 
     @Test
+    void numericCast_keepsItsTypesAndPosition_andMapsItsValue() {
+        var cast = new NumericCast(NumericType.DOUBLE, NumericType.INT, ONE, at(5));
+
+        assertEquals(new NumericCast(NumericType.DOUBLE, NumericType.INT, TWO, at(5)), ExpressionMapper.map(cast, it -> it == ONE ? TWO : it));
+    }
+
+    @Test
     void standardCall_keepsItsFunctionAndPosition_andMapsItsArguments() {
         var call = new StandardCall(StandardFunction.STRING_CONTAINS, List.of(ONE, ONE), at(5));
 

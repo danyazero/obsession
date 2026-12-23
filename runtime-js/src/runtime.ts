@@ -6,6 +6,6 @@ export { postStep, preStep, setValue } from './signals.ts';
 export { query, where, sortedBy, reversed } from './query.ts';
 export { field, itemPlace, stateOwner } from './list-state.ts';
 export { caught, nonNull } from './errors.ts';
-export { formatDouble, intDivide } from './number.ts';
+export { formatDouble, intDivide, toInt, toLong } from './number.ts';
 export { equalsIgnoreCase, isBlank, strip, substring, trim } from './strings.ts';
 export { call, run } from "./call.ts";

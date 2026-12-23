@@ -1,0 +1,31 @@
+{
+    "fromDouble": [
+        {"name": "zero", "value": "0", "asInt": 0, "asLong": 0},
+        {"name": "negative zero", "value": "-0.0", "asInt": 0, "asLong": 0},
+        {"name": "drops the fraction", "value": "2.7", "asInt": 2, "asLong": 2},
+        {"name": "drops the fraction toward zero", "value": "-2.7", "asInt": -2, "asLong": -2},
+        {"name": "negative half gives zero", "value": "-0.5", "asInt": 0, "asLong": 0},
+        {"name": "just below one", "value": "0.9999999999999999", "asInt": 0, "asLong": 0},
+        {"name": "largest int with a fraction", "value": "2147483647.9", "asInt": 2147483647, "asLong": 2147483647},
+        {"name": "one above the largest int", "value": "2147483648", "asInt": 2147483647, "asLong": 2147483648},
+        {"name": "one below the smallest int", "value": "-2147483649", "asInt": -2147483648, "asLong": -2147483649},
+        {"name": "ten billion", "value": "1e10", "asInt": 2147483647, "asLong": 10000000000},
+        {"name": "minus ten billion", "value": "-1e10", "asInt": -2147483648, "asLong": -10000000000},
+        {"name": "half above the largest exact integer", "value": "4503599627370495.5", "asInt": 2147483647, "asLong": 4503599627370495},
+        {"name": "above the largest long", "value": "1e30", "asInt": 2147483647, "asLong": 9223372036854775807},
+        {"name": "below the smallest long", "value": "-1e30", "asInt": -2147483648, "asLong": -9223372036854775808},
+        {"name": "NaN", "value": "NaN", "asInt": 0, "asLong": 0},
+        {"name": "infinity", "value": "Infinity", "asInt": 2147483647, "asLong": 9223372036854775807},
+        {"name": "negative infinity", "value": "-Infinity", "asInt": -2147483648, "asLong": -9223372036854775808}
+    ],
+    "fromLong": [
+        {"name": "small", "value": 5, "asInt": 5},
+        {"name": "small negative", "value": -5, "asInt": -5},
+        {"name": "largest int", "value": 2147483647, "asInt": 2147483647},
+        {"name": "one above the largest int wraps", "value": 2147483648, "asInt": -2147483648},
+        {"name": "one below the smallest int wraps", "value": -2147483649, "asInt": 2147483647},
+        {"name": "keeps the low 32 bits", "value": 4294967301, "asInt": 5},
+        {"name": "multiple of two to the 32", "value": -4294967296, "asInt": 0},
+        {"name": "largest exact integer", "value": 9007199254740991, "asInt": -1}
+    ]
+}

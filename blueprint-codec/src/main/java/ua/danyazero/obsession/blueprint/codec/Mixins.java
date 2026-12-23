@@ -22,6 +22,7 @@ final class Mixins {
             @Type(value = TruncatingDivide.class, name = "tdiv"),
             @Type(value = JavaDouble.class, name = "jdbl"),
             @Type(value = NonNull.class, name = "nn"),
+            @Type(value = NumericCast.class, name = "cast"),
             @Type(value = LiteralExpression.class, name = "lit"),
             @Type(value = VariableExpression.class, name = "var"),
             @Type(value = AssignmentExpression.class, name = "asg"),

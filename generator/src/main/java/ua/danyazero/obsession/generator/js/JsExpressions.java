@@ -3,6 +3,7 @@ package ua.danyazero.obsession.generator.js;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.NumericType;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -69,6 +70,7 @@ public class JsExpressions {
             case TruncatingDivide divide -> divide(js, divide);
             case JavaDouble value -> javaDouble(js, value);
             case NonNull check -> nonNull(js, check);
+            case NumericCast cast -> cast(js, cast);
             case MemberExpression member -> member(js, member);
             case RecordValue record -> record(js, record);
             case ListValue list -> listValue(js, list);
@@ -339,6 +341,30 @@ public class JsExpressions {
         js.write(", ");
         value(js, argument(divide.right()));
         js.write(")");
+    }
+
+    private void cast(JsWriter js, NumericCast cast) {
+        switch (cast.to()) {
+            case INT -> {
+                switch (cast.from()) {
+                    case DOUBLE -> helper(js, RuntimeName.TO_INT, List.of(argument(cast.value())));
+                    case LONG -> {
+                        js.write("(");
+                        value(js, cast.value().parenthesized());
+                        js.write(" | 0)");
+                    }
+                    case INT -> value(js, cast.value());
+                }
+            }
+            case LONG -> {
+                if (cast.from() == NumericType.DOUBLE) {
+                    helper(js, RuntimeName.TO_LONG, List.of(argument(cast.value())));
+                } else {
+                    value(js, cast.value());
+                }
+            }
+            case DOUBLE -> value(js, cast.value());
+        }
     }
 
     private static Expression argument(Expression value) {

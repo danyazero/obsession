@@ -61,3 +61,19 @@ export function intDivide(dividend: number, divisor: number): number {
 
     return quotient === 0 ? 0 : quotient;
 }
+
+export function toInt(value: number): number {
+    return truncated(value, -2147483648, 2147483647);
+}
+
+export function toLong(value: number): number {
+    return truncated(value, -(2 ** 63), 2 ** 63);
+}
+
+function truncated(value: number, min: number, max: number): number {
+    if (Number.isNaN(value)) return 0;
+
+    const whole = Math.trunc(Math.min(Math.max(value, min), max));
+
+    return whole === 0 ? 0 : whole;
+}

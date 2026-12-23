@@ -1,13 +1,18 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { JavaException } from "../src/errors.ts";
-import { formatDouble, intDivide } from "../src/number.ts";
+import { formatDouble, intDivide, toInt, toLong } from "../src/number.ts";
 
 type Case = { name: string; input: string; expected: string };
 
 type Division = { name: string; dividend: number; divisor: number; quotient: number | null };
 
-function fixture<T = Case>(file: string): T[] {
+type Casts = {
+    fromDouble: { name: string; value: string; asInt: number; asLong: number }[];
+    fromLong: { name: string; value: number; asInt: number }[];
+};
+
+function fixture<T = Case[]>(file: string): T {
     const url = new URL(`../../generator/src/test/resources/conformance/${file}`, import.meta.url);
 
     return JSON.parse(readFileSync(url, "utf8"));
@@ -24,7 +29,7 @@ describe("text of a double", () => {
 });
 
 describe("division of an int", () => {
-    test.each(fixture<Division>("int-division.json"))("$name", ({ dividend, divisor, quotient }) => {
+    test.each(fixture<Division[]>("int-division.json"))("$name", ({ dividend, divisor, quotient }) => {
         if (quotient === null) {
             expect(() => intDivide(dividend, divisor)).toThrow(JavaException);
             expect(() => intDivide(dividend, divisor)).toThrow("/ by zero");
@@ -40,5 +45,18 @@ describe("division of an int", () => {
         expect(thrown).toBeInstanceOf(JavaException);
         expect((thrown as JavaException).types).toContain("java.lang.ArithmeticException");
         expect((thrown as JavaException).types).toContain("java.lang.RuntimeException");
+    });
+});
+
+describe("cast of a number", () => {
+    const casts = fixture<Casts>("casts.json");
+
+    test.each(casts.fromDouble)("int and long of $name", ({ value, asInt, asLong }) => {
+        expect(toInt(Number(value))).toBe(asInt);
+        expect(toLong(Number(value))).toBe(asLong);
+    });
+
+    test.each(casts.fromLong)("int of the long $name, as the generator prints it", ({ value, asInt }) => {
+        expect(value | 0).toBe(asInt);
     });
 });

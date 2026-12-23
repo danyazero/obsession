@@ -74,6 +74,7 @@ final class Samples {
                 new TruncatingDivide(COUNT, ONE, AT),
                 new JavaDouble(ONE),
                 new NonNull(COUNT),
+                new NumericCast(NumericType.DOUBLE, NumericType.INT, COUNT, AT),
                 new LiteralExpression("s", LiteralKind.STRING, AT),
                 COUNT,
                 new AssignmentExpression(COUNT, ONE, AT),

@@ -53,6 +53,22 @@ public class JsExpressionsTest {
             argumentSet("member of a non-null condition",
                     new MemberExpression("title", new NonNull(new ConditionExpression(variable("open", VariableKind.STATE), variable("a", VariableKind.STATE), variable("b", VariableKind.STATE), AT)), AT),
                     "nonNull($open() ? $a() : $b()).title"),
+            argumentSet("int cast of a double", cast(NumericType.DOUBLE, NumericType.INT, variable("ratio", VariableKind.STATE)), "toInt($ratio())"),
+            argumentSet("int cast of a product of doubles",
+                    cast(NumericType.DOUBLE, NumericType.INT, new ParenthesisExpression(binary(variable("ratio", VariableKind.STATE), BinaryOperator.MULTIPLY, literal(2.5, LiteralKind.DOUBLE)))),
+                    "toInt($ratio() * 2.5)"),
+            argumentSet("long cast of a double", cast(NumericType.DOUBLE, NumericType.LONG, variable("ratio", VariableKind.STATE)), "toLong($ratio())"),
+            argumentSet("int cast of a long", cast(NumericType.LONG, NumericType.INT, variable("total", VariableKind.STATE)), "($total() | 0)"),
+            argumentSet("int cast of a sum of longs",
+                    cast(NumericType.LONG, NumericType.INT, new ParenthesisExpression(binary(variable("total", VariableKind.STATE), BinaryOperator.ADD, literal(1L, LiteralKind.LONG)))),
+                    "(($total() + 1) | 0)"),
+            argumentSet("int cast of a long in a sum",
+                    binary(cast(NumericType.LONG, NumericType.INT, variable("total", VariableKind.STATE)), BinaryOperator.ADD, literal(1, LiteralKind.INT)),
+                    "($total() | 0) + 1"),
+            argumentSet("int cast of an int", cast(NumericType.INT, NumericType.INT, variable("count", VariableKind.STATE)), "$count()"),
+            argumentSet("long cast of an int", cast(NumericType.INT, NumericType.LONG, variable("count", VariableKind.STATE)), "$count()"),
+            argumentSet("double cast of an int", cast(NumericType.INT, NumericType.DOUBLE, variable("count", VariableKind.STATE)), "$count()"),
+            argumentSet("double cast of a long", cast(NumericType.LONG, NumericType.DOUBLE, variable("total", VariableKind.STATE)), "$total()"),
 
             argumentSet("length of a string", standard(StandardFunction.STRING_LENGTH, variable("name", VariableKind.STATE)), "$name().length"),
             argumentSet("length of a concatenation",
@@ -526,6 +542,10 @@ public class JsExpressionsTest {
 
     private static LiteralExpression literal(Object value, LiteralKind kind) {
         return new LiteralExpression(value, kind, AT);
+    }
+
+    private static NumericCast cast(NumericType from, NumericType to, Expression value) {
+        return new NumericCast(from, to, value, AT);
     }
 
     private static StandardCall standard(StandardFunction function, Expression... arguments) {

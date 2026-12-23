@@ -31,6 +31,7 @@ public class JavaExpressions {
             case TruncatingDivide divide -> divide(divide);
             case JavaDouble value -> javaDouble(value);
             case NonNull check -> print(check.value());
+            case NumericCast cast -> cast(cast);
             case MemberExpression member -> member(member);
             case StandardCall call -> standardCall(call);
             case ListSize size -> listSize(size);
@@ -146,6 +147,10 @@ public class JavaExpressions {
 
     private String divide(TruncatingDivide divide) {
         return print(divide.left()) + " / " + print(divide.right());
+    }
+
+    private String cast(NumericCast cast) {
+        return "(" + cast.to().keyword() + ") " + print(cast.value().parenthesized());
     }
 
     private String javaDouble(JavaDouble value) {

@@ -135,6 +135,13 @@ class BlueprintCodecTest {
     }
 
     @Test
+    void numericCast_isWrittenWithBothTypes() {
+        var json = BlueprintCodec.dump(Samples.unitWith(new NumericCast(NumericType.DOUBLE, NumericType.INT, Samples.ITEM, Position.NONE)));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"cast\",\"from\":\"DOUBLE\",\"to\":\"INT\",\"value\":{\"t\":\"var\",\"name\":\"task\""), json);
+    }
+
+    @Test
     void encode_producesTheDocumentedFormat() {
         var position = Samples.AT;
         var unit = new ComponentUnit(new ComponentBlueprint("app.Hello", "Hello", "Hello.java", false, null, null,
@@ -143,7 +150,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":35,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":36,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\

@@ -51,6 +51,13 @@ public class JavaExpressionsTest {
             argumentSet("member of a non-null condition",
                     new MemberExpression("title", new NonNull(new ConditionExpression(variable("open", VariableKind.STATE), variable("a", VariableKind.STATE), variable("b", VariableKind.STATE), AT)), AT),
                     "(self.open ? self.a : self.b).title()"),
+            argumentSet("int cast of a double", cast(NumericType.DOUBLE, NumericType.INT, variable("ratio", VariableKind.STATE)), "(int) self.ratio"),
+            argumentSet("long cast of a double", cast(NumericType.DOUBLE, NumericType.LONG, variable("ratio", VariableKind.STATE)), "(long) self.ratio"),
+            argumentSet("double cast of an int", cast(NumericType.INT, NumericType.DOUBLE, variable("count", VariableKind.STATE)), "(double) self.count"),
+            argumentSet("int cast of a sum",
+                    cast(NumericType.LONG, NumericType.INT, binary(variable("total", VariableKind.STATE), BinaryOperator.ADD, literal(1L, LiteralKind.LONG))),
+                    "(int) (self.total + 1L)"),
+            argumentSet("int cast of a negation", cast(NumericType.DOUBLE, NumericType.INT, new UnaryExpression(UnaryOperator.NEGATE, variable("ratio", VariableKind.STATE), AT)), "(int) -self.ratio"),
 
             argumentSet("length of a string", standard(StandardFunction.STRING_LENGTH, variable("name", VariableKind.STATE)), "self.name.length()"),
             argumentSet("length of a concatenation",
@@ -172,6 +179,10 @@ public class JavaExpressionsTest {
 
     private static LiteralExpression literal(Object value, LiteralKind kind) {
         return new LiteralExpression(value, kind, AT);
+    }
+
+    private static NumericCast cast(NumericType from, NumericType to, Expression value) {
+        return new NumericCast(from, to, value, AT);
     }
 
     private static StandardCall standard(StandardFunction function, Expression... arguments) {
