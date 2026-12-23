@@ -85,7 +85,17 @@ public final class Constructors {
 
         return binding;
     }
-    
+
+    public LookupResult lookupOf(TypeElement owner) {
+        return lookup.find(owner.getQualifiedName().toString());
+    }
+
+    public boolean isCallback(VariableElement field) {
+        if (javac.isAssignable(field.asType(), CSS_VALUE)) return false;
+
+        return javac.isAssignable(field.asType(), HANDLER) || isFunctionalInterface(field.asType());
+    }
+
     public boolean setsFromParameter(ExecutableElement constructor, VariableElement field) {
         return sourceBindingOf(constructor).parameters().stream()
                 .flatMap(parameter -> parameter.targets().stream())
@@ -130,10 +140,6 @@ public final class Constructors {
             case ComponentUnit component -> component.blueprint().props();
             case HeadUnit head -> head.blueprint().props();
         };
-    }
-
-    public LookupResult lookupOf(TypeElement owner) {
-        return lookup.find(owner.getQualifiedName().toString());
     }
 
     private List<ParameterBinding> parametersOf(ExecutableElement constructor) {
@@ -214,12 +220,6 @@ public final class Constructors {
 
     private PropField prop(VariableElement field) {
         return new PropField(nameOf(field), javac.printedName(field.asType()), isCallback(field));
-    }
-
-    private boolean isCallback(VariableElement field) {
-        if (javac.isAssignable(field.asType(), CSS_VALUE)) return false;
-
-        return javac.isAssignable(field.asType(), HANDLER) || isFunctionalInterface(field.asType());
     }
 
     private boolean isFunctionalInterface(TypeMirror type) {

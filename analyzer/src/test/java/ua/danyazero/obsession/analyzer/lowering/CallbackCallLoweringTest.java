@@ -102,7 +102,7 @@ public class CallbackCallLoweringTest {
         var variables = new VariableLowering(fx.javac, new LiteralLowering(fx.javac, diagnostics), new Constructors(fx.javac), diagnostics);
         var handlers = new HandlerLowering(fx.javac, values, variables, new StatementLowering(fx.javac, values, diagnostics), diagnostics);
 
-        return handlers.lower(invocation.getArguments().getFirst(), fx.javac.methodOf(scope), scope);
+        return handlers.lowerEvent(invocation.getArguments().getFirst(), fx.javac.methodOf(scope).getParameters().getFirst().asType(), scope);
     }
 
     private ValueLowering values(JavacFixture fx) {

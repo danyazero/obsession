@@ -35,6 +35,7 @@ class ComponentChecks {
         reportConstructorBodies(type);
         reportDollarNames(type);
         reportBoundFields(type);
+        reportStateHandlers(type);
         reportPage(type);
     }
 
@@ -147,6 +148,14 @@ class ComponentChecks {
             }
             if (javac.isReactiveList(field.asType())) {
                 diagnostics.error(at, ErrorCode.COMPONENT_BOUND_LIST, name);
+            }
+        }
+    }
+
+    private void reportStateHandlers(TypeElement type) {
+        for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
+            if (field.getAnnotation(State.class) != null && constructors.isCallback(field)) {
+                diagnostics.error(javac.pathOf(field), ErrorCode.COMPONENT_STATE_HANDLER, field.getSimpleName().toString());
             }
         }
     }

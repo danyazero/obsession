@@ -371,6 +371,12 @@ public enum ErrorCode {
             + "uses the item itself as the key, so a list of records must give a field of the record "
             + "as the key, written each(TaskData::id, task -> new Task(task))."),
 
+    VIEW_CALLBACK_ARGUMENT_CONDITIONAL(
+            "'%s' selects a callback for a component with a ternary. A callback of a component stays the same while "
+            + "the component exists, so it cannot depend on a value. Pass one callback and put the condition into "
+            + "it, for example () -> { if (editing) save(); else edit(); }. A ternary can select the handler of an "
+            + "event, for example onClick(editing ? save : edit)."),
+
     VIEW_SLOT_IN_LIST(
             "Component '%s' shows the content '%s' inside a list. The content is shown once, and a row repeats, "
             + "so show it outside the list."),
@@ -388,6 +394,11 @@ public enum ErrorCode {
             "The initializer of @State field '%s' reads the field '%s'. When the browser creates the component, "
             + "it computes the first state from the initializers alone, before any field has a value. Use a "
             + "literal or a constant, or take the value as a constructor parameter."),
+
+    COMPONENT_STATE_HANDLER(
+            "@State field '%s' contains a function. The server writes the state into the page as data, and a function "
+            + "is not data. Keep a boolean or an enum in the state, and select the handler at the event, for example "
+            + "onClick(editing ? save : edit)."),
 
     COMPONENT_LOADER_NOT_VOID(
             "Loader '%s' returns a value. The renderer calls a loader for the state that it writes, and does not "

@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.generator.js;
 
 import ua.danyazero.obsession.blueprint.*;
+import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
@@ -361,7 +362,8 @@ public class JsComponent {
     }
 
     private void events(JsWriter js, BoundElement element) {
-        for (var event : element.events()) {
+        for (int i = 0; i < element.events().size(); i++) {
+            var event = element.events().get(i);
             if (event.delegated()) {
                 delegated.add(event.jsName());
             }
@@ -372,8 +374,28 @@ public class JsComponent {
                 case HandlerExpression handler -> handler(js, before, handler, after);
                 case VariableExpression variable when variable.kind() == VariableKind.PROP ->
                         js.line(before + expressions.value(variable) + after);
+                case ConditionExpression choice -> {
+                    var name = JsNames.choice(element.address(), i);
+                    js.open("const " + name + " = () => {");
+                    chosen(js, choice);
+                    js.close("};");
+                    js.line(before + "(event) => " + name + "()?.(event)" + after);
+                }
                 default -> throw new IllegalArgumentException("The event '" + event.htmlName() + "' has no handler expression and no callback prop, but " + event.handler());
             }
+        }
+    }
+
+    private void chosen(JsWriter js, Expression value) {
+        switch (value) {
+            case HandlerExpression handler -> handler(js, "return ", handler, ";");
+            case ConditionExpression choice -> {
+                js.open("if (" + expressions.value(choice.condition()) + ") {");
+                chosen(js, choice.left());
+                js.close("}");
+                chosen(js, choice.right());
+            }
+            default -> js.line("return " + expressions.value(value) + ";");
         }
     }
 

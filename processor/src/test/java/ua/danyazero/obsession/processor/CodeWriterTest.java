@@ -967,6 +967,96 @@ public class CodeWriterTest {
         assertTrue(bundle.contains("$count(0);"), bundle);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "it.onClick(save), new Child((editing ? save : edit))",
+            "it.onClick(save), new Child(editing ? save : null)",
+            "it.onClick(save), new Child(editing ? () -> editing = false : () -> editing = true)"
+    })
+    void callbackOfAComponentThatATernarySelects_isReportedOneTime(String view) {
+        var result = Compilation.run(processor, HEADER + selectedHandler(view));
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("OBS-VIEW-CALLBACK-ARGUMENT-CONDITIONAL"), result.errors().toString());
+    }
+
+    @Test
+    void ternaryOfAnEvent_selectsTheCallbackAtTheEvent_andTheCallbacksStayPlainProps() {
+        var result = Compilation.run(processor, HEADER + selectedHandler("it.onClick(editing ? save : null), new Child(edit)"));
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("""
+                  const h0_0 = () => {
+                    if ($editing()) {
+                      return p.save;
+                    }
+                    return null;
+                  };
+                  u.listen(e0, "click", (event) => h0_0()?.(event), true);
+                  u.listen(e1, "click", p.edit, true);
+                """), bundle);
+    }
+
+    @Test
+    void ternaryOfAnEvent_inAPlacedComponent_selectsTheHandlersOfTheParent() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() { return div(new Child(count > 0, () -> count = 0, null), Text.of(count)); }
+                }
+                class Child implements ReactiveComponent {
+                    boolean active;
+                    ua.danyazero.obsession.api.action.BrowserHandler clear;
+                    ua.danyazero.obsession.api.action.BrowserHandler other;
+                    Child(boolean active, ua.danyazero.obsession.api.action.BrowserHandler clear, ua.danyazero.obsession.api.action.BrowserHandler other) {
+                        this.active = active;
+                        this.clear = clear;
+                        this.other = other;
+                    }
+                    public ReactiveView render() { return div(it -> it.onClick(active ? clear : other), Text.of("x")); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("if (($count() > 0)) {\n      return () => {"), bundle);
+        assertTrue(bundle.contains("    return null;\n  };"), bundle);
+    }
+
+    @Test
+    void ternaryOfServerHandlers_keepsTheStatusOfEachOne() {
+        var result = Compilation.run(processor, HEADER + """
+                interface Notes { void save(); void clear(); }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State boolean editing;
+                    public ReactiveView render() { return div(it -> it.onClick(editing ? this::save : this::clear), Text.of("x")); }
+                    void save(Notes notes) { notes.save(); }
+                    void clear(Notes notes) { notes.clear(); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("if ($editing()) {\n      return queue(status$save, async () => {"), bundle);
+        assertTrue(bundle.contains("    return queue(status$clear, async () => {"), bundle);
+    }
+
+    @Test
+    void conditionInsideAHandler_isAccepted_asTheErrorOfATernaryRecommends() {
+        var result = Compilation.run(processor, HEADER
+                + selectedHandler("it.onClick(save), new Child(() -> { if (editing) save.accept(); else toggle(); })"));
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("if ($editing()) {\n        p.save();\n      } else {"), bundle);
+    }
+
     @Test
     void listWithAnEmptyView_calculatesItsQueryOneTime_onTheServerAndInTheBrowser() {
         var result = Compilation.run(processor, HEADER + """
@@ -1956,6 +2046,30 @@ public class CodeWriterTest {
         assertEquals(List.of(), withActions.errors());
         assertTrue(withActions.generatedSource("Counter$$Actions").isPresent(), withActions.files().toString());
         assertTrue(without.resource(ActionIndex.FILE).isEmpty(), without.files().toString());
+    }
+
+    private static String selectedHandler(String view) {
+        return """
+                import ua.danyazero.obsession.api.action.BrowserHandler;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() { return div(new Form(() -> count++, () -> count--), Text.of(count)); }
+                }
+                class Form implements ReactiveComponent {
+                    @State boolean editing;
+                    BrowserHandler save;
+                    BrowserHandler edit;
+                    Form(BrowserHandler save, BrowserHandler edit) { this.save = save; this.edit = edit; }
+                    void toggle() { editing = !editing; }
+                    public ReactiveView render() { return div(it -> %s); }
+                }
+                class Child implements ReactiveComponent {
+                    BrowserHandler clear;
+                    Child(BrowserHandler clear) { this.clear = clear; }
+                    public ReactiveView render() { return div(it -> it.onClick(clear), Text.of("x")); }
+                }
+                """.formatted(view);
     }
 
     private static String optionalHandler(String argument, String state) {

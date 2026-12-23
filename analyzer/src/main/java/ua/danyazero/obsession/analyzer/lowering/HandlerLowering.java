@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
+import com.sun.source.tree.ConditionalExpressionTree;
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MemberReferenceTree;
@@ -25,6 +26,7 @@ import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.Load;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
@@ -54,12 +56,16 @@ public class HandlerLowering {
         this.diagnostics = diagnostics;
     }
 
-    public Expression lower(
+    public Expression lowerEvent(
         ExpressionTree tree,
-        ExecutableElement attribute,
-        Scope scope 
+        TypeMirror attribute,
+        Scope scope
     ) {
-        return lower(tree, attribute.getParameters().getFirst().asType(), scope);
+        return switch (tree) {
+            case ParenthesizedTree parenthesized -> lowerEvent(parenthesized.getExpression(), attribute, scope.at(parenthesized));
+            case ConditionalExpressionTree conditional -> choice(conditional, attribute, scope.at(conditional));
+            default -> lower(tree, attribute, scope);
+        };
     }
 
     public Expression lower(
@@ -75,10 +81,21 @@ public class HandlerLowering {
         }
         return switch (tree) {
             case ParenthesizedTree parenthesized -> lower(parenthesized.getExpression(), attribute, scope.at(parenthesized));
+            case ConditionalExpressionTree conditional ->
+                    diagnostics.error(scope.advance(conditional), ErrorCode.VIEW_CALLBACK_ARGUMENT_CONDITIONAL, conditional);
             case LambdaExpressionTree lambda -> lambda(lambda, attribute, scope);
             case MemberReferenceTree ref -> inlineHandler(ref, attribute, scope);
             default -> values.lower(tree, scope);
         };
+    }
+
+    private Expression choice(ConditionalExpressionTree tree, TypeMirror attribute, Scope scope) {
+        var condition = values.lowerUnboxed(tree.getCondition(), scope);
+        var whenTrue = lowerEvent(tree.getTrueExpression(), attribute, scope);
+        var whenFalse = lowerEvent(tree.getFalseExpression(), attribute, scope);
+        if (condition.isError() || whenTrue.isError() || whenFalse.isError()) return Expression.ERROR;
+
+        return new ConditionExpression(condition, whenTrue, whenFalse, javac.positionOf(scope.path()));
     }
 
     private Expression inlineHandler(MemberReferenceTree ref, TypeMirror attribute, Scope scope) {

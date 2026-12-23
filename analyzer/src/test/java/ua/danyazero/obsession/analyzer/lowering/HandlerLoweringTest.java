@@ -22,6 +22,7 @@ import ua.danyazero.obsession.blueprint.expression.IfStatement;
 import ua.danyazero.obsession.blueprint.expression.ServerRun;
 import ua.danyazero.obsession.blueprint.expression.TryStatement;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.LocalDeclaration;
@@ -175,6 +176,17 @@ class HandlerLoweringTest {
 
         assertFalse(result.isError());
         assertFalse(result instanceof HandlerExpression);
+    }
+
+    @Test
+    void ternaryOfAnEvent_isAChoiceOfHandlers_alsoInParentheses() throws Exception {
+        var choice = assertInstanceOf(ConditionExpression.class,
+                lower("onClick", "(count > 0 ? this::inc : (count < 0 ? () -> count++ : null))", "void inc() { count++; }"));
+
+        assertEquals("inc", assertInstanceOf(HandlerExpression.class, choice.left()).name());
+        var nested = assertInstanceOf(ConditionExpression.class, choice.right());
+        assertInstanceOf(HandlerExpression.class, nested.left());
+        assertTrue(LiteralExpression.isNull(nested.right()));
     }
 
     @Test
@@ -587,7 +599,7 @@ class HandlerLoweringTest {
         var variables = new VariableLowering(fx.javac, literals, new Constructors(fx.javac), diagnostics);
         var handlers = new HandlerLowering(fx.javac, values, variables, statements, diagnostics);
 
-        return handlers.lower(invocation.getArguments().getFirst(), fx.javac.methodOf(scope), scope);
+        return handlers.lowerEvent(invocation.getArguments().getFirst(), fx.javac.methodOf(scope).getParameters().getFirst().asType(), scope);
     }
 
     private void stubErrors() {

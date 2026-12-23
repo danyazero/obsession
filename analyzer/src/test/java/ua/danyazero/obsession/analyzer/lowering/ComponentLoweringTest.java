@@ -757,6 +757,20 @@ class ComponentLoweringTest {
     }
 
     @Test
+    void functionInTheState_isReported_atItsField() throws Exception {
+        lower("""
+                class T implements ReactiveComponent {
+                    @State Runnable action;
+                    @State int count;
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_STATE_HANDLER), eq("action"));
+        verify(diagnostics, times(1)).error(any(), eq(ErrorCode.COMPONENT_STATE_HANDLER), any(Object[].class));
+    }
+
+    @Test
     void boundList_isReported() throws Exception {
         lower("""
                 import ua.danyazero.obsession.api.list.ReactiveList;

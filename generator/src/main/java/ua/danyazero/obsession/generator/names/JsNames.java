@@ -28,6 +28,10 @@ public final class JsNames {
         return "e" + address.value();
     }
 
+    public static String choice(Address address, int event) {
+        return "h" + address.value() + "_" + event;
+    }
+
     private static String requireJava(String name) {
         if (!isIdentifier(name) || name.indexOf('$') >= 0) {
             throw new IllegalArgumentException("A java name without '$' is necessary, but it is '" + name + "'");
