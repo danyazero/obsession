@@ -68,6 +68,7 @@ public class JsExpressions {
             case ConditionExpression condition -> condition(js, condition);
             case ParenthesisExpression parenthesis -> parenthesis(js, parenthesis);
             case TruncatingDivide divide -> divide(js, divide);
+            case IntegralRemainder remainder -> remainder(js, remainder);
             case JavaDouble value -> javaDouble(js, value);
             case NonNull check -> nonNull(js, check);
             case NumericCast cast -> cast(js, cast);
@@ -348,10 +349,18 @@ public class JsExpressions {
     }
 
     private void divide(JsWriter js, TruncatingDivide divide) {
-        js.write(runtime(RuntimeName.INT_DIVIDE) + "(");
-        value(js, argument(divide.left()));
+        integral(js, RuntimeName.INT_DIVIDE, divide.left(), divide.right());
+    }
+
+    private void remainder(JsWriter js, IntegralRemainder remainder) {
+        integral(js, RuntimeName.INT_REMAINDER, remainder.left(), remainder.right());
+    }
+
+    private void integral(JsWriter js, RuntimeName helper, Expression left, Expression right) {
+        js.write(runtime(helper) + "(");
+        value(js, argument(left));
         js.write(", ");
-        value(js, argument(divide.right()));
+        value(js, argument(right));
         js.write(")");
     }
 

@@ -5,6 +5,7 @@ public enum BinaryOperator {
     SUBTRACT("-"),
     DIVIDE("/"),
     MULTIPLY("*"),
+    REMAINDER("%"),
     EQUAL("=="),
     NOT_EQUAL("!="),
     GREATER(">"),

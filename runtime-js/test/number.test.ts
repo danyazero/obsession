@@ -1,11 +1,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { JavaException } from "../src/errors.ts";
-import { formatDouble, intDivide, toInt, toLong } from "../src/number.ts";
+import { formatDouble, intDivide, intRemainder, toInt, toLong } from "../src/number.ts";
 
 type Case = { name: string; input: string; expected: string };
 
 type Division = { name: string; dividend: number; divisor: number; quotient: number | null };
+
+type Remainders = {
+    integral: { name: string; dividend: number; divisor: number; remainder: number | null }[];
+    floating: { name: string; dividend: string; divisor: string; remainder: string }[];
+};
 
 type IntOperation = { name: string; operator: string; left: number; right: number; result: number };
 
@@ -47,6 +52,31 @@ describe("division of an int", () => {
         expect(thrown).toBeInstanceOf(JavaException);
         expect((thrown as JavaException).types).toContain("java.lang.ArithmeticException");
         expect((thrown as JavaException).types).toContain("java.lang.RuntimeException");
+    });
+});
+
+describe("remainder", () => {
+    const remainders = fixture<Remainders>("remainder.json");
+
+    test.each(remainders.integral)("of an integral number: $name", ({ dividend, divisor, remainder }) => {
+        if (remainder === null) {
+            expect(() => intRemainder(dividend, divisor)).toThrow(JavaException);
+            expect(() => intRemainder(dividend, divisor)).toThrow("/ by zero");
+            return;
+        }
+
+        expect(intRemainder(dividend, divisor)).toBe(remainder);
+    });
+
+    test.each(remainders.floating)("of a double, as the generator prints it: $name", ({ dividend, divisor, remainder }) => {
+        expect(Number(dividend) % Number(divisor)).toBe(Number(remainder));
+    });
+
+    test("remainder by zero throws ArithmeticException, as in Java", () => {
+        const thrown = (() => { try { intRemainder(1, 0); } catch (error) { return error; } })();
+
+        expect(thrown).toBeInstanceOf(JavaException);
+        expect((thrown as JavaException).types).toContain("java.lang.ArithmeticException");
     });
 });
 

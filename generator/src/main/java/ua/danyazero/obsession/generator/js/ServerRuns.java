@@ -110,6 +110,10 @@ final class ServerRuns {
                 collect(divide.left(), parts, helpers);
                 collect(divide.right(), parts, helpers);
             }
+            case IntegralRemainder remainder -> {
+                collect(remainder.left(), parts, helpers);
+                collect(remainder.right(), parts, helpers);
+            }
             case JavaDouble number -> collect(number.value(), parts, helpers);
             case NonNull check -> collect(check.value(), parts, helpers);
             case NumericCast cast -> collect(cast.value(), parts, helpers);

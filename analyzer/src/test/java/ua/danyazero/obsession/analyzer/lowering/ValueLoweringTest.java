@@ -463,7 +463,38 @@ public class ValueLoweringTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
+            "int r = n % 3;          | IntegralRemainder",
+            "long r = l % 3;         | IntegralRemainder",
+            "int r = s % b;          | IntegralRemainder",
+            "int r = i % 3;          | IntegralRemainder",
+            "double r = d % 2;       | BinaryExpression",
+            "double r = n % 2.5;     | BinaryExpression",
+    })
+    void remainder_isIntegralForAnIntegralType_andTheJavaScriptRemainderOtherwise(String member, String remainder) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { int n = 7; long l = 7; short s = 7; byte b = 2; Integer i = 7; double d = 7.5; " + member + " }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertEquals(remainder, result.getClass().getSimpleName());
+        if (result instanceof BinaryExpression binary) {
+            assertEquals(BinaryOperator.REMAINDER, binary.kind());
+        }
+    }
+
+    @Test
+    void remainderOfAWrapper_checksTheWrapperForNull() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { Integer i = 7; int r = i % 3; }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertInstanceOf(NonNull.class, assertInstanceOf(IntegralRemainder.class, result).left());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
             "int a = 1; a += 1.5;     | DOUBLE | INT  | BinaryExpression",
+            "int a = 1; a %= 2.5;     | DOUBLE | INT  | BinaryExpression",
+            "short a = 1; a %= 3;     | INT    | SHORT | IntegralRemainder",
             "int a = 1; a -= l;       | LONG   | INT  | BinaryExpression",
             "long a = 1; a *= 1.5;    | DOUBLE | LONG | BinaryExpression",
             "short a = 1; a += 1;     | INT    | SHORT | ArithmeticResult",
@@ -491,6 +522,9 @@ public class ValueLoweringTest {
             "int a = 1; a /= 2;      | ArithmeticResult",
             "long a = 1; a += 1;     | BinaryExpression",
             "long a = 1; a /= 2;     | TruncatingDivide",
+            "int a = 1; a %= 2;      | IntegralRemainder",
+            "long a = 1; a %= l;     | IntegralRemainder",
+            "double a = 1; a %= 2;   | BinaryExpression",
             "double a = 1; a += 1;   | BinaryExpression",
             "double a = 1; a /= l;   | BinaryExpression",
             "Integer a = 1; a += 1;  | ArithmeticResult",
@@ -536,11 +570,11 @@ public class ValueLoweringTest {
         when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), any(Object[].class)))
                 .thenReturn(Expression.ERROR);
         var result = lowerCompoundAssignment("""
-                class T { void m() { int a = 0; a %= 2; } }
+                class T { void m() { int a = 0; a <<= 2; } }
                 """, diagnostics);
 
         assertSame(Expression.ERROR, result);
-        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), eq(Tree.Kind.REMAINDER_ASSIGNMENT));
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), eq(Tree.Kind.LEFT_SHIFT_ASSIGNMENT));
     }
 
     @Test
@@ -1245,10 +1279,10 @@ public class ValueLoweringTest {
         var diagnostics = mock(Diagnostics.class);
         when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), any(Object[].class)))
                 .thenReturn(Expression.ERROR);
-        var result = lower("class T { int x = 7 % 2; }", "x", diagnostics);
+        var result = lower("class T { int x = 7 << 2; }", "x", diagnostics);
 
         assertSame(Expression.ERROR, result);
-        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), eq(Tree.Kind.REMAINDER));
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), eq(Tree.Kind.LEFT_SHIFT));
     }
 
     @Test
@@ -1349,11 +1383,11 @@ public class ValueLoweringTest {
         when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), any(Object[].class)))
                 .thenReturn(Expression.ERROR);
         var result = lower("""
-                class T { int a = 1; int x = a % 2 > 0 ? 1 : 2; }
+                class T { int a = 1; int x = a << 2 > 0 ? 1 : 2; }
                 """, "x", diagnostics);
 
         assertSame(Expression.ERROR, result);
-        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), eq(Tree.Kind.REMAINDER));
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_OPERATOR_UNSUPPORTED), eq(Tree.Kind.LEFT_SHIFT));
     }
 
     @Test

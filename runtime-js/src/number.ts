@@ -62,6 +62,14 @@ export function intDivide(dividend: number, divisor: number): number {
     return quotient === 0 ? 0 : quotient;
 }
 
+export function intRemainder(dividend: number, divisor: number): number {
+    if (divisor === 0) throw new JavaException("/ by zero", ARITHMETIC);
+
+    const remainder = dividend % divisor;
+
+    return remainder === 0 ? 0 : remainder;
+}
+
 export function toInt(value: number): number {
     return truncated(value, -2147483648, 2147483647);
 }

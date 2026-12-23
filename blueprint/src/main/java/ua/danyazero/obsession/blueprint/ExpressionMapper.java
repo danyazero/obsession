@@ -14,6 +14,7 @@ public class ExpressionMapper {
         return switch (node) {
             case BinaryExpression it -> binary(f, it);
             case TruncatingDivide it -> truncatingDivide(f, it);
+            case IntegralRemainder it -> integralRemainder(f, it);
             case JavaDouble it -> javaDouble(f, it);
             case NonNull it -> new NonNull(f.apply(it.value()));
             case NumericCast it -> new NumericCast(it.from(), it.to(), f.apply(it.value()), it.position());
@@ -185,6 +186,10 @@ public class ExpressionMapper {
 
     private static TruncatingDivide truncatingDivide(Function<Expression, Expression> f, TruncatingDivide it) {
         return new TruncatingDivide(f.apply(it.left()), f.apply(it.right()), it.position());
+    }
+
+    private static IntegralRemainder integralRemainder(Function<Expression, Expression> f, IntegralRemainder it) {
+        return new IntegralRemainder(f.apply(it.left()), f.apply(it.right()), it.position());
     }
 
     private static AssignmentExpression assignment(Function<Expression, Expression> f, AssignmentExpression it) {

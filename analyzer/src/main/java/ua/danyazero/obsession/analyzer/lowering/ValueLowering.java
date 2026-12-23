@@ -467,6 +467,9 @@ public class ValueLowering {
             case DIVIDE -> inJavaType(javac.isIntegral(type)
                     ? new TruncatingDivide(operation.left(), operation.right(), operation.position())
                     : operation, type);
+            case REMAINDER -> javac.isIntegral(type)
+                    ? new IntegralRemainder(operation.left(), operation.right(), operation.position())
+                    : operation;
             default -> operation;
         };
     }
@@ -516,6 +519,7 @@ public class ValueLowering {
             case MINUS_ASSIGNMENT -> BinaryOperator.SUBTRACT;
             case DIVIDE_ASSIGNMENT -> BinaryOperator.DIVIDE;
             case MULTIPLY_ASSIGNMENT -> BinaryOperator.MULTIPLY;
+            case REMAINDER_ASSIGNMENT -> BinaryOperator.REMAINDER;
             default -> null;
         });
     }
@@ -526,6 +530,7 @@ public class ValueLowering {
             case MINUS -> BinaryOperator.SUBTRACT;
             case DIVIDE -> BinaryOperator.DIVIDE;
             case MULTIPLY -> BinaryOperator.MULTIPLY;
+            case REMAINDER -> BinaryOperator.REMAINDER;
             case CONDITIONAL_OR -> BinaryOperator.OR;
             case CONDITIONAL_AND -> BinaryOperator.AND;
             case EQUAL_TO -> BinaryOperator.EQUAL;

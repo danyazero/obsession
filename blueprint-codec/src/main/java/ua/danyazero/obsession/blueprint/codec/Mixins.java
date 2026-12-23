@@ -20,6 +20,7 @@ final class Mixins {
     @JsonSubTypes({
             @Type(value = BinaryExpression.class, name = "bin"),
             @Type(value = TruncatingDivide.class, name = "tdiv"),
+            @Type(value = IntegralRemainder.class, name = "irem"),
             @Type(value = JavaDouble.class, name = "jdbl"),
             @Type(value = NonNull.class, name = "nn"),
             @Type(value = NumericCast.class, name = "cast"),

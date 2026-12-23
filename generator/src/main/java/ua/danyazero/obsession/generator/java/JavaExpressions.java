@@ -29,6 +29,7 @@ public class JavaExpressions {
             case ConditionExpression condition -> condition(condition);
             case ParenthesisExpression parenthesis -> parenthesis(parenthesis);
             case TruncatingDivide divide -> divide(divide);
+            case IntegralRemainder remainder -> remainder(remainder);
             case JavaDouble value -> javaDouble(value);
             case NonNull check -> print(check.value());
             case NumericCast cast -> cast(cast);
@@ -148,6 +149,10 @@ public class JavaExpressions {
 
     private String divide(TruncatingDivide divide) {
         return print(divide.left()) + " / " + print(divide.right());
+    }
+
+    private String remainder(IntegralRemainder remainder) {
+        return print(remainder.left()) + " % " + print(remainder.right());
     }
 
     private String cast(NumericCast cast) {

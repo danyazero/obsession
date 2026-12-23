@@ -311,6 +311,38 @@ public class CodeWriterTest {
     }
 
     @Test
+    void remainder_isPrintedForTheServerAndForTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int cents = 1299;
+                    @State double angle = 0;
+                    @State short tick = 0;
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(() -> {
+                                    cents %= 100;
+                                    angle = (angle + 45) % 360;
+                                    tick %= 3;
+                                }),
+                                Text.of(cents / 100 + "." + cents % 100));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("self.cents % 100"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("intRemainder($cents(), 100)"), bundle);
+        assertTrue(bundle.contains("$cents(intRemainder($cents(), 100));"), bundle);
+        assertTrue(bundle.contains("$angle(($angle() + 45) % 360);"), bundle);
+        assertTrue(bundle.contains("$tick((intRemainder($tick(), 3) << 16) >> 16);"), bundle);
+    }
+
+    @Test
     void intArithmetic_wrapsInTheBrowserLikeJava() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/")

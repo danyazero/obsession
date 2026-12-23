@@ -1,0 +1,35 @@
+{
+    "integral": [
+        {"name": "exact", "dividend": 6, "divisor": 3, "remainder": 0},
+        {"name": "positive", "dividend": 7, "divisor": 3, "remainder": 1},
+        {"name": "negative dividend keeps its sign", "dividend": -7, "divisor": 3, "remainder": -1},
+        {"name": "negative divisor does not change the sign", "dividend": 7, "divisor": -3, "remainder": 1},
+        {"name": "both negative", "dividend": -7, "divisor": -3, "remainder": -1},
+        {"name": "zero from a negative dividend is not negative zero", "dividend": -6, "divisor": 3, "remainder": 0},
+        {"name": "smaller dividend", "dividend": 2, "divisor": 5, "remainder": 2},
+        {"name": "zero dividend", "dividend": 0, "divisor": 5, "remainder": 0},
+        {"name": "smallest int by minus one", "dividend": -2147483648, "divisor": -1, "remainder": 0},
+        {"name": "smallest int by the largest", "dividend": -2147483648, "divisor": 2147483647, "remainder": -1},
+        {"name": "long in the safe range", "dividend": 9007199254740991, "divisor": 10, "remainder": 1},
+        {"name": "negative long in the safe range", "dividend": -9007199254740991, "divisor": 1000000007, "remainder": -191690598},
+        {"name": "by zero", "dividend": 5, "divisor": 0, "remainder": null},
+        {"name": "zero by zero", "dividend": 0, "divisor": 0, "remainder": null},
+        {"name": "negative by zero", "dividend": -5, "divisor": 0, "remainder": null}
+    ],
+    "floating": [
+        {"name": "fraction", "dividend": "5.5", "divisor": "2.0", "remainder": "1.5"},
+        {"name": "negative dividend keeps its sign", "dividend": "-5.5", "divisor": "2.0", "remainder": "-1.5"},
+        {"name": "negative divisor does not change the sign", "dividend": "5.5", "divisor": "-2.0", "remainder": "1.5"},
+        {"name": "zero from a negative dividend is negative zero", "dividend": "-4.0", "divisor": "2.0", "remainder": "-0.0"},
+        {"name": "negative zero dividend", "dividend": "-0.0", "divisor": "2.0", "remainder": "-0.0"},
+        {"name": "inexact divisor", "dividend": "0.1", "divisor": "0.03", "remainder": "0.010000000000000009"},
+        {"name": "by zero", "dividend": "1.0", "divisor": "0.0", "remainder": "NaN"},
+        {"name": "by negative zero", "dividend": "1.0", "divisor": "-0.0", "remainder": "NaN"},
+        {"name": "infinite dividend", "dividend": "Infinity", "divisor": "2.0", "remainder": "NaN"},
+        {"name": "by infinity", "dividend": "3.0", "divisor": "Infinity", "remainder": "3.0"},
+        {"name": "by negative infinity", "dividend": "-3.0", "divisor": "-Infinity", "remainder": "-3.0"},
+        {"name": "not a number", "dividend": "NaN", "divisor": "2.0", "remainder": "NaN"},
+        {"name": "large dividend", "dividend": "1.0E300", "divisor": "3.0", "remainder": "0.0"},
+        {"name": "tiny divisor", "dividend": "1.0", "divisor": "4.9E-324", "remainder": "0.0"}
+    ]
+}

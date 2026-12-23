@@ -142,6 +142,20 @@ class BlueprintCodecTest {
     }
 
     @Test
+    void integralRemainder_isWrittenWithBothOperands() {
+        var json = BlueprintCodec.dump(Samples.unitWith(new IntegralRemainder(Samples.ITEM, Samples.ITEM, Position.NONE)));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"irem\",\"left\":{\"t\":\"var\",\"name\":\"task\""), json);
+    }
+
+    @Test
+    void remainderOperator_isWrittenByItsName() {
+        var json = BlueprintCodec.dump(Samples.unitWith(new BinaryExpression(Samples.ITEM, BinaryOperator.REMAINDER, Samples.ITEM, Position.NONE)));
+
+        assertTrue(json.contains("\"kind\":\"REMAINDER\""), json);
+    }
+
+    @Test
     void numericCast_isWrittenWithBothTypes() {
         var json = BlueprintCodec.dump(Samples.unitWith(new NumericCast(NumericType.DOUBLE, NumericType.INT, Samples.ITEM, Position.NONE)));
 
@@ -157,7 +171,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":39,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":40,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\

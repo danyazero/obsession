@@ -72,6 +72,8 @@ final class Samples {
         return List.of(
                 new BinaryExpression(COUNT, BinaryOperator.ADD, ONE, AT),
                 new TruncatingDivide(COUNT, ONE, AT),
+                new IntegralRemainder(COUNT, ONE, AT),
+                new BinaryExpression(COUNT, BinaryOperator.REMAINDER, ONE, AT),
                 new JavaDouble(ONE),
                 new NonNull(COUNT),
                 new NumericCast(NumericType.DOUBLE, NumericType.INT, COUNT, AT),

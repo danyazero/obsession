@@ -7,7 +7,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 
 public sealed interface Expression
-        permits ArithmeticResult, AssignmentExpression, Attribute, BinaryExpression, BlockExpression, CallbackCall, ComponentReference, ConditionExpression, EachNode, ElementNode, EnumConstantExpression, ErrorExpression, EventAttribute, HandlerExpression, HeadNode, IfStatement, ItemPlace, JavaDouble, LetExpression, StandardCall, ListAdd, ListQuery, ListSize, ListValue, LiteralExpression, LocalDeclaration, MemberExpression, NonNull, NumericCast, ParenthesisExpression, RecordPatch, RecordValue, RefAction, RefRead, ReturnStatement, ServerRun, SlotExpression, StatusExpression, StyleVariable, TextNode, TruncatingDivide, TryStatement, UnaryExpression, VariableExpression {
+        permits ArithmeticResult, AssignmentExpression, Attribute, BinaryExpression, BlockExpression, CallbackCall, ComponentReference, ConditionExpression, EachNode, ElementNode, EnumConstantExpression, ErrorExpression, EventAttribute, HandlerExpression, HeadNode, IfStatement, IntegralRemainder, ItemPlace, JavaDouble, LetExpression, StandardCall, ListAdd, ListQuery, ListSize, ListValue, LiteralExpression, LocalDeclaration, MemberExpression, NonNull, NumericCast, ParenthesisExpression, RecordPatch, RecordValue, RefAction, RefRead, ReturnStatement, ServerRun, SlotExpression, StatusExpression, StyleVariable, TextNode, TruncatingDivide, TryStatement, UnaryExpression, VariableExpression {
 
     ErrorExpression ERROR = new ErrorExpression();
 
@@ -49,6 +49,7 @@ public sealed interface Expression
             case BinaryExpression ignored -> true;
             case UnaryExpression ignored -> true;
             case TruncatingDivide ignored -> true;
+            case IntegralRemainder ignored -> true;
             case JavaDouble ignored -> true;
             case NumericCast ignored -> true;
             case ArithmeticResult ignored -> true;
