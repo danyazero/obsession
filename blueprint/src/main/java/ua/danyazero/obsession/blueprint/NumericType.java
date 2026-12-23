@@ -1,6 +1,8 @@
 package ua.danyazero.obsession.blueprint;
 
 public enum NumericType {
+    BYTE("byte"),
+    SHORT("short"),
     INT("int"),
     LONG("long"),
     DOUBLE("double");

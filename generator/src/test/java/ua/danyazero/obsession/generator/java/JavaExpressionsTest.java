@@ -56,6 +56,8 @@ public class JavaExpressionsTest {
             argumentSet("int cast of a double", cast(NumericType.DOUBLE, NumericType.INT, variable("ratio", VariableKind.STATE)), "(int) self.ratio"),
             argumentSet("long cast of a double", cast(NumericType.DOUBLE, NumericType.LONG, variable("ratio", VariableKind.STATE)), "(long) self.ratio"),
             argumentSet("double cast of an int", cast(NumericType.INT, NumericType.DOUBLE, variable("count", VariableKind.STATE)), "(double) self.count"),
+            argumentSet("short cast of an int", cast(NumericType.INT, NumericType.SHORT, variable("count", VariableKind.STATE)), "(short) self.count"),
+            argumentSet("byte cast of a double", cast(NumericType.DOUBLE, NumericType.BYTE, variable("ratio", VariableKind.STATE)), "(byte) self.ratio"),
             argumentSet("int cast of a sum",
                     cast(NumericType.LONG, NumericType.INT, binary(variable("total", VariableKind.STATE), BinaryOperator.ADD, literal(1L, LiteralKind.LONG))),
                     "(int) (self.total + 1L)"),

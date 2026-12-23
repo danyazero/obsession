@@ -10,8 +10,8 @@ type Division = { name: string; dividend: number; divisor: number; quotient: num
 type IntOperation = { name: string; operator: string; left: number; right: number; result: number };
 
 type Casts = {
-    fromDouble: { name: string; value: string; asInt: number; asLong: number }[];
-    fromLong: { name: string; value: number; asInt: number }[];
+    fromDouble: { name: string; value: string; asInt: number; asLong: number; asShort: number; asByte: number }[];
+    fromLong: { name: string; value: number; asInt: number; asShort: number; asByte: number }[];
 };
 
 function fixture<T = Case[]>(file: string): T {
@@ -53,13 +53,17 @@ describe("division of an int", () => {
 describe("cast of a number", () => {
     const casts = fixture<Casts>("casts.json");
 
-    test.each(casts.fromDouble)("int and long of $name", ({ value, asInt, asLong }) => {
+    test.each(casts.fromDouble)("$name, as the generator prints it", ({ value, asInt, asLong, asShort, asByte }) => {
         expect(toInt(Number(value))).toBe(asInt);
         expect(toLong(Number(value))).toBe(asLong);
+        expect((toInt(Number(value)) << 16) >> 16).toBe(asShort);
+        expect((toInt(Number(value)) << 24) >> 24).toBe(asByte);
     });
 
-    test.each(casts.fromLong)("int of the long $name, as the generator prints it", ({ value, asInt }) => {
+    test.each(casts.fromLong)("the long $name, as the generator prints it", ({ value, asInt, asShort, asByte }) => {
         expect(value | 0).toBe(asInt);
+        expect((value << 16) >> 16).toBe(asShort);
+        expect((value << 24) >> 24).toBe(asByte);
     });
 });
 

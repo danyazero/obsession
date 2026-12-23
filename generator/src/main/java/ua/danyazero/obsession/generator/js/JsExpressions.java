@@ -267,7 +267,7 @@ public class JsExpressions {
     }
 
     private void operand(JsWriter js, Expression operand) {
-        if (!isBitwiseOr(operand)) {
+        if (!isBitwise(operand)) {
             value(js, operand);
             return;
         }
@@ -356,26 +356,27 @@ public class JsExpressions {
     }
 
     private void cast(JsWriter js, NumericCast cast) {
-        switch (cast.to()) {
-            case INT -> {
-                switch (cast.from()) {
-                    case DOUBLE -> helper(js, RuntimeName.TO_INT, List.of(argument(cast.value())));
-                    case LONG -> {
-                        value(js, cast.value().parenthesized());
-                        js.write(" | 0");
-                    }
-                    case INT -> value(js, cast.value());
-                }
+        switch (CastForm.of(cast)) {
+            case VALUE -> value(js, cast.value());
+            case TO_INT -> helper(js, RuntimeName.TO_INT, List.of(argument(cast.value())));
+            case TO_LONG -> helper(js, RuntimeName.TO_LONG, List.of(argument(cast.value())));
+            case LOW_32_BITS -> {
+                value(js, cast.value().parenthesized());
+                js.write(" | 0");
             }
-            case LONG -> {
-                if (cast.from() == NumericType.DOUBLE) {
-                    helper(js, RuntimeName.TO_LONG, List.of(argument(cast.value())));
-                } else {
-                    value(js, cast.value());
-                }
-            }
-            case DOUBLE -> value(js, cast.value());
+            case LOW_16_BITS -> lowBits(js, cast, 16);
+            case LOW_8_BITS -> lowBits(js, cast, 24);
         }
+    }
+
+    private void lowBits(JsWriter js, NumericCast cast, int shift) {
+        js.write("(");
+        if (cast.from() == NumericType.DOUBLE) {
+            helper(js, RuntimeName.TO_INT, List.of(argument(cast.value())));
+        } else {
+            value(js, cast.value().parenthesized());
+        }
+        js.write(" << " + shift + ") >> " + shift);
     }
 
     private void arithmeticResult(JsWriter js, ArithmeticResult result) {
@@ -604,14 +605,16 @@ public class JsExpressions {
         return Double.toString(value);
     }
 
-    private static boolean isBitwiseOr(Expression value) {
+    private static boolean isBitwise(Expression value) {
         return switch (value) {
             case ArithmeticResult result when result.value() instanceof UnaryExpression step && isStep(step.operator()) ->
                     !isPrefix(step.operator()) && step.operand() instanceof VariableExpression variable && variable.kind() == VariableKind.LOCAL;
             case ArithmeticResult result -> !isProduct(result.value());
-            case NumericCast cast when cast.from() == NumericType.DOUBLE -> false;
-            case NumericCast cast when cast.from() == NumericType.LONG && cast.to() == NumericType.INT -> true;
-            case NumericCast cast -> isBitwiseOr(cast.value());
+            case NumericCast cast -> switch (CastForm.of(cast)) {
+                case VALUE -> isBitwise(cast.value());
+                case TO_INT, TO_LONG -> false;
+                case LOW_32_BITS, LOW_16_BITS, LOW_8_BITS -> true;
+            };
             default -> false;
         };
     }
