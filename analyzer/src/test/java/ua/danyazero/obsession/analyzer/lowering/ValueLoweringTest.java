@@ -44,7 +44,7 @@ public class ValueLoweringTest {
                 class T { int x = 7 / 2; }
                 """, "x", diagnostics);
 
-        assertInstanceOf(TruncatingDivide.class, result);
+        assertInstanceOf(TruncatingDivide.class, inInt(result));
         verifyNoInteractions(diagnostics);
     }
 
@@ -148,7 +148,7 @@ public class ValueLoweringTest {
                 """, "b", diagnostics);
 
         verifyNoInteractions(diagnostics);
-        var bin = assertInstanceOf(BinaryExpression.class, result);
+        var bin = assertInstanceOf(BinaryExpression.class, inInt(result));
         var left = assertInstanceOf(VariableExpression.class, bin.left());
         assertEquals(VariableKind.FIELD, left.kind());
     }
@@ -261,7 +261,7 @@ public class ValueLoweringTest {
 
         verifyNoInteractions(diagnostics);
         var assignment = assertInstanceOf(AssignmentExpression.class, result);
-        var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        var bin = assertInstanceOf(BinaryExpression.class, inInt(assignment.expression()));
         assertEquals(BinaryOperator.ADD, bin.kind());
         var left = assertInstanceOf(VariableExpression.class, bin.left());
         assertEquals(VariableKind.STATE, left.kind());
@@ -277,7 +277,7 @@ public class ValueLoweringTest {
 
         verifyNoInteractions(diagnostics);
         var assignment = assertInstanceOf(AssignmentExpression.class, result);
-        assertInstanceOf(TruncatingDivide.class, assignment.expression());
+        assertInstanceOf(TruncatingDivide.class, inInt(assignment.expression()));
     }
 
     @Test
@@ -305,7 +305,7 @@ public class ValueLoweringTest {
         var over = assertInstanceOf(VariableExpression.class, assignment.over());
         assertEquals("a", over.name());
         assertEquals(VariableKind.LOCAL, over.kind());
-        var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        var bin = assertInstanceOf(BinaryExpression.class, inInt(assignment.expression()));
         assertEquals(BinaryOperator.ADD, bin.kind());
         assertEquals(over, bin.left());
         var value = assertInstanceOf(LiteralExpression.class, bin.right());
@@ -370,10 +370,10 @@ public class ValueLoweringTest {
 
         verifyNoInteractions(diagnostics);
         var assignment = assertInstanceOf(AssignmentExpression.class, result);
-        var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        var bin = assertInstanceOf(BinaryExpression.class, inInt(assignment.expression()));
         assertEquals(BinaryOperator.MULTIPLY, bin.kind());
         var paren = assertInstanceOf(ParenthesisExpression.class, bin.right());
-        assertInstanceOf(BinaryExpression.class, paren.expression());
+        assertInstanceOf(BinaryExpression.class, inInt(paren.expression()));
     }
 
     @Test
@@ -385,7 +385,7 @@ public class ValueLoweringTest {
 
         verifyNoInteractions(diagnostics);
         var assignment = assertInstanceOf(AssignmentExpression.class, result);
-        var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        var bin = assertInstanceOf(BinaryExpression.class, inInt(assignment.expression()));
         assertInstanceOf(VariableExpression.class, bin.right());
     }
 
@@ -398,7 +398,7 @@ public class ValueLoweringTest {
 
         verifyNoInteractions(diagnostics);
         var assignment = assertInstanceOf(AssignmentExpression.class, result);
-        var divide = assertInstanceOf(TruncatingDivide.class, assignment.expression());
+        var divide = assertInstanceOf(TruncatingDivide.class, inInt(assignment.expression()));
         assertEquals(assignment.over(), divide.left());
     }
 
@@ -413,6 +413,30 @@ public class ValueLoweringTest {
         var assignment = assertInstanceOf(AssignmentExpression.class, result);
         var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
         assertEquals(BinaryOperator.DIVIDE, bin.kind());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "int r = n + 1;          | true",
+            "int r = n - 1;          | true",
+            "int r = n * 2;          | true",
+            "int r = n / 2;          | true",
+            "int r = -n;             | true",
+            "int r = i + 1;          | true",
+            "long r = l + 1;         | false",
+            "long r = l * n;         | false",
+            "long r = l / 2;         | false",
+            "long r = -l;            | false",
+            "double r = d * n;       | false",
+            "boolean r = n < 1;      | false",
+            "String r = s + n;       | false",
+    })
+    void resultOfAnIntOperator_isAnIntResult(String member, boolean isIntResult) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { int n = 1; Integer i = 1; long l = 1L; double d = 1.5; String s = \"a\"; " + member + " }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertEquals(isIntResult, result instanceof ArithmeticResult);
     }
 
     @ParameterizedTest
@@ -437,13 +461,13 @@ public class ValueLoweringTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "int a = 1; a += 1;      | BinaryExpression",
-            "int a = 1; a /= 2;      | TruncatingDivide",
+            "int a = 1; a += 1;      | ArithmeticResult",
+            "int a = 1; a /= 2;      | ArithmeticResult",
             "long a = 1; a += 1;     | BinaryExpression",
             "long a = 1; a /= 2;     | TruncatingDivide",
             "double a = 1; a += 1;   | BinaryExpression",
             "double a = 1; a /= l;   | BinaryExpression",
-            "Integer a = 1; a += 1;  | BinaryExpression",
+            "Integer a = 1; a += 1;  | ArithmeticResult",
     })
     void compoundAssignment_toAWiderOrTheSameNumber_isNotCast(String statements, String operation) throws Exception {
         var diagnostics = mock(Diagnostics.class);
@@ -643,7 +667,7 @@ public class ValueLoweringTest {
             var result = lower("class T { int x = " + entry.getKey() + "; }", "x", diagnostics);
 
             verifyNoInteractions(diagnostics);
-            var bin = assertInstanceOf(BinaryExpression.class, result, entry.getKey());
+            var bin = assertInstanceOf(BinaryExpression.class, inInt(result), entry.getKey());
             assertEquals(entry.getValue(), bin.kind(), entry.getKey());
             assertInstanceOf(LiteralExpression.class, bin.left());
             assertInstanceOf(LiteralExpression.class, bin.right());
@@ -1059,6 +1083,7 @@ public class ValueLoweringTest {
     private static List<String> checked(Expression value) {
         return switch (value) {
             case NonNull check when unwrapped(check.value()) instanceof VariableExpression variable -> List.of(variable.name());
+            case ArithmeticResult result -> checked(result.value());
             case BinaryExpression binary -> Stream.of(binary.left(), binary.right()).flatMap(it -> checked(it).stream()).toList();
             case ConditionExpression condition -> Stream.of(condition.condition(), condition.left(), condition.right())
                     .flatMap(it -> checked(it).stream()).toList();
@@ -1066,6 +1091,13 @@ public class ValueLoweringTest {
             case ParenthesisExpression parenthesis -> checked(parenthesis.expression());
             default -> List.of();
         };
+    }
+
+    private static Expression inInt(Expression value) {
+        var result = assertInstanceOf(ArithmeticResult.class, value);
+        assertEquals(NumericType.INT, result.type());
+
+        return result.value();
     }
 
     private static Expression unwrapped(Expression value) {
@@ -1236,8 +1268,8 @@ public class ValueLoweringTest {
 
         verifyNoInteractions(diagnostics);
         var conditional = assertInstanceOf(ConditionExpression.class, result);
-        assertInstanceOf(BinaryExpression.class, conditional.left());
-        assertInstanceOf(TruncatingDivide.class, conditional.right());
+        assertInstanceOf(BinaryExpression.class, inInt(conditional.left()));
+        assertInstanceOf(TruncatingDivide.class, inInt(conditional.right()));
     }
 
     @Test
@@ -1262,7 +1294,7 @@ public class ValueLoweringTest {
 
         verifyNoInteractions(diagnostics);
         var assignment = assertInstanceOf(AssignmentExpression.class, result);
-        var bin = assertInstanceOf(BinaryExpression.class, assignment.expression());
+        var bin = assertInstanceOf(BinaryExpression.class, inInt(assignment.expression()));
         var paren = assertInstanceOf(ParenthesisExpression.class, bin.right());
         assertInstanceOf(ConditionExpression.class, paren.expression());
     }
@@ -1363,7 +1395,7 @@ public class ValueLoweringTest {
                 """, "b", diagnostics);
 
         verifyNoInteractions(diagnostics);
-        var unary = assertInstanceOf(UnaryExpression.class, result);
+        var unary = assertInstanceOf(UnaryExpression.class, inInt(result));
         assertEquals(UnaryOperator.NEGATE, unary.operator());
         assertInstanceOf(VariableExpression.class, unary.operand());
     }
@@ -1429,7 +1461,7 @@ public class ValueLoweringTest {
                 """, "b", diagnostics);
 
         verifyNoInteractions(diagnostics);
-        assertInstanceOf(BinaryExpression.class, result);
+        assertInstanceOf(BinaryExpression.class, inInt(result));
     }
 
     @Test

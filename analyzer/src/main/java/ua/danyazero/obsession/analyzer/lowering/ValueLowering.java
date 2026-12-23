@@ -298,8 +298,10 @@ public class ValueLowering {
             case POSTFIX_DECREMENT -> mutate(operand, UnaryOperator.POSTFIX_DECREMENT, operandScope, scope);
             case LOGICAL_COMPLEMENT ->
                     new UnaryExpression(UnaryOperator.NOT, nulls.unboxed(operand, operandScope), javac.positionOf(scope.path()));
-            case UNARY_MINUS ->
-                    new UnaryExpression(UnaryOperator.NEGATE, nulls.unboxed(operand, operandScope), javac.positionOf(scope.path()));
+            case UNARY_MINUS -> inJavaType(
+                    new UnaryExpression(UnaryOperator.NEGATE, nulls.unboxed(operand, operandScope), javac.positionOf(scope.path())),
+                    javac.typeOf(scope)
+            );
             case UNARY_PLUS -> nulls.unboxed(operand, operandScope);
             default -> diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
         };
@@ -458,11 +460,17 @@ public class ValueLowering {
     }
 
     private Expression arithmetic(BinaryExpression operation, TypeMirror type) {
-        if (operation.kind() == BinaryOperator.DIVIDE && javac.isIntegral(type)) {
-            return new TruncatingDivide(operation.left(), operation.right(), operation.position());
-        }
+        return switch (operation.kind()) {
+            case ADD, SUBTRACT, MULTIPLY -> inJavaType(operation, type);
+            case DIVIDE -> inJavaType(javac.isIntegral(type)
+                    ? new TruncatingDivide(operation.left(), operation.right(), operation.position())
+                    : operation, type);
+            default -> operation;
+        };
+    }
 
-        return operation;
+    private static Expression inJavaType(Expression result, TypeMirror type) {
+        return type.getKind() == TypeKind.INT ? new ArithmeticResult(NumericType.INT, result) : result;
     }
 
     private Expression lowerAssignmentTarget(Tree variable, Scope scope) {

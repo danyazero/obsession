@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.expression.ArithmeticResult;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -38,7 +39,7 @@ class PositionTest {
 
     @Test
     void binary_pointsAtLeftOperand_andOperandsKeepOwnPositions() throws Exception {
-        var binary = assertInstanceOf(BinaryExpression.class, lower("count + 1"));
+        var binary = assertInstanceOf(BinaryExpression.class, assertInstanceOf(ArithmeticResult.class, lower("count + 1")).value());
 
         assertEquals(at(3, 13), binary.position());
         assertEquals(at(3, 13), binary.left().position());
@@ -47,7 +48,7 @@ class PositionTest {
 
     @Test
     void unary_pointsAtItself_notAtOperand() throws Exception {
-        var unary = assertInstanceOf(UnaryExpression.class, lower("-count"));
+        var unary = assertInstanceOf(UnaryExpression.class, assertInstanceOf(ArithmeticResult.class, lower("-count")).value());
 
         assertEquals(at(3, 13), unary.position());
         assertEquals(at(3, 14), unary.operand().position());

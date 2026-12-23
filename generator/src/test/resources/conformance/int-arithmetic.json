@@ -1,0 +1,20 @@
+[
+    {"name": "small sum", "operator": "+", "left": 2, "right": 3, "result": 5},
+    {"name": "sum above the largest int", "operator": "+", "left": 2147483647, "right": 1, "result": -2147483648},
+    {"name": "sum far above the largest int", "operator": "+", "left": 2147483647, "right": 2147483647, "result": -2},
+    {"name": "sum below the smallest int", "operator": "+", "left": -2147483648, "right": -1, "result": 2147483647},
+    {"name": "difference below the smallest int", "operator": "-", "left": -2147483648, "right": 1, "result": 2147483647},
+    {"name": "difference above the largest int", "operator": "-", "left": 2147483647, "right": -1, "result": -2147483648},
+    {"name": "small difference", "operator": "-", "left": 5, "right": 7, "result": -2},
+    {"name": "small product", "operator": "*", "left": 6, "right": 7, "result": 42},
+    {"name": "negative product", "operator": "*", "left": -6, "right": 7, "result": -42},
+    {"name": "product above the largest int", "operator": "*", "left": 46341, "right": 46341, "result": -2147479015},
+    {"name": "product above two to the 53", "operator": "*", "left": 2147483647, "right": 2147483647, "result": 1},
+    {"name": "product of the smallest int", "operator": "*", "left": -2147483648, "right": -1, "result": -2147483648},
+    {"name": "product of large values", "operator": "*", "left": 123456789, "right": 987654321, "result": -67153019},
+    {"name": "quotient of the smallest int by minus one", "operator": "/", "left": -2147483648, "right": -1, "result": -2147483648},
+    {"name": "small quotient", "operator": "/", "left": 7, "right": 2, "result": 3},
+    {"name": "negation", "operator": "neg", "left": 5, "right": 0, "result": -5},
+    {"name": "negation of the smallest int", "operator": "neg", "left": -2147483648, "right": 0, "result": -2147483648},
+    {"name": "negation of zero", "operator": "neg", "left": 0, "right": 0, "result": 0}
+]

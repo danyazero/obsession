@@ -156,7 +156,7 @@ public class CodeWriterTest {
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("if (nonNull($open())) {"), bundle);
         assertTrue(bundle.contains("$last(\"\" + (nonNull($value()) === 3));"), bundle);
-        assertTrue(bundle.contains("$value(nonNull($value()) + 1);"), bundle);
+        assertTrue(bundle.contains("$value((nonNull($value()) + 1) | 0);"), bundle);
         assertTrue(bundle.contains("!nonNull($open()) ? \"closed\" : "), bundle);
         assertTrue(bundle.contains("nonNull($open()) ? \"shown: \" + "), bundle);
         assertTrue(bundle.contains("where((t$) => nonNull(t$.done))"), bundle);
@@ -307,7 +307,42 @@ public class CodeWriterTest {
         assertTrue(bundle.contains("$count(toInt($count() / 2.5));"), bundle);
         assertTrue(bundle.contains("$count(($count() - $total()) | 0);"), bundle);
         assertTrue(bundle.contains("$total(toLong($total() * 1.5));"), bundle);
-        assertTrue(bundle.contains("$count($count() + 1);"), bundle);
+        assertTrue(bundle.contains("$count(($count() + 1) | 0);"), bundle);
+    }
+
+    @Test
+    void intArithmetic_wrapsInTheBrowserLikeJava() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count = 0;
+                    @State long total = 0;
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(() -> {
+                                    count = count * 3 + 1;
+                                    count = -count;
+                                    count = count / 2;
+                                    count += 5;
+                                    total = total + count;
+                                }),
+                                Text.of(count + 1));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("self.count + 1"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$count((Math.imul($count(), 3) + 1) | 0);"), bundle);
+        assertTrue(bundle.contains("$count(-$count() | 0);"), bundle);
+        assertTrue(bundle.contains("$count(intDivide($count(), 2) | 0);"), bundle);
+        assertTrue(bundle.contains("$count(($count() + 5) | 0);"), bundle);
+        assertTrue(bundle.contains("$total($total() + $count());"), bundle);
+        assertTrue(bundle.contains("($count() + 1) | 0"), bundle);
     }
 
     @Test
@@ -565,7 +600,7 @@ public class CodeWriterTest {
         assertTrue(renderer.contains("new Composer(($p0) -> { })"), renderer);
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
-        assertTrue(bundle.contains("const it$ = u.computed(() => $n() + 1);"), bundle);
+        assertTrue(bundle.contains("const it$ = u.computed(() => ($n() + 1) | 0);"), bundle);
         assertTrue(bundle.contains("(u, s$0) => {"), bundle);
     }
 
@@ -1549,7 +1584,7 @@ public class CodeWriterTest {
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertFalse(bundle.contains("u.component("), bundle);
         assertTrue(bundle.contains("task$.patch({ title: task$.value().title + \"!\" });"), bundle);
-        assertTrue(bundle.contains("task$.patch({ count: task$.value().count + 2 });"), bundle);
+        assertTrue(bundle.contains("task$.patch({ count: (task$.value().count + 2) | 0 });"), bundle);
         assertTrue(bundle.contains("let before$ = postStep(itemPlace(task$, \"count\"), 1);"), bundle);
         assertTrue(bundle.contains("task$.patch({ meta: { ...nonNull(task$.value().meta), views: 0 } });"), bundle);
         assertTrue(bundle.contains("task$.replace({ id: task$.value().id, title: \"\", meta: task$.value().meta, count: 0 });"), bundle);

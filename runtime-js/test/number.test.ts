@@ -7,6 +7,8 @@ type Case = { name: string; input: string; expected: string };
 
 type Division = { name: string; dividend: number; divisor: number; quotient: number | null };
 
+type IntOperation = { name: string; operator: string; left: number; right: number; result: number };
+
 type Casts = {
     fromDouble: { name: string; value: string; asInt: number; asLong: number }[];
     fromLong: { name: string; value: number; asInt: number }[];
@@ -58,5 +60,19 @@ describe("cast of a number", () => {
 
     test.each(casts.fromLong)("int of the long $name, as the generator prints it", ({ value, asInt }) => {
         expect(value | 0).toBe(asInt);
+    });
+});
+
+describe("int arithmetic, as the generator prints it", () => {
+    test.each(fixture<IntOperation[]>("int-arithmetic.json"))("$name", ({ operator, left, right, result }) => {
+        const printed = {
+            "+": () => (left + right) | 0,
+            "-": () => (left - right) | 0,
+            "*": () => Math.imul(left, right),
+            "/": () => intDivide(left, right) | 0,
+            "neg": () => -left | 0,
+        }[operator];
+
+        expect(printed?.()).toBe(result);
     });
 });

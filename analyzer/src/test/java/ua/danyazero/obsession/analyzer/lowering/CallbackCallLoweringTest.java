@@ -65,7 +65,7 @@ public class CallbackCallLoweringTest {
     void argumentsOfTheCall_areLoweredAsValues() throws Exception {
         var call = (CallbackCall) ((HandlerExpression) lower("() -> onChange.accept(count + 1)")).body();
 
-        var sum = assertInstanceOf(BinaryExpression.class, call.arguments().getFirst());
+        var sum = assertInstanceOf(BinaryExpression.class, assertInstanceOf(ArithmeticResult.class, call.arguments().getFirst()).value());
         assertEquals(VariableKind.STATE, assertInstanceOf(VariableExpression.class, sum.left()).kind());
     }
 

@@ -8,6 +8,7 @@ import java.util.List;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.expression.ArithmeticResult;
 import ua.danyazero.obsession.blueprint.expression.AssignmentExpression;
 import ua.danyazero.obsession.blueprint.expression.BlockExpression;
 import ua.danyazero.obsession.blueprint.expression.CallbackCall;
@@ -345,7 +346,7 @@ class StatementLoweringTest {
         var block = assertInstanceOf(BlockExpression.class, lower("() -> { int sum = total() + 1; other = this.total(); total(); }"));
 
         var local = assertInstanceOf(LocalDeclaration.class, block.statements().get(0));
-        var call = assertInstanceOf(CallbackCall.class, assertInstanceOf(BinaryExpression.class, local.value()).left());
+        var call = assertInstanceOf(CallbackCall.class, assertInstanceOf(BinaryExpression.class, assertInstanceOf(ArithmeticResult.class, local.value()).value()).left());
         var total = assertInstanceOf(HandlerExpression.class, call.callback());
         var returned = assertInstanceOf(ReturnStatement.class, ((BlockExpression) total.body()).statements().getFirst());
         assertInstanceOf(VariableExpression.class, returned.value());
