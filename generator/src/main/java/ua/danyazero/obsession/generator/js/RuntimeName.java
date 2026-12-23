@@ -26,6 +26,8 @@ public enum RuntimeName {
     WHERE("where"),
     SORTED_BY("sortedBy"),
     REVERSED("reversed"),
+    SUM_OF_INT("sumOfInt"),
+    SUM_OF_DOUBLE("sumOfDouble"),
     FIELD("field"),
     STATE_OWNER("stateOwner"),
     ITEM_PLACE("itemPlace"),

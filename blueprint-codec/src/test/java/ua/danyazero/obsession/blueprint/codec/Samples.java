@@ -122,7 +122,11 @@ final class Samples {
                 new ListSize(listQuery(), AT),
                 new RecordValue("app.Task", List.of(new FieldValue("data", ONE)), AT),
                 new ListValue(List.of(ONE), AT),
-                new ListAdd(new VariableExpression("tasks", VariableKind.STATE, AT), ONE, AT),
+                new ListAdd(new VariableExpression("tasks", VariableKind.STATE, AT), ONE, ListEnd.LAST, AT),
+                new ListAdd(new VariableExpression("tasks", VariableKind.STATE, AT), ONE, ListEnd.FIRST, AT),
+                new ListClear(new VariableExpression("tasks", VariableKind.STATE, AT), AT),
+                new ListRemoveIf(new VariableExpression("tasks", VariableKind.STATE, AT), done(), AT),
+                new ListSum(new VariableExpression("tasks", VariableKind.STATE, AT), ITEM_OF_SUM, new MemberExpression("qty", ITEM_OF_SUM, AT), NumericType.INT, AT),
                 new CallbackCall(new VariableExpression("onPress", VariableKind.PROP, AT), List.of(ONE), AT),
                 new LocalDeclaration(new VariableExpression("saved", VariableKind.LOCAL, AT), "app.Task", null, AT),
                 new IfStatement(COUNT, new BlockExpression(List.of(new ReturnStatement(AT)), AT), ONE, AT),
@@ -148,6 +152,14 @@ final class Samples {
                 new DetailsOf("save", "app.Notes$Invalid", "java.util.List<java.lang.String>", AT),
                 new ClearError("save", AT)
         );
+    }
+
+    private static final VariableExpression ITEM_OF_SUM = new VariableExpression("t", VariableKind.LOCAL, AT);
+
+    private static ListStage.Where done() {
+        var item = new VariableExpression("t", VariableKind.LOCAL, AT);
+
+        return new ListStage.Where(item, new MemberExpression("done", item, AT));
     }
 
     static ListQuery listQuery() {

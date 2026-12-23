@@ -77,7 +77,7 @@ public class JsServerHandlerTest {
     @Test
     void value_isTakenBeforeItsStatement() {
         var create = run("add", 0, 0, List.of(argument("title", DRAFT)), List.of(), true);
-        var handler = handler(new ListAdd(TASKS, create, AT), assign(DRAFT, literal("")));
+        var handler = handler(new ListAdd(TASKS, create, ListEnd.LAST, AT), assign(DRAFT, literal("")));
 
         assertEquals("""
                 onClick: async () => {
@@ -232,7 +232,7 @@ public class JsServerHandlerTest {
         var helper = new HandlerExpression(null, List.of(name), block(
                 new LocalDeclaration(SAVED, "app.Task", null, AT),
                 run("add", 0, 0, List.of(argument("name", name)), List.of(new RunWrite("saved", SAVED)), false),
-                new ListAdd(TASKS, SAVED, AT)), AT);
+                new ListAdd(TASKS, SAVED, ListEnd.LAST, AT)), AT);
         var handler = handler(assign(DRAFT, literal("")), new CallbackCall(helper, List.of(TITLE), AT));
 
         assertEquals("""
@@ -266,7 +266,7 @@ public class JsServerHandlerTest {
     void valueOfAHelperWithARun_isTakenBeforeItsStatement() {
         var helper = new HandlerExpression(null, List.of(), block(
                 new ReturnStatement(run("create", 0, 0, List.of(), List.of(), true), AT)), AT);
-        var handler = handler(new ListAdd(TASKS, new CallbackCall(helper, List.of(), AT), AT));
+        var handler = handler(new ListAdd(TASKS, new CallbackCall(helper, List.of(), AT), ListEnd.LAST, AT));
 
         assertEquals("""
                 onClick: async () => {

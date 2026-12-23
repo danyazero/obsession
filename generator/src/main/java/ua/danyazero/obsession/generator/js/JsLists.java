@@ -39,6 +39,19 @@ final class JsLists {
         js.write("])");
     }
 
+    void sum(JsWriter js, ListSum sum) {
+        var helper = switch (sum.type()) {
+            case INT -> RuntimeName.SUM_OF_INT;
+            case DOUBLE -> RuntimeName.SUM_OF_DOUBLE;
+            case BYTE, SHORT, LONG -> throw notASum(sum);
+        };
+        js.write(expressions.runtime(helper) + "(");
+        list(js, sum.list());
+        js.write(", (" + JsNames.local(sum.item().name()) + ") => ");
+        expressions.value(js, sum.value());
+        js.write(")");
+    }
+
     void size(JsWriter js, ListSize size) {
         var list = size.list();
         if (isNeverNull(list)) {
@@ -112,5 +125,9 @@ final class JsLists {
         return list instanceof ListQuery
                || list instanceof VariableExpression variable
                   && (variable.kind() == VariableKind.STATE || variable.kind() == VariableKind.DERIVED);
+    }
+
+    private static IllegalArgumentException notASum(ListSum sum) {
+        return new IllegalArgumentException("A list sums an int or a double, and the runtime has no helper to sum a " + sum.type().keyword() + ": " + sum);
     }
 }

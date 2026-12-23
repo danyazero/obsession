@@ -73,6 +73,15 @@ final class ServerRuns {
                 collect(add.list(), parts, helpers);
                 collect(add.value(), parts, helpers);
             }
+            case ListClear clear -> collect(clear.list(), parts, helpers);
+            case ListRemoveIf remove -> {
+                collect(remove.list(), parts, helpers);
+                collect(remove.where().predicate(), parts, helpers);
+            }
+            case ListSum sum -> {
+                collect(sum.list(), parts, helpers);
+                collect(sum.value(), parts, helpers);
+            }
             case RefAction action -> {
                 collect(action.ref(), parts, helpers);
                 fields(action.changes(), parts, helpers);

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { listState, ownerOf, positionIn } from "../src/list-state.ts";
-import { query, reversed, sortedBy, type Stage, where } from "../src/query.ts";
+import { query, reversed, sortedBy, type Stage, sumOfDouble, sumOfInt, where } from "../src/query.ts";
 
 type Row = { id: number; title?: string | null; score?: number | null; done?: boolean | null; day?: string; time?: string; at?: string | null };
 type Case = { name: string; items: Row[]; stages: Record<string, unknown>[]; expected: number[] };
@@ -56,5 +56,22 @@ describe("query", () => {
 
     test("the result of a plain array has no owner", () => {
         expect(ownerOf(query([{ id: 1 }], [reversed]))).toBeUndefined();
+    });
+});
+describe("sum of a list", () => {
+    test("an int sum wraps on each item, as a loop over int in Java", () => {
+        expect(sumOfInt([2147483647, 1, -1], (value: number) => value)).toBe(2147483647);
+        expect(sumOfInt([2147483647, 1], (value: number) => value)).toBe(-2147483648);
+        expect(sumOfInt([], (value: number) => value)).toBe(0);
+    });
+
+    test("a double sum adds the items in their order, with no compensation, as a loop over double in Java", () => {
+        expect(sumOfDouble([1e16, 1, 1, 1, 1], (value: number) => value)).toBe(1e16);
+        expect(sumOfDouble([0.1, 0.2], (value: number) => value)).toBe(0.30000000000000004);
+        expect(Object.is(sumOfDouble([-0], (value: number) => value), 0)).toBe(true);
+    });
+
+    test("the value of each item comes from the function", () => {
+        expect(sumOfInt([{ qty: 2, price: 450 }, { qty: 1, price: 1299 }], line => line.qty * line.price)).toBe(2199);
     });
 });

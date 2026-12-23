@@ -7,7 +7,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 
 public sealed interface Expression
-        permits ArithmeticResult, AssignmentExpression, Attribute, BinaryExpression, BlockExpression, CallbackCall, ComponentReference, ConditionExpression, EachNode, ElementNode, EnumConstantExpression, ErrorExpression, EventAttribute, HandlerExpression, HeadNode, IfStatement, IntegralRemainder, ItemPlace, JavaDouble, LetExpression, StandardCall, ListAdd, ListQuery, ListSize, ListValue, LiteralExpression, LocalDeclaration, MemberExpression, NonNull, NumericCast, ParenthesisExpression, RecordPatch, RecordValue, RefAction, RefRead, ReturnStatement, ServerRun, SlotExpression, StatusExpression, StyleVariable, TextNode, TruncatingDivide, TryStatement, UnaryExpression, VariableExpression {
+        permits ArithmeticResult, AssignmentExpression, Attribute, BinaryExpression, BlockExpression, CallbackCall, ComponentReference, ConditionExpression, EachNode, ElementNode, EnumConstantExpression, ErrorExpression, EventAttribute, HandlerExpression, HeadNode, IfStatement, IntegralRemainder, ItemPlace, JavaDouble, LetExpression, StandardCall, ListChange, ListQuery, ListSize, ListSum, ListValue, LiteralExpression, LocalDeclaration, MemberExpression, NonNull, NumericCast, ParenthesisExpression, RecordPatch, RecordValue, RefAction, RefRead, ReturnStatement, ServerRun, SlotExpression, StatusExpression, StyleVariable, TextNode, TruncatingDivide, TryStatement, UnaryExpression, VariableExpression {
 
     ErrorExpression ERROR = new ErrorExpression();
 
@@ -59,6 +59,7 @@ public sealed interface Expression
             case ListValue ignored -> true;
             case ListQuery ignored -> true;
             case ListSize ignored -> true;
+            case ListSum ignored -> true;
             case RefRead ignored -> true;
             case ItemPlace place -> place.read().isNeverNull();
             case NonNull ignored -> true;

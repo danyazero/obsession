@@ -27,6 +27,20 @@ export function sortedBy(field: string): Stage {
 
 export const reversed: Stage = entries => [...entries].reverse();
 
+export function sumOfInt<T>(items: readonly T[], value: (item: T) => number): number {
+    let sum = 0;
+    for (const item of items) sum = (sum + value(item)) | 0;
+
+    return sum;
+}
+
+export function sumOfDouble<T>(items: readonly T[], value: (item: T) => number): number {
+    let sum = 0;
+    for (const item of items) sum += value(item);
+
+    return sum;
+}
+
 function compare(a: unknown, b: unknown): number {
     if (a == null || b == null) return a == null ? (b == null ? 0 : 1) : -1;
     if (a === 0 && b === 0) return Object.is(a, b) ? 0 : (Object.is(a, -0) ? -1 : 1);

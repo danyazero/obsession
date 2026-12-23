@@ -8,6 +8,8 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LetExpression;
 import ua.danyazero.obsession.blueprint.expression.ListQuery;
+import ua.danyazero.obsession.blueprint.expression.ListRemoveIf;
+import ua.danyazero.obsession.blueprint.expression.ListSum;
 import ua.danyazero.obsession.blueprint.expression.NonNull;
 import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
@@ -91,6 +93,8 @@ public class InlineStage {
             case LetExpression let when args != null -> let(let, args, names);
             case EachNode each when args != null -> each(each, args, names);
             case ListQuery query when args != null -> query(query, args, names);
+            case ListRemoveIf remove when args != null -> new ListRemoveIf(expand(remove.list(), args, names), where(remove.where(), args, names), remove.position());
+            case ListSum sum when args != null -> sum(sum, args, names);
             case HandlerExpression handler when args != null -> handler(handler, args, names);
             case NonNull check when args != null -> checked(expand(check.value(), args, names));
             default -> ExpressionMapper.map(node, child -> expand(child, args, names));
@@ -132,16 +136,25 @@ public class InlineStage {
         var root = expand(query.root(), args, names);
         var stages = new ArrayList<ListStage>();
         for (var stage : query.stages()) {
-            if (stage instanceof ListStage.Where(VariableExpression item, Expression predicate)) {
-                var scope = new HashMap<>(args);
-                var renamed = introduce(item, scope, names);
-                stages.add(new ListStage.Where(renamed, expand(predicate, scope, names)));
-            } else {
-                stages.add(stage);
-            }
+            stages.add(stage instanceof ListStage.Where where ? where(where, args, names) : stage);
         }
 
         return new ListQuery(root, stages, query.position());
+    }
+
+    private ListStage.Where where(ListStage.Where where, Map<String, Expression> args, Set<String> names) {
+        var scope = new HashMap<>(args);
+        var item = introduce(where.item(), scope, names);
+
+        return new ListStage.Where(item, expand(where.predicate(), scope, names));
+    }
+
+    private Expression sum(ListSum sum, Map<String, Expression> args, Set<String> names) {
+        var list = expand(sum.list(), args, names);
+        var scope = new HashMap<>(args);
+        var item = introduce(sum.item(), scope, names);
+
+        return new ListSum(list, item, expand(sum.value(), scope, names), sum.type(), sum.position());
     }
 
     private Expression handler(HandlerExpression handler, Map<String, Expression> args, Set<String> names) {

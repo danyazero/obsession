@@ -12,6 +12,12 @@ export interface ListState<T> extends ListOwner<T> {
     (items: readonly T[] | null | undefined): void;
 
     add(item: T): boolean;
+
+    addFirst(item: T): void;
+
+    clear(): void;
+
+    removeIf(predicate: (item: T) => unknown): boolean;
 }
 
 interface Owner {
@@ -38,6 +44,20 @@ export function listState<T>(first: readonly T[] | null | undefined): ListState<
     } as ListState<T>;
     state.add = (item: T) => {
         state([...state(), nonNull(item)]);
+        return true;
+    };
+    state.addFirst = (item: T) => {
+        state([nonNull(item), ...state()]);
+    };
+    state.clear = () => {
+        state([]);
+    };
+    state.removeIf = (predicate: (item: T) => unknown) => {
+        const before = state();
+        const kept = before.filter(item => !predicate(item));
+        if (kept.length === before.length) return false;
+
+        state(kept);
         return true;
     };
     state(first);

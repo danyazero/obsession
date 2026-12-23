@@ -96,7 +96,7 @@ public class ListLowering {
         var value = values.lower(invocation.getArguments().getFirst(), scope);
         if (value.isError()) return Expression.ERROR;
 
-        return new ListAdd(list, value, javac.positionOf(scope.path()));
+        return new ListAdd(list, value, ListEnd.LAST, javac.positionOf(scope.path()));
     }
 
     private Optional<ListStage> where(ExpressionTree tree, Scope scope) {

@@ -139,8 +139,29 @@ public class ExpressionMapperTest {
     }
 
     @Test
+    void listClear_mapsItsList() {
+        assertEquals(new ListClear(TWO, at(5)), ExpressionMapper.map(new ListClear(ONE, at(5)), it -> it == ONE ? TWO : it));
+    }
+
+    @Test
+    void listRemoveIf_mapsItsListAndItsPredicate() {
+        var item = new VariableExpression("t", VariableKind.LOCAL, at(1));
+
+        assertEquals(new ListRemoveIf(TWO, new ListStage.Where(item, TWO), at(5)),
+                ExpressionMapper.map(new ListRemoveIf(ONE, new ListStage.Where(item, ONE), at(5)), it -> it == ONE ? TWO : it));
+    }
+
+    @Test
+    void listSum_mapsItsListAndItsValue_andKeepsItsItemAndType() {
+        var item = new VariableExpression("t", VariableKind.LOCAL, at(1));
+
+        assertEquals(new ListSum(TWO, item, TWO, NumericType.DOUBLE, at(5)),
+                ExpressionMapper.map(new ListSum(ONE, item, ONE, NumericType.DOUBLE, at(5)), it -> it == ONE ? TWO : it));
+    }
+
+    @Test
     void listAdd_mapsItsListAndItsValue() {
-        assertEquals(new ListAdd(TWO, TWO, at(5)), ExpressionMapper.map(new ListAdd(ONE, ONE, at(5)), it -> it == ONE ? TWO : it));
+        assertEquals(new ListAdd(TWO, TWO, ListEnd.LAST, at(5)), ExpressionMapper.map(new ListAdd(ONE, ONE, ListEnd.LAST, at(5)), it -> it == ONE ? TWO : it));
     }
 
     @Test

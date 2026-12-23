@@ -156,6 +156,50 @@ class BlueprintCodecTest {
     }
 
     @Test
+    void eachTypeOfAFamily_hasItsOwnName() {
+        for (var mixin : Mixins.class.getDeclaredClasses()) {
+            var types = mixin.getAnnotation(com.fasterxml.jackson.annotation.JsonSubTypes.class);
+            if (types == null) continue;
+
+            var names = Arrays.stream(types.value()).map(com.fasterxml.jackson.annotation.JsonSubTypes.Type::name).toList();
+            assertEquals(Set.copyOf(names).size(), names.size(), mixin.getSimpleName() + " " + names);
+        }
+    }
+
+    @Test
+    void listAdd_isWrittenWithTheEndOfTheList() {
+        var json = BlueprintCodec.dump(Samples.unitWith(new ListAdd(Samples.ITEM, Samples.ITEM, ListEnd.FIRST, Position.NONE)));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"add\",\"list\":{\"t\":\"var\",\"name\":\"task\""), json);
+        assertTrue(json.contains("\"end\":\"FIRST\""), json);
+    }
+
+    @Test
+    void listClear_isWrittenWithItsList() {
+        var json = BlueprintCodec.dump(Samples.unitWith(new ListClear(Samples.ITEM, Position.NONE)));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"lclear\",\"list\":{\"t\":\"var\",\"name\":\"task\""), json);
+    }
+
+    @Test
+    void listRemoveIf_isWrittenWithItsPredicate() {
+        var item = new VariableExpression("t", VariableKind.LOCAL, Position.NONE);
+        var json = BlueprintCodec.dump(Samples.unitWith(new ListRemoveIf(Samples.ITEM, new ListStage.Where(item, item), Position.NONE)));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"rmif\",\"list\":{\"t\":\"var\",\"name\":\"task\""), json);
+        assertTrue(json.contains("\"where\":{"), json);
+    }
+
+    @Test
+    void listSum_isWrittenWithItsItemValueAndType() {
+        var item = new VariableExpression("t", VariableKind.LOCAL, Position.NONE);
+        var json = BlueprintCodec.dump(Samples.unitWith(new ListSum(Samples.ITEM, item, item, NumericType.DOUBLE, Position.NONE)));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"sum\",\"list\":{\"t\":\"var\",\"name\":\"task\""), json);
+        assertTrue(json.contains("\"type\":\"DOUBLE\""), json);
+    }
+
+    @Test
     void numericCast_isWrittenWithBothTypes() {
         var json = BlueprintCodec.dump(Samples.unitWith(new NumericCast(NumericType.DOUBLE, NumericType.INT, Samples.ITEM, Position.NONE)));
 
@@ -171,7 +215,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":40,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":41,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\

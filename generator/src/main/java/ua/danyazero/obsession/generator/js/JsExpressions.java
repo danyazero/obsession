@@ -3,6 +3,7 @@ package ua.danyazero.obsession.generator.js;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.ListEnd;
 import ua.danyazero.obsession.blueprint.NumericType;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -81,12 +82,15 @@ public class JsExpressions {
             case ItemPlace place -> value(js, place.read());
             case ListQuery query -> lists.query(js, query);
             case ListSize size -> lists.size(js, size);
+            case ListSum sum -> lists.sum(js, sum);
             case CallbackCall call -> callbackCall(js, call);
             case StandardCall call -> standardCall(js, call);
 
             case AssignmentExpression assignment -> assignment(js, assignment);
             case RefAction action -> refAction(js, action);
             case ListAdd listAdd -> listAdd(js, listAdd);
+            case ListClear clear -> js.write(stateList(clear.list()) + ".clear()");
+            case ListRemoveIf remove -> listRemoveIf(js, remove);
             case HandlerExpression it -> throw lines(it);
             case BlockExpression it -> throw lines(it);
             case LocalDeclaration it -> throw statementOnly(it);
@@ -323,8 +327,14 @@ public class JsExpressions {
     }
 
     private void listAdd(JsWriter js, ListAdd add) {
-        js.write(stateList(add.list()) + ".add(");
+        js.write(stateList(add.list()) + (add.end() == ListEnd.FIRST ? ".addFirst(" : ".add("));
         value(js, add.value());
+        js.write(")");
+    }
+
+    private void listRemoveIf(JsWriter js, ListRemoveIf remove) {
+        js.write(stateList(remove.list()) + ".removeIf((" + JsNames.local(remove.where().item().name()) + ") => ");
+        value(js, remove.where().predicate());
         js.write(")");
     }
 

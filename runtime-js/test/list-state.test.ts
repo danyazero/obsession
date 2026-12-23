@@ -37,6 +37,36 @@ describe("list state", () => {
         expect(tasks()).toEqual([1, 2]);
     });
 
+    test("adds an item at the start, as List.addFirst does", () => {
+        const tasks = listState([1]);
+
+        tasks.addFirst(0);
+
+        expect(tasks()).toEqual([0, 1]);
+        expect(() => tasks.addFirst(null as unknown as number)).toThrow(JavaException);
+        expect(tasks()).toEqual([0, 1]);
+    });
+
+    test("clears all the items", () => {
+        const tasks = listState([1, 2]);
+
+        tasks.clear();
+
+        expect(tasks()).toEqual([]);
+        expect(ownerOf(tasks())).toBe(tasks);
+    });
+
+    test("removes the items that match, and returns whether it removed one, as Collection.removeIf does", () => {
+        const tasks = listState([1, 2, 3, 4]);
+        const before = tasks();
+
+        expect(tasks.removeIf(item => item % 2 === 0)).toBe(true);
+        expect(tasks()).toEqual([1, 3]);
+        expect(tasks.removeIf(item => item > 10)).toBe(false);
+        expect(tasks()).toEqual([1, 3]);
+        expect(before).toEqual([1, 2, 3, 4]);
+    });
+
     test("never holds null, as a ReactiveList on the server: the items and add throw NullPointerException", () => {
         const tasks = listState([1]);
 

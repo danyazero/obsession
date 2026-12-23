@@ -128,7 +128,13 @@ public class JavaExpressionsTest {
                     new MemberExpression("length", new StatusRead("save", StatusFacet.ERROR, AT), AT), "((String) null).length()"),
             argumentSet("details on the server",
                     new MemberExpression("size", new DetailsOf("save", "app.Notes$Invalid", "java.util.List<java.lang.String>", AT), AT),
-                    "((List<String>) null).size()")
+                    "((List<String>) null).size()"),
+            argumentSet("int sum of a list",
+                    new ListSum(variable("lines", VariableKind.STATE), variable("l", VariableKind.LOCAL), new MemberExpression("qty", variable("l", VariableKind.LOCAL), AT), NumericType.INT, AT),
+                    "Lists.orEmpty(self.lines).sumOfInt(l$ -> l$.qty())"),
+            argumentSet("double sum of a list",
+                    new ListSum(variable("lines", VariableKind.STATE), variable("l", VariableKind.LOCAL), new MemberExpression("price", variable("l", VariableKind.LOCAL), AT), NumericType.DOUBLE, AT),
+                    "Lists.orEmpty(self.lines).sumOfDouble(l$ -> l$.price())")
     );
 
     @ParameterizedTest
@@ -140,7 +146,9 @@ public class JavaExpressionsTest {
     static List<Arguments> rejectArguments = List.of(
             argumentSet("assignment", new AssignmentExpression(variable("count", VariableKind.STATE), literal(1, LiteralKind.INT), AT)),
             argumentSet("increment", new UnaryExpression(UnaryOperator.POSTFIX_INCREMENT, variable("count", VariableKind.STATE), AT)),
-            argumentSet("add to a list", new ListAdd(variable("tasks", VariableKind.STATE), literal("a", LiteralKind.STRING), AT)),
+            argumentSet("add to a list", new ListAdd(variable("tasks", VariableKind.STATE), literal("a", LiteralKind.STRING), ListEnd.LAST, AT)),
+            argumentSet("clear a list", new ListClear(variable("tasks", VariableKind.STATE), AT)),
+            argumentSet("remove rows of a list", new ListRemoveIf(variable("tasks", VariableKind.STATE), new ListStage.Where(variable("t", VariableKind.LOCAL), variable("t", VariableKind.LOCAL)), AT)),
             argumentSet("event", variable("event", VariableKind.EVENT)),
             argumentSet("text node", new TextNode(literal("a", LiteralKind.STRING), AT)),
             argumentSet("error", Expression.ERROR),

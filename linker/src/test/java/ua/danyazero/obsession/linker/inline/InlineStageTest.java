@@ -8,6 +8,7 @@ import ua.danyazero.obsession.blueprint.Argument;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.ListStage;
+import ua.danyazero.obsession.blueprint.NumericType;
 import ua.danyazero.obsession.blueprint.LocalBinding;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.StatusFacet;
@@ -608,6 +609,26 @@ public class InlineStageTest {
         var renamedHandler = new HandlerExpression("press", List.of(parameter("t2", 8)),
                 new BinaryExpression(parameter("t2", 8), BinaryOperator.EQUAL, item("t", 5), at(8)), at(8));
         assertEquals(row("t", div(text(new ListSize(renamedWhere, at(9))), ref("app.Counter", 8, arg("onPress", renamedHandler)))),
+                inlined.viewOf("app.Home"));
+    }
+
+    @Test
+    void itemOfASumAndOfARemoveIf_getANewName_andTheArgumentReadsTheOuterItem() {
+        var sum = new ListSum(TASKS, parameter("t", 9),
+                new BinaryExpression(parameter("t", 9), BinaryOperator.ADD, prop("extra"), at(9)), NumericType.INT, at(9));
+        var remove = new ListRemoveIf(TASKS, new ListStage.Where(parameter("t", 8),
+                new BinaryExpression(parameter("t", 8), BinaryOperator.EQUAL, prop("extra"), at(8))), at(8));
+        var handler = new HandlerExpression("press", List.of(), remove, at(8));
+        var inlined = inline("app.Home",
+                withView("app.Home", row("t", ref("app.Badge", 5, arg("extra", item("t", 5))))),
+                withView("app.Badge", div(text(sum), ref("app.Counter", 8, arg("onPress", handler)))),
+                stateful("app.Counter", text(lit("x"))));
+
+        var renamedSum = new ListSum(TASKS, parameter("t1", 9),
+                new BinaryExpression(parameter("t1", 9), BinaryOperator.ADD, item("t", 5), at(9)), NumericType.INT, at(9));
+        var renamedRemove = new ListRemoveIf(TASKS, new ListStage.Where(parameter("t2", 8),
+                new BinaryExpression(parameter("t2", 8), BinaryOperator.EQUAL, item("t", 5), at(8))), at(8));
+        assertEquals(row("t", div(text(renamedSum), ref("app.Counter", 8, arg("onPress", new HandlerExpression("press", List.of(), renamedRemove, at(8)))))),
                 inlined.viewOf("app.Home"));
     }
 

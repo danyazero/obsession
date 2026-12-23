@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.generator.java;
 
 import ua.danyazero.obsession.blueprint.ListStage;
+import ua.danyazero.obsession.blueprint.NumericType;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -38,6 +39,7 @@ public class JavaExpressions {
             case StandardCall call -> standardCall(call);
             case ListSize size -> listSize(size);
             case ListQuery query -> listQuery(query);
+            case ListSum sum -> listSum(sum);
             case RefRead read -> refRead(read);
             case ItemPlace place -> print(place.read());
             case HandlerExpression handler -> handler(handler);
@@ -49,6 +51,8 @@ public class JavaExpressions {
             case AssignmentExpression it -> throw handlerOnly(it);
             case RefAction it -> throw handlerOnly(it);
             case ListAdd it -> throw handlerOnly(it);
+            case ListClear it -> throw handlerOnly(it);
+            case ListRemoveIf it -> throw handlerOnly(it);
             case RecordPatch it -> throw handlerOnly(it);
             case RecordValue it -> throw handlerOnly(it);
             case ListValue it -> listValue(it);
@@ -194,6 +198,16 @@ public class JavaExpressions {
         return list(size.list()) + ".size()";
     }
 
+    private String listSum(ListSum sum) {
+        var method = switch (sum.type()) {
+            case INT -> ".sumOfInt(";
+            case DOUBLE -> ".sumOfDouble(";
+            case BYTE, SHORT, LONG -> throw notASum(sum);
+        };
+
+        return list(sum.list()) + method + name(sum.item().name()) + " -> " + print(sum.value()) + ")";
+    }
+
     private String listQuery(ListQuery query) {
         var out = new StringBuilder(list(query.root()));
         for (var stage : query.stages()) {
@@ -266,6 +280,10 @@ public class JavaExpressions {
 
     private static boolean isDerived(Expression list) {
         return list instanceof VariableExpression variable && variable.kind() == VariableKind.DERIVED;
+    }
+
+    private static IllegalArgumentException notASum(ListSum sum) {
+        return new IllegalArgumentException("A list sums an int or a double, and a renderer has no method to sum a " + sum.type().keyword() + ": " + sum);
     }
 
     private static IllegalArgumentException handlerOnly(Expression expression) {

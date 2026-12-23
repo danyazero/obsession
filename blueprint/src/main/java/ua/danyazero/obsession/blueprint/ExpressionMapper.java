@@ -41,10 +41,13 @@ public class ExpressionMapper {
             case RecordPatch it -> recordPatch(f, it);
             case ListQuery it -> listQuery(f, it);
             case ListSize it -> listSize(f, it);
+            case ListSum it -> listSum(f, it);
             case RecordValue it -> recordValue(f, it);
             case ListValue it -> listValue(f, it);
             case StandardCall it -> standardCall(f, it);
             case ListAdd it -> listAdd(f, it);
+            case ListClear it -> new ListClear(f.apply(it.list()), it.position());
+            case ListRemoveIf it -> listRemoveIf(f, it);
             case CallbackCall it -> callbackCall(f, it);
             case LocalDeclaration it -> local(f, it);
             case IfStatement it -> ifStatement(f, it);
@@ -113,7 +116,7 @@ public class ExpressionMapper {
     }
 
     private static ListAdd listAdd(Function<Expression, Expression> f, ListAdd listAdd) {
-        return new ListAdd(f.apply(listAdd.list()), f.apply(listAdd.value()), listAdd.position());
+        return new ListAdd(f.apply(listAdd.list()), f.apply(listAdd.value()), listAdd.end(), listAdd.position());
     }
 
     private static RecordValue recordValue(Function<Expression, Expression> f, RecordValue recordValue) {
@@ -126,6 +129,18 @@ public class ExpressionMapper {
 
     private static ListQuery listQuery(Function<Expression, Expression> f, ListQuery listQuery) {
         return new ListQuery(f.apply(listQuery.root()), listQuery.stages().stream().map(stage -> stage(f, stage)).toList(), listQuery.position());
+    }
+
+    private static ListRemoveIf listRemoveIf(Function<Expression, Expression> f, ListRemoveIf it) {
+        return stage(f, it.where()) instanceof ListStage.Where where
+                ? new ListRemoveIf(f.apply(it.list()), where, it.position())
+                : it;
+    }
+
+    private static ListSum listSum(Function<Expression, Expression> f, ListSum it) {
+        return f.apply(it.item()) instanceof VariableExpression item
+                ? new ListSum(f.apply(it.list()), item, f.apply(it.value()), it.type(), it.position())
+                : it;
     }
 
     private static ListStage stage(Function<Expression, Expression> f, ListStage stage) {
