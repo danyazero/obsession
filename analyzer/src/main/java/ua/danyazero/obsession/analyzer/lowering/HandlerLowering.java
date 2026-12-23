@@ -10,6 +10,7 @@ import com.sun.source.util.TreePath;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -25,6 +26,7 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.Load;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -100,7 +102,7 @@ public class HandlerLowering {
 
     private Expression inlineHandler(MemberReferenceTree ref, TypeMirror attribute, Scope scope) {
         if (!Javac.isThis(ref.getQualifierExpression())) {
-            return diagnostics.error(scope.advance(ref), ErrorCode.STMT_HANDLER_REFERENCE_FOREIGN, ref);
+            return referencedAction(ref, attribute, scope.at(ref).insideHandler(Set.of()));
         }
         
         var refScope = scope.at(ref);
@@ -117,6 +119,22 @@ public class HandlerLowering {
             RunJoining.join(statements.lower(body, declarationScope)),
             javac.positionOf(declarationScope.path())
         );
+    }
+
+    private Expression referencedAction(MemberReferenceTree ref, TypeMirror attribute, Scope scope) {
+        var position = javac.positionOf(scope.path());
+        var actionMethod = javac.typeOf(attribute)
+                .flatMap(javac::singleAbstractMethod)
+                .orElseThrow();
+        var parameters = actionMethod.getParameters().stream()
+                .map(it -> new VariableExpression(scope.owner().nextSyntheticName(), VariableKind.LOCAL, position))
+                .toList();
+        var action = isServerHandler(javac, attribute) ? Optional.<Expression>empty() : values.referencedAction(ref, parameters, scope);
+        if (action.isEmpty()) {
+            return diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_REFERENCE_FOREIGN, ref);
+        }
+
+        return action.get().isError() ? Expression.ERROR : new HandlerExpression(null, parameters, action.get(), position);
     }
 
     private Expression lambda(LambdaExpressionTree lambda, TypeMirror attribute, Scope scope) {

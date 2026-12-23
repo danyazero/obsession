@@ -11,6 +11,8 @@ import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
+import javax.lang.model.element.Name;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -84,23 +86,8 @@ public class ListLowering {
     }
 
     Expression change(MethodInvocationTree invocation, MemberSelectTree select, ListChanges changes, Scope scope) {
-        var name = select.getIdentifier();
-        if (!scope.owner().isReactive()) {
-            return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_STATIC, name, scope.owner().getQualifiedName());
-        }
-
-        if (!scope.inHandler()) {
-            return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_OUTSIDE_HANDLER, name);
-        }
-
-        var list = values.lower(select.getExpression(), scope);
+        var list = changed(select.getExpression(), select.getIdentifier(), scope);
         if (list.isError()) return Expression.ERROR;
-        if (!(list instanceof VariableExpression variable)) {
-            return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_SOURCE_UNSUPPORTED, select.getExpression());
-        }
-        if (variable.kind() != VariableKind.STATE) {
-            return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_NOT_STATE, select.getExpression(), name);
-        }
 
         var position = javac.positionOf(scope.path());
 
@@ -114,6 +101,40 @@ public class ListLowering {
                     .<Expression>map(it -> new ListRemoveIf(list, it, position))
                     .orElse(Expression.ERROR);
         };
+    }
+
+    Optional<Expression> change(MemberReferenceTree reference, ListChanges changes, List<VariableExpression> arguments, Scope scope) {
+        if (changes.value() == ListChanges.Kind.REMOVE_IF) return Optional.empty();
+
+        var list = changed(reference.getQualifierExpression(), reference.getName(), scope);
+        if (list.isError()) return Optional.of(Expression.ERROR);
+
+        var position = javac.positionOf(scope.path());
+
+        return Optional.of(changes.value() == ListChanges.Kind.ADD
+                ? new ListAdd(list, arguments.getFirst(), ListEnd.LAST, position)
+                : new ListClear(list, position));
+    }
+
+    private Expression changed(ExpressionTree source, Name name, Scope scope) {
+        if (!scope.owner().isReactive()) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_STATIC, name, scope.owner().getQualifiedName());
+        }
+
+        if (!scope.inHandler()) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_OUTSIDE_HANDLER, name);
+        }
+
+        var list = values.lower(source, scope);
+        if (list.isError()) return Expression.ERROR;
+        if (!(list instanceof VariableExpression variable)) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_SOURCE_UNSUPPORTED, source);
+        }
+        if (variable.kind() != VariableKind.STATE) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_NOT_STATE, source, name);
+        }
+
+        return list;
     }
 
     private Optional<ListStage.Where> where(ExpressionTree tree, Scope scope) {

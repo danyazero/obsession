@@ -22,6 +22,7 @@ import javax.lang.model.element.*;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import static ua.danyazero.obsession.analyzer.lowering.VariableLowering.isInlinedConstant;
@@ -210,6 +211,24 @@ public class ValueLowering {
             case CALLBACK -> callbackCall(invocation, select, scope);
             case LIST_OF, HELPER, STATUS, OTHER -> throw new IllegalStateException("A call without a receiver is not a member call, but it is " + call);
         };
+    }
+
+    Optional<Expression> referencedAction(MemberReferenceTree reference, List<VariableExpression> arguments, Scope scope) {
+        if (
+                !(javac.elementOf(scope) instanceof ExecutableElement method)
+                || javac.elementOf(scope.advance(reference.getQualifierExpression())) instanceof TypeElement
+        ) {
+            return Optional.empty();
+        }
+
+        if (method.getAnnotation(ListChanges.class) instanceof ListChanges changes) {
+            return lists.change(reference, changes, arguments, scope);
+        }
+        if (method.getAnnotation(RefActions.class) instanceof RefActions actions) {
+            return refs.action(reference, actions.value(), arguments, scope);
+        }
+
+        return Optional.empty();
     }
 
     private Expression readCatchParameter(MemberSelectTree select, Scope receiver, Scope scope) {

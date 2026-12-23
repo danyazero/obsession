@@ -14,6 +14,7 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.RecordPatch;
 import ua.danyazero.obsession.blueprint.expression.RefAction;
 import ua.danyazero.obsession.blueprint.expression.RefRead;
+import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.VariableElement;
@@ -104,6 +105,20 @@ public class RefLowering {
             case REPLACE -> replace(ref, arguments.getFirst(), scope, position);
             case REMOVE -> RefAction.remove(ref, position);
         };
+    }
+
+    Optional<Expression> action(MemberReferenceTree reference, RefActionKind actionKind, List<VariableExpression> arguments, Scope scope) {
+        if (actionKind == RefActionKind.PATCH) return Optional.empty();
+        if (!canAct(reference.getName(), scope)) return Optional.of(Expression.ERROR);
+
+        var ref = ref(reference.getQualifierExpression(), scope);
+        if (ref.isError()) return Optional.of(Expression.ERROR);
+
+        var position = javac.positionOf(scope.path());
+
+        return Optional.of(actionKind == RefActionKind.REPLACE
+                ? RefAction.replace(ref, arguments.getFirst(), position)
+                : RefAction.remove(ref, position));
     }
 
     private Expression replace(Expression ref, ExpressionTree valueTree, Scope scope, Position position) {

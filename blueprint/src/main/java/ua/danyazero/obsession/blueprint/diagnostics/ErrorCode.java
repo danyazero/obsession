@@ -247,9 +247,9 @@ public enum ErrorCode {
             + "for example Event<HTMLInputElement> on input, or no event."),
     
     STMT_HANDLER_REFERENCE_FOREIGN(
-            "'%s' is not a method of this component. An event handler may only reference a method declared "
-            + "beside it, written as this::name. The method's body is compiled into the handler rather than "
-            + "called, so it has to be readable in this class."),
+            "'%s' cannot be a handler. A handler can reference a method of this component, written as this::name, or "
+            + "an action that needs no function: clear or add of a list, remove or update of a row. For another "
+            + "action, write a lambda, for example () -> list.removeIf(it -> it.done())."),
 
     STMT_HANDLER_METHOD_INHERITED(
             "Method '%1$s' is declared in '%2$s', not in this component. A component is compiled from its own "

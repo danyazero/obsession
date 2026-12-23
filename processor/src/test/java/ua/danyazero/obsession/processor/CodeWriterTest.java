@@ -2,6 +2,7 @@ package ua.danyazero.obsession.processor;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import ua.danyazero.obsession.runtime.ActionIndex;
 import ua.danyazero.obsession.runtime.PageIndex;
@@ -1057,6 +1058,54 @@ public class CodeWriterTest {
         assertTrue(bundle.contains("if ($editing()) {\n        p.save();\n      } else {"), bundle);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "list::clear                | () -> list.clear()",
+            "this.list::clear           | () -> this.list.clear()",
+            "list.isEmpty() ? null : list::clear | list.isEmpty() ? null : () -> list.clear()"
+    })
+    void referenceToAnActionOfAList_onAnEvent_isTheSameAsTheLambda(String reference, String lambda) {
+        assertEquals(bundleOfActions("it.onClick(" + lambda + ")", "null", "null"), bundleOfActions("it.onClick(" + reference + ")", "null", "null"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"@State int clicks;", ""})
+    void referencesToTheActionsOfAListAndOfARow_areCallbacks_withAndWithoutState(String state) {
+        var bundle = bundleOfActions("it.onClick(() -> { })", "list::clear", "list::add", state);
+
+        assertTrue(bundle.contains("$list.clear();"), bundle);
+        assertTrue(bundle.contains("x$.remove();"), bundle);
+        assertTrue(bundle.contains("x$.replace("), bundle);
+        assertTrue(bundle.matches("(?s).*\\$list\\.add\\(.+?\\);.*"), bundle);
+        assertTrue(state.isEmpty() || bundle.matches("(?s).*send: \\((s\\$\\d+)\\) => \\{\\s+startBatch\\(\\);\\s+try \\{\\s+\\$list\\.add\\(\\1\\);.*"), bundle);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"list::removeIf", "System.out::println", "ReactiveList::clear"})
+    void referenceToAnotherMethod_isAnError(String reference) {
+        var type = switch (reference) {
+            case "list::removeIf" -> "java.util.function.Consumer<java.util.function.Predicate<String>>";
+            case "ReactiveList::clear" -> "java.util.function.Consumer<ReactiveList<String>>";
+            default -> "java.util.function.Consumer<String>";
+        };
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<String> list;
+                    public ReactiveView render() { return div(new Child(%s), Text.of(list.size())); }
+                }
+                class Child implements ReactiveComponent {
+                    @State int n;
+                    %s send;
+                    Child(%s send) { this.send = send; }
+                    public ReactiveView render() { return div(Text.of(n)); }
+                }
+                """.formatted(reference, type, type));
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("OBS-STMT-HANDLER-REFERENCE-FOREIGN"), result.errors().toString());
+    }
+
     @Test
     void listWithAnEmptyView_calculatesItsQueryOneTime_onTheServerAndInTheBrowser() {
         var result = Compilation.run(processor, HEADER + """
@@ -2070,6 +2119,34 @@ public class CodeWriterTest {
                     public ReactiveView render() { return div(it -> it.onClick(clear), Text.of("x")); }
                 }
                 """.formatted(view);
+    }
+
+    private static String bundleOfActions(String event, String clear, String send) {
+        return bundleOfActions(event, clear, send, "@State int clicks;");
+    }
+
+    private static String bundleOfActions(String event, String clear, String send, String state) {
+        var result = Compilation.run(new ObsessionProcessor(), HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<String> list;
+                    public ReactiveView render() {
+                        return div(it -> %s, new Child(%s, %s), div(list.each(x -> new Child(x::remove, x::update))));
+                    }
+                }
+                class Child implements ReactiveComponent {
+                    %s
+                    Runnable clear;
+                    java.util.function.Consumer<String> send;
+                    Child(Runnable clear, java.util.function.Consumer<String> send) { this.clear = clear; this.send = send; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> { clear.run(); send.accept("a"); }), Text.of("x")); }
+                }
+                """.formatted(event, clear, send, state));
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        return result.resource(bundles(result).getFirst()).orElseThrow();
     }
 
     private static String optionalHandler(String argument, String state) {
