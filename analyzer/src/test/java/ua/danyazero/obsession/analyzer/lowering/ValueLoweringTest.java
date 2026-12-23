@@ -15,6 +15,7 @@ import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.Owner;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.NumericType;
 import ua.danyazero.obsession.blueprint.StandardFunction;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
@@ -519,6 +520,65 @@ public class ValueLoweringTest {
         var literal = assertInstanceOf(LiteralExpression.class, result);
         assertEquals(true, literal.value());
         assertEquals(LiteralKind.BOOLEAN, literal.kind());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "int r = (int) d;        | DOUBLE | INT    | false",
+            "long r = (long) d;      | DOUBLE | LONG   | false",
+            "int r = (int) l;        | LONG   | INT    | false",
+            "double r = (double) l;  | LONG   | DOUBLE | false",
+            "long r = (long) n;      | INT    | LONG   | false",
+            "double r = (double) n;  | INT    | DOUBLE | false",
+            "int r = (int) n;        | INT    | INT    | false",
+            "int r = (int) i;        | INT    | INT    | true",
+            "double r = (double) i;  | INT    | DOUBLE | true",
+            "long r = (long) w;      | LONG   | LONG   | true",
+            "double r = (double) v;  | DOUBLE | DOUBLE | true",
+    })
+    void cast_ofANumber_isANumericCast_thatChecksAWrapper(String member, NumericType from, NumericType to, boolean isChecked) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { int n = 1; long l = 1L; double d = 1.5; Integer i = 1; Long w = 1L; Double v = 1.5; "
+                + member + " }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var cast = assertInstanceOf(NumericCast.class, result);
+        assertEquals(from, cast.from());
+        assertEquals(to, cast.to());
+        assertEquals(isChecked, cast.value() instanceof NonNull);
+        assertInstanceOf(VariableExpression.class, cast.value().unchecked());
+    }
+
+    @Test
+    void cast_ofASum_keepsItsParentheses() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { double d = 1.5; int r = (int) (d * 2); }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var cast = assertInstanceOf(NumericCast.class, result);
+        var sum = assertInstanceOf(ParenthesisExpression.class, cast.value());
+        assertInstanceOf(BinaryExpression.class, sum.expression());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "short r = (short) n;",
+            "byte r = (byte) n;",
+            "char r = (char) n;",
+            "float r = (float) d;",
+            "int r = (int) c;",
+            "int r = (int) f;",
+            "Integer r = (Integer) n;",
+            "String r = (String) o;",
+    })
+    void cast_toOrFromAnotherType_reportsError(String member) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), any(ErrorCode.class), any(Object[].class))).thenReturn(Expression.ERROR);
+        var result = lower("class T { int n = 1; double d = 1.5; char c = 'c'; float f = 1; Object o = \"a\"; " + member + " }", "r", diagnostics);
+
+        assertSame(Expression.ERROR, result);
+        verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_CAST_UNSUPPORTED), any(Object[].class));
+        verifyNoMoreInteractions(diagnostics);
     }
 
     @Test

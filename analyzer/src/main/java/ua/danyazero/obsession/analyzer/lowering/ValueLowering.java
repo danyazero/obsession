@@ -12,6 +12,7 @@ import ua.danyazero.obsession.api.list.RefActions;
 import ua.danyazero.obsession.api.list.RefReads;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.FieldValue;
+import ua.danyazero.obsession.blueprint.NumericType;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -73,6 +74,7 @@ public class ValueLowering {
             case IdentifierTree identifier -> lowerIdentifier(identifier, advancedScope);
             case MethodInvocationTree invocation -> lowerInvocation(invocation, advancedScope);
             case ParenthesizedTree parenthesized -> lowerParenthesized(parenthesized, advancedScope);
+            case TypeCastTree cast -> lowerCast(cast, advancedScope);
             case NewClassTree created -> lowerRecord(created, advancedScope);
             default -> diagnostics.error(scope.advance(tree), ErrorCode.VALUE_UNSUPPORTED, tree);
         };
@@ -300,6 +302,29 @@ public class ValueLowering {
                     new UnaryExpression(UnaryOperator.NEGATE, nulls.unboxed(operand, operandScope), javac.positionOf(scope.path()));
             case UNARY_PLUS -> nulls.unboxed(operand, operandScope);
             default -> diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
+        };
+    }
+
+    private Expression lowerCast(TypeCastTree tree, Scope scope) {
+        var valueScope = scope.at(tree.getExpression());
+        var from = numericType(javac.unboxed(javac.typeOf(valueScope)));
+        var to = numericType(javac.typeOf(scope));
+        if (from == null || to == null) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_CAST_UNSUPPORTED, tree);
+        }
+
+        var value = lower(tree.getExpression(), valueScope);
+        if (value.isError()) return Expression.ERROR;
+
+        return new NumericCast(from, to, nulls.unboxed(value, valueScope), javac.positionOf(scope.path()));
+    }
+
+    private static NumericType numericType(TypeMirror type) {
+        return switch (type.getKind()) {
+            case INT -> NumericType.INT;
+            case LONG -> NumericType.LONG;
+            case DOUBLE -> NumericType.DOUBLE;
+            default -> null;
         };
     }
 

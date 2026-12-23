@@ -267,7 +267,7 @@ public class Javac {
         return typeOf(type).filter(it -> it.getKind() == ElementKind.ENUM).isPresent();
     }
 
-    private TypeMirror unboxed(TypeMirror type) {
+    public TypeMirror unboxed(TypeMirror type) {
         try {
             return type.getKind() == TypeKind.DECLARED ? types.unboxedType(type) : type;
         } catch (IllegalArgumentException notBoxed) {

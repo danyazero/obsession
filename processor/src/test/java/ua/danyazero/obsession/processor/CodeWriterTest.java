@@ -243,6 +243,43 @@ public class CodeWriterTest {
     }
 
     @Test
+    void numericCast_isPrintedForTheServerAndForTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State double price = 2.5;
+                    @State long total = 0;
+                    @State Integer extra = null;
+                    @State int count = 0;
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(() -> {
+                                    count = (int) (price * 3);
+                                    count = (int) total;
+                                    total = (long) price;
+                                    total = (long) extra;
+                                    price = (double) count / 2;
+                                }),
+                                Text.of("" + (int) price));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("(int) self.price"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$count(toInt($price() * 3));"), bundle);
+        assertTrue(bundle.contains("$count(($total() | 0));"), bundle);
+        assertTrue(bundle.contains("$total(toLong($price()));"), bundle);
+        assertTrue(bundle.contains("$total(nonNull($extra()));"), bundle);
+        assertTrue(bundle.contains("$price($count() / 2);"), bundle);
+        assertTrue(bundle.contains("\"\" + toInt($price())"), bundle);
+    }
+
+    @Test
     void stringComparedWithEqualsSign_inAPredicate_isAnError() {
         var result = Compilation.run(processor, HEADER + """
                 record Task(int id, String title) { }
