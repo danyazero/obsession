@@ -4,6 +4,7 @@ import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MethodTree;
+import com.sun.source.tree.ParenthesizedTree;
 import com.sun.source.util.TreePath;
 
 import java.util.ArrayList;
@@ -73,6 +74,7 @@ public class HandlerLowering {
             return diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_EVENT_OF_ANOTHER_ELEMENT, tree);
         }
         return switch (tree) {
+            case ParenthesizedTree parenthesized -> lower(parenthesized.getExpression(), attribute, scope.at(parenthesized));
             case LambdaExpressionTree lambda -> lambda(lambda, attribute, scope);
             case MemberReferenceTree ref -> inlineHandler(ref, attribute, scope);
             default -> values.lower(tree, scope);

@@ -215,7 +215,7 @@ public class JsExpressions {
     }
 
     private void callbackCall(JsWriter js, CallbackCall call) {
-        if (is(call.callback(), VariableKind.PROP)) {
+        if (is(call.callback(), VariableKind.PROP) || LiteralExpression.isNull(call.callback())) {
             js.write(value(call.callback()));
             arguments(js, call);
             return;

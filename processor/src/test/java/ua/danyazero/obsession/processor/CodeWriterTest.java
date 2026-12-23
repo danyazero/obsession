@@ -882,6 +882,91 @@ public class CodeWriterTest {
         assertTrue(bundle.contains("p.onSend($draft() + \"!\");"), bundle);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"@State int clicks;", ""})
+    void browserHandlerOfTheParent_isTheHandlerOfAnEvent_withAndWithoutState(String state) {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.action.BrowserHandler;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() { return div(new Child(() -> count = 0), Text.of(count)); }
+                }
+                class Child implements ReactiveComponent {
+                    %s
+                    BrowserHandler clear;
+                    Child(BrowserHandler clear) { this.clear = clear; }
+                    public ReactiveView render() { return div(it -> it.onClick(clear), Text.of("x")); }
+                }
+                """.formatted(state));
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$count(0);"), bundle);
+        assertTrue(bundle.contains(state.isEmpty() ? "u.listen(e0, \"click\", () => {" : "u.listen(e0, \"click\", p.clear, true);"), bundle);
+        assertEquals(!state.isEmpty(), bundle.contains("clear: () => {"), bundle);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"@State int clicks;", ""})
+    void serverHandlerOfTheParent_waitsInTheQueueOfTheParent_withAndWithoutState(String state) {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.action.ServerHandler;
+                interface Notes { void clear(); }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() { return div(new Child(this::wipe), Text.of(count)); }
+                    void wipe(Notes notes) { notes.clear(); count = 0; }
+                }
+                class Child implements ReactiveComponent {
+                    %s
+                    ServerHandler<Notes> clear;
+                    Child(ServerHandler<Notes> clear) { this.clear = clear; }
+                    public ReactiveView render() { return div(it -> it.onClick(clear), Text.of("x")); }
+                }
+                """.formatted(state));
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        assertTrue(result.generatedSource("Home$$Actions").isPresent(), result.files().toString());
+        assertTrue(result.generatedSource("Child$$Actions").isEmpty(), result.files().toString());
+        var home = processor.getLinks().get("Home").idOf("Home");
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertEquals(1, bundle.split("u\\.queue\\(\\)").length - 1, bundle);
+        assertTrue(bundle.contains("await call(status$wipe, \"" + home + "\", ["), bundle);
+        var handler = "queue(status$wipe, async () => {";
+        assertTrue(bundle.contains(state.isEmpty() ? "u.listen(e0, \"click\", " + handler : "clear: " + handler), bundle);
+        assertEquals(!state.isEmpty(), bundle.contains("u.listen(e0, \"click\", p.clear, true);"), bundle);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"@State int clicks;", ""})
+    void nullInPlaceOfAHandler_isNoHandler_withAndWithoutState(String state) {
+        var result = Compilation.run(processor, HEADER + optionalHandler("null", state));
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertEquals(!state.isEmpty(), bundle.contains("clear: null,"), bundle);
+        assertEquals(!state.isEmpty(), bundle.contains("\"click\", p.clear, true);"), bundle);
+        assertTrue(bundle.contains(state.isEmpty() ? "if (null !== null) {" : "if (p.clear !== null) {"), bundle);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"@State int clicks;", ""})
+    void handlerInParentheses_isTheHandler_withAndWithoutState(String state) {
+        var result = Compilation.run(processor, HEADER + optionalHandler("(() -> count = 0)", state));
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertEquals(!state.isEmpty(), bundle.contains("\"click\", p.clear, true);"), bundle);
+        assertTrue(bundle.contains(state.isEmpty() ? "if (true) {" : "if (p.clear !== null) {"), bundle);
+        assertTrue(bundle.contains("$count(0);"), bundle);
+    }
+
     @Test
     void listWithAnEmptyView_calculatesItsQueryOneTime_onTheServerAndInTheBrowser() {
         var result = Compilation.run(processor, HEADER + """
@@ -1871,6 +1956,26 @@ public class CodeWriterTest {
         assertEquals(List.of(), withActions.errors());
         assertTrue(withActions.generatedSource("Counter$$Actions").isPresent(), withActions.files().toString());
         assertTrue(without.resource(ActionIndex.FILE).isEmpty(), without.files().toString());
+    }
+
+    private static String optionalHandler(String argument, String state) {
+        return """
+                import ua.danyazero.obsession.api.action.BrowserHandler;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() { return div(new Child(%s), Text.of(count)); }
+                }
+                class Child implements ReactiveComponent {
+                    %s
+                    BrowserHandler clear;
+                    Child(BrowserHandler clear) { this.clear = clear; }
+                    public ReactiveView render() {
+                        return div(div(it -> it.onClick((clear)), Text.of("a")),
+                                div(it -> it.onClick(() -> { if (clear != null) clear.accept(); }), Text.of("b")));
+                    }
+                }
+                """.formatted(argument, state);
     }
 
     private static List<String> bundles(Compilation result) {

@@ -3,6 +3,7 @@ package ua.danyazero.obsession.generator.js;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.generator.names.JsNames;
 import ua.danyazero.obsession.generator.names.UnitName;
@@ -17,10 +18,12 @@ public class JsComponent {
     private final Imports imports;
     private final JsExpressions expressions;
     private final Map<String, String> hashes;
+    private final Map<String, Set<String>> callbacks;
     private final SortedSet<String> delegated = new TreeSet<>();
 
-    public JsComponent(Imports imports, Map<String, String> hashes) {
+    public JsComponent(Imports imports, Map<String, String> hashes, Map<String, Set<String>> callbacks) {
         this.hashes = hashes;
+        this.callbacks = callbacks;
         this.imports = imports;
         this.expressions = new JsExpressions(imports);
     }
@@ -198,7 +201,7 @@ public class JsComponent {
                 .toList();
         js.open(!contents.isEmpty() ? call : head + call);
         for (var prop : props) {
-            prop(js, prop.getKey(), prop.getValue());
+            prop(js, name, prop.getKey(), prop.getValue());
         }
         given.forEach(js::line);
         js.close("}, s);");
@@ -290,7 +293,7 @@ public class JsComponent {
 
         js.open(head + ", {");
         for (var prop : props) {
-            prop(js, prop.getKey(), prop.getValue());
+            prop(js, child.qualifiedName(), prop.getKey(), prop.getValue());
         }
         places.forEach(js::line);
         for (
@@ -329,12 +332,14 @@ public class JsComponent {
         js.close("});");
     }
 
-    private void prop(JsWriter js, String name, Expression value) {
+    private void prop(JsWriter js, String component, String name, Expression value) {
         switch (value) {
             case HandlerExpression handler -> handler(js, name + ": ", handler, ",");
             case VariableExpression variable
                     when variable.kind() == VariableKind.PROP ->
                     js.line(name + ": " + expressions.value(variable) + ",");
+            case LiteralExpression literal when isCallback(component, name) ->
+                    js.line(name + ": " + expressions.value(literal) + ",");
             default -> js.line(name + ": () => " + expressions.value(value) + ",");
         }
     }
@@ -357,15 +362,18 @@ public class JsComponent {
 
     private void events(JsWriter js, BoundElement element) {
         for (var event : element.events()) {
-            if (!(event.handler() instanceof HandlerExpression handler)) {
-                throw new IllegalArgumentException("The event '" + event.htmlName() + "' has no handler expression, but " + event.handler());
-            }
             if (event.delegated()) {
                 delegated.add(event.jsName());
             }
 
             var before = "u.listen(" + element(element) + ", " + JsWriter.string(event.jsName()) + ", ";
-            handler(js, before, handler, ", " + event.delegated() + ");");
+            var after = ", " + event.delegated() + ");";
+            switch (event.handler()) {
+                case HandlerExpression handler -> handler(js, before, handler, after);
+                case VariableExpression variable when variable.kind() == VariableKind.PROP ->
+                        js.line(before + expressions.value(variable) + after);
+                default -> throw new IllegalArgumentException("The event '" + event.htmlName() + "' has no handler expression and no callback prop, but " + event.handler());
+            }
         }
     }
 
@@ -440,6 +448,10 @@ public class JsComponent {
         var facets = VariableExpression.itemRef(item) + "#";
 
         return refs.stream().allMatch(it -> it.startsWith(facets));
+    }
+
+    private boolean isCallback(String component, String prop) {
+        return callbacks.getOrDefault(component, Set.of()).contains(prop);
     }
 
     private static boolean isList(String type) {

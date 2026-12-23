@@ -17,4 +17,8 @@ public record LiteralExpression(
             default -> value;
         };
     }
+
+    public static boolean isNull(Expression expression) {
+        return expression instanceof LiteralExpression literal && literal.kind() == LiteralKind.NULL;
+    }
 }

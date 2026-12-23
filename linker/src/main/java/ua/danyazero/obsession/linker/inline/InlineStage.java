@@ -2,11 +2,14 @@ package ua.danyazero.obsession.linker.inline;
 
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.ComponentReference;
 import ua.danyazero.obsession.blueprint.expression.EachNode;
+import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LetExpression;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.ListQuery;
 import ua.danyazero.obsession.blueprint.expression.ListRemoveIf;
 import ua.danyazero.obsession.blueprint.expression.ListSum;
@@ -97,8 +100,33 @@ public class InlineStage {
             case ListSum sum when args != null -> sum(sum, args, names);
             case HandlerExpression handler when args != null -> handler(handler, args, names);
             case NonNull check when args != null -> checked(expand(check.value(), args, names));
-            default -> ExpressionMapper.map(node, child -> expand(child, args, names));
+            default -> simplified(ExpressionMapper.map(node, child -> expand(child, args, names)));
         };
+    }
+
+    private static Expression simplified(Expression node) {
+        return switch (node) {
+            case BinaryExpression binary -> compared(binary);
+            case ElementNode element -> withoutNullHandlers(element);
+            default -> node;
+        };
+    }
+
+    private static Expression compared(BinaryExpression binary) {
+        var handlerAndNull = binary.left() instanceof HandlerExpression && LiteralExpression.isNull(binary.right())
+                || LiteralExpression.isNull(binary.left()) && binary.right() instanceof HandlerExpression;
+
+        return handlerAndNull
+                ? new LiteralExpression(binary.kind() == BinaryOperator.NOT_EQUAL, LiteralKind.BOOLEAN, binary.position())
+                : binary;
+    }
+
+    private static ElementNode withoutNullHandlers(ElementNode element) {
+        var events = element.events().stream()
+                .filter(it -> !LiteralExpression.isNull(it.handler()))
+                .toList();
+
+        return new ElementNode(element.tag(), element.kind(), element.attributes(), events, element.styles(), element.children(), element.position());
     }
 
     private static Expression checked(Expression value) {

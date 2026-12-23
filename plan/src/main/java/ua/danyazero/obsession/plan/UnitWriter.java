@@ -1,7 +1,6 @@
 package ua.danyazero.obsession.plan;
 
 import ua.danyazero.obsession.blueprint.Argument;
-import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.expression.*;
 
@@ -59,7 +58,7 @@ public class UnitWriter {
 
     private UnitPlan branch(Expression branch) {
         var writer = new UnitWriter(owner);
-        var roots = isNull(branch) ? List.<PlanNode>of() : List.of(writer.branchRoot(branch));
+        var roots = LiteralExpression.isNull(branch) ? List.<PlanNode>of() : List.of(writer.branchRoot(branch));
 
         return writer.unit(UnitKind.BRANCH, roots);
     }
@@ -198,10 +197,6 @@ public class UnitWriter {
 
     private BoundaryId nextBoundary() {
         return new BoundaryId(boundaries++);
-    }
-
-    private static boolean isNull(Expression value) {
-        return value instanceof LiteralExpression literal && literal.kind() == LiteralKind.NULL;
     }
 
     private static boolean isView(Expression value) {
