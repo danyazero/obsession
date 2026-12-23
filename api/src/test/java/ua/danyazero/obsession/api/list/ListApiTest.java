@@ -1,6 +1,8 @@
 package ua.danyazero.obsession.api.list;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.tools.*;
 import java.net.URI;
@@ -60,6 +62,28 @@ public class ListApiTest {
                     task.remove();
                     int place = task.index();
                     boolean edge = task.isFirst() || task.isLast();
+                }"""));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "TaskData first = tasks.get(0);",
+            "tasks.remove(0);",
+            "tasks.set(0, null);",
+            "tasks.addAll(java.util.List.of());",
+            "long n = tasks.stream().count();",
+            "java.util.List<TaskData> all = tasks;",
+    })
+    void methodOfAJavaList_isRejectedByJavac(String statement) {
+        assertFalse(errorsOf("void use() { " + statement + " }").isEmpty());
+    }
+
+    @Test
+    void list_givesACopyForAService_andCanBeIterated() {
+        assertEquals(List.of(), errorsOf("""
+                void use() {
+                    java.util.List<TaskData> all = tasks.toList();
+                    for (TaskData task : tasks) { }
                 }"""));
     }
 

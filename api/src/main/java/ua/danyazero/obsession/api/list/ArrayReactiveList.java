@@ -5,65 +5,53 @@ import ua.danyazero.obsession.api.view.Element;
 import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.function.UnaryOperator;
 
-final class ArrayReactiveList<T> extends ArrayList<T> implements ReactiveList<T> {
+final class ArrayReactiveList<T> implements ReactiveList<T> {
 
-    public ArrayReactiveList(Collection<? extends T> items) {
-        super(nonNull(items));
+    private final List<T> items;
+
+    ArrayReactiveList(Collection<? extends T> items) {
+        this.items = new ArrayList<>(nonNull(items));
+    }
+
+    @Override
+    public Iterator<T> iterator() {
+        return Collections.unmodifiableList(items).iterator();
+    }
+
+    @Override
+    public int size() {
+        return items.size();
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return items.isEmpty();
     }
 
     @Override
     public boolean add(T value) {
-        return super.add(nonNull(value));
-    }
-
-    @Override
-    public void add(int index, T value) {
-        super.add(index, nonNull(value));
-    }
-
-    @Override
-    public T set(int index, T value) {
-        return super.set(index, nonNull(value));
-    }
-
-    @Override
-    public boolean addAll(Collection<? extends T> items) {
-        return super.addAll(nonNull(items));
-    }
-
-    @Override
-    public boolean addAll(int index, Collection<? extends T> items) {
-        return super.addAll(index, nonNull(items));
-    }
-
-    @Override
-    public void replaceAll(UnaryOperator<T> operator) {
-        super.replaceAll(it -> nonNull(operator.apply(it)));
+        return items.add(nonNull(value));
     }
 
     @Override
     public ReactiveList<T> where(Predicate<? super T> predicate) {
-        return new ArrayReactiveList<>(stream().filter(predicate).toList());
+        return new ArrayReactiveList<>(items.stream().filter(predicate).toList());
     }
 
     @Override
     public <K extends Comparable<? super K>> ReactiveList<T> sortedBy(Function<? super T, ? extends K> field) {
-        return new ArrayReactiveList<>(stream().sorted(Sorting.byField(field)).toList());
+        return new ArrayReactiveList<>(items.stream().sorted(Sorting.byField(field)).toList());
     }
 
     @Override
     public ReactiveList<T> reversed() {
-        var reversed = new ArrayReactiveList<T>(this);
-        Collections.reverse(reversed);
-
-        return reversed;
+        return new ArrayReactiveList<>(items.reversed());
     }
 
     @Override
     public int count(Predicate<? super T> predicate) {
-        return (int) stream().filter(predicate).count();
+        return (int) items.stream().filter(predicate).count();
     }
 
     @Override
@@ -74,6 +62,26 @@ final class ArrayReactiveList<T> extends ArrayList<T> implements ReactiveList<T>
     @Override
     public ReactiveEach<T> each(Function<? super Ref<T>, ? extends Element> factory) {
         throw new UnsupportedOperationException("each(...) is compiled into the page, so it can be invoked only in render()");
+    }
+
+    @Override
+    public List<T> toList() {
+        return List.copyOf(items);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof ArrayReactiveList<?> list && items.equals(list.items);
+    }
+
+    @Override
+    public int hashCode() {
+        return items.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return items.toString();
     }
 
     private static <C extends Collection<?>> C nonNull(C items) {

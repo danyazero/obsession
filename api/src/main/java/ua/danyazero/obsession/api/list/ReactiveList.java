@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-public interface ReactiveList<T> extends List<T> {
+public interface ReactiveList<T> extends Iterable<T> {
 
     @SafeVarargs
     static <T> ReactiveList<T> of(T... items) {
@@ -25,26 +25,24 @@ public interface ReactiveList<T> extends List<T> {
     @ListStep(ListStep.Kind.SORTED_BY)
     <K extends Comparable<? super K>> ReactiveList<T> sortedBy(Function<? super T, ? extends K> field);
 
-    @Override
     @ListStep(ListStep.Kind.REVERSED)
     ReactiveList<T> reversed();
 
-    @Override
     @ListReads(ListReads.Kind.SIZE)
     int size();
 
-    @Override
     @ListReads(ListReads.Kind.EMPTY)
     boolean isEmpty();
 
     @ListReads(ListReads.Kind.COUNT)
     int count(Predicate<? super T> predicate);
 
-    @Override
     @ListAddition
     boolean add(T value);
 
     ReactiveEach<T> each(Function<? super T, ?> key, Function<? super Ref<T>, ? extends Element> factory);
 
     ReactiveEach<T> each(Function<? super Ref<T>, ? extends Element> factory);
+
+    List<T> toList();
 }

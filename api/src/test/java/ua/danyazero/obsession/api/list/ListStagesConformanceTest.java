@@ -33,7 +33,7 @@ public class ListStagesConformanceTest {
             list = apply(list, stage);
         }
 
-        assertEquals(expected, list.stream().map(Row::id).toList());
+        assertEquals(expected, list.toList().stream().map(Row::id).toList());
     }
 
     private static ReactiveList<Row> apply(ReactiveList<Row> list, Map<String, Object> stage) {

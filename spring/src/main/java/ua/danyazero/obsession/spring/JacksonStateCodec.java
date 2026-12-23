@@ -24,6 +24,7 @@ final class JacksonStateCodec implements StateCodec {
     private final JsonMapper mapper = JsonMapper.builder()
             .addModule(new SimpleModule()
                     .addSerializer(Instant.class, new InstantSerializer())
+                    .addSerializer(new ReactiveListSerializer())
                     .addDeserializer(ReactiveList.class, new ReactiveListDeserializer()))
             .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .build();

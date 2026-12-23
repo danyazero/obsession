@@ -21,12 +21,12 @@ public class ReactiveListTest {
         var tasks = ReactiveList.of(A, B);
 
         assertTrue(tasks.add(C));
-        assertEquals(List.of(A, B, C), tasks);
+        assertEquals(List.of(A, B, C), tasks.toList());
     }
 
     @Test
     void of_acceptsNothing() {
-        assertEquals(List.of(), ReactiveList.of());
+        assertEquals(List.of(), ReactiveList.of().toList());
     }
 
     @Test
@@ -37,13 +37,7 @@ public class ReactiveListTest {
         assertThrows(NullPointerException.class, () -> ReactiveList.of(A, null));
         assertThrows(NullPointerException.class, () -> ReactiveList.copyOf(withNull));
         assertThrows(NullPointerException.class, () -> tasks.add(null));
-        assertThrows(NullPointerException.class, () -> tasks.add(0, null));
-        assertThrows(NullPointerException.class, () -> tasks.set(0, null));
-        assertThrows(NullPointerException.class, () -> tasks.addAll(withNull));
-        assertThrows(NullPointerException.class, () -> tasks.addAll(0, withNull));
-        assertThrows(NullPointerException.class, () -> tasks.replaceAll(it -> null));
-        assertThrows(NullPointerException.class, () -> tasks.listIterator().add(null));
-        assertEquals(List.of(A, B), tasks);
+        assertEquals(List.of(A, B), tasks.toList());
     }
 
     @Test
@@ -52,24 +46,45 @@ public class ReactiveListTest {
         var tasks = ReactiveList.copyOf(source);
         source.add(B);
 
-        assertEquals(List.of(A), tasks);
-        assertEquals(List.of(), ReactiveList.copyOf(null));
+        assertEquals(List.of(A), tasks.toList());
+        assertEquals(List.of(), ReactiveList.copyOf(null).toList());
     }
 
     @Test
     void stages_giveNewLists_andLeaveTheSource() {
         var tasks = ReactiveList.of(A, B, C);
 
-        assertEquals(List.of(A, C), tasks.where(Task::done));
-        assertEquals(List.of(B, A, C), tasks.sortedBy(Task::title));
-        assertEquals(List.of(C, B, A), tasks.reversed());
-        assertEquals(List.of(C, A), tasks.where(Task::done).sortedBy(Task::title).reversed());
-        assertEquals(List.of(A, B, C), tasks);
+        assertEquals(List.of(A, C), tasks.where(Task::done).toList());
+        assertEquals(List.of(B, A, C), tasks.sortedBy(Task::title).toList());
+        assertEquals(List.of(C, B, A), tasks.reversed().toList());
+        assertEquals(List.of(C, A), tasks.where(Task::done).sortedBy(Task::title).reversed().toList());
+        assertEquals(List.of(A, B, C), tasks.toList());
     }
 
     @Test
     void count_isTheNumberOfItemsThatMatch() {
         assertEquals(2, ReactiveList.of(A, B, C).count(Task::done));
+    }
+
+    @Test
+    void list_isNotAJavaList_andGivesItsItemsOnlyToRead() {
+        var tasks = ReactiveList.of(A, B);
+        var iterator = tasks.iterator();
+        iterator.next();
+
+        assertFalse(List.class.isAssignableFrom(ReactiveList.class));
+        assertThrows(UnsupportedOperationException.class, iterator::remove);
+        assertThrows(UnsupportedOperationException.class, () -> tasks.toList().add(C));
+        assertEquals(List.of(A, B), tasks.toList());
+    }
+
+    @Test
+    void lists_withTheSameItems_areEqual() {
+        assertEquals(ReactiveList.of(A, B), ReactiveList.copyOf(List.of(A, B)));
+        assertEquals(ReactiveList.of(A, B).hashCode(), ReactiveList.copyOf(List.of(A, B)).hashCode());
+        assertNotEquals(ReactiveList.of(A, B), ReactiveList.of(B, A));
+        assertNotEquals(ReactiveList.of(A, B), List.of(A, B));
+        assertEquals("[" + A + ", " + B + "]", ReactiveList.of(A, B).toString());
     }
 
     @Test

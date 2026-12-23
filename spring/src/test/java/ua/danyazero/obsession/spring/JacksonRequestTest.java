@@ -49,8 +49,8 @@ public class JacksonRequestTest {
 
         ReactiveList<Task> tasks = args.get("tasks", tasksType());
 
-        assertEquals(List.of(new Task("Write", false, ReactiveList.of(new Tag("home")))), tasks);
-        assertInstanceOf(ReactiveList.class, tasks.getFirst().tags());
+        assertEquals(List.of(new Task("Write", false, ReactiveList.of(new Tag("home")))), tasks.toList());
+        assertInstanceOf(ReactiveList.class, tasks.toList().getFirst().tags());
     }
 
     @Test

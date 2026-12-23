@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.spring;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.api.list.ReactiveList;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -40,6 +41,16 @@ public class JacksonStateCodecTest {
     @Test
     void text_isUtf8_andALoneSurrogateKeepsItsCode() {
         assertEquals("[\"Ünï 😀\",\"a\\uD800\"]", encode(List.of("Ünï 😀", "a\uD800")));
+    }
+
+    record Tag(String name) { }
+
+    record Task(String title, ReactiveList<Tag> tags) { }
+
+    @Test
+    void reactiveList_isAnArrayOfItsItems_alsoInARecord() {
+        assertEquals("[{\"title\":\"Write\",\"tags\":[{\"name\":\"home\"}]},{\"title\":\"Read\",\"tags\":[]}]",
+                encode(ReactiveList.of(new Task("Write", ReactiveList.of(new Tag("home"))), new Task("Read", ReactiveList.of()))));
     }
 
     private String encode(Object value) {
