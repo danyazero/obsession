@@ -62,6 +62,17 @@ public class ReactiveListTest {
     }
 
     @Test
+    void clear_removesAllTheItems_andRemoveIf_removesTheItemsThatMatch() {
+        var tasks = ReactiveList.of(A, B, C);
+
+        assertTrue(tasks.removeIf(Task::done));
+        assertEquals(List.of(B), tasks.toList());
+        assertFalse(tasks.removeIf(Task::done));
+        tasks.clear();
+        assertEquals(List.of(), tasks.toList());
+    }
+
+    @Test
     void count_isTheNumberOfItemsThatMatch() {
         assertEquals(2, ReactiveList.of(A, B, C).count(Task::done));
     }

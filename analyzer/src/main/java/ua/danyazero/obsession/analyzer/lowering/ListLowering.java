@@ -4,6 +4,7 @@ import com.sun.source.tree.*;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.api.list.ListChanges;
 import ua.danyazero.obsession.api.list.ListReads;
 import ua.danyazero.obsession.api.list.ListStep;
 import ua.danyazero.obsession.blueprint.*;
@@ -74,7 +75,7 @@ public class ListLowering {
         };
     }
 
-    Expression add(MethodInvocationTree invocation, MemberSelectTree select, Scope scope) {
+    Expression change(MethodInvocationTree invocation, MemberSelectTree select, ListChanges changes, Scope scope) {
         var name = select.getIdentifier();
         if (!scope.owner().isReactive()) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_STATIC, name, scope.owner().getQualifiedName());
@@ -93,13 +94,21 @@ public class ListLowering {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_NOT_STATE, select.getExpression(), name);
         }
 
-        var value = values.lower(invocation.getArguments().getFirst(), scope);
-        if (value.isError()) return Expression.ERROR;
+        var position = javac.positionOf(scope.path());
 
-        return new ListAdd(list, value, ListEnd.LAST, javac.positionOf(scope.path()));
+        return switch (changes.value()) {
+            case ADD -> {
+                var value = values.lower(invocation.getArguments().getFirst(), scope);
+                yield value.isError() ? Expression.ERROR : new ListAdd(list, value, ListEnd.LAST, position);
+            }
+            case CLEAR -> new ListClear(list, position);
+            case REMOVE_IF -> where(invocation.getArguments().getFirst(), scope)
+                    .<Expression>map(it -> new ListRemoveIf(list, it, position))
+                    .orElse(Expression.ERROR);
+        };
     }
 
-    private Optional<ListStage> where(ExpressionTree tree, Scope scope) {
+    private Optional<ListStage.Where> where(ExpressionTree tree, Scope scope) {
         if (tree instanceof MemberReferenceTree reference) return whereField(reference, scope);
         if (
                 !(tree instanceof LambdaExpressionTree lambda)
@@ -122,7 +131,7 @@ public class ListLowering {
         return Optional.of(new ListStage.Where(item, predicate));
     }
 
-    private Optional<ListStage> whereField(MemberReferenceTree reference, Scope scope) {
+    private Optional<ListStage.Where> whereField(MemberReferenceTree reference, Scope scope) {
         var at = scope.at(reference);
         var accessor = accessors.accessorOf(reference, at);
         if (accessor.isEmpty()) {

@@ -126,7 +126,7 @@ public enum ErrorCode {
             + "the page."),
 
     VALUE_LIST_PREDICATE_UNSUPPORTED(
-            "%s cannot be the condition of where(...). The condition must be a lambda with one parameter and "
+            "%s cannot be the condition of where(...), count(...) or removeIf(...). The condition must be a lambda with one parameter and "
             + "an expression, such as t -> t.status() == filter, because it is compiled to JavaScript and "
             + "runs in the browser for every item."),
 

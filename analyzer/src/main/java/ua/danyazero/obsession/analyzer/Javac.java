@@ -4,7 +4,6 @@ import com.sun.source.tree.*;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.Trees;
 
-import ua.danyazero.obsession.api.list.ListStep;
 import ua.danyazero.obsession.blueprint.Position;
 
 import java.io.IOException;
@@ -315,11 +314,12 @@ public class Javac {
                 .isPresent();
     }
 
-    public boolean isQueryItem(VariableElement variable) {
+    public boolean isListItem(VariableElement variable) {
         return lambdaOf(variable)
                 .filter(lambda -> lambda.getParentPath().getLeaf() instanceof MethodInvocationTree)
                 .map(lambda -> elementOf(lambda.getParentPath()))
-                .filter(method -> method.getAnnotation(ListStep.class) != null)
+                .filter(method -> method.getEnclosingElement() instanceof TypeElement owner
+                                  && owner.getQualifiedName().contentEquals("ua.danyazero.obsession.api.list.ReactiveList"))
                 .isPresent();
     }
 

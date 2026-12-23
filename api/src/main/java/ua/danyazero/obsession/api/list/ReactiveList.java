@@ -37,8 +37,14 @@ public interface ReactiveList<T> extends Iterable<T> {
     @ListReads(ListReads.Kind.COUNT)
     int count(Predicate<? super T> predicate);
 
-    @ListAddition
+    @ListChanges(ListChanges.Kind.ADD)
     boolean add(T value);
+
+    @ListChanges(ListChanges.Kind.CLEAR)
+    void clear();
+
+    @ListChanges(ListChanges.Kind.REMOVE_IF)
+    boolean removeIf(Predicate<? super T> predicate);
 
     ReactiveEach<T> each(Function<? super T, ?> key, Function<? super Ref<T>, ? extends Element> factory);
 

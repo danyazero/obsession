@@ -19,7 +19,7 @@ public class ListActionLoweringTest {
             import ua.danyazero.obsession.api.State;
             import ua.danyazero.obsession.api.action.*;
             import ua.danyazero.obsession.api.list.*;
-            record TaskData(int id, String data) { }
+            record TaskData(int id, String data, boolean done) { }
             class T {
                 interface Attrs { Attrs onClick(BrowserHandler handler); }
                 static Attrs attrs() { return null; }
@@ -35,19 +35,66 @@ public class ListActionLoweringTest {
 
     @Test
     void add_becomesAnActionOnTheList_withTheValueToAdd() throws Exception {
-        var handler = assertInstanceOf(HandlerExpression.class, lower("() -> tasks.add(new TaskData(0, draft))", true));
+        var handler = assertInstanceOf(HandlerExpression.class, lower("() -> tasks.add(new TaskData(0, draft, false))", true));
         var add = assertInstanceOf(ListAdd.class, handler.body());
 
         assertEquals("tasks", assertInstanceOf(VariableExpression.class, add.list()).name());
-        assertEquals(2, assertInstanceOf(RecordValue.class, add.value()).fields().size());
+        assertEquals(3, assertInstanceOf(RecordValue.class, add.value()).fields().size());
         verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void clear_becomesAnActionOnTheList() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("() -> tasks.clear()", true));
+        var clear = assertInstanceOf(ListClear.class, handler.body());
+
+        assertEquals("tasks", assertInstanceOf(VariableExpression.class, clear.list()).name());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void removeIf_becomesAnActionOnTheList_withItsCondition() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("() -> tasks.removeIf(t -> t.data().equals(draft))", true));
+        var remove = assertInstanceOf(ListRemoveIf.class, handler.body());
+
+        assertEquals("tasks", assertInstanceOf(VariableExpression.class, remove.list()).name());
+        assertEquals("t", remove.where().item().name());
+        assertInstanceOf(StandardCall.class, remove.where().predicate());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void removeIf_withAFieldReference_readsTheFieldOfEachItem() throws Exception {
+        var handler = assertInstanceOf(HandlerExpression.class, lower("() -> tasks.removeIf(TaskData::done)", true));
+        var remove = assertInstanceOf(ListRemoveIf.class, handler.body());
+
+        assertEquals("done", assertInstanceOf(MemberExpression.class, remove.where().predicate()).member());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void removeIf_withAConditionThatIsNotALambda_isReported() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> tasks.removeIf(java.util.Objects::isNull)", true).isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_PREDICATE_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void clearOfAQueryAndOfAProp_isReported() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> tasks.reversed().clear()", true).isError());
+        assertTrue(lower("() -> given.removeIf(t -> true)", true).isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_ACTION_SOURCE_UNSUPPORTED), any(Object[].class));
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_ACTION_NOT_STATE), any(Object[].class));
     }
 
     @Test
     void addToAQuery_isReported() throws Exception {
         stubErrors();
 
-        assertTrue(lower("() -> tasks.reversed().add(new TaskData(0, draft))", true).isError());
+        assertTrue(lower("() -> tasks.reversed().add(new TaskData(0, draft, false))", true).isError());
         verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_ACTION_SOURCE_UNSUPPORTED), any(Object[].class));
     }
 
@@ -55,7 +102,7 @@ public class ListActionLoweringTest {
     void addToAProp_isReported_becauseOnlyTheOwnerOfTheStateCanChangeIt() throws Exception {
         stubErrors();
 
-        assertTrue(lower("() -> given.add(new TaskData(0, draft))", true).isError());
+        assertTrue(lower("() -> given.add(new TaskData(0, draft, false))", true).isError());
         verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_ACTION_NOT_STATE), any(Object[].class));
     }
 
@@ -73,7 +120,7 @@ public class ListActionLoweringTest {
     void addInAStaticComponent_isReported() throws Exception {
         stubErrors();
 
-        assertTrue(lower("() -> tasks.add(new TaskData(0, draft))", false).isError());
+        assertTrue(lower("() -> tasks.add(new TaskData(0, draft, false))", false).isError());
         verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_ACTION_STATIC), any(Object[].class));
     }
 

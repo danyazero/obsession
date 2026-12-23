@@ -7,7 +7,7 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.list.EditStep;
-import ua.danyazero.obsession.api.list.ListAddition;
+import ua.danyazero.obsession.api.list.ListChanges;
 import ua.danyazero.obsession.api.list.RefActions;
 import ua.danyazero.obsession.api.list.RefReads;
 import ua.danyazero.obsession.blueprint.Hash;
@@ -316,7 +316,7 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
         var selectPath = new TreePath(getCurrentPath(), select);
         if (!(javac.elementOf(selectPath) instanceof ExecutableElement method)) return false;
 
-        var changes = method.getAnnotation(ListAddition.class) != null
+        var changes = method.getAnnotation(ListChanges.class) != null
                       || method.getAnnotation(EditStep.class) != null
                       || method.getAnnotation(RefActions.class) != null;
 

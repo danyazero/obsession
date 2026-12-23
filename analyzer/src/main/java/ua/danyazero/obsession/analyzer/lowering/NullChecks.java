@@ -38,6 +38,6 @@ class NullChecks {
 
     private boolean isNeverNull(Scope at) {
         return javac.elementOf(at) instanceof VariableElement variable
-               && (javac.isQueryItem(variable) || javac.isEventTarget(variable));
+               && (javac.isListItem(variable) || javac.isEventTarget(variable));
     }
 }

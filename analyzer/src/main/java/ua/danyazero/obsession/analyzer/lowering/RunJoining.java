@@ -14,6 +14,8 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.IfStatement;
 import ua.danyazero.obsession.blueprint.expression.ListAdd;
+import ua.danyazero.obsession.blueprint.expression.ListClear;
+import ua.danyazero.obsession.blueprint.expression.ListRemoveIf;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.LocalDeclaration;
 import ua.danyazero.obsession.blueprint.expression.RefAction;
@@ -74,6 +76,8 @@ final class RunJoining {
             case LocalDeclaration local when local.value() == null || isPlain(local.value()) ->
                     written(local.variable(), nested(local));
             case ListAdd add when isPlain(add.value()) -> written(add.list(), nested(add));
+            case ListClear clear -> written(clear.list(), nested(clear));
+            case ListRemoveIf remove when isPlain(remove.where().predicate()) -> written(remove.list(), nested(remove));
             case RefAction action when (action.value() == null || isPlain(action.value()))
                                        && action.changes().stream().allMatch(it -> isPlain(it.value())) ->
                     written(action.ref(), nested(action));

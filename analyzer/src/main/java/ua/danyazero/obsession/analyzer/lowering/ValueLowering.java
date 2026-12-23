@@ -5,7 +5,7 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.list.EditStep;
-import ua.danyazero.obsession.api.list.ListAddition;
+import ua.danyazero.obsession.api.list.ListChanges;
 import ua.danyazero.obsession.api.list.ListReads;
 import ua.danyazero.obsession.api.list.ListStep;
 import ua.danyazero.obsession.api.list.RefActions;
@@ -117,7 +117,7 @@ public class ValueLowering {
 
     boolean isBrowserCall(MethodInvocationTree invocation, Scope scope) {
         return switch (callOf(invocation, scope)) {
-            case HELPER, STATUS, LIST_ADD, EDIT_STEP, REF_ACTION, CALLBACK -> true;
+            case HELPER, STATUS, LIST_CHANGE, EDIT_STEP, REF_ACTION, CALLBACK -> true;
             case LIST_OF, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, RECORD_ACCESSOR, STANDARD, OTHER -> false;
         };
     }
@@ -135,7 +135,7 @@ public class ValueLowering {
 
         if (method.getAnnotation(ListStep.class) != null) return Call.LIST_STEP;
         if (method.getAnnotation(ListReads.class) != null) return Call.LIST_READ;
-        if (method.getAnnotation(ListAddition.class) != null) return Call.LIST_ADD;
+        if (method.getAnnotation(ListChanges.class) != null) return Call.LIST_CHANGE;
         if (method.getAnnotation(EditStep.class) != null) return Call.EDIT_STEP;
         if (method.getAnnotation(RefReads.class) != null) return Call.REF_READ;
         if (method.getAnnotation(RefActions.class) != null) return Call.REF_ACTION;
@@ -201,7 +201,7 @@ public class ValueLowering {
             case SERVER -> diagnostics.error(receiver.path(), ErrorCode.STMT_HANDLER_SERVER_UNSUPPORTED, select.getExpression().toString());
             case LIST_STEP -> lists.step(invocation, select, method.getAnnotation(ListStep.class), scope);
             case LIST_READ -> lists.read(invocation, select, method.getAnnotation(ListReads.class), scope);
-            case LIST_ADD -> lists.add(invocation, select, scope);
+            case LIST_CHANGE -> lists.change(invocation, select, method.getAnnotation(ListChanges.class), scope);
             case EDIT_STEP -> refs.edit(invocation, select, method.getAnnotation(EditStep.class), scope);
             case REF_READ -> refs.read(select, method.getAnnotation(RefReads.class).value(), scope);
             case REF_ACTION -> refs.action(invocation, select, method.getAnnotation(RefActions.class).value(), scope);

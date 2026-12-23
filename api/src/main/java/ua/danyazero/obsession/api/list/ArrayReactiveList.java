@@ -35,6 +35,16 @@ final class ArrayReactiveList<T> implements ReactiveList<T> {
     }
 
     @Override
+    public void clear() {
+        items.clear();
+    }
+
+    @Override
+    public boolean removeIf(Predicate<? super T> predicate) {
+        return items.removeIf(predicate);
+    }
+
+    @Override
     public ReactiveList<T> where(Predicate<? super T> predicate) {
         return new ArrayReactiveList<>(items.stream().filter(predicate).toList());
     }

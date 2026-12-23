@@ -756,6 +756,34 @@ public class CodeWriterTest {
     }
 
     @Test
+    void clearAndRemoveIf_changeTheListInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                record Task(int id, String title, boolean done) { }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Task> tasks = ReactiveList.of(new Task(1, "a", true));
+                    @State String hidden = "";
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(() -> {
+                                    tasks.removeIf(Task::done);
+                                    tasks.removeIf(t -> t.title().equals(hidden));
+                                    if (tasks.size() > 9) tasks.clear();
+                                }),
+                                Text.of(tasks.size()));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$tasks.removeIf((s$0) => s$0.done);"), bundle);
+        assertTrue(bundle.contains("$tasks.removeIf((t$) => (nonNull(t$.title) === $hidden()));"), bundle);
+        assertTrue(bundle.contains("$tasks.clear();"), bundle);
+    }
+
+    @Test
     void listActionOnALocal_isAnError_becauseTheLocalIsNotAState() {
         var result = Compilation.run(processor, HEADER + """
                 record Task(int id, String title, boolean done) { }

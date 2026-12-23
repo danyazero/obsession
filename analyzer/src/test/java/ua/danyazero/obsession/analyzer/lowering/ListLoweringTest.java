@@ -183,6 +183,17 @@ public class ListLoweringTest {
     }
 
     @Test
+    void count_neverChecksItsItem_becauseAListNeverHoldsNull() throws Exception {
+        var count = assertInstanceOf(ListSize.class, lower("tasks.count(t -> t.data().equals(filter))"));
+        var where = assertInstanceOf(ListStage.Where.class, assertInstanceOf(ListQuery.class, count.list()).stages().getFirst());
+
+        var equals = assertInstanceOf(StandardCall.class, where.predicate());
+        var data = assertInstanceOf(MemberExpression.class, assertInstanceOf(NonNull.class, equals.arguments().getFirst()).value());
+        assertInstanceOf(VariableExpression.class, data.of());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
     void countWithAPredicateThatIsNotAField_isReported() throws Exception {
         stubErrors();
 

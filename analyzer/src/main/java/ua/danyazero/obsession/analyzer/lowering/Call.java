@@ -8,7 +8,7 @@ enum Call {
     SERVER,
     LIST_STEP,
     LIST_READ,
-    LIST_ADD,
+    LIST_CHANGE,
     EDIT_STEP,
     REF_READ,
     REF_ACTION,
