@@ -129,6 +129,19 @@ describe("binding of the page", () => {
         expect(seen).toEqual(["n=3", 3, "Hi"]);
     });
 
+    test("gives a unit the numbers of the state block that JSON does not have", () => {
+        let seen: unknown[] = [];
+        const U_k3f9a: UnitFunction = (_, p, s) => {
+            seen = [s.rate, s.name, p.limits()];
+        };
+
+        run(`<!--$k3f9a id=0 ref=0--><!--/-->${block(`{"0":{"s":{"rate":{"$double":"NaN"},"name":"NaN"},"p":{"limits":[{"$double":"-Infinity"}]}}}`)}`,
+            descriptor(0, ""), U_k3f9a);
+
+        expect(errors).toEqual([]);
+        expect(seen).toEqual([NaN, "NaN", [-Infinity]]);
+    });
+
     test("keeps the effects of the units until the page is disposed", () => {
         const count = signal(0);
         let runs = 0;

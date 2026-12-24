@@ -53,6 +53,23 @@ public class JacksonStateCodecTest {
                 encode(ReactiveList.of(new Task("Write", ReactiveList.of(new Tag("home"))), new Task("Read", ReactiveList.of()))));
     }
 
+    record Sample(double value, Double boxed, float small, Float smallBoxed, String text) { }
+
+    @Test
+    void nonFiniteNumber_isTagged_alsoInARecordAndAList_andATextIsNot() {
+        assertEquals("{\"value\":{\"$double\":\"NaN\"},\"boxed\":{\"$double\":\"Infinity\"},"
+                        + "\"small\":{\"$double\":\"-Infinity\"},\"smallBoxed\":{\"$double\":\"NaN\"},\"text\":\"NaN\"}",
+                encode(new Sample(Double.NaN, Double.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NaN, "NaN")));
+        assertEquals("[{\"$double\":\"-Infinity\"},1.5]", encode(ReactiveList.of(Double.NEGATIVE_INFINITY, 1.5)));
+        assertEquals("{\"$double\":\"NaN\"}", encode(Double.NaN));
+    }
+
+    @Test
+    void finiteNumber_isAJsonNumber() {
+        assertEquals("{\"value\":0.1,\"boxed\":-0.0,\"small\":0.1,\"smallBoxed\":null,\"text\":null}",
+                encode(new Sample(0.1, -0.0, 0.1f, null, null)));
+    }
+
     private String encode(Object value) {
         var bytes = new ByteArrayOutputStream();
         codec.write(value, bytes);

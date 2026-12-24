@@ -54,6 +54,18 @@ describe("call", () => {
         expect(result.outcome).toEqual({ kind: "done", results: [{ set: { saved: 7 } }, {}] });
     });
 
+    test("sends and reads the numbers that JSON does not have", async () => {
+        answer(200, `{"results":[{"value":{"$double":"NaN"}},{"set":{"limits":[{"$double":"-Infinity"}],"title":"NaN"}}]}`);
+
+        const result = await call(null, "k3f9a", [
+            { action: "add", args: () => ({ rate: NaN, task: { limit: Infinity } }) },
+            { action: "add.2", args: () => ({}) },
+        ]);
+
+        expect(sent(0)[0].args).toEqual({ rate: "NaN", task: { limit: "Infinity" } });
+        expect(result.outcome).toEqual({ kind: "done", results: [{ value: NaN }, { set: { limits: [-Infinity], title: "NaN" } }] });
+    });
+
     test("calculates the arguments when it sends the request", async () => {
         answer(200, `{"results":[{}]}`);
         let title = "Milk";

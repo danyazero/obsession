@@ -68,6 +68,25 @@ public class JacksonRequestTest {
         assertEquals(Instant.ofEpochSecond(Instant.parse("2026-12-03T10:15:30Z").getEpochSecond(), 1), args.get("at", Instant.class));
     }
 
+    record Sample(double value, Double boxed, float small, String text) { }
+
+    private ReactiveList<Double> listOfDoubles;
+
+    @ParameterizedTest
+    @ValueSource(doubles = { Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY })
+    void nonFiniteNumber_isReadFromItsText_alsoInARecordAndAList(double value) throws Exception {
+        var args = read("""
+                {"runs":[{"action":"add","args":{"value":"#","list":["#",1.5],"sample":{"value":"#","boxed":"#","small":"#","text":"#"}}}]}"""
+                .replace("#", String.valueOf(value))).runs().getFirst().args();
+
+        assertEquals(value, args.<Double>get("value", double.class));
+        assertEquals(value, args.<Double>get("value", Double.class));
+        assertEquals(String.valueOf(value), args.get("value", String.class));
+        assertEquals(new Sample(value, value, (float) value, String.valueOf(value)), args.get("sample", Sample.class));
+        ReactiveList<Double> list = args.get("list", JacksonRequestTest.class.getDeclaredField("listOfDoubles").getGenericType());
+        assertEquals(List.of(value, 1.5), list.toList());
+    }
+
     @Test
     void missingArgument_orValueOfAnotherType_isInvalid() throws IOException {
         var args = read("{\"runs\":[{\"action\":\"add\",\"args\":{\"count\":\"many\",\"done\":null}}]}")

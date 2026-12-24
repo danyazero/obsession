@@ -1,4 +1,5 @@
 import { JavaException } from "./errors.ts";
+import { parseJson, writeJson } from "./json.ts";
 import type { HandlerStatus } from "./status.ts";
 
 export interface Run {
@@ -70,13 +71,13 @@ async function send(hash: string, runs: readonly Run[]): Promise<Outcome> {
     const endpoint = document.querySelector('meta[name="o:actions"]')?.getAttribute("content");
     if (endpoint === null || endpoint === undefined) return lost("The page has no address of the actions");
 
-    const body = JSON.stringify({ runs: payload(runs) });
+    const body = writeJson({ runs: payload(runs) });
     const init = { method: "POST", headers: { "Content-Type": "application/json" }, body };
     const response = await fetch(`${endpoint}/${hash}`, init).catch(() => null);
     if (response === null) return lost("No connection to the server");
     if (response.status !== 200) return lost(`The server answered with the status ${response.status}`);
 
-    const json: unknown = await response.json().catch(() => NOT_JSON);
+    const json: unknown = await response.text().then(parseJson).catch(() => NOT_JSON);
     if (json === NOT_JSON) return lost("The server sent no JSON");
     return read(json, runs.length) ?? lost("The server sent a response that has a wrong form");
 }

@@ -1,4 +1,5 @@
 import type { State } from "./descriptor.ts";
+import { parseJson } from "./json.ts";
 
 export type Props = Record<string, any>;
 
@@ -25,11 +26,11 @@ export class StateBlock {
         if (block === null) return {};
 
         try {
-            const records = JSON.parse(block.textContent ?? "");
+            const records = parseJson(block.textContent ?? "");
             if (typeof records !== "object" || records === null || Array.isArray(records)) {
                 throw new Error("The state block is not a JSON object");
             }
-            return records;
+            return records as Record<string, StateRecord>;
         } catch (e) {
             this.report("The units with state stay static, because the state block is not valid", [String(e)]);
             return null;
