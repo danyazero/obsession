@@ -68,9 +68,7 @@ public class JavaRenderer {
 
     private void ops(UnitPlan unit) {
         for (var local : unit.locals()) {
-            var value = local.type().isReactiveList() && !local.isNullableList() ? expressions.list(local.value()) : expressions.print(local.value());
-            if (local.isNullableList()) expressions.nullableList(local.name());
-            java.line(java.type(local.type()) + " " + JavaExpressions.name(local.name()) + " = " + value + ";");
+            java.line(java.type(local.type()) + " " + JavaExpressions.name(local.name()) + " = " + expressions.print(local.value()) + ";");
         }
         for (var op : MarkupBuilder.build(unit).ops()) {
             op(op);
@@ -131,7 +129,7 @@ public class JavaRenderer {
             case ListKey.Field(var name) -> new MemberExpression(name, item, Position.NONE);
             case ListKey.Item ignored -> item;
         };
-        var source = expressions.list(list.source());
+        var source = expressions.print(list.source());
 
         var component = list.row().roots().getFirst() instanceof RowComponent row ? row : null;
         java.line("var " + keys + " = ctx.keys();");

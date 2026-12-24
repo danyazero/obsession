@@ -29,7 +29,7 @@ export function bindList(
     boundary: BoundaryRecord,
     descriptor: Descriptor,
     fn: UnitFunction,
-    source: () => readonly unknown[] | null | undefined,
+    source: () => readonly unknown[],
     key: (item: any) => unknown,
     seeds: ((item: Item) => State) | undefined,
     position: boolean,
@@ -52,7 +52,9 @@ export function bindList(
             ]);
             return;
         }
-        const items = [...listOwner()];
+        const current = listOwner();
+        if (current === null) return;
+        const items = [...current];
         const at = positionIn(shown, row.index);
         if (at < 0 || at >= items.length || !Object.is(items[at], row.value())) return;
         change(items, at);
@@ -103,7 +105,7 @@ export function bindList(
 
     try {
         scope.add(effect(() => {
-            const items = source() ?? [];
+            const items = source();
             listOwner = ownerOf(items);
             const found = leaving.size === 0 ? rows : without(rows, leaving);
             leaving.clear();

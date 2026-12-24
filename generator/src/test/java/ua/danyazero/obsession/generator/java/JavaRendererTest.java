@@ -347,7 +347,7 @@ public class JavaRendererTest {
                         ctx.write(C0);
                         ctx.push(C1);
                         var keys$0 = ctx.keys();
-                        for (Task task$ : Lists.orEmpty(self.tasks)) {
+                        for (Task task$ : self.tasks) {
                             ctx.open(Boundary.key(keys$0.next(task$.id())));
                             ctx.write(C2);
                             ctx.text(task$.title());
@@ -370,7 +370,7 @@ public class JavaRendererTest {
 
         var printed = JavaRenderer.print("k3f9a", home(), plan);
 
-        assertTrue(printed.contains("for (String name$ : Lists.orEmpty(self.names)) {"), printed);
+        assertTrue(printed.contains("for (String name$ : self.names) {"), printed);
         assertTrue(printed.contains("ctx.open(Boundary.key(keys$0.next(name$)));"), printed);
     }
 
@@ -384,7 +384,7 @@ public class JavaRendererTest {
         var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
 
         assertTrue(printed.contains("""
-                        var items$0 = Lists.orEmpty(self.tasks);
+                        var items$0 = self.tasks;
                         var index$0 = 0;
                         for (Task task$ : items$0) {
                             Card$$Renderer.render(new Card(ctx.ref(task$, index$0, items$0.size())), ctx, Boundary.key(keys$0.next(task$.id())));
@@ -403,7 +403,7 @@ public class JavaRendererTest {
                         ctx.write(C0);
                         ctx.push(C1);
                         var keys$0 = ctx.keys();
-                        var items$0 = Lists.orEmpty(self.tasks);
+                        var items$0 = self.tasks;
                         var index$0 = 0;
                         for (Task task$ : items$0) {
                             ctx.write(C2);
@@ -431,7 +431,7 @@ public class JavaRendererTest {
                             ctx.write(C2);
                             ctx.push(C3);
                             var keys$1 = ctx.keys();
-                            for (Tag tag$ : Lists.orEmpty(task$.tags())) {
+                            for (Tag tag$ : task$.tags()) {
                                 ctx.open(Boundary.key(keys$1.next(tag$.name())));
                                 ctx.write(C4);
                                 ctx.text(index$0 + tag$.name());
@@ -515,7 +515,7 @@ public class JavaRendererTest {
         assertEquals("""
                     public static void render(Home self, RenderContext ctx, Boundary at) throws Exception {
                         ctx.open(at, "k3f9a", s -> { });
-                        ReactiveList<Task> open$ = Lists.orEmpty(self.tasks).where(t$ -> !t$.done()).sortedBy($it -> $it.title());
+                        ReactiveList<Task> open$ = self.tasks.where(t$ -> !t$.done()).sortedBy($it -> $it.title());
                         long count$ = open$.size();
                         ctx.write(C0);
                         ctx.text(count$ + " open");
@@ -554,7 +554,7 @@ public class JavaRendererTest {
                             ctx.write(C2);
                             ctx.push(C3);
                             var keys$0 = ctx.keys();
-                            for (Task task$ : Lists.orEmpty(self.tasks)) {
+                            for (Task task$ : self.tasks) {
                                 ctx.open(Boundary.key(keys$0.next(task$.id())));
                                 boolean done$ = task$.done();
                                 ctx.write(C4);
@@ -563,7 +563,7 @@ public class JavaRendererTest {
     }
 
     @Test
-    void localList_keepsTheNullOfAProp_butNotOfAState() {
+    void localList_keepsTheNullOfAPropAndOfAState() {
         var plan = new UnitPlan("app.Home", UnitKind.COMPONENT,
                 List.of(new LocalPlan("q$0", TASKS, variable("tasks", VariableKind.REACTIVE_PROP)),
                         new LocalPlan("q$1", TASKS, variable("mine", VariableKind.STATE))),
@@ -573,9 +573,9 @@ public class JavaRendererTest {
 
         assertTrue(printed.contains("""
                         ReactiveList<Task> q$0 = self.tasks;
-                        ReactiveList<Task> q$1 = Lists.orEmpty(self.mine);
+                        ReactiveList<Task> q$1 = self.mine;
                         ctx.write(C0);
-                        ctx.text(Lists.orEmpty(q$0).size() + q$1.size());
+                        ctx.text(q$0.size() + q$1.size());
                 """), printed);
     }
 

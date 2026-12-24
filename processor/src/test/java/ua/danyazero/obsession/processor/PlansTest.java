@@ -10,6 +10,7 @@ import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.ListQuery;
 import ua.danyazero.obsession.blueprint.expression.ListSize;
 import ua.danyazero.obsession.blueprint.expression.RefAction;
+import ua.danyazero.obsession.blueprint.expression.NonNull;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.plan.*;
@@ -487,7 +488,7 @@ public class PlansTest {
         var size = assertInstanceOf(ListSize.class, assertInstanceOf(BinaryExpression.class, show.condition()).left());
 
         assertEquals(List.of(), plan.locals());
-        assertEquals("names", assertInstanceOf(VariableExpression.class, size.list()).name());
+        assertEquals("names", assertInstanceOf(VariableExpression.class, assertInstanceOf(NonNull.class, size.list()).value()).name());
     }
 
     @Test

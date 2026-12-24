@@ -6,21 +6,22 @@ import {postStep, setValue, type Signal} from "../src/signals.ts";
 import {JavaException} from "../src/errors.ts";
 
 describe("list state", () => {
-    test("holds a frozen copy of the first items, and an empty array for no items", () => {
+    test("holds a frozen copy of the first items, and null for no items", () => {
         const first = [1, 2];
         const tasks = listState(first);
 
         expect(tasks()).toEqual([1, 2]);
         expect(tasks()).not.toBe(first);
         expect(Object.isFrozen(tasks())).toBe(true);
-        expect(listState(null)()).toEqual([]);
+        expect(listState(null)()).toBeNull();
+        expect(listState(undefined)()).toBeNull();
     });
 
     test("gives the effects each new array", () => {
         const tasks = listState(["a"]);
         const seen: string[][] = [];
         const stop = own(() => effect(() => {
-            seen.push([...tasks()]);
+            seen.push([...tasks()!]);
         }));
 
         tasks(["b"]);
@@ -53,7 +54,7 @@ describe("list state", () => {
         tasks.clear();
 
         expect(tasks()).toEqual([]);
-        expect(ownerOf(tasks())).toBe(tasks);
+        expect(ownerOf(tasks()!)).toBe(tasks);
     });
 
     test("removes the items that match, and returns whether it removed one, as Collection.removeIf does", () => {
@@ -78,13 +79,28 @@ describe("list state", () => {
         expect(tasks()).toEqual([1]);
     });
 
+    test("without a list is null until it gets one, and each change of null throws NullPointerException, as in Java", () => {
+        const tasks = listState<number>(null);
+
+        expect(() => tasks.add(1)).toThrow(JavaException);
+        expect(() => tasks.addFirst(1)).toThrow(JavaException);
+        expect(() => tasks.clear()).toThrow(JavaException);
+        expect(() => tasks.removeIf(() => true)).toThrow(JavaException);
+        expect(tasks()).toBeNull();
+
+        tasks([1]);
+        expect(tasks()).toEqual([1]);
+        tasks(null);
+        expect(tasks()).toBeNull();
+    });
+
     test("is the owner of each array that it holds, and of no other array", () => {
         const tasks = listState([1]);
         const first = tasks();
         tasks.add(2);
 
-        expect(ownerOf(first)).toBe(tasks);
-        expect(ownerOf(tasks())).toBe(tasks);
+        expect(ownerOf(first!)).toBe(tasks);
+        expect(ownerOf(tasks()!)).toBe(tasks);
         expect(ownerOf([1, 2])).toBeUndefined();
     });
 
@@ -100,7 +116,7 @@ describe("list state", () => {
         };
 
         const nums = field(item, "box", "nums");
-        const owner = ownerOf(nums)!;
+        const owner = ownerOf(nums!)!;
         owner([8]);
 
         expect(nums).toEqual([7, 8]);
@@ -113,18 +129,16 @@ describe("list state", () => {
         const before = project();
 
         const tasks = field(stateOwner(project), "team", "tasks");
-        ownerOf(tasks)!([2]);
+        ownerOf(tasks!)!([2]);
 
         expect(tasks).toEqual([1, 2]);
         expect(project()).toEqual({name: "a", team: {lead: "b", tasks: [2]}});
         expect(project()).not.toBe(before);
     });
 
-    test("a list in a field that has no list is an empty list without an owner", () => {
-        const empty = field({value: () => ({nums: null}), patch: () => {}}, "nums");
-
-        expect(empty).toEqual([]);
-        expect(ownerOf(empty)).toBeUndefined();
+    test("a list in a field that has no list is null", () => {
+        expect(field({value: () => ({nums: null}), patch: () => {}}, "nums")).toBeNull();
+        expect(field({value: () => ({}), patch: () => {}}, "nums")).toBeNull();
     });
 
     test("a list in a field of a null record throws NullPointerException, as in Java", () => {
@@ -136,8 +150,8 @@ describe("list state", () => {
         expect(() => field({value: () => null, patch: () => {}}, "nums")).toThrow(JavaException);
 
         project = {meta: null};
-        expect(() => ownerOf(nums)!()).toThrow(JavaException);
-        expect(() => ownerOf(nums)!([2])).toThrow(JavaException);
+        expect(() => ownerOf(nums!)!()).toThrow(JavaException);
+        expect(() => ownerOf(nums!)!([2])).toThrow(JavaException);
         expect(patches).toEqual([]);
     });
 });

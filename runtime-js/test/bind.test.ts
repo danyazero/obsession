@@ -8,7 +8,7 @@ import {delegateEvents, fragment, listen, template, text} from "../src/dom.ts";
 import type {Signal} from "../src/signals.ts";
 import {field, itemPlace, type ListState, listState} from "../src/list-state.ts";
 import {query, reversed} from "../src/query.ts";
-import {JavaException} from "../src/errors.ts";
+import {JavaException, nonNull} from "../src/errors.ts";
 
 let errors: HydrationError[];
 let failures: HandlerError[];
@@ -655,8 +655,34 @@ describe("list", () => {
     });
 
     function list(tasks: Signal<Task[]> | ListState<Task>, position = false, fn: UnitFunction = U_i) {
-        return (u: Parameters<UnitFunction>[0]) => u.list(0, D_i, fn, () => tasks(), (task: Task) => task.id, undefined, position);
+        return (u: Parameters<UnitFunction>[0]) => u.list(0, D_i, fn, () => tasks()!, (task: Task) => task.id, undefined, position);
     }
+
+    test.each([
+        ["directly", (u: Parameters<UnitFunction>[0], tasks: ListState<Task>) => () => nonNull(tasks())],
+        ["through a computed value", (u: Parameters<UnitFunction>[0], tasks: ListState<Task>) => u.computed(() => query(nonNull(tasks()), [reversed]))],
+    ])("a list that a condition checks for null is read %s only while it is not null", (_, source) => {
+        const D_e = descriptor(0, "", template(`<p>search</p>`));
+        const D_f = descriptor(0, "l", fragment(`<!--$ id=0--><!--/-->`));
+        const tasks = listState<Task>(null);
+        const U_f: UnitFunction = (u) => u.list(0, D_i, U_i, source(u, tasks), (task: Task) => task.id);
+        run(`<!--$k3f9a id=0--><ul><!--$ id=0--><p>search</p><!--/--></ul><!--/-->`, descriptor(0, "s"),
+            (u) => u.show(0, () => tasks() === null, D_e, () => {}, D_f, U_f));
+
+        for (let i = 0; i < 2; i++) {
+            tasks([{id: 1, title: "a"}]);
+            expect(items().length).toBe(1);
+
+            tasks([]);
+            expect(ul().textContent).toBe("");
+
+            tasks([{id: 2, title: "b"}]);
+            tasks(null);
+            expect(ul().textContent).toBe("search");
+        }
+        expect(errors).toEqual([]);
+        expect(failures).toEqual([]);
+    });
 
     test("a list that is a branch of a condition is bound from the server, and comes back when the condition changes", () => {
         const D_e = descriptor(0, "", template(`<p>none</p>`));
@@ -982,7 +1008,7 @@ describe("list", () => {
             };
             const tasks = two();
             delegateEvents(["click"]);
-            run(html(""), descriptor(0, "l"), (u) => u.list(0, D_b, U_b, () => tasks(), (task: Task) => task.id));
+            run(html(""), descriptor(0, "l"), (u) => u.list(0, D_b, U_b, () => tasks()!, (task: Task) => task.id));
 
             ul().querySelector("button")!.click();
 
@@ -994,7 +1020,7 @@ describe("list", () => {
         test("a row of a query changes the list state under the query", () => {
             const tasks = two();
             run(html(row("2", "b") + row("1", "a")), descriptor(0, "l"),
-                (u) => u.list(0, D_i, U_a, () => query(tasks(), [reversed]), (task: Task) => task.id));
+                (u) => u.list(0, D_i, U_a, () => query(tasks()!, [reversed]), (task: Task) => task.id));
 
             rows[1].remove();
 
@@ -1056,7 +1082,7 @@ describe("list", () => {
         test("a row that left its list changes nothing, also when its item comes back to the same place", () => {
             const tasks = two();
             run(server, descriptor(0, "l"), list(tasks, false, U_a));
-            const [first, second] = tasks();
+            const [first, second] = tasks()!;
             const gone = rows[1];
             tasks([second]);
             tasks([first, second]);
@@ -1096,7 +1122,7 @@ describe("list", () => {
 
             test("remove takes out the item of its own row, and the other rows keep their state", () => {
                 const nums = listState([7, 8, 7]);
-                show(() => nums());
+                show(() => nums()!);
                 made[2].clicks(1);
 
                 made[2].item.remove();
@@ -1108,7 +1134,7 @@ describe("list", () => {
 
             test("an equal item that stays keeps the state of its row, when the first of the two goes", () => {
                 const nums = listState([7, 8, 7]);
-                show(() => nums());
+                show(() => nums()!);
                 made[2].clicks(1);
 
                 made[0].item.remove();
@@ -1119,7 +1145,7 @@ describe("list", () => {
 
             test("replace changes the item of its own row", () => {
                 const nums = listState([7, 8, 7]);
-                show(() => nums());
+                show(() => nums()!);
                 made[0].clicks(1);
 
                 made[2].item.replace(9);
@@ -1130,7 +1156,7 @@ describe("list", () => {
 
             test("a row of a query changes the item at its own place in the list state", () => {
                 const nums = listState([7, 8, 7]);
-                show(() => query(nums(), [reversed]));
+                show(() => query(nums()!, [reversed]));
                 made[2].clicks(1);
 
                 made[0].item.remove();
@@ -1151,10 +1177,10 @@ describe("list", () => {
                 u.effect(() => text(u.el[0], `${n$.value()} c=${clicks()}`));
             };
             const U_g: UnitFunction = (u, g$) =>
-                u.list(0, D_n, U_n, () => field(g$ as unknown as Item, "nums"), (n: number) => n);
+                u.list(0, D_n, U_n, () => field(g$ as unknown as Item, "nums")!, (n: number) => n);
             const texts = () => items().map((it) => it.textContent);
             const show = (groups: ListState<Group>) =>
-                run(html(""), descriptor(0, "l"), (u) => u.list(0, D_g, U_g, () => groups(), (g: Group) => g.id));
+                run(html(""), descriptor(0, "l"), (u) => u.list(0, D_g, U_g, () => groups()!, (g: Group) => g.id));
 
             beforeEach(() => {
                 made = [];

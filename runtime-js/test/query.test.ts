@@ -26,11 +26,6 @@ describe("stages of a list", () => {
 });
 
 describe("query", () => {
-    test("a list without a value is an empty list", () => {
-        expect(query(null, [reversed])).toEqual([]);
-        expect(query(undefined, [])).toEqual([]);
-    });
-
     test("the result is frozen and the root does not change", () => {
         const root = [{ id: 2 }, { id: 1 }];
         const result = query(root, [sortedBy("id")]);
@@ -42,13 +37,13 @@ describe("query", () => {
     test("the result of a list state has the owner of the state", () => {
         const tasks = listState([{ id: 1, done: true }, { id: 2, done: false }]);
 
-        expect(ownerOf(query(tasks(), [where((row: Row) => row.done)]))).toBe(tasks);
-        expect(ownerOf(query(tasks(), []))).toBe(tasks);
+        expect(ownerOf(query(tasks()!, [where((row: Row) => row.done)]))).toBe(tasks);
+        expect(ownerOf(query(tasks()!, []))).toBe(tasks);
     });
 
     test("the result of a list state knows the place of each item in the state, through a query of a query", () => {
         const nums = listState([7, 8, 7]);
-        const shown = query(query(nums(), [reversed]), [where((n: number) => n === 7)]);
+        const shown = query(query(nums()!, [reversed]), [where((n: number) => n === 7)]);
 
         expect(shown).toEqual([7, 7]);
         expect([0, 1].map((i) => positionIn(shown, i))).toEqual([2, 0]);

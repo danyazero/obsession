@@ -873,7 +873,7 @@ public class JsComponentTest {
     void localList_keepsTheNullOfAProp_andALocalThatReadsNoReactiveValueIsADirectBinding() {
         var span = new BoundElement("span", TagKind.NORMAL, new Address(0),
                 List.of(attribute("title", "title", variable("label", VariableKind.DERIVED), AttributeKind.VALUE)),
-                List.of(), List.of(), List.of(), new ListSize(variable("items", VariableKind.DERIVED), AT));
+                List.of(), List.of(), List.of(), new ListSize(new NonNull(variable("items", VariableKind.DERIVED)), AT));
         var unit = new UnitPlan("app.Home", UnitKind.COMPONENT,
                 List.of(new LocalPlan("items", TASKS, variable("tasks", VariableKind.REACTIVE_PROP)),
                         new LocalPlan("label", TypeRef.declared("java.lang", "String"), variable("title", VariableKind.PROP))),
@@ -888,7 +888,7 @@ public class JsComponentTest {
                   const label$ = u.computed(() => p.title);
                   const e0 = u.el[0];
                   property(e0, "title", label$());
-                  u.effect(() => text(e0, (items$() ?? []).length));
+                  u.effect(() => text(e0, nonNull(items$()).length));
                 };
                 """, js.finish());
     }

@@ -57,7 +57,7 @@ public class EachLowering {
         var key = eachKeyOf(arguments, itemType, scope);
         if (key.isEmpty()) return Expression.ERROR;
 
-        var source = values.lower(select.getExpression(), scope);
+        var source = values.lowerChecked(select.getExpression(), scope);
         if (source.isError()) return Expression.ERROR;
         if (!ListLowering.hasOwner(source)) {
             return diagnostics.error(scope.advance(select.getExpression()), ErrorCode.VALUE_LIST_WITHOUT_OWNER, select.getExpression());

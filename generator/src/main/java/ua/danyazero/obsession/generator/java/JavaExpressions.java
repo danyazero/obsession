@@ -7,9 +7,7 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -17,7 +15,6 @@ public class JavaExpressions {
 
     private final JavaWriter java;
     private final Map<String, Counter> counters = new HashMap<>();
-    private final Set<String> nullableLists = new HashSet<>();
 
     public JavaExpressions(JavaWriter java) {
         this.java = java;
@@ -82,18 +79,8 @@ public class JavaExpressions {
         };
     }
 
-    public String list(Expression list) {
-        if (list instanceof ListQuery || isNeverNullLocal(list)) return print(list);
-
-        return java.type("ua.danyazero.obsession.runtime.Lists") + ".orEmpty(" + print(list) + ")";
-    }
-
     public static String name(String name) {
         return name.indexOf('$') < 0 ? name + "$" : name;
-    }
-
-    public void nullableList(String local) {
-        nullableLists.add(local);
     }
 
     public void count(VariableExpression item, String index, String items) {
@@ -202,7 +189,7 @@ public class JavaExpressions {
     }
 
     private String listSize(ListSize size) {
-        return list(size.list()) + ".size()";
+        return print(size.list()) + ".size()";
     }
 
     private String listSum(ListSum sum) {
@@ -212,11 +199,11 @@ public class JavaExpressions {
             case BYTE, SHORT, LONG -> throw notASum(sum);
         };
 
-        return list(sum.list()) + method + name(sum.item().name()) + " -> " + print(sum.value()) + ")";
+        return print(sum.list()) + method + name(sum.item().name()) + " -> " + print(sum.value()) + ")";
     }
 
     private String listQuery(ListQuery query) {
-        var out = new StringBuilder(list(query.root()));
+        var out = new StringBuilder(print(query.root()));
         for (var stage : query.stages()) {
             switch (stage) {
                 case ListStage.Where where -> out.append(".where(").append(name(where.item().name()))
@@ -298,12 +285,6 @@ public class JavaExpressions {
                                          || attempt.finallyBlock() != null && returnsValue(attempt.finallyBlock());
             default -> false;
         };
-    }
-
-    private boolean isNeverNullLocal(Expression list) {
-        return list instanceof VariableExpression variable
-               && variable.kind() == VariableKind.DERIVED
-               && !nullableLists.contains(variable.name());
     }
 
     private static IllegalArgumentException notASum(ListSum sum) {

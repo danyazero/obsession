@@ -39,12 +39,12 @@ public class PageRouteTest {
     }
 
     @Test
-    void listStateWithoutAValue_isRenderedAsAnEmptyList() throws Exception {
+    void listStateWithoutAValue_isNull() throws Exception {
         var response = send(HttpRequest.newBuilder(uri("/tasks")).GET());
         var body = response.body();
 
         assertEquals(200, response.statusCode());
-        assertTrue(body.contains("<span o:id=\"0\">0</span>"), body);
+        assertTrue(body.contains("<span o:id=\"0\">No list</span>"), body);
         assertTrue(body.contains("{\"0\":{\"s\":{\"tasks\":null}}}"), body);
     }
 

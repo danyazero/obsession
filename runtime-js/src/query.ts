@@ -7,14 +7,13 @@ export interface Entry {
 
 export type Stage = (entries: readonly Entry[]) => readonly Entry[];
 
-export function query<T>(items: readonly T[] | null | undefined, stages: readonly Stage[]): readonly T[] {
-    const root = items ?? [];
-    let entries: readonly Entry[] = root.map((value, at) => ({ value, at }));
+export function query<T>(items: readonly T[], stages: readonly Stage[]): readonly T[] {
+    let entries: readonly Entry[] = items.map((value, at) => ({ value, at }));
     for (const stage of stages) {
         entries = stage(entries);
     }
 
-    return derive(Object.freeze(entries.map((entry) => entry.value)) as readonly T[], root, entries.map((entry) => entry.at));
+    return derive(Object.freeze(entries.map((entry) => entry.value)) as readonly T[], items, entries.map((entry) => entry.at));
 }
 
 export function where(predicate: (item: any) => unknown): Stage {

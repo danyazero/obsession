@@ -3,7 +3,7 @@ import type {Signal} from "./signals.ts";
 import {nonNull} from "./errors.ts";
 
 export interface ListOwner<T> {
-    (): readonly T[];
+    (): readonly T[] | null;
 
     (items: readonly T[]): void;
 }
@@ -34,26 +34,30 @@ const owners = new WeakMap<readonly unknown[], ListOwner<unknown>>();
 const positions = new WeakMap<readonly unknown[], readonly number[]>();
 
 export function listState<T>(first: readonly T[] | null | undefined): ListState<T> {
-    const items = signal<readonly T[]>([]);
+    const items = signal<readonly T[] | null>(null);
     const state = function (...args: [] | [readonly T[] | null | undefined]) {
         if (args.length === 0) return items();
 
-        const next = Object.freeze([...(args[0] ?? [])].map(item => nonNull(item)));
+        const given = args[0] ?? null;
+        if (given === null) return items(null);
+
+        const next = Object.freeze([...given].map(item => nonNull(item)));
         owners.set(next, state as ListState<unknown>);
         items(next);
     } as ListState<T>;
     state.add = (item: T) => {
-        state([...state(), nonNull(item)]);
+        state([...nonNull(state()), nonNull(item)]);
         return true;
     };
     state.addFirst = (item: T) => {
-        state([nonNull(item), ...state()]);
+        state([nonNull(item), ...nonNull(state())]);
     };
     state.clear = () => {
+        nonNull(state());
         state([]);
     };
     state.removeIf = (predicate: (item: T) => unknown) => {
-        const before = state();
+        const before = nonNull(state());
         const kept = before.filter(item => !predicate(item));
         if (kept.length === before.length) return false;
 
@@ -88,12 +92,12 @@ export function ownerOf(items: readonly unknown[]): ListOwner<unknown> | undefin
     return owners.get(items);
 }
 
-export function field(item: Owner, ...path: [string, ...string[]]): readonly unknown[] {
+export function field(item: Owner, ...path: [string, ...string[]]): readonly unknown[] | null {
     const items = read(item.value(), path);
-    if (items === undefined) return [];
+    if (items === null) return null;
 
     owners.set(items, function (...args: [] | [readonly unknown[]]) {
-        if (args.length === 0) return read(item.value(), path) ?? [];
+        if (args.length === 0) return read(item.value(), path);
 
         const [name, ...rest] = path;
         item.patch({[name]: put((item.value() as Record<string, unknown>)[name], rest, args[0])});
@@ -102,10 +106,10 @@ export function field(item: Owner, ...path: [string, ...string[]]): readonly unk
     return items;
 }
 
-function read(value: unknown, path: readonly string[]): readonly unknown[] | undefined {
+function read(value: unknown, path: readonly string[]): readonly unknown[] | null {
     for (const name of path) value = (nonNull(value) as Record<string, unknown>)[name];
 
-    return (value ?? undefined) as readonly unknown[] | undefined;
+    return (value ?? null) as readonly unknown[] | null;
 }
 
 function put(value: unknown, path: readonly string[], next: unknown): unknown {

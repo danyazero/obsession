@@ -39,7 +39,7 @@ public class ListLoweringTest {
         var query = queryOf("tasks.where(t -> t.data().equals(filter))");
         var where = assertInstanceOf(ListStage.Where.class, query.stages().getFirst());
 
-        assertEquals("tasks", assertInstanceOf(VariableExpression.class, query.root()).name());
+        assertEquals("tasks", assertInstanceOf(VariableExpression.class, assertInstanceOf(NonNull.class, query.root()).value()).name());
         assertEquals(new VariableExpression("t", VariableKind.LOCAL, where.item().position()), where.item());
         assertInstanceOf(StandardCall.class, where.predicate());
         assertEquals(Set.of("state:tasks", "state:filter"), query.reactiveRefs());
@@ -96,7 +96,7 @@ public class ListLoweringTest {
     void chain_becomesOneQueryOfItsRoot_withTheStagesInTheOrderWritten() throws Exception {
         var query = queryOf("tasks.where(t -> t.done()).sortedBy(TaskData::data).reversed()");
 
-        assertEquals("tasks", assertInstanceOf(VariableExpression.class, query.root()).name());
+        assertEquals("tasks", assertInstanceOf(VariableExpression.class, assertInstanceOf(NonNull.class, query.root()).value()).name());
         assertEquals(3, query.stages().size());
         assertInstanceOf(ListStage.Where.class, query.stages().get(0));
         assertEquals(new ListStage.SortedBy("data"), query.stages().get(1));
@@ -150,7 +150,7 @@ public class ListLoweringTest {
     void size_becomesTheSizeOfTheList_andDependsOnIt() throws Exception {
         var size = assertInstanceOf(ListSize.class, lower("tasks.size()"));
 
-        assertEquals("tasks", assertInstanceOf(VariableExpression.class, size.list()).name());
+        assertEquals("tasks", assertInstanceOf(VariableExpression.class, assertInstanceOf(NonNull.class, size.list()).value()).name());
         assertEquals(Set.of("state:tasks"), size.reactiveRefs());
         verifyNoInteractions(diagnostics);
     }
@@ -177,7 +177,7 @@ public class ListLoweringTest {
         var count = assertInstanceOf(ListSize.class, lower("tasks.count(t -> t.data().equals(filter))"));
         var query = assertInstanceOf(ListQuery.class, count.list());
 
-        assertEquals("tasks", assertInstanceOf(VariableExpression.class, query.root()).name());
+        assertEquals("tasks", assertInstanceOf(VariableExpression.class, assertInstanceOf(NonNull.class, query.root()).value()).name());
         assertInstanceOf(ListStage.Where.class, query.stages().getFirst());
         assertEquals(Set.of("state:tasks", "state:filter"), count.reactiveRefs());
         verifyNoInteractions(diagnostics);
@@ -199,7 +199,7 @@ public class ListLoweringTest {
         var sum = assertInstanceOf(ListSum.class, lower("tasks.sumOfInt(t -> t.id() * filter.length())"));
 
         assertEquals(NumericType.INT, sum.type());
-        assertEquals("tasks", assertInstanceOf(VariableExpression.class, sum.list()).name());
+        assertEquals("tasks", assertInstanceOf(VariableExpression.class, assertInstanceOf(NonNull.class, sum.list()).value()).name());
         assertEquals("t", sum.item().name());
         assertInstanceOf(ArithmeticResult.class, sum.value());
         assertEquals(Set.of("state:tasks", "state:filter"), sum.reactiveRefs());

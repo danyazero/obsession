@@ -345,8 +345,7 @@ public class JsComponent {
     }
 
     private void local(JsWriter js, LocalPlan local) {
-        var value = local.type().isReactiveList() && !local.isNullableList() ? expressions.lists().list(local.value()) : expressions.value(local.value());
-        expressions.lists().declare(local);
+        var value = local.type().isReactiveList() ? expressions.lists().source(local.value()) : expressions.value(local.value());
 
         js.line("const " + JsNames.local(local.name()) + " = u.computed(() => " + value + ");");
     }

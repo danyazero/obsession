@@ -81,6 +81,10 @@ public class ValueLowering {
         };
     }
 
+    public Expression lowerChecked(Tree tree, Scope scope) {
+        return nulls.checked(lower(tree, scope), scope.at(tree));
+    }
+
     public Expression lowerUnboxed(Tree tree, Scope scope) {
         return nulls.unboxed(lower(tree, scope), scope.at(tree));
     }

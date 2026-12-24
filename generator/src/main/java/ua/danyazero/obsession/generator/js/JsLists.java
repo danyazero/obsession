@@ -5,44 +5,29 @@ import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.generator.names.JsNames;
-import ua.danyazero.obsession.plan.LocalPlan;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.Optional;
-import java.util.Set;
 
 final class JsLists {
 
     private final JsExpressions expressions;
-    private final Set<String> nullable = new HashSet<>();
 
     JsLists(JsExpressions expressions) {
         this.expressions = expressions;
     }
 
-    void declare(LocalPlan local) {
-        if (local.isNullableList()) {
-            nullable.add(local.name());
-        } else {
-            nullable.remove(local.name());
-        }
-    }
-
     String source(Expression list) {
+        if (list instanceof NonNull(var checked)) {
+            return expressions.runtime(RuntimeName.NON_NULL) + "(" + source(checked) + ")";
+        }
+
         return field(list).orElseGet(() -> expressions.value(list));
-    }
-
-    String list(Expression list) {
-        var js = new JsWriter();
-        list(js, list);
-
-        return js.text();
     }
 
     void query(JsWriter js, ListQuery query) {
         js.write(expressions.runtime(RuntimeName.QUERY) + "(");
-        list(js, query.root());
+        js.write(source(query.root()));
         js.write(", [");
         for (int i = 0; i < query.stages().size(); i++) {
             if (i > 0) js.write(", ");
@@ -58,45 +43,14 @@ final class JsLists {
             case BYTE, SHORT, LONG -> throw notASum(sum);
         };
         js.write(expressions.runtime(helper) + "(");
-        list(js, sum.list());
+        js.write(source(sum.list()));
         js.write(", (" + JsNames.local(sum.item().name()) + ") => ");
         expressions.value(js, sum.value());
         js.write(")");
     }
 
     void size(JsWriter js, ListSize size) {
-        var list = size.list();
-        if (isNeverNull(list)) {
-            expressions.value(js, list);
-            js.write(".length");
-            return;
-        }
-
-        var field = field(list);
-        if (field.isPresent()) {
-            js.write(field.get() + ".length");
-            return;
-        }
-
-        js.write("(");
-        expressions.value(js, list);
-        js.write(" ?? []).length");
-    }
-
-    private void list(JsWriter js, Expression list) {
-        if (isNeverNull(list)) {
-            expressions.value(js, list);
-            return;
-        }
-
-        var field = field(list);
-        if (field.isPresent()) {
-            js.write(field.get());
-            return;
-        }
-
-        expressions.value(js, list);
-        js.write(" ?? []");
+        js.write(source(size.list()) + ".length");
     }
 
     private void stage(JsWriter js, ListStage listStage) {
@@ -118,10 +72,9 @@ final class JsLists {
             path.addFirst(JsWriter.string(member.member()));
             of = member.of().unchecked();
         }
-        var owner = owner(of);
-        if (path.isEmpty() || owner.isEmpty()) return Optional.empty();
+        if (path.isEmpty()) return Optional.empty();
 
-        return Optional.of(expressions.runtime(RuntimeName.FIELD) + "(" + owner.get() + ", " + String.join(", ", path) + ")");
+        return owner(of).map(it -> expressions.runtime(RuntimeName.FIELD) + "(" + it + ", " + String.join(", ", path) + ")");
     }
 
     private Optional<String> owner(Expression of) {
@@ -131,12 +84,6 @@ final class JsLists {
                     Optional.of(expressions.runtime(RuntimeName.STATE_OWNER) + "(" + JsNames.state(variable.name()) + ")");
             default -> Optional.empty();
         };
-    }
-
-    private boolean isNeverNull(Expression list) {
-        return list instanceof ListQuery
-               || list instanceof VariableExpression variable
-                  && (variable.kind() == VariableKind.STATE || variable.kind() == VariableKind.DERIVED && !nullable.contains(variable.name()));
     }
 
     private static IllegalArgumentException notASum(ListSum sum) {

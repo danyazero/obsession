@@ -94,7 +94,7 @@ public class CodeWriterTest {
         assertEquals(List.of(), result.warnings());
 
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
-        assertTrue(renderer.contains("Lists.orEmpty(self.tasks).where(t$ -> t$.title().toLowerCase(java.util.Locale.ROOT)"
+        assertTrue(renderer.contains("self.tasks.where(t$ -> t$.title().toLowerCase(java.util.Locale.ROOT)"
                 + ".contains(self.query.trim().toLowerCase(java.util.Locale.ROOT)));"), renderer);
         assertTrue(renderer.contains("ctx.text(self.name.isEmpty() ? \"nobody\" : self.name.toUpperCase(java.util.Locale.ROOT));"), renderer);
 
@@ -595,7 +595,7 @@ public class CodeWriterTest {
 
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
         assertTrue(renderer.contains("""
-                        ReactiveList<Task> open$ = Lists.orEmpty(self.tasks).where(t$ -> !t$.done());
+                        ReactiveList<Task> open$ = self.tasks.where(t$ -> !t$.done());
                         int count$ = open$.size();
                 """), renderer);
         assertTrue(renderer.contains("ctx.text(count$ + \" open\");"), renderer);
@@ -604,11 +604,11 @@ public class CodeWriterTest {
         var hash = processor.getLinks().get("Home").idOf("Home");
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("""
-                  const open$ = u.computed(() => query($tasks(), [where((t$) => !t$.done)]));
-                  const count$ = u.computed(() => open$().length);
+                  const open$ = u.computed(() => query(nonNull($tasks()), [where((t$) => !t$.done)]));
+                  const count$ = u.computed(() => nonNull(open$()).length);
                   u.text(0, () => count$() + " open");
                 """), bundle);
-        assertTrue(bundle.contains("u.list(1, D_" + hash + "_i1, U_" + hash + "_i1, () => open$(), (task$) => task$.id);"), bundle);
+        assertTrue(bundle.contains("u.list(1, D_" + hash + "_i1, U_" + hash + "_i1, () => nonNull(open$()), (task$) => task$.id);"), bundle);
     }
 
     @Test
@@ -636,7 +636,7 @@ public class CodeWriterTest {
 
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
         assertTrue(renderer.contains("int item$ = self.n + 1;"), renderer);
-        assertTrue(renderer.contains("for (Task item1$ : Lists.orEmpty(self.tasks)) {"), renderer);
+        assertTrue(renderer.contains("for (Task item1$ : self.tasks) {"), renderer);
         assertTrue(renderer.contains("ctx.text(item1$.title() + item$);"), renderer);
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
@@ -705,7 +705,7 @@ public class CodeWriterTest {
 
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
         assertTrue(renderer.contains("int it$ = self.n + 1;"), renderer);
-        assertTrue(renderer.contains("ReactiveList<Task> p0$ = Lists.orEmpty(self.tasks).sortedBy($it -> $it.title());"), renderer);
+        assertTrue(renderer.contains("ReactiveList<Task> p0$ = self.tasks.sortedBy($it -> $it.title());"), renderer);
         assertTrue(renderer.contains("for (Task s$0 : p0$) {"), renderer);
         assertTrue(renderer.contains("new Composer(($p0) -> { })"), renderer);
 
@@ -809,8 +809,8 @@ public class CodeWriterTest {
         assertTrue(renderer.contains(".sumOfDouble("), renderer);
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
-        assertTrue(bundle.contains("sumOfInt($lines(), (l$) => Math.imul(l$.priceCents, l$.qty))"), bundle);
-        assertTrue(bundle.contains("formatDouble(sumOfDouble($lines(), (s$0) => s$0.weight))"), bundle);
+        assertTrue(bundle.contains("sumOfInt(nonNull($lines()), (l$) => Math.imul(l$.priceCents, l$.qty))"), bundle);
+        assertTrue(bundle.contains("formatDouble(sumOfDouble(nonNull($lines()), (s$0) => s$0.weight))"), bundle);
     }
 
     @Test
@@ -1166,12 +1166,12 @@ public class CodeWriterTest {
         var home = processor.getLinks().get("Home").idOf("Home");
 
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
-        assertTrue(renderer.contains("ReactiveList<Item> s$0 = Lists.orEmpty(self.items).where(it$ -> !it$.done()).sortedBy($it -> $it.id());"), renderer);
+        assertTrue(renderer.contains("ReactiveList<Item> s$0 = self.items.where(it$ -> !it$.done()).sortedBy($it -> $it.id());"), renderer);
         assertTrue(renderer.contains("if (s$0.size() == 0) {"), renderer);
         assertTrue(renderer.contains("for (Item item$ : s$0) {"), renderer);
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
-        assertTrue(bundle.contains("const s$0 = u.computed(() => query($items(), [where((it$) => !it$.done), sortedBy(\"id\")]));"), bundle);
+        assertTrue(bundle.contains("const s$0 = u.computed(() => query(nonNull($items()), [where((it$) => !it$.done), sortedBy(\"id\")]));"), bundle);
         assertTrue(bundle.contains("u.list(0, D_" + home + "_f0_i0, U_" + home + "_f0_i0, () => s$0(), (item$) => item$.id);"), bundle);
         assertTrue(bundle.contains("u.show(0, () => s$0().length === 0, D_"
                 + home + "_t0, U_" + home + "_t0, D_" + home + "_f0, U_" + home + "_f0);"), bundle);
@@ -1199,13 +1199,13 @@ public class CodeWriterTest {
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
         assertTrue(renderer.contains("""
                             ctx.open(Boundary.key(keys$0.next(t$.id())));
-                            ReactiveList<Sub> s$0 = Lists.orEmpty(t$.subs()).where(s$ -> !s$.done());
+                            ReactiveList<Sub> s$0 = t$.subs().where(s$ -> !s$.done());
                 """), renderer);
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("""
                   const U_%s_i0 = (u, t$) => {
-                    const s$0 = u.computed(() => query(field(t$, "subs"), [where((s$) => !s$.done)]));
+                    const s$0 = u.computed(() => query(nonNull(field(t$, "subs")), [where((s$) => !s$.done)]));
                 """.formatted(home)), bundle);
         assertTrue(bundle.contains("u.show(0, () => s$0().length === 0, D_" + home + "_i0_t0"), bundle);
     }
@@ -1230,7 +1230,7 @@ public class CodeWriterTest {
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("const $items = u.listState(s.items);"), bundle);
         assertTrue(bundle.contains("const U_" + hash + "_i0 = (u, item$) => {"), bundle);
-        assertTrue(bundle.contains("u.list(0, D_" + hash + "_i0, U_" + hash + "_i0, () => $items(), (item$) => item$.id);"), bundle);
+        assertTrue(bundle.contains("u.list(0, D_" + hash + "_i0, U_" + hash + "_i0, () => nonNull($items()), (item$) => item$.id);"), bundle);
     }
 
     @Test
@@ -1313,7 +1313,7 @@ public class CodeWriterTest {
         assertEquals(List.of(), result.warnings());
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
-        assertTrue(bundle.contains("() => query($tasks(), [where((s$0) => s$0.done), sortedBy(\"title\"), reversed])"), bundle);
+        assertTrue(bundle.contains("() => query(nonNull($tasks()), [where((s$0) => s$0.done), sortedBy(\"title\"), reversed])"), bundle);
 
         var manifest = new Properties();
         try (var in = CodeWriterTest.class.getClassLoader().getResourceAsStream(CodeWriter.MANIFEST)) {
@@ -1346,8 +1346,8 @@ public class CodeWriterTest {
         assertEquals(List.of(), result.warnings());
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
-        assertTrue(bundle.contains("() => field(g$, \"nums\"), (n$) => n$, undefined, true);"), bundle);
-        assertTrue(bundle.contains("() => field(g$, \"nums\").length"), bundle);
+        assertTrue(bundle.contains("() => nonNull(field(g$, \"nums\")), (n$) => n$, undefined, true);"), bundle);
+        assertTrue(bundle.contains("() => nonNull(field(g$, \"nums\")).length"), bundle);
 
         var manifest = new Properties();
         try (var in = CodeWriterTest.class.getClassLoader().getResourceAsStream(CodeWriter.MANIFEST)) {
@@ -2243,10 +2243,37 @@ public class CodeWriterTest {
         assertEquals(List.of(), result.errors());
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
         assertTrue(renderer.contains("ReactiveList<Item> y$ = x$;"), renderer);
-        assertTrue(renderer.contains("ctx.text(y$ == null ? 0 : Lists.orEmpty(y$).size());"), renderer);
+        assertTrue(renderer.contains("ctx.text(y$ == null ? 0 : y$.size());"), renderer);
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("const y$ = u.computed(() => x$());"), bundle);
-        assertTrue(bundle.contains("y$() === null ? 0 : (y$() ?? []).length"), bundle);
+        assertTrue(bundle.contains("y$() === null ? 0 : nonNull(y$()).length"), bundle);
+    }
+
+    @Test
+    void listState_canBeNull_andAReadOfItIsCheckedInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.ReactiveList;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<Item> found;
+                    public ReactiveView render() {
+                        return div(
+                                div(it -> it.onClick(() -> found = null), Text.of("Clear")),
+                                found == null ? div(Text.of("Search")) : div(found.each(Item::id, i -> div(Text.of(i.get().id())))),
+                                Text.of(found == null ? 0 : found.where(i -> i.id() > 1).size()));
+                    }
+                }
+                record Item(int id) { }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("for (Item i$ : self.found) {"), renderer);
+        assertTrue(renderer.contains("ctx.text(self.found == null ? 0 : self.found.where(i$ -> i$.id() > 1).size());"), renderer);
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$found(null)"), bundle);
+        assertTrue(bundle.contains("() => nonNull($found()), (i$) => i$.id"), bundle);
+        assertTrue(bundle.contains("$found() === null ? 0 : query(nonNull($found()), [where((i$) => i$.id > 1)]).length"), bundle);
     }
 
     static List<Arguments> convertedValues = List.of(

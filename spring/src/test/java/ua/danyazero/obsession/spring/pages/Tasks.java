@@ -17,6 +17,6 @@ public class Tasks implements ReactiveComponent {
 
     @Override
     public ReactiveView render() {
-        return span(Text.of(tasks.size()));
+        return span(Text.of(tasks == null ? "No list" : "A list"));
     }
 }

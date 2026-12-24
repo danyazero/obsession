@@ -53,7 +53,7 @@ export interface Unit {
     listState<T>(first: readonly T[] | null | undefined): ListState<T>;
 
     list(id: number, descriptor: Descriptor, fn: UnitFunction,
-         source: () => readonly unknown[] | null | undefined, key: (item: any) => unknown, seeds?: (item: Item) => State, position?: boolean): void;
+         source: () => readonly unknown[], key: (item: any) => unknown, seeds?: (item: Item) => State, position?: boolean): void;
 
     text(id: number, value: () => unknown): void;
 

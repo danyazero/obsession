@@ -33,7 +33,7 @@ public class ListLowering {
     }
 
     static boolean hasOwner(Expression list) {
-        return switch (list) {
+        return switch (list.unchecked()) {
             case VariableExpression variable -> switch (variable.kind()) {
                 case STATE, PROP, REACTIVE_PROP, BOUND, DERIVED -> true;
                 case FIELD, LOCAL, LOOP_ITEM, EVENT -> false;
@@ -48,7 +48,7 @@ public class ListLowering {
     }
 
     Expression step(MethodInvocationTree invocation, MemberSelectTree select, ListStep step, Scope scope) {
-        var source = values.lower(select.getExpression(), scope);
+        var source = values.lowerChecked(select.getExpression(), scope);
         if (source.isError()) return Expression.ERROR;
 
         var arguments = invocation.getArguments();
@@ -64,7 +64,7 @@ public class ListLowering {
     }
 
     Expression read(MethodInvocationTree invocation, MemberSelectTree select, ListReads reads, Scope scope) {
-        var source = values.lower(select.getExpression(), scope);
+        var source = values.lowerChecked(select.getExpression(), scope);
         if (source.isError()) return Expression.ERROR;
 
         var position = javac.positionOf(scope.path());
