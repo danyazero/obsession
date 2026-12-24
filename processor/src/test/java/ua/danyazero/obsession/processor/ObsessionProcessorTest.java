@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import ua.danyazero.obsession.blueprint.ComponentUnit;
 import ua.danyazero.obsession.blueprint.HeadUnit;
@@ -104,6 +106,44 @@ public class ObsessionProcessorTest {
         assertEquals(1, result.errors().size(), result.errors().toString());
         assertTrue(result.errors().getFirst().startsWith("OBS-PAGE-TITLE-DUPLICATE: Page 'Product' has 2 titles."),
                 result.errors().getFirst());
+    }
+
+    @Test
+    void pageThatReadsTheStateOfItsSuperclass_isAnError_andGetsNoCode() {
+        var result = Compilation.run(processor, HEADER + """
+                class Base implements ReactiveComponent {
+                    @State int value = 7;
+                    public ReactiveView render() { return div(Text.of(value)); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/child")
+                class Child extends Base {
+                    public ReactiveView render() { return div(a -> a.onClick(() -> value++), Text.of(value)); }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-COMPONENT-EXTENDS-CLASS: Component 'Child' extends the class 'Base'."),
+                result.errors().getFirst());
+        assertEquals(Set.of("Child"), processor.getPoisoned());
+        assertTrue(result.generatedSource("Child$$Page").isEmpty(), result.files().toString());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "abstract class Base implements ReactiveComponent { @State int value; }",
+            "abstract class Base implements ReactiveComponent { public abstract ReactiveView render(); }",
+            "abstract class Base implements HeadComponent { }",
+            "interface Base extends ReactiveComponent { }",
+            "class Base implements ReactiveComponent { }"
+    })
+    void componentWithoutItsOwnRender_isAnError_andDoesNotStopOthers(String base) {
+        var result = Compilation.run(processor, HEADER + ROW + base);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-COMPONENT-RENDER-MISSING: Component 'Base' does not declare"),
+                result.errors().getFirst());
+        assertEquals(Set.of("Base"), processor.getPoisoned());
+        assertEquals(Set.of("Row"), processor.getUnits().keySet());
     }
 
     @Test

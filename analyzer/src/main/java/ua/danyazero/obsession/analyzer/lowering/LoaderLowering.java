@@ -4,7 +4,6 @@ import java.util.List;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.util.ElementFilter;
 import ua.danyazero.obsession.analyzer.Constructors;
@@ -34,7 +33,6 @@ class LoaderLowering {
         for (var loader : loaders) {
             check(type, loader);
         }
-        reportInherited(type);
 
         return loaders.stream()
                 .map(this::lowerLoader)
@@ -75,18 +73,5 @@ class LoaderLowering {
         return ElementFilter.methodsIn(type.getEnclosedElements()).stream()
                 .filter(it -> it.getSimpleName().contentEquals(loader.getSimpleName()))
                 .count() > 1;
-    }
-
-    private void reportInherited(TypeElement type) {
-        var parent = type.getSuperclass();
-        while (parent instanceof DeclaredType declared && declared.asElement() instanceof TypeElement element) {
-            for (var method : ElementFilter.methodsIn(element.getEnclosedElements())) {
-                if (isLoader(method)) {
-                    diagnostics.error(javac.pathOf(type), ErrorCode.COMPONENT_LOADER_INHERITED,
-                            method.getSimpleName().toString(), element.getQualifiedName().toString());
-                }
-            }
-            parent = element.getSuperclass();
-        }
     }
 }

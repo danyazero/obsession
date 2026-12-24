@@ -243,23 +243,34 @@ class ComponentLoweringTest {
         verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_LOADER_OVERLOADED), eq("twice"));
     }
 
-    @Test
-    void loaderOfASuperclass_isReported() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "class Base { @State int value = 7; }",
+            "class Base { @Bound int value; }",
+            "class Base { @ua.danyazero.obsession.api.Load void fetch() { } }",
+            "class Base { static final int MAX = 3; }",
+            "class Base implements ReactiveComponent { public ReactiveView render() { return null; } }"
+    })
+    void componentThatExtendsAClass_isReported_forAnyMemberOfTheClass(String base) throws Exception {
         lower("""
-                import ua.danyazero.obsession.api.Load;
-
-                class T extends Middle implements StaticComponent {
-                    public StaticView render() { return null; }
+                class T extends Base implements ReactiveComponent {
+                    public ReactiveView render() { return null; }
                 }
+                """ + base);
 
-                class Middle extends Base { }
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_EXTENDS_CLASS), eq("T"), eq("Base"));
+    }
 
-                class Base {
-                    @Load void fetch() { }
+    @Test
+    void componentThatOnlyImplementsInterfaces_isNotReported() throws Exception {
+        lower("""
+                class T implements ReactiveComponent, Runnable {
+                    public void run() { }
+                    public ReactiveView render() { return null; }
                 }
                 """);
 
-        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_LOADER_INHERITED), eq("fetch"), eq("Base"));
+        verify(diagnostics, never()).error(any(), eq(ErrorCode.COMPONENT_EXTENDS_CLASS), any(Object[].class));
     }
 
     @Test
@@ -513,11 +524,16 @@ class ComponentLoweringTest {
     }
 
     @Test
-    void missingRender_throws() throws Exception {
-        assertThrows(IllegalStateException.class, () -> lower("""
+    void missingRender_isReported() throws Exception {
+        when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
+
+        var blueprint = lower("""
                 abstract class T implements StaticComponent {
                 }
-                """));
+                """);
+
+        assertTrue(blueprint.view().isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_RENDER_MISSING), eq("T"));
     }
 
     @Test

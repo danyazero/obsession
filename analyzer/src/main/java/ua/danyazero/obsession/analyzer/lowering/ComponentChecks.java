@@ -31,6 +31,7 @@ class ComponentChecks {
     }
 
     void reportComponent(TypeElement type) {
+        reportSuperclass(type);
         reportPrivateFields(type);
         reportConstructorBodies(type);
         reportDollarNames(type);
@@ -99,6 +100,17 @@ class ComponentChecks {
         if (!PageConfig.isPath(page.path())) {
             diagnostics.error(javac.pathOf(type), ErrorCode.PAGE_PATH_INVALID, type.getQualifiedName().toString(), page.path());
         }
+    }
+
+    private void reportSuperclass(TypeElement type) {
+        var path = javac.pathOf(type);
+        if (!(path.getLeaf() instanceof ClassTree component)) throw new IllegalArgumentException();
+
+        var superclass = component.getExtendsClause();
+        if (superclass == null) return;
+
+        diagnostics.error(new TreePath(path, superclass), ErrorCode.COMPONENT_EXTENDS_CLASS,
+                type.getQualifiedName().toString(), javac.printedName(type.getSuperclass()));
     }
 
     private void reportPrivateFields(TypeElement type) {

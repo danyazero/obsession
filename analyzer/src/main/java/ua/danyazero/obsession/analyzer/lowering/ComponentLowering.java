@@ -2,6 +2,7 @@ package ua.danyazero.obsession.analyzer.lowering;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import javax.lang.model.element.*;
 import javax.lang.model.util.ElementFilter;
 
@@ -193,7 +194,12 @@ public class ComponentLowering {
     }
 
     private Expression viewOf(TypeElement type, Owner unit) {
-        var scope = bodyScopeOf(methodOf(type, "render"), unit);
+        var render = renderOf(type);
+        if (render.isEmpty()) {
+            return diagnostics.error(javac.pathOf(type), ErrorCode.COMPONENT_RENDER_MISSING, unit.getQualifiedName());
+        }
+
+        var scope = bodyScopeOf(render.get(), unit);
         var view = viewOf(type, scope);
         if (!view.isError()) reportUnusedContent(type, unit, scope);
 
@@ -234,12 +240,12 @@ public class ComponentLowering {
         return new LetExpression(bindings, view, bindings.getFirst().position());
     }
 
-    private static ExecutableElement methodOf(TypeElement type, String name) {
+    private static Optional<ExecutableElement> renderOf(TypeElement type) {
         return ElementFilter.methodsIn(type.getEnclosedElements()).stream()
-                .filter(it -> it.getSimpleName().contentEquals(name))
+                .filter(it -> it.getSimpleName().contentEquals("render"))
                 .filter(it -> it.getParameters().isEmpty())
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("A component has no " + name + "() method: " + type.getQualifiedName()));
+                .filter(it -> !it.getModifiers().contains(Modifier.ABSTRACT))
+                .findFirst();
     }
 
     private boolean isReactive(TypeElement type) {

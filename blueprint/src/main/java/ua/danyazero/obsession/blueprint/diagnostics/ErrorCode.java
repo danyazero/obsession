@@ -382,6 +382,17 @@ public enum ErrorCode {
             "Component '%s' shows the content '%s' inside a list. The content is shown once, and a row repeats, "
             + "so show it outside the list."),
 
+    COMPONENT_EXTENDS_CLASS(
+            "Component '%1$s' extends the class '%2$s'. A component is compiled from its own class only, so the "
+            + "browser does not get the fields and the methods of '%2$s'. Remove 'extends', and declare the fields, "
+            + "the loaders and the handlers in '%1$s'. To use the same view in two components, make it a component "
+            + "and write it in the view of each."),
+
+    COMPONENT_RENDER_MISSING(
+            "Component '%1$s' does not declare a render() method with a body. A component is compiled from its own "
+            + "class only, and render() gives its view. Declare render() in '%1$s'. An abstract class or an "
+            + "interface without a view cannot be a component."),
+
     COMPONENT_FIELD_PRIVATE(
             "Field '%s' is private, and the renderer of the component must read it. The renderer is a generated "
             + "class in the package of the component, and it reads a @State field or a prop directly, without "
@@ -417,17 +428,13 @@ public enum ErrorCode {
             "Loader '%s' is overloaded. The renderer calls a loader by its name, and the name must identify one "
             + "method. Give each method its own name."),
 
-    COMPONENT_LOADER_INHERITED(
-            "Loader '%1$s' is declared in '%2$s', not in this component. The renderer calls only the loaders that "
-            + "the component declares. Move '%1$s' into the component."),
-
     COMPONENT_LOADER_PROP_ASSIGNED(
             "Loader '%1$s' assigns the prop '%2$s'. A prop belongs to the parent that gives it. Assign a @State "
             + "field, or a field that is not a prop."),
 
     COMPONENT_CONSTRUCTOR_BODY(
             "A constructor of a component may only assign a parameter to a field, as this.field = parameter, "
-            + "and call this(...) or super(...) with parameters. An initializer block is not permitted. When the "
+            + "and call this(...) with parameters. An initializer block is not permitted. When the "
             + "browser creates the component, it does not run Java code: it gets the props and the first state "
             + "from these assignments only. Compute the value in the parent and pass it, or give a @State field "
             + "a constant initializer."),
