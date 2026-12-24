@@ -5,6 +5,7 @@ import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 import java.util.Set;
@@ -30,14 +31,14 @@ public class ListsTest {
 
         assertEquals(state("tasks"), list.source());
         assertEquals("task", list.itemName());
-        assertEquals("app.Task", list.itemType());
+        assertEquals(TypeRef.declared("app", "Task"), list.itemType());
         assertEquals(new ListKey.Field("id"), list.key());
         assertTrue(list.reactive());
     }
 
     @Test
     void list_ofAConstantSource_isNotReactive() {
-        var each = new EachNode(prop("tasks"), item("task"), "app.Task", rowWith(), new ListKey.Field("id"), AT);
+        var each = new EachNode(prop("tasks"), item("task"), TypeRef.declared("app", "Task"), rowWith(), new ListKey.Field("id"), AT);
 
         assertFalse(list(root(plan(div(each))), 0).reactive());
     }
@@ -143,7 +144,7 @@ public class ListsTest {
     void unitOfAnotherKind_cannotBeTheRow() {
         var row = new UnitPlan("app.Home", UnitKind.SLOT, List.of());
 
-        assertThrows(IllegalArgumentException.class, () -> new ListPlan(new BoundaryId(0), state("tasks"), "task", "app.Task", new ListKey.Field("id"), Set.of(), row));
+        assertThrows(IllegalArgumentException.class, () -> new ListPlan(new BoundaryId(0), state("tasks"), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of(), row));
         assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.ITEM, List.of()));
         assertThrows(IllegalArgumentException.class, () -> new UnitPlan("app.Home", UnitKind.ITEM,
                 List.of(new StaticText(lit("x")))));

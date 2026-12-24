@@ -1,3 +1,5 @@
 package ua.danyazero.obsession.blueprint;
 
-public record PropField(String name, String type, boolean isCallback) { }
+import ua.danyazero.obsession.blueprint.type.TypeRef;
+
+public record PropField(String name, TypeRef type, boolean isCallback) { }

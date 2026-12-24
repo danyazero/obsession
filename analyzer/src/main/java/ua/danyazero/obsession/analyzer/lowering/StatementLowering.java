@@ -79,7 +79,7 @@ public class StatementLowering {
         if (value != null && value.isError()) return Expression.ERROR;
         if (!(values.lower(tree, scope) instanceof VariableExpression variable)) return Expression.ERROR;
 
-        return new LocalDeclaration(variable, javac.printedName(javac.typeOf(at)), value, javac.positionOf(at.path()));
+        return new LocalDeclaration(variable, value, javac.positionOf(at.path()));
     }
 
     private Expression condition(IfTree tree, Scope scope) {

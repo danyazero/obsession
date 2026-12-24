@@ -2,6 +2,7 @@ package ua.danyazero.obsession.blueprint.expression;
 
 import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -10,7 +11,7 @@ import java.util.stream.Stream;
 public record EachNode(
         Expression source,
         VariableExpression item,
-        String itemType,
+        TypeRef itemType,
         Expression body,
         ListKey key,
         Position position

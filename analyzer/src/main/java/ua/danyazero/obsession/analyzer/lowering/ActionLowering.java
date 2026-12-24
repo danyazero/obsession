@@ -17,6 +17,7 @@ import ua.danyazero.obsession.blueprint.action.ActionResult;
 import ua.danyazero.obsession.blueprint.action.ActionVariable;
 import ua.danyazero.obsession.blueprint.action.CodePart;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import javax.lang.model.element.*;
 import javax.lang.model.type.ArrayType;
@@ -73,7 +74,7 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
         var type = javac.typeOf(scope);
         if (copy.code(scope.path()) || copy.inaccessibleType(scope.path(), type)) return Optional.empty();
 
-        var action = copy.action(name, javac.positionOf(scope.path()), javac.printedName(type), ActionResult.VALUE);
+        var action = copy.action(name, javac.positionOf(scope.path()), javac.typeRefOf(type), ActionResult.VALUE);
 
         return Optional.of(new CopiedAction(action, copy.reads));
     }
@@ -194,10 +195,10 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
     private Optional<Action> written(String name, Position position, VariableElement variable, TreePath code) {
         if (code(code) || inaccessibleType(code, variable.asType())) return Optional.empty();
 
-        return Optional.of(action(name, position, javac.printedName(variable.asType()), new ActionResult.Written(variable.getSimpleName().toString())));
+        return Optional.of(action(name, position, javac.typeRefOf(variable.asType()), new ActionResult.Written(variable.getSimpleName().toString())));
     }
 
-    private Action action(String name, Position position, String valueType, ActionResult result) {
+    private Action action(String name, Position position, TypeRef valueType, ActionResult result) {
         if (dependencyVariables.isEmpty()) throw new IllegalStateException("The code of a run uses no dependency");
 
         var dependencies = List.copyOf(dependencyVariables.values());
@@ -273,7 +274,7 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
 
     private boolean replace(TreePath path, Map<String, ActionVariable> variables, String key, TypeMirror type) {
         var first = !variables.containsKey(key);
-        variables.putIfAbsent(key, new ActionVariable(key, javac.printedName(type)));
+        variables.putIfAbsent(key, new ActionVariable(key, javac.typeRefOf(type)));
         text((int) javac.offsetOf(path));
         parts.add(new CodePart.Variable(key));
         copied = (int) javac.endOffsetOf(path);

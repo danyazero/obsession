@@ -76,7 +76,7 @@ public class ComponentRefLowering {
 		}
 
 		var argument = new Argument(
-				binding.get().parameterTypes().getFirst(),
+				javac.erasedRefOf(constructor.getParameters().getFirst().asType()),
 				item,
 				binding.get().parameters().getFirst().targets()
 		);
@@ -102,7 +102,6 @@ public class ComponentRefLowering {
 		var binding = constructors.bindingOf(constructor);
 		if (binding.isEmpty()) return unavailable(type, at);
 		var bindings = binding.get().parameters();
-		var types = binding.get().parameterTypes();
 		var arguments = new ArrayList<Argument>();
 
 		for (int i = 0; i < tree.getArguments().size(); i++) {
@@ -133,7 +132,7 @@ public class ComponentRefLowering {
 				return diagnostics.error(at.at(argument).path(), ErrorCode.VALUE_LIST_WITHOUT_OWNER, argument);
 			}
 
-			arguments.add(new Argument(types.get(i), value, targets));
+			arguments.add(new Argument(javac.erasedRefOf(parameterType), value, targets));
 		}
 
 		return new ComponentReference(

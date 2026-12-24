@@ -5,6 +5,7 @@ import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.Set;
 
@@ -49,7 +50,7 @@ public class RefReadTest {
     @Test
     void list_doesNotDependOnTheReadsOfItsOwnItem() {
         var row = div(new TextNode(read(ITEM, RefFacet.VALUE), Position.NONE));
-        var list = new EachNode(TASKS, ITEM, "app.Task", row, new ListKey.Field("id"), Position.NONE);
+        var list = new EachNode(TASKS, ITEM, TypeRef.declared("app", "Task"), row, new ListKey.Field("id"), Position.NONE);
 
         assertTrue(row.isReactive());
         assertEquals(Set.of("state:tasks"), list.reactiveRefs());
@@ -59,7 +60,7 @@ public class RefReadTest {
     void list_keepsTheReadsOfTheItemOfAnOuterList() {
         var outer = new VariableExpression("group", VariableKind.LOOP_ITEM, Position.NONE);
         var row = div(new TextNode(read(outer, RefFacet.VALUE), Position.NONE));
-        var inner = new EachNode(PLAIN, ITEM, "app.Task", row, new ListKey.Field("id"), Position.NONE);
+        var inner = new EachNode(PLAIN, ITEM, TypeRef.declared("app", "Task"), row, new ListKey.Field("id"), Position.NONE);
 
         assertEquals(Set.of("item:group#value"), inner.reactiveRefs());
     }

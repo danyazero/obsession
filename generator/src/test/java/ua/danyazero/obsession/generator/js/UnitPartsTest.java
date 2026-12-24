@@ -9,6 +9,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
@@ -93,7 +94,7 @@ public class UnitPartsTest {
     }
 
     private static ListPlan list(int id) {
-        return new ListPlan(new BoundaryId(id), state("tasks"), "task", "app.Task", new ListKey.Field("id"), Set.of(),
+        return new ListPlan(new BoundaryId(id), state("tasks"), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(bound(0))));
     }
 
@@ -108,7 +109,7 @@ public class UnitPartsTest {
     }
 
     private static ViewArgument view(ContentPlan content) {
-        return new ViewArgument("app.View", List.of(content));
+        return new ViewArgument(TypeRef.declared("app", "View"), List.of(content));
     }
 
 }

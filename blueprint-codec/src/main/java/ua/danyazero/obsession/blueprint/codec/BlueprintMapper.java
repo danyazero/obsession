@@ -15,6 +15,7 @@ import tools.jackson.databind.module.SimpleModule;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.ErrorExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 final class BlueprintMapper {
 
@@ -32,6 +33,7 @@ final class BlueprintMapper {
                 .addMixIn(Target.class, Mixins.TargetMixin.class)
                 .addMixIn(ListStage.class, Mixins.ListStageMixin.class)
                 .addMixIn(ListKey.class, Mixins.ListKeyMixin.class)
+                .addMixIn(TypeRef.class, Mixins.TypeRefMixin.class)
                 .changeDefaultVisibility(it -> it
                         .withVisibility(PropertyAccessor.ALL, Visibility.NONE)
                         .withVisibility(PropertyAccessor.FIELD, Visibility.ANY)

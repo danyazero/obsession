@@ -2,6 +2,7 @@ package ua.danyazero.obsession.plan;
 
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -70,7 +71,7 @@ public class Views {
     }
 
     static Argument content(String prop, Expression value) {
-        return new Argument("java.lang.Object", value, List.of(new Target.Prop(prop)));
+        return new Argument(TypeRef.OBJECT, value, List.of(new Target.Prop(prop)));
     }
 
     static LiteralExpression nothing() {
@@ -94,11 +95,11 @@ public class Views {
     }
 
     static EachNode each(Expression row) {
-        return new EachNode(state("tasks"), item("task"), "app.Task", row, new ListKey.Field("id"), AT);
+        return new EachNode(state("tasks"), item("task"), TypeRef.declared("app", "Task"), row, new ListKey.Field("id"), AT);
     }
 
     static EachNode eachOf(Expression source, Expression row) {
-        return new EachNode(source, item("task"), "app.Task", row, new ListKey.Field("id"), AT);
+        return new EachNode(source, item("task"), TypeRef.declared("app", "Task"), row, new ListKey.Field("id"), AT);
     }
 
     static ListQuery query(Expression root, ListStage... stages) {

@@ -17,6 +17,8 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.LetExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import javax.lang.model.element.TypeElement;
 
@@ -138,7 +140,7 @@ class ComponentLoweringTest {
                 """);
 
         assertEquals(List.of("count", "names"), blueprint.state().stream().map(it -> it.name()).toList());
-        assertEquals(List.of("int", "java.util.List<java.lang.String>"), blueprint.state().stream().map(it -> it.type()).toList());
+        assertEquals(List.of(new TypeRef.Primitive(PrimitiveKind.INT), TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String"))), blueprint.state().stream().map(it -> it.type()).toList());
     }
 
     @Test
@@ -163,7 +165,7 @@ class ComponentLoweringTest {
                 }
                 """);
 
-        assertEquals(List.of(new PropField("label", "java.lang.String", false)), blueprint.props());
+        assertEquals(List.of(new PropField("label", TypeRef.declared("java.lang", "String"), false)), blueprint.props());
     }
 
     @Test

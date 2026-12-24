@@ -20,12 +20,12 @@ public class StatementTest {
 
     @Test
     void localDeclaration_mayHaveNoValue() {
-        assertNull(new LocalDeclaration(SAVED, "app.Task", null, Position.NONE).value());
+        assertNull(new LocalDeclaration(SAVED, null, Position.NONE).value());
     }
 
     @Test
     void localDeclaration_ofAVariableThatIsNotLocal_isRejected() {
-        assertThrows(IllegalArgumentException.class, () -> new LocalDeclaration(DRAFT, "java.lang.String", null, Position.NONE));
+        assertThrows(IllegalArgumentException.class, () -> new LocalDeclaration(DRAFT, null, Position.NONE));
     }
 
     @Test

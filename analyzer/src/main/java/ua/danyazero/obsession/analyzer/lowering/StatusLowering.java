@@ -46,7 +46,7 @@ class StatusLowering {
                     .<Expression>map(it -> new FailedWith(handler, it, position))
                     .orElse(Expression.ERROR);
             case "detailsOf" -> exceptionOf(arguments.get(1), scope)
-                    .<Expression>map(it -> new DetailsOf(handler, it, javac.printedName(javac.typeOf(scope)), position))
+                    .<Expression>map(it -> new DetailsOf(handler, it, javac.typeRefOf(javac.typeOf(scope)), position))
                     .orElse(Expression.ERROR);
             default -> throw new IllegalStateException("HandlerStatus has no status function " + function);
         };

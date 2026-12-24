@@ -15,6 +15,8 @@ import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 
@@ -624,7 +626,7 @@ class ViewLoweringTest {
                 }
                 """));
 
-        assertEquals(List.of("java.lang.String", "int"), node.arguments().stream().map(Argument::type).toList());
+        assertEquals(List.of(TypeRef.declared("java.lang", "String"), new TypeRef.Primitive(PrimitiveKind.INT)), node.arguments().stream().map(Argument::type).toList());
         assertEquals(List.of(), node.arguments().get(1).targets());
         assertEquals(1, ((LiteralExpression) node.arguments().get(1).value()).value());
         verifyNoInteractions(diagnostics);

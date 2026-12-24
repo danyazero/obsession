@@ -6,6 +6,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 
@@ -177,11 +178,11 @@ public class JsExpressionsTest {
             argumentSet("member of a condition",
                     new MemberExpression("title", new ConditionExpression(variable("open", VariableKind.STATE), variable("a", VariableKind.STATE), variable("b", VariableKind.STATE), AT), AT),
                     "($open() ? $a() : $b()).title"),
-            argumentSet("record", new RecordValue("app.Task", List.of(new FieldValue("title", literal("a", LiteralKind.STRING)), new FieldValue("done", literal(false, LiteralKind.BOOLEAN))), AT),
+            argumentSet("record", new RecordValue(List.of(new FieldValue("title", literal("a", LiteralKind.STRING)), new FieldValue("done", literal(false, LiteralKind.BOOLEAN))), AT),
                     "{ title: \"a\", done: false }"),
             argumentSet("list of values", new ListValue(List.of(literal("a", LiteralKind.STRING), variable("draft", VariableKind.STATE)), AT), "[\"a\", $draft()]"),
             argumentSet("empty list of values", new ListValue(List.of(), AT), "[]"),
-            argumentSet("empty record", new RecordValue("app.Task", List.of(), AT), "{}"),
+            argumentSet("empty record", new RecordValue(List.of(), AT), "{}"),
             argumentSet("record patch", new RecordPatch(variable("task", VariableKind.LOCAL), List.of(new FieldValue("done", literal(true, LiteralKind.BOOLEAN))), AT),
                     "{ ...task$, done: true }"),
 
@@ -261,7 +262,7 @@ public class JsExpressionsTest {
             argumentSet("failure of a handler", new StatusRead("save", StatusFacet.FAILED, AT), "status$save.failed()"),
             argumentSet("failure of a handler with a type", new FailedWith("save", "app.Notes$LimitException", AT),
                     "status$save.failedWith(\"app.Notes$LimitException\")"),
-            argumentSet("details of the error of a handler", new DetailsOf("save", "app.InvalidException", "java.util.List<java.lang.String>", AT),
+            argumentSet("details of the error of a handler", new DetailsOf("save", "app.InvalidException", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT),
                     "status$save.details(\"app.InvalidException\")")
     );
 
@@ -298,7 +299,7 @@ public class JsExpressionsTest {
             argumentSet("text node", new TextNode(literal("a", LiteralKind.STRING), AT)),
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
-            argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), "app.Task", null, AT)),
+            argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), null, AT)),
             argumentSet("return", new ReturnStatement(AT))
     );
 
@@ -427,12 +428,12 @@ public class JsExpressionsTest {
         var js = new JsWriter();
         var sum = variable("sum", VariableKind.LOCAL);
         var total = new HandlerExpression(null, List.of(), new BlockExpression(List.of(
-                new LocalDeclaration(sum, "int", variable("count", VariableKind.STATE), AT),
+                new LocalDeclaration(sum, variable("count", VariableKind.STATE), AT),
                 new IfStatement(compare(sum, BinaryOperator.GREATER, 10), new ReturnStatement(literal(10, LiteralKind.INT), AT), null, AT),
                 new ReturnStatement(sum, AT)), AT), AT);
         var empty = new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT);
         var handler = new HandlerExpression(null, List.of(), new BlockExpression(List.of(
-                new LocalDeclaration(variable("t", VariableKind.LOCAL), "int", new CallbackCall(total, List.of(), AT), AT),
+                new LocalDeclaration(variable("t", VariableKind.LOCAL), new CallbackCall(total, List.of(), AT), AT),
                 new CallbackCall(empty, List.of(), AT)), AT), AT);
 
         expressions.statements().handler(js, "onClick: ", handler, ",");
@@ -471,8 +472,8 @@ public class JsExpressionsTest {
         var step = variable("step", VariableKind.LOCAL);
         var count = variable("count", VariableKind.STATE);
         var handler = new HandlerExpression(null, List.of(), new BlockExpression(List.of(
-                new LocalDeclaration(step, "int", literal(2, LiteralKind.INT), AT),
-                new LocalDeclaration(variable("label", VariableKind.LOCAL), "java.lang.String", null, AT),
+                new LocalDeclaration(step, literal(2, LiteralKind.INT), AT),
+                new LocalDeclaration(variable("label", VariableKind.LOCAL), null, AT),
                 new IfStatement(compare(count, BinaryOperator.GREATER, 10), new ReturnStatement(AT),
                         new IfStatement(compare(count, BinaryOperator.LESS, 0),
                                 new BlockExpression(List.of(assign(count, literal(0, LiteralKind.INT))), AT),

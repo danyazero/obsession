@@ -5,6 +5,7 @@ import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.ListQuery;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 import java.util.Set;
@@ -13,7 +14,7 @@ public record ListPlan(
         BoundaryId id,
         Expression source,
         String itemName,
-        String itemType,
+        TypeRef itemType,
         ListKey key,
         Set<String> itemReads,
         UnitPlan row

@@ -5,6 +5,8 @@ import org.junit.jupiter.api.io.TempDir;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.codec.BlueprintCodec;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import javax.tools.ToolProvider;
 import java.io.File;
@@ -199,7 +201,7 @@ public class LibraryTest {
         var was = unit.blueprint();
         Files.write(file, BlueprintCodec.encode(new ComponentUnit(new ComponentBlueprint(was.qualifiedName(),
                 was.simpleName(), was.sourceFile(), was.isReactive(), was.page(), was.head(),
-                List.of(new StateField("n$", "int", null)), was.props(), was.constructors(), was.loaders(), was.rules(),
+                List.of(new StateField("n$", new TypeRef.Primitive(PrimitiveKind.INT), null)), was.props(), was.constructors(), was.loaders(), was.rules(),
                 was.view()))));
 
         var result = Compilation.run(processor, classpath(), HOME_WITH_COUNTER);

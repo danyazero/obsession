@@ -6,6 +6,7 @@ import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 import java.util.Map;
@@ -43,8 +44,8 @@ public class CreatedComponentsTest {
         var content = new FragmentContent("body", new BoundaryId(1), new UnitPlan("app.Home", UnitKind.SLOT, List.of(child("app.Icon", 0))));
         var plans = Map.of(
                 "app.Home", component("app.Home", div(
-                        new ListPlan(new BoundaryId(0), VALUE, "item", "app.Item", new ListKey.Field("id"), Set.of(), row),
-                        show(1, branch(new ComponentPlan("app.Card", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(content))))), branch()))),
+                        new ListPlan(new BoundaryId(0), VALUE, "item", TypeRef.declared("app", "Item"), new ListKey.Field("id"), Set.of(), row),
+                        show(1, branch(new ComponentPlan("app.Card", new BoundaryId(0), List.of(new ViewArgument(TypeRef.declared("app", "View"), List.of(content))))), branch()))),
                 "app.Row", component("app.Row", div()),
                 "app.Card", component("app.Card", div()),
                 "app.Icon", component("app.Icon", div()));
@@ -56,7 +57,7 @@ public class CreatedComponentsTest {
     void slotContentInTheUnitOfAComponent_createsItsComponents() {
         var content = new FragmentContent("body", new BoundaryId(1), new UnitPlan("app.Home", UnitKind.SLOT, List.of(child("app.Icon", 0))));
         var plans = Map.of(
-                "app.Home", component("app.Home", div(new ComponentPlan("app.Card", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(content)))))),
+                "app.Home", component("app.Home", div(new ComponentPlan("app.Card", new BoundaryId(0), List.of(new ViewArgument(TypeRef.declared("app", "View"), List.of(content)))))),
                 "app.Card", component("app.Card", div()),
                 "app.Icon", component("app.Icon", div()));
 

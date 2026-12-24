@@ -22,6 +22,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.Severity;
 import ua.danyazero.obsession.linker.closure.ClosureStage;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 
@@ -405,7 +406,7 @@ public class InlineStageTest {
     @Test
     void unboundArgumentOfABoundary_getsTheValueThatTheParentPassed() {
         var counter = new ComponentReference("app.Counter", List.of(
-                new Argument("java.lang.String", prop("title"), List.of())), at(2));
+                new Argument(TypeRef.declared("java.lang", "String"), prop("title"), List.of())), at(2));
         var inlined = inline("app.Home",
                 component("app.Home", ref("app.Card", 1, arg("title", lit("t")))),
                 component("app.Card", counter),
@@ -413,7 +414,7 @@ public class InlineStageTest {
 
         var reference = (ComponentReference) ((ElementNode) ((ElementNode) inlined.viewOf("app.Home")).children().getFirst())
                 .children().getFirst();
-        assertEquals(List.of(new Argument("java.lang.String", lit("t"), List.of())), reference.arguments());
+        assertEquals(List.of(new Argument(TypeRef.declared("java.lang", "String"), lit("t"), List.of())), reference.arguments());
         assertEquals(List.of(), diagnostics.problems());
     }
 
@@ -429,7 +430,7 @@ public class InlineStageTest {
             argumentSet("in an argument of a boundary", ref("app.Counter", 3, arg("start", field("label")))),
             argumentSet("in a handler", ref("app.Counter", 3, arg("onPress", new HandlerExpression(null, List.of(), field("label"), at(3))))),
             argumentSet("in a condition", new ConditionExpression(field("label"), text(lit("a")), text(lit("b")), at(3))),
-            argumentSet("in a row of a list", new EachNode(TASKS, TASK, "app.Task", text(field("label")), new ListKey.Field("id"), at(3)))
+            argumentSet("in a row of a list", new EachNode(TASKS, TASK, TypeRef.declared("app", "Task"), text(field("label")), new ListKey.Field("id"), at(3)))
     );
 
     @ParameterizedTest
@@ -633,7 +634,7 @@ public class InlineStageTest {
     }
 
     private static Argument place(String field, Expression owner) {
-        return new Argument("java.lang.String", owner, List.of(new Target.Bound(field)));
+        return new Argument(TypeRef.declared("java.lang", "String"), owner, List.of(new Target.Bound(field)));
     }
 
     private static VariableExpression bound(String name, int line) {
@@ -641,7 +642,7 @@ public class InlineStageTest {
     }
 
     private static EachNode row(String item, Expression body) {
-        return new EachNode(TASKS, item(item, 1), "app.Task", body, new ListKey.Field("id"), at(1));
+        return new EachNode(TASKS, item(item, 1), TypeRef.declared("app", "Task"), body, new ListKey.Field("id"), at(1));
     }
 
     private static VariableExpression item(String name, int line) {
@@ -661,7 +662,7 @@ public class InlineStageTest {
     }
 
     private static LocalBinding local(String name, Expression value) {
-        return new LocalBinding(name, "java.lang.String", value, at(1));
+        return new LocalBinding(name, TypeRef.declared("java.lang", "String"), value, at(1));
     }
 
     private static VariableExpression derived(String name, int line) {

@@ -5,13 +5,15 @@ import com.sun.source.util.TreePath;
 import com.sun.source.util.Trees;
 
 import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
+import ua.danyazero.obsession.blueprint.type.WildcardBound;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import javax.lang.model.element.*;
 import javax.lang.model.type.*;
 import javax.lang.model.util.ElementFilter;
@@ -148,33 +150,44 @@ public class Javac {
         return trees.getPath(element);
     }
 
-    public String printedName(TypeMirror type) {
-        if (type instanceof DeclaredType declared) return declaredName(declared);
-        if (type instanceof ArrayType array) return printedName(array.getComponentType()) + "[]";
-        if (type instanceof TypeVariable variable) return printedName(types.erasure(variable));
-        if (type instanceof WildcardType wildcard) return wildcardName(wildcard);
-
-        return type.getKind().toString().toLowerCase(Locale.ROOT);
+    public TypeRef typeRefOf(TypeMirror type) {
+        return switch (type) {
+            case PrimitiveType primitive -> new TypeRef.Primitive(PrimitiveKind.valueOf(primitive.getKind().name()));
+            case IntersectionType intersection -> erasedRefOf(intersection);
+            case DeclaredType declared -> declaredRef(declared);
+            case ArrayType array -> new TypeRef.Array(typeRefOf(array.getComponentType()));
+            case WildcardType wildcard -> wildcardRef(wildcard);
+            case TypeVariable variable -> erasedRefOf(variable);
+            default -> throw new IllegalArgumentException("The type " + type + " is not the type of a value");
+        };
     }
 
-    private String declaredName(DeclaredType type) {
+    public TypeRef erasedRefOf(TypeMirror type) {
+        return typeRefOf(types.erasure(type));
+    }
+
+    public String printedName(TypeMirror type) {
+        return switch (type.getKind()) {
+            case VOID, NULL, NONE, UNION, EXECUTABLE, PACKAGE, MODULE, OTHER -> type.getKind().toString().toLowerCase(Locale.ROOT);
+            default -> typeRefOf(type).text();
+        };
+    }
+
+    private TypeRef declaredRef(DeclaredType type) {
         if (!(type.asElement() instanceof TypeElement element))
             throw new IllegalStateException("A declared type has no type element: " + type);
 
-        var name = element.getQualifiedName().toString();
-        var arguments = type.getTypeArguments();
-        if (arguments.isEmpty()) return name;
+        var packageName = packageOf(element).getQualifiedName().toString();
+        var qualifiedName = element.getQualifiedName().toString();
+        var name = packageName.isEmpty() || qualifiedName.isEmpty() ? qualifiedName : qualifiedName.substring(packageName.length() + 1);
 
-        return arguments.stream()
-            .map(this::printedName)
-            .collect(Collectors.joining(", ", name + "<", ">"));
+        return new TypeRef.Declared(packageName, name, type.getTypeArguments().stream().map(this::typeRefOf).toList());
     }
 
-    private String wildcardName(WildcardType type) {
-        if (type.getExtendsBound() != null) return "? extends " + printedName(type.getExtendsBound());
-        if (type.getSuperBound() != null) return "? super " + printedName(type.getSuperBound());
+    private TypeRef wildcardRef(WildcardType type) {
+        if (type.getSuperBound() != null) return new TypeRef.Wildcard(WildcardBound.SUPER, typeRefOf(type.getSuperBound()));
 
-        return "?";
+        return new TypeRef.Wildcard(WildcardBound.EXTENDS, type.getExtendsBound() == null ? TypeRef.OBJECT : typeRefOf(type.getExtendsBound()));
     }
 
     public boolean isComponent(TypeMirror type) {

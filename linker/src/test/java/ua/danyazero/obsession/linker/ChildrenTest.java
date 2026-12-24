@@ -3,6 +3,8 @@ package ua.danyazero.obsession.linker;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 
@@ -29,8 +31,8 @@ public class ChildrenTest {
     @Test
     void reference_listsItsArguments_inTheOrderOfTheConstructor() {
         var reference = new ComponentReference("app.Row", List.of(
-                new Argument("int", TWO, List.of(new Target.StateSeed("seed"))),
-                new Argument("java.lang.String", ONE, List.of())), at(1));
+                new Argument(new TypeRef.Primitive(PrimitiveKind.INT), TWO, List.of(new Target.StateSeed("seed"))),
+                new Argument(TypeRef.declared("java.lang", "String"), ONE, List.of())), at(1));
 
         assertEquals(List.of(TWO, ONE), Children.of(reference));
     }
@@ -54,7 +56,7 @@ public class ChildrenTest {
     @Test
     void each_listsSourceItemAndBody() {
         var item = new VariableExpression("task", VariableKind.LOOP_ITEM, at(1));
-        var each = new EachNode(ONE, item, "app.Task", TWO, new ListKey.Field("id"), at(1));
+        var each = new EachNode(ONE, item, TypeRef.declared("app", "Task"), TWO, new ListKey.Field("id"), at(1));
 
         assertEquals(List.of(ONE, item, TWO), Children.of(each));
     }

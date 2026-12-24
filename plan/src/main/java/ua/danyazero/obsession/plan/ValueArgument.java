@@ -7,7 +7,6 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import java.util.List;
 
 public record ValueArgument(
-        String type,
         Expression value,
         List<Target> targets
 ) implements ArgumentPlan {
@@ -17,6 +16,6 @@ public record ValueArgument(
     }
 
     public static ValueArgument of(Argument argument) {
-        return new ValueArgument(argument.type(), argument.value(), argument.targets());
+        return new ValueArgument(argument.value(), argument.targets());
     }
 }

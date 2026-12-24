@@ -219,7 +219,7 @@ public final class Constructors {
     }
 
     private PropField prop(VariableElement field) {
-        return new PropField(nameOf(field), javac.printedName(field.asType()), isCallback(field));
+        return new PropField(nameOf(field), javac.typeRefOf(field.asType()), isCallback(field));
     }
 
     private boolean isFunctionalInterface(TypeMirror type) {

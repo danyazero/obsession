@@ -8,6 +8,9 @@ import ua.danyazero.obsession.blueprint.action.ActionVariable;
 import ua.danyazero.obsession.blueprint.action.CodePart;
 import ua.danyazero.obsession.blueprint.action.CodePart.Text;
 import ua.danyazero.obsession.blueprint.action.CodePart.Variable;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
+import ua.danyazero.obsession.blueprint.type.WildcardBound;
 
 import java.util.List;
 
@@ -16,8 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
 public class JavaActionsTest {
 
     private static final Position AT = new Position(12, 9);
-    private static final ActionVariable REPOSITORY = new ActionVariable("repository", "app.TaskRepository");
-    private static final ActionVariable TITLE = new ActionVariable("title", "java.lang.String");
+    private static final ActionVariable REPOSITORY = new ActionVariable("repository", TypeRef.declared("app", "TaskRepository"));
+    private static final ActionVariable TITLE = new ActionVariable("title", TypeRef.declared("java.lang", "String"));
 
     @Test
     void eachFormOfAnAction_hasItsMethodAndItsInvoker() {
@@ -26,10 +29,10 @@ public class JavaActionsTest {
                 null, ActionResult.NONE);
         var exists = new Action("add$530", AT, List.of(REPOSITORY), List.of(TITLE),
                 List.of(new Variable("repository"), new Text(".exists("), new Variable("title"), new Text(")")),
-                "boolean", ActionResult.VALUE);
-        var count = new Action("lambda$1033", AT, List.of(REPOSITORY), List.of(new ActionVariable("count", "int")),
+                new TypeRef.Primitive(PrimitiveKind.BOOLEAN), ActionResult.VALUE);
+        var count = new Action("lambda$1033", AT, List.of(REPOSITORY), List.of(new ActionVariable("count", new TypeRef.Primitive(PrimitiveKind.INT))),
                 List.of(new Variable("count"), new Text(" += "), new Variable("repository"), new Text(".next()")),
-                "int", new ActionResult.Written("count"));
+                new TypeRef.Primitive(PrimitiveKind.INT), new ActionResult.Written("count"));
 
         assertEquals("""
                 package app;
@@ -83,10 +86,10 @@ public class JavaActionsTest {
 
     @Test
     void genericArgument_isReadWithAConstantType_andAGenericDependencyByItsClass() {
-        var tasks = new ActionVariable("tasks", "ua.danyazero.obsession.api.list.ReactiveList<app.Task>");
-        var groups = new ActionVariable("groups", "java.util.Map<java.lang.String, java.util.List<? extends app.Task>>");
-        var rows = new ActionVariable("rows", "app.Task[]");
-        var action = new Action("add$412", AT, List.of(new ActionVariable("repository", "app.Repository<app.Task>")),
+        var tasks = new ActionVariable("tasks", TypeRef.reactiveList(TypeRef.declared("app", "Task")));
+        var groups = new ActionVariable("groups", TypeRef.declared("java.util", "Map", TypeRef.declared("java.lang", "String"), TypeRef.declared("java.util", "List", new TypeRef.Wildcard(WildcardBound.EXTENDS, TypeRef.declared("app", "Task")))));
+        var rows = new ActionVariable("rows", new TypeRef.Array(TypeRef.declared("app", "Task")));
+        var action = new Action("add$412", AT, List.of(new ActionVariable("repository", TypeRef.declared("app", "Repository", TypeRef.declared("app", "Task")))),
                 List.of(tasks, groups, rows),
                 List.of(new Variable("repository"), new Text(".save("), new Variable("tasks"), new Text(", "),
                         new Variable("groups"), new Text(", "), new Variable("rows"), new Text(")")),
@@ -102,8 +105,8 @@ public class JavaActionsTest {
 
     @Test
     void sameGenericType_hasOneConstant() {
-        var first = new ActionVariable("first", "java.util.List<app.Task>");
-        var second = new ActionVariable("second", "java.util.List<app.Task>");
+        var first = new ActionVariable("first", TypeRef.declared("java.util", "List", TypeRef.declared("app", "Task")));
+        var second = new ActionVariable("second", TypeRef.declared("java.util", "List", TypeRef.declared("app", "Task")));
         var action = new Action("add$412", AT, List.of(REPOSITORY), List.of(first, second),
                 List.of(new Variable("repository"), new Text(".save("), new Variable("first"), new Text(", "), new Variable("second"), new Text(")")),
                 null, ActionResult.NONE);
@@ -160,7 +163,7 @@ public class JavaActionsTest {
 
     @Test
     void genericArrayArgument_isRefused() {
-        var action = new Action("add$412", AT, List.of(REPOSITORY), List.of(new ActionVariable("lists", "java.util.List<app.Task>[]")),
+        var action = new Action("add$412", AT, List.of(REPOSITORY), List.of(new ActionVariable("lists", new TypeRef.Array(TypeRef.declared("java.util", "List", TypeRef.declared("app", "Task"))))),
                 List.of(new Variable("repository"), new Text(".save("), new Variable("lists"), new Text(")")), null, ActionResult.NONE);
 
         assertThrows(IllegalArgumentException.class, () -> JavaActions.print("app.Home", List.of(action)));

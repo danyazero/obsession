@@ -6,6 +6,7 @@ import ua.danyazero.obsession.blueprint.LocalBinding;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 import java.util.Set;
@@ -56,7 +57,7 @@ public class LetExpressionTest {
     void itemReads_ofARow_haveTheFacetsThatTheInitializersRead() {
         var item = new VariableExpression("task", VariableKind.LOOP_ITEM, Position.NONE);
         var row = let(List.of(binding("open", new RefRead(item, RefFacet.VALUE, Position.NONE))), text(OPEN));
-        var each = new EachNode(TASKS, item, "app.Task", row, new ListKey.Field("id"), Position.NONE);
+        var each = new EachNode(TASKS, item, TypeRef.declared("app", "Task"), row, new ListKey.Field("id"), Position.NONE);
 
         assertEquals(Set.of("value"), each.itemReads());
         assertEquals(Set.of("state:tasks"), each.reactiveRefs());
@@ -72,7 +73,7 @@ public class LetExpressionTest {
     }
 
     private static LocalBinding binding(String name, Expression value) {
-        return new LocalBinding(name, "java.lang.Object", value, Position.NONE);
+        return new LocalBinding(name, TypeRef.OBJECT, value, Position.NONE);
     }
 
     private static LetExpression let(List<LocalBinding> bindings, Expression body) {

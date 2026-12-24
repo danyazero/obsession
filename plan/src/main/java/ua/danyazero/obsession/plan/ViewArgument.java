@@ -1,9 +1,11 @@
 package ua.danyazero.obsession.plan;
 
+import ua.danyazero.obsession.blueprint.type.TypeRef;
+
 import java.util.List;
 
 public record ViewArgument(
-        String type,
+        TypeRef type,
         List<ContentPlan> contents
 ) implements ArgumentPlan {
 

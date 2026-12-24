@@ -6,6 +6,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
@@ -19,7 +21,7 @@ public class JavaRendererTest {
     private static final Position AT = Position.NONE;
 
     private static final VariableExpression TASK = new VariableExpression("task", VariableKind.LOOP_ITEM, AT);
-    private static final String TASKS = "ua.danyazero.obsession.api.list.ReactiveList<app.model.Task>";
+    private static final TypeRef TASKS = TypeRef.reactiveList(TypeRef.declared("app.model", "Task"));
 
     @Test
     void counter_writesItsBoundary_itsState_andItsMarkup() {
@@ -94,7 +96,7 @@ public class JavaRendererTest {
 
     @Test
     void componentWithoutState_writesAnEmptyStateWriter() {
-        var component = component("app.Logo", null, List.of(), List.of(new PropField("title", "java.lang.String", false)));
+        var component = component("app.Logo", null, List.of(), List.of(new PropField("title", TypeRef.declared("java.lang", "String"), false)));
         var plan = unit("app.Logo", new PlainElement("img", TagKind.VOID, List.of(attribute("alt", string("Logo"), AttributeKind.VALUE)), List.of(), List.of()));
 
         assertEquals("""
@@ -155,8 +157,8 @@ public class JavaRendererTest {
     @Test
     void page_writesItsProps_butNotItsCallbacks() {
         var component = component("app.Home", new PageConfig("/", "Home", "en"), List.of(state("count")), List.of(
-                new PropField("user", "java.lang.String", false),
-                new PropField("onSave", "java.lang.Runnable", true)));
+                new PropField("user", TypeRef.declared("java.lang", "String"), false),
+                new PropField("onSave", TypeRef.declared("java.lang", "Runnable"), true)));
         var plan = unit("app.Home", new PlainElement("main", TagKind.NORMAL, List.of(), List.of(), List.of()));
 
         assertEquals("""
@@ -234,8 +236,8 @@ public class JavaRendererTest {
     @Test
     void childComponent_isRenderedByItsRenderer_withANewInstance_atItsBoundary_betweenThePushAndThePop() {
         var child = new ComponentPlan("app.ui.Counter", new BoundaryId(0), List.of(
-                new ValueArgument("int", variable("count", VariableKind.STATE), List.of(new Target.StateSeed("start"))),
-                new ValueArgument("java.lang.String", string("Add"), List.of(new Target.Prop("label")))));
+                new ValueArgument(variable("count", VariableKind.STATE), List.of(new Target.StateSeed("start"))),
+                new ValueArgument(string("Add"), List.of(new Target.Prop("label")))));
         var plan = unit("app.Home", new PlainElement("main", TagKind.NORMAL, List.of(), List.of(), List.of(child)));
 
         var printed = JavaRenderer.print("k3f9a", home(), plan);
@@ -258,8 +260,8 @@ public class JavaRendererTest {
         var body = new FragmentContent("body", new BoundaryId(2), new UnitPlan("app.Home", UnitKind.SLOT, List.of(
                 new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(new StaticText(string("hi")))))));
         var panel = new ComponentPlan("app.Panel", new BoundaryId(0), List.of(
-                new ViewArgument("ua.danyazero.obsession.api.view.ReactiveChild", List.of(header)),
-                new ViewArgument("ua.danyazero.obsession.api.view.ReactiveChild", List.of(body))));
+                new ViewArgument(TypeRef.declared("ua.danyazero.obsession.api.view", "ReactiveChild"), List.of(header)),
+                new ViewArgument(TypeRef.declared("ua.danyazero.obsession.api.view", "ReactiveChild"), List.of(body))));
         var plan = unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(panel)));
 
         var printed = JavaRenderer.print("k3f9a", home(), plan);
@@ -292,9 +294,9 @@ public class JavaRendererTest {
     @Test
     void contentInsideAContent_getsANameOfItsOwn() {
         var inner = new TextContent("body", new BoundaryId(1), variable("count", VariableKind.STATE));
-        var card = new ComponentPlan("app.Card", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(inner))));
+        var card = new ComponentPlan("app.Card", new BoundaryId(0), List.of(new ViewArgument(TypeRef.declared("app", "View"), List.of(inner))));
         var outer = new FragmentContent("body", new BoundaryId(1), new UnitPlan("app.Home", UnitKind.SLOT, List.of(card)));
-        var plan = unit("app.Home", new ComponentPlan("app.Panel", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(outer)))));
+        var plan = unit("app.Home", new ComponentPlan("app.Panel", new BoundaryId(0), List.of(new ViewArgument(TypeRef.declared("app", "View"), List.of(outer)))));
 
         var printed = JavaRenderer.print("k3f9a", home(), plan);
 
@@ -362,7 +364,7 @@ public class JavaRendererTest {
     @Test
     void listKeyedByItsItem_givesTheItemToTheKeys() {
         var name = variable("name", VariableKind.LOOP_ITEM);
-        var list = new ListPlan(new BoundaryId(0), variable("names", VariableKind.STATE), "name", "java.lang.String", ListKey.ITEM, Set.of(),
+        var list = new ListPlan(new BoundaryId(0), variable("names", VariableKind.STATE), "name", TypeRef.declared("java.lang", "String"), ListKey.ITEM, Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(li(read(name, RefFacet.VALUE)))));
         var plan = unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list)));
 
@@ -375,8 +377,8 @@ public class JavaRendererTest {
     @Test
     void rowThatIsAComponent_callsItsRenderer_withAReferenceOfTheItem_atTheBoundaryOfTheKey() {
         var row = new RowComponent("app.ui.Card", List.of(
-                new ValueArgument("ua.danyazero.obsession.api.list.Ref", TASK, List.of(new Target.Prop("task")))));
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.model.Task", new ListKey.Field("id"), Set.of(),
+                new ValueArgument(TASK, List.of(new Target.Prop("task")))));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app.model", "Task"), new ListKey.Field("id"), Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
 
         var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
@@ -418,7 +420,7 @@ public class JavaRendererTest {
     void listInTheRowOfAList_hasNamesOfItsOwn_andReadsThePositionOfTheOuterItem() {
         var tag = new VariableExpression("tag", VariableKind.LOOP_ITEM, AT);
         var inner = new ListPlan(new BoundaryId(0), new MemberExpression("tags", read(TASK, RefFacet.VALUE), AT),
-                "tag", "app.model.Tag", new ListKey.Field("name"), Set.of(), new UnitPlan("app.Home", UnitKind.ITEM, List.of(
+                "tag", TypeRef.declared("app.model", "Tag"), new ListKey.Field("name"), Set.of(), new UnitPlan("app.Home", UnitKind.ITEM, List.of(
                 li(binary(read(TASK, RefFacet.INDEX), BinaryOperator.ADD, new MemberExpression("name", tag, AT))))));
         var outer = list(0, variable("tasks", VariableKind.STATE), Set.of("position"),
                 new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(inner)));
@@ -503,10 +505,10 @@ public class JavaRendererTest {
         var size = new ListSize(variable("open", VariableKind.DERIVED), AT);
         var row = new ElementNode("li", TagKind.NORMAL, List.of(), List.of(), List.of(),
                 List.of(new TextNode(new MemberExpression("title", read(TASK, RefFacet.VALUE), AT), AT)), AT);
-        var view = new LetExpression(List.of(local("open", TASKS, open), local("count", "long", size)),
+        var view = new LetExpression(List.of(local("open", TASKS, open), local("count", new TypeRef.Primitive(PrimitiveKind.LONG), size)),
                 new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(
                         new TextNode(binary(variable("count", VariableKind.DERIVED), BinaryOperator.ADD, string(" open")), AT),
-                        new EachNode(variable("open", VariableKind.DERIVED), TASK, "app.model.Task", row, new ListKey.Field("id"), AT)), AT), AT);
+                        new EachNode(variable("open", VariableKind.DERIVED), TASK, TypeRef.declared("app.model", "Task"), row, new ListKey.Field("id"), AT)), AT), AT);
 
         var printed = JavaRenderer.print("k3f9a", home(), PlanBuilder.componentPlan("app.Home", view));
 
@@ -537,10 +539,10 @@ public class JavaRendererTest {
     @Test
     void localsOfABranchAndOfARow_areDeclaredAtTheStartOfTheirMarkup() {
         var done = new MemberExpression("done", read(TASK, RefFacet.VALUE), AT);
-        var row = new UnitPlan("app.Home", UnitKind.ITEM, List.of(new LocalPlan("done", "boolean", done)),
+        var row = new UnitPlan("app.Home", UnitKind.ITEM, List.of(new LocalPlan("done", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), done)),
                 List.of(li(variable("done", VariableKind.DERIVED))));
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.model.Task", new ListKey.Field("id"), Set.of("value"), row);
-        var branch = new UnitPlan("app.Home", UnitKind.BRANCH, List.of(new LocalPlan("label", "java.lang.String", variable("title", VariableKind.STATE))),
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app.model", "Task"), new ListKey.Field("id"), Set.of("value"), row);
+        var branch = new UnitPlan("app.Home", UnitKind.BRANCH, List.of(new LocalPlan("label", TypeRef.declared("java.lang", "String"), variable("title", VariableKind.STATE))),
                 List.of(new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
         var show = new ShowPlan(new BoundaryId(0), variable("open", VariableKind.STATE), branch, new UnitPlan("app.Home", UnitKind.BRANCH, List.of()));
 
@@ -575,7 +577,7 @@ public class JavaRendererTest {
                 """), printed);
     }
 
-    private static LocalBinding local(String name, String type, Expression value) {
+    private static LocalBinding local(String name, TypeRef type, Expression value) {
         return new LocalBinding(name, type, value, AT);
     }
 
@@ -596,7 +598,7 @@ public class JavaRendererTest {
     }
 
     private static StateField state(String name) {
-        return new StateField(name, "int", null);
+        return new StateField(name, new TypeRef.Primitive(PrimitiveKind.INT), null);
     }
 
     private static UnitPlan unit(String owner, PlanNode root) {
@@ -604,7 +606,7 @@ public class JavaRendererTest {
     }
 
     private static ListPlan list(int id, Expression source, Set<String> itemReads, PlanNode row) {
-        return new ListPlan(new BoundaryId(id), source, "task", "app.model.Task", new ListKey.Field("id"), itemReads,
+        return new ListPlan(new BoundaryId(id), source, "task", TypeRef.declared("app.model", "Task"), new ListKey.Field("id"), itemReads,
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
     }
 

@@ -55,7 +55,7 @@ class LocalLowering {
                 continue;
             }
             scope.owner().declareDerived(local);
-            bindings.add(new LocalBinding(name, javac.printedName(local.asType()), value, javac.positionOf(at.path())));
+            bindings.add(new LocalBinding(name, javac.typeRefOf(local.asType()), value, javac.positionOf(at.path())));
         }
 
         return bindings;

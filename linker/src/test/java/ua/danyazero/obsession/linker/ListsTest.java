@@ -7,6 +7,7 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.diagnostics.Problem;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
@@ -79,7 +80,7 @@ public class ListsTest {
     }
 
     private static EachNode each(Expression row) {
-        return new EachNode(new VariableExpression("tasks", VariableKind.STATE, at(4)), ITEM, "app.Task", row, new ListKey.Field("id"), at(4));
+        return new EachNode(new VariableExpression("tasks", VariableKind.STATE, at(4)), ITEM, TypeRef.declared("app", "Task"), row, new ListKey.Field("id"), at(4));
     }
 
     private static ElementNode li(Expression title) {

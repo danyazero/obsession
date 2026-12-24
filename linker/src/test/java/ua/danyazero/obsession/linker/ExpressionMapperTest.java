@@ -3,6 +3,8 @@ package ua.danyazero.obsession.linker;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 import java.util.function.Function;
@@ -33,19 +35,19 @@ public class ExpressionMapperTest {
     @Test
     void each_keepsItsKeyFieldAndPosition_andMapsEveryPart() {
         var item = new VariableExpression("task", VariableKind.LOOP_ITEM, at(1));
-        var each = new EachNode(ONE, item, "app.Task", ONE, new ListKey.Field("id"), at(5));
+        var each = new EachNode(ONE, item, TypeRef.declared("app", "Task"), ONE, new ListKey.Field("id"), at(5));
 
         var mapped = assertInstanceOf(EachNode.class, ExpressionMapper.map(each, it -> it == ONE ? TWO : it));
 
-        assertEquals(new EachNode(TWO, item, "app.Task", TWO, new ListKey.Field("id"), at(5)), mapped);
+        assertEquals(new EachNode(TWO, item, TypeRef.declared("app", "Task"), TWO, new ListKey.Field("id"), at(5)), mapped);
     }
 
     @Test
     void let_keepsItsNamesTypesAndPositions_andMapsTheInitializersAndTheBody() {
-        var let = new LetExpression(List.of(new LocalBinding("open", "int", ONE, at(2))), ONE, at(5));
+        var let = new LetExpression(List.of(new LocalBinding("open", new TypeRef.Primitive(PrimitiveKind.INT), ONE, at(2))), ONE, at(5));
 
         assertEquals(
-                new LetExpression(List.of(new LocalBinding("open", "int", TWO, at(2))), TWO, at(5)),
+                new LetExpression(List.of(new LocalBinding("open", new TypeRef.Primitive(PrimitiveKind.INT), TWO, at(2))), TWO, at(5)),
                 ExpressionMapper.map(let, it -> it == ONE ? TWO : it));
     }
 
@@ -127,9 +129,9 @@ public class ExpressionMapperTest {
 
     @Test
     void recordValue_mapsTheValuesOfItsFields() {
-        var value = new RecordValue("app.Task", List.of(new FieldValue("data", ONE)), at(5));
+        var value = new RecordValue(List.of(new FieldValue("data", ONE)), at(5));
 
-        assertEquals(new RecordValue("app.Task", List.of(new FieldValue("data", TWO)), at(5)),
+        assertEquals(new RecordValue(List.of(new FieldValue("data", TWO)), at(5)),
                 ExpressionMapper.map(value, it -> it == ONE ? TWO : it));
     }
 
@@ -168,10 +170,10 @@ public class ExpressionMapperTest {
     void localDeclaration_keepsItsTypeAndAMissingValue_andMapsTheValue() {
         var saved = new VariableExpression("saved", VariableKind.LOCAL, at(1));
 
-        assertEquals(new LocalDeclaration(saved, "int", TWO, at(5)),
-                ExpressionMapper.map(new LocalDeclaration(saved, "int", ONE, at(5)), it -> it == ONE ? TWO : it));
-        assertEquals(new LocalDeclaration(saved, "int", null, at(5)),
-                ExpressionMapper.map(new LocalDeclaration(saved, "int", null, at(5)), it -> it == ONE ? TWO : it));
+        assertEquals(new LocalDeclaration(saved, TWO, at(5)),
+                ExpressionMapper.map(new LocalDeclaration(saved, ONE, at(5)), it -> it == ONE ? TWO : it));
+        assertEquals(new LocalDeclaration(saved, null, at(5)),
+                ExpressionMapper.map(new LocalDeclaration(saved, null, at(5)), it -> it == ONE ? TWO : it));
     }
 
     @Test

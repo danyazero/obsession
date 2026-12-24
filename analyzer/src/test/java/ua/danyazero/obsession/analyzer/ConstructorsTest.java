@@ -7,6 +7,7 @@ import ua.danyazero.obsession.analyzer.lowering.JavacFixture;
 import ua.danyazero.obsession.blueprint.ConstructorBinding;
 import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.blueprint.Target;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import javax.lang.model.element.TypeElement;
 import java.util.List;
@@ -308,7 +309,7 @@ class ConstructorsTest {
                 T(String label, int count) { this.label = label; this.count = count; }
                 """).props();
 
-        assertEquals(Map.of("label", new PropField("label", "java.lang.String", false)), props);
+        assertEquals(Map.of("label", new PropField("label", TypeRef.declared("java.lang", "String"), false)), props);
     }
 
     @Test
@@ -320,8 +321,8 @@ class ConstructorsTest {
                 """).props();
 
         assertEquals(List.of("onClick", "label"), List.copyOf(props.keySet()));
-        assertEquals(new PropField("onClick", "java.lang.Runnable", true), props.get("onClick"));
-        assertEquals(new PropField("label", "java.lang.String", false), props.get("label"));
+        assertEquals(new PropField("onClick", TypeRef.declared("java.lang", "Runnable"), true), props.get("onClick"));
+        assertEquals(new PropField("label", TypeRef.declared("java.lang", "String"), false), props.get("label"));
     }
 
     @Test
@@ -344,7 +345,7 @@ class ConstructorsTest {
                 T(String label) { this.label = label; }
                 """);
 
-        assertEquals(new PropField("label", "java.lang.String", false),
+        assertEquals(new PropField("label", TypeRef.declared("java.lang", "String"), false),
                 compiled.constructors().propOf(compiled.owner(), "label").orElseThrow());
         assertTrue(compiled.constructors().propOf(compiled.owner(), "internal").isEmpty());
     }
@@ -356,7 +357,7 @@ class ConstructorsTest {
                 T(Runnable onClick) { this.onClick = onClick; }
                 """);
 
-        assertEquals(new PropField("onClick", "java.lang.Runnable", true),
+        assertEquals(new PropField("onClick", TypeRef.declared("java.lang", "Runnable"), true),
                 compiled.constructors().propOf(compiled.owner(), "onClick").orElseThrow());
     }
 

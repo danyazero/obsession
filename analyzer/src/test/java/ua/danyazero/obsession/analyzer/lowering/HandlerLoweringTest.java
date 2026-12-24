@@ -29,6 +29,8 @@ import ua.danyazero.obsession.blueprint.expression.LocalDeclaration;
 import ua.danyazero.obsession.blueprint.expression.UnaryExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 
@@ -339,7 +341,7 @@ class HandlerLoweringTest {
         assertNotEquals(save.request(), after.request());
         var action = owner.actions().stream().filter(it -> it.name().equals(condition.action())).findFirst().orElseThrow();
         assertEquals(ActionResult.VALUE, action.result());
-        assertEquals("boolean", action.valueType());
+        assertEquals(new TypeRef.Primitive(PrimitiveKind.BOOLEAN), action.valueType());
         assertEquals(List.of(new CodePart.Variable("repo"), new CodePart.Text(".count() > 0")), action.code());
         verifyNoInteractions(diagnostics);
     }
@@ -403,7 +405,7 @@ class HandlerLoweringTest {
         assertInstanceOf(AssignmentExpression.class, statements.get(0));
         var run = assertInstanceOf(ServerRun.class, statements.get(1));
         assertTrue(run.action().matches("create\\$[a-z][a-z2-7]{5}"), run.action());
-        assertEquals(List.of(new ActionVariable("repository", "T.Repo")), owner.actions().getFirst().dependencies());
+        assertEquals(List.of(new ActionVariable("repository", TypeRef.declared("", "T.Repo"))), owner.actions().getFirst().dependencies());
         verifyNoInteractions(diagnostics);
     }
 
@@ -437,7 +439,7 @@ class HandlerLoweringTest {
         var call = assertInstanceOf(CallbackCall.class, handler.body());
         var run = assertInstanceOf(ServerRun.class, call.arguments().getFirst());
         assertTrue(run.value());
-        assertEquals("int", owner.actions().getFirst().valueType());
+        assertEquals(new TypeRef.Primitive(PrimitiveKind.INT), owner.actions().getFirst().valueType());
         verifyNoInteractions(diagnostics);
     }
 

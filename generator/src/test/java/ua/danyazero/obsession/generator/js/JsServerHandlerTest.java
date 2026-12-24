@@ -26,7 +26,7 @@ public class JsServerHandlerTest {
     @Test
     void joinedRuns_areOneCall_andEachRunTakesItsResultInTheOrderOfTheSource_andALocalThatARunWritesIsDeclared() {
         var handler = handler(
-                new LocalDeclaration(TITLE, "java.lang.String", DRAFT, AT),
+                new LocalDeclaration(TITLE, DRAFT, AT),
                 assign(DRAFT, literal("")),
                 run("add", 0, 0, List.of(argument("title", TITLE)), List.of(new RunWrite("saved", SAVED)), false),
                 new TryStatement(
@@ -230,7 +230,7 @@ public class JsServerHandlerTest {
     void helperWithARun_isAnAsynchronousFunction_withItsOwnLocalsAndBatches() {
         var name = variable("name", VariableKind.LOCAL);
         var helper = new HandlerExpression(null, List.of(name), block(
-                new LocalDeclaration(SAVED, "app.Task", null, AT),
+                new LocalDeclaration(SAVED, null, AT),
                 run("add", 0, 0, List.of(argument("name", name)), List.of(new RunWrite("saved", SAVED)), false),
                 new ListAdd(TASKS, SAVED, ListEnd.LAST, AT)), AT);
         var handler = handler(assign(DRAFT, literal("")), new CallbackCall(helper, List.of(TITLE), AT));

@@ -6,6 +6,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.generator.names.UnitName;
 import ua.danyazero.obsession.plan.*;
 
@@ -21,11 +23,11 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 public class JsComponentTest {
 
     private static final Position AT = Position.NONE;
-    private static final String TASKS = "ua.danyazero.obsession.api.list.ReactiveList<app.Task>";
+    private static final TypeRef TASKS = TypeRef.reactiveList(TypeRef.declared("app", "Task"));
 
     @Test
     void counter_printsItsDescriptor_itsSignal_itsEvent_andAnEffectForItsText() {
-        var component = component("app.Counter", List.of(new StateField("count", "int", null)));
+        var component = component("app.Counter", List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)));
         var count = variable("count", VariableKind.STATE);
         var unit = unit("app.Counter", new BoundElement("button", TagKind.NORMAL, new Address(0),
                 List.of(), List.of(click(new AssignmentExpression(count, binary(count, BinaryOperator.ADD, integer(1)), AT))), List.of(), List.of(),
@@ -70,7 +72,7 @@ public class JsComponentTest {
 
     @Test
     void serverHandler_waitsInTheQueueOfItsComponent_alsoInABranch() {
-        var component = component("app.Notes", List.of(new StateField("open", "boolean", null)));
+        var component = component("app.Notes", List.of(new StateField("open", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), null)));
         var save = new ServerRun("app.Notes", "save", 0, 0, List.of(), List.of(), false, AT);
         var clear = new ServerRun("app.Notes", "save.2", 0, 0, List.of(), List.of(), false, AT);
         var button = new BoundElement("button", TagKind.NORMAL, new Address(0),
@@ -221,7 +223,7 @@ public class JsComponentTest {
 
     @Test
     void dynamicTexts_areUnitTextCalls_inTheOrderOfTheirIds_afterTheBindingsOfTheElements() {
-        var component = component("app.Home", List.of(new StateField("count", "int", null)));
+        var component = component("app.Home", List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)));
         var unit = unit("app.Home", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(
                 new BoundaryText(new BoundaryId(1), variable("title", VariableKind.PROP)),
                 bound(List.of(), List.of(), variable("title", VariableKind.PROP)),
@@ -274,8 +276,8 @@ public class JsComponentTest {
     @Test
     void stateOfTheTypeReactiveList_isAListState() {
         var component = component("app.Home", List.of(
-                new StateField("tasks", "ua.danyazero.obsession.api.list.ReactiveList<app.Task>", null),
-                new StateField("draft", "java.lang.String", null)));
+                new StateField("tasks", TypeRef.reactiveList(TypeRef.declared("app", "Task")), null),
+                new StateField("draft", TypeRef.declared("java.lang", "String"), null)));
         var js = new JsWriter();
 
         new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component, UnitName.of("k3f9a"),
@@ -336,7 +338,7 @@ public class JsComponentTest {
             argumentSet("content of a slot", component("app.Home", List.of()),
                     unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                             new ComponentPlan("app.Panel", new BoundaryId(0), List.of(
-                                    new ViewArgument("app.View", List.of(new TextContent("body", new BoundaryId(1), string("x")))))))))),
+                                    new ViewArgument(TypeRef.declared("app", "View"), List.of(new TextContent("body", new BoundaryId(1), string("x")))))))))),
             argumentSet("component outside the closure", component("app.Home", List.of()),
                     unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                             new ComponentPlan("app.Gone", new BoundaryId(0), List.of()))))),
@@ -358,16 +360,16 @@ public class JsComponentTest {
     void childComponent_getsItsDataAsGetters_itsCallbacksAsFunctions_andItsSeedsAsValues() {
         var count = variable("count", VariableKind.STATE);
         var child = new ComponentPlan("app.Counter", new BoundaryId(0), List.of(
-                new ValueArgument("int", count, List.of(new Target.StateSeed("start"))),
-                new ValueArgument("java.lang.String", variable("title", VariableKind.REACTIVE_PROP), List.of(new Target.Prop("label"))),
-                new ValueArgument("java.lang.Runnable", new HandlerExpression(null, List.of(), new UnaryExpression(UnaryOperator.POSTFIX_INCREMENT, count, AT), AT),
+                new ValueArgument(count, List.of(new Target.StateSeed("start"))),
+                new ValueArgument(variable("title", VariableKind.REACTIVE_PROP), List.of(new Target.Prop("label"))),
+                new ValueArgument(new HandlerExpression(null, List.of(), new UnaryExpression(UnaryOperator.POSTFIX_INCREMENT, count, AT), AT),
                         List.of(new Target.Prop("onPress"))),
-                new ValueArgument("java.lang.Runnable", variable("onSave", VariableKind.PROP), List.of(new Target.Prop("onSave"))),
-                new ViewArgument("app.View", List.of())));
+                new ValueArgument(variable("onSave", VariableKind.PROP), List.of(new Target.Prop("onSave"))),
+                new ViewArgument(TypeRef.declared("app", "View"), List.of())));
         var js = new JsWriter();
 
         new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Counter", "h77c1"), Map.of())
-                .function(js, component("app.Home", List.of(new StateField("count", "int", null))), UnitName.of("k3f9a"),
+                .function(js, component("app.Home", List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null))), UnitName.of("k3f9a"),
                         unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(child))));
 
         assertEquals("""
@@ -392,13 +394,13 @@ public class JsComponentTest {
     @Test
     void childComponent_getsThePlaceOfABoundField_asTheSignalOfItsOwner() {
         var child = new ComponentPlan("app.TextField", new BoundaryId(0), List.of(
-                new ValueArgument("java.lang.String", variable("name", VariableKind.STATE), List.of(new Target.Bound("value"))),
-                new ValueArgument("java.lang.String", variable("note", VariableKind.BOUND), List.of(new Target.Bound("hint"))),
-                new ValueArgument("java.lang.String", variable("note", VariableKind.BOUND), List.of(new Target.Prop("label")))));
+                new ValueArgument(variable("name", VariableKind.STATE), List.of(new Target.Bound("value"))),
+                new ValueArgument(variable("note", VariableKind.BOUND), List.of(new Target.Bound("hint"))),
+                new ValueArgument(variable("note", VariableKind.BOUND), List.of(new Target.Prop("label")))));
         var js = new JsWriter();
 
         new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.TextField", "t3x7f"), Map.of())
-                .function(js, component("app.Profile", List.of(new StateField("name", "java.lang.String", null))), UnitName.of("k3f9a"),
+                .function(js, component("app.Profile", List.of(new StateField("name", TypeRef.declared("java.lang", "String"), null))), UnitName.of("k3f9a"),
                         unit("app.Profile", child));
 
         assertEquals("""
@@ -416,7 +418,7 @@ public class JsComponentTest {
     @Test
     void childComponent_getsThePlaceOfAComponentOfTheRowItem_asASignalOfTheRuntime() {
         var child = new ComponentPlan("app.TextField", new BoundaryId(0), List.of(
-                new ValueArgument("java.lang.String", new ItemPlace(variable("task", VariableKind.PROP), List.of("title"), Position.NONE),
+                new ValueArgument(new ItemPlace(variable("task", VariableKind.PROP), List.of("title"), Position.NONE),
                         List.of(new Target.Bound("value")))));
         var js = new JsWriter();
 
@@ -435,8 +437,8 @@ public class JsComponentTest {
     @Test
     void rowThatGetsAPlace_isRejected() {
         var row = new RowComponent("app.Row", List.of(
-                new ValueArgument("java.lang.String", variable("name", VariableKind.STATE), List.of(new Target.Bound("value")))));
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
+                new ValueArgument(variable("name", VariableKind.STATE), List.of(new Target.Bound("value")))));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
         var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Row", "r0w12"), Map.of());
 
@@ -446,11 +448,11 @@ public class JsComponentTest {
 
     static List<Arguments> childArguments = List.of(
             argumentSet("without props and seeds", List.of(), "u.component(0, D_h77c1, U_h77c1);"),
-            argumentSet("with seeds only", List.of(new ValueArgument("int", integer(1), List.of(new Target.StateSeed("start")))),
+            argumentSet("with seeds only", List.of(new ValueArgument(integer(1), List.of(new Target.StateSeed("start")))),
                     "u.component(0, D_h77c1, U_h77c1, {}, { start: 1 });"),
-            argumentSet("with an argument without a target", List.of(new ValueArgument("int", integer(1), List.of())),
+            argumentSet("with an argument without a target", List.of(new ValueArgument(integer(1), List.of())),
                     "u.component(0, D_h77c1, U_h77c1);"),
-            argumentSet("with one argument for a prop and a seed", List.of(new ValueArgument("int", integer(1), List.of(new Target.StateSeed("count"), new Target.Prop("start")))),
+            argumentSet("with one argument for a prop and a seed", List.of(new ValueArgument(integer(1), List.of(new Target.StateSeed("count"), new Target.Prop("start")))),
                     "u.component(0, D_h77c1, U_h77c1, {\n  start: () => 1,\n}, { count: 1 });")
     );
 
@@ -493,7 +495,7 @@ public class JsComponentTest {
                 List.of(), List.of(), variable("title", VariableKind.REACTIVE_PROP)));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of(new StateField("open", "boolean", null))), UnitName.of("k3f9a"),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of(new StateField("open", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), null))), UnitName.of("k3f9a"),
                 unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(show(0, open, whenTrue, branch())))));
 
         assertEquals("""
@@ -545,11 +547,11 @@ public class JsComponentTest {
                 List.of(attribute("title", "title", new MemberExpression("note", value, AT), AttributeKind.VALUE),
                         attribute("class", "className", variable("theme", VariableKind.STATE), AttributeKind.CLASS)),
                 List.of(), List.of(), List.of(), new MemberExpression("title", value, AT));
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of("value"),
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of("value"),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(li)));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of(new StateField("theme", "java.lang.String", null))),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of(new StateField("theme", TypeRef.declared("java.lang", "String"), null))),
                 UnitName.of("k3f9a"), unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
 
         assertEquals("""
@@ -573,7 +575,7 @@ public class JsComponentTest {
         var task = variable("task", VariableKind.LOOP_ITEM);
         var li = new BoundElement("li", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
                 new RefRead(task, RefFacet.INDEX, AT));
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.PROP), "task", "app.Task", new ListKey.Field("id"), Set.of("position"),
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.PROP), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of("position"),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(li)));
         var js = new JsWriter();
 
@@ -593,7 +595,7 @@ public class JsComponentTest {
 
     @Test
     void listKeyedByItsItem_givesTheItemAsTheKey() {
-        var list = new ListPlan(new BoundaryId(0), variable("names", VariableKind.STATE), "name", "java.lang.String", ListKey.ITEM, Set.of(),
+        var list = new ListPlan(new BoundaryId(0), variable("names", VariableKind.STATE), "name", TypeRef.declared("java.lang", "String"), ListKey.ITEM, Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of()))));
         var js = new JsWriter();
 
@@ -611,8 +613,8 @@ public class JsComponentTest {
     @Test
     void rowThatIsAComponent_isTheFunctionOfTheComponent_withTheItemAsItsProp_andThePosition() {
         var row = new RowComponent("app.Row", List.of(
-                new ValueArgument("ua.danyazero.obsession.api.list.Ref", variable("task", VariableKind.LOOP_ITEM), List.of(new Target.Prop("task")))));
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
+                new ValueArgument(variable("task", VariableKind.LOOP_ITEM), List.of(new Target.Prop("task")))));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
         var js = new JsWriter();
 
@@ -633,9 +635,9 @@ public class JsComponentTest {
     void seedOfARowThatIsAComponent_isAFunctionOfTheItem() {
         var task = variable("task", VariableKind.LOOP_ITEM);
         var row = new RowComponent("app.Row", List.of(
-                new ValueArgument("ua.danyazero.obsession.api.list.Ref", task, List.of(new Target.Prop("task"))),
-                new ValueArgument("int", variable("count", VariableKind.STATE), List.of(new Target.StateSeed("clicks"), new Target.StateSeed("start")))));
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Item(), Set.of(),
+                new ValueArgument(task, List.of(new Target.Prop("task"))),
+                new ValueArgument(variable("count", VariableKind.STATE), List.of(new Target.StateSeed("clicks"), new Target.StateSeed("start")))));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app", "Task"), new ListKey.Item(), Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
         var js = new JsWriter();
 
@@ -658,10 +660,10 @@ public class JsComponentTest {
         var body = new FragmentContent("body", new BoundaryId(2), new UnitPlan("app.Home", UnitKind.SLOT, List.of(
                 new BoundElement("b", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(), new MemberExpression("title", task, AT)))));
         var row = new RowComponent("app.Row", List.of(
-                new ValueArgument("ua.danyazero.obsession.api.list.Ref", task, List.of(new Target.Prop("task"))),
-                new ViewArgument("app.View", List.of(new TextContent("header", new BoundaryId(1), string("x")))),
-                new ViewArgument("app.View", List.of(body))));
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
+                new ValueArgument(task, List.of(new Target.Prop("task"))),
+                new ViewArgument(TypeRef.declared("app", "View"), List.of(new TextContent("header", new BoundaryId(1), string("x")))),
+                new ViewArgument(TypeRef.declared("app", "View"), List.of(body))));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
         var js = new JsWriter();
 
@@ -708,13 +710,13 @@ public class JsComponentTest {
         var body = new FragmentContent("body", new BoundaryId(2), new UnitPlan("app.Home", UnitKind.SLOT, List.of(
                 new BoundElement("b", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(), count))));
         var panel = new ComponentPlan("app.Panel", new BoundaryId(0), List.of(
-                new ValueArgument("java.lang.String", string("Hi"), List.of(new Target.Prop("title"))),
-                new ViewArgument("app.View", List.of(header)),
-                new ViewArgument("app.View", List.of(body))));
+                new ValueArgument(string("Hi"), List.of(new Target.Prop("title"))),
+                new ViewArgument(TypeRef.declared("app", "View"), List.of(header)),
+                new ViewArgument(TypeRef.declared("app", "View"), List.of(body))));
         var js = new JsWriter();
 
         new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Panel", "h77c1"), Map.of())
-                .function(js, component("app.Home", List.of(new StateField("count", "int", null))), UnitName.of("k3f9a"), unit("app.Home", panel));
+                .function(js, component("app.Home", List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null))), UnitName.of("k3f9a"), unit("app.Home", panel));
 
         assertEquals("""
                 const U_k3f9a = (u, p, s) => {
@@ -740,7 +742,7 @@ public class JsComponentTest {
         var js = new JsWriter();
 
         new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of())
-                .function(js, component("app.Panel", List.of(new StateField("open", "boolean", null))), UnitName.of("h77c1"), unit);
+                .function(js, component("app.Panel", List.of(new StateField("open", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), null))), UnitName.of("h77c1"), unit);
 
         assertEquals("""
                 const U_h77c1 = (u, p, s) => {
@@ -774,11 +776,11 @@ public class JsComponentTest {
     @Test
     void descriptorOfAComponentThatTheBrowserCreates_hasItsInit_withTheInitializers_andTheDefaultValues() {
         var component = component("app.Counter", List.of(
-                new StateField("count", "int", integer(3)),
-                new StateField("label", "java.lang.String", string("Add")),
-                new StateField("open", "boolean", null),
-                new StateField("step", "double", null),
-                new StateField("item", "app.Task", null)));
+                new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), integer(3)),
+                new StateField("label", TypeRef.declared("java.lang", "String"), string("Add")),
+                new StateField("open", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), null),
+                new StateField("step", new TypeRef.Primitive(PrimitiveKind.DOUBLE), null),
+                new StateField("item", TypeRef.declared("app", "Task"), null)));
         var unit = unit("app.Counter", bound(List.of(), List.of(), variable("label", VariableKind.STATE)));
         var js = new JsWriter();
 
@@ -797,7 +799,7 @@ public class JsComponentTest {
         var js = new JsWriter();
 
         printer.descriptor(js, component("app.Counter", List.of()), UnitName.of("h77c1"), unit, true);
-        printer.descriptor(js, component("app.Counter", List.of(new StateField("count", "int", integer(3)))), UnitName.of("k3f9a"), unit, false);
+        printer.descriptor(js, component("app.Counter", List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), integer(3)))), UnitName.of("k3f9a"), unit, false);
 
         assertEquals("""
                 const T_h77c1 = template("<span o:id=\\"0\\"></span>");
@@ -817,10 +819,10 @@ public class JsComponentTest {
         var task = variable("task", VariableKind.LOOP_ITEM);
         var row = new ElementNode("li", TagKind.NORMAL, List.of(), List.of(), List.of(),
                 List.of(new TextNode(new MemberExpression("title", new RefRead(task, RefFacet.VALUE, AT), AT), AT)), AT);
-        var view = new LetExpression(List.of(local("open", TASKS, open), local("count", "int", count)),
+        var view = new LetExpression(List.of(local("open", TASKS, open), local("count", new TypeRef.Primitive(PrimitiveKind.INT), count)),
                 new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(
                         new TextNode(binary(variable("count", VariableKind.DERIVED), BinaryOperator.ADD, string(" open")), AT),
-                        new EachNode(variable("open", VariableKind.DERIVED), task, "app.Task", row, new ListKey.Field("id"), AT)), AT), AT);
+                        new EachNode(variable("open", VariableKind.DERIVED), task, TypeRef.declared("app", "Task"), row, new ListKey.Field("id"), AT)), AT), AT);
         var js = new JsWriter();
 
         new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of(new StateField("tasks", TASKS, null))),
@@ -848,8 +850,8 @@ public class JsComponentTest {
         var li = new BoundElement("li", TagKind.NORMAL, new Address(0),
                 List.of(attribute("class", "className", variable("done", VariableKind.DERIVED), AttributeKind.CLASS)),
                 List.of(), List.of(), List.of(), null);
-        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of("value"),
-                new UnitPlan("app.Home", UnitKind.ITEM, List.of(new LocalPlan("done", "boolean", done)), List.of(li)));
+        var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of("value"),
+                new UnitPlan("app.Home", UnitKind.ITEM, List.of(new LocalPlan("done", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), done)), List.of(li)));
         var js = new JsWriter();
 
         new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
@@ -874,7 +876,7 @@ public class JsComponentTest {
                 List.of(), List.of(), List.of(), new ListSize(variable("items", VariableKind.DERIVED), AT));
         var unit = new UnitPlan("app.Home", UnitKind.COMPONENT,
                 List.of(new LocalPlan("items", TASKS, variable("tasks", VariableKind.REACTIVE_PROP)),
-                        new LocalPlan("label", "java.lang.String", variable("title", VariableKind.PROP))),
+                        new LocalPlan("label", TypeRef.declared("java.lang", "String"), variable("title", VariableKind.PROP))),
                 List.of(span));
         var js = new JsWriter();
 
@@ -910,7 +912,7 @@ public class JsComponentTest {
                 """, js.finish());
     }
 
-    private static LocalBinding local(String name, String type, Expression value) {
+    private static LocalBinding local(String name, TypeRef type, Expression value) {
         return new LocalBinding(name, type, value, AT);
     }
 
@@ -923,7 +925,7 @@ public class JsComponentTest {
     }
 
     private static ListPlan list(int id) {
-        return new ListPlan(new BoundaryId(id), variable("tasks", VariableKind.STATE), "task", "app.Task", new ListKey.Field("id"), Set.of(),
+        return new ListPlan(new BoundaryId(id), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of()))));
     }
 

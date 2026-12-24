@@ -91,7 +91,6 @@ class StatementLoweringTest {
 
         var local = assertInstanceOf(LocalDeclaration.class, block.statements().getFirst());
         assertEquals(new VariableExpression("step", VariableKind.LOCAL, local.variable().position()), local.variable());
-        assertEquals("int", local.type());
         assertInstanceOf(LiteralExpression.class, local.value());
         verifyNoInteractions(diagnostics);
     }
@@ -101,7 +100,6 @@ class StatementLoweringTest {
         var block = assertInstanceOf(BlockExpression.class, lower("() -> { String label; label = \"a\"; }"));
 
         var local = assertInstanceOf(LocalDeclaration.class, block.statements().getFirst());
-        assertEquals("java.lang.String", local.type());
         assertNull(local.value());
         verifyNoInteractions(diagnostics);
     }

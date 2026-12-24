@@ -3,6 +3,9 @@ package ua.danyazero.obsession.analyzer;
 import com.sun.source.util.TreePath;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.analyzer.lowering.JavacFixture;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
+import ua.danyazero.obsession.blueprint.type.WildcardBound;
 
 import javax.lang.model.util.ElementFilter;
 
@@ -66,16 +69,40 @@ class JavacPrintedNameTest {
         assertEquals("java.util.List<java.lang.Object>", printedTypeOf("T", "java.util.List<E> field;", "<E>"));
     }
 
+    @Test
+    void typeRef_keepsThePackageApartFromTheNameOfANestedClass() throws Exception {
+        assertEquals(TypeRef.declared("java.util", "Map.Entry", TypeRef.declared("java.lang", "String"), new TypeRef.Array(new TypeRef.Primitive(PrimitiveKind.INT))),
+                typeRefOf("T", "java.util.Map.Entry<String, int[]> field;", ""));
+        assertEquals(TypeRef.declared("", "T.Item"), typeRefOf("T", "Item field; record Item() { }", ""));
+    }
+
+    @Test
+    void typeRef_ofAWildcardWithoutABound_extendsObject() throws Exception {
+        assertEquals(TypeRef.declared("java.util", "List", new TypeRef.Wildcard(WildcardBound.EXTENDS, TypeRef.OBJECT)),
+                typeRefOf("T", "java.util.List<?> field;", ""));
+    }
+
+    @Test
+    void typeRef_ofAnIntersection_isItsFirstBound() throws Exception {
+        var fx = JavacFixture.compile("class T { Object x = java.util.List.of(1, \"a\"); }");
+
+        assertEquals("java.util.List<java.io.Serializable>", fx.javac.typeRefOf(fx.javac.typeOf(fx.scopeOfInitializer("x"))).text());
+    }
+
     private static String printedTypeOf(String declaration) throws Exception {
         return printedTypeOf("T", declaration, "");
     }
 
     private static String printedTypeOf(String name, String declaration, String typeParameters) throws Exception {
+        return typeRefOf(name, declaration, typeParameters).text();
+    }
+
+    private static TypeRef typeRefOf(String name, String declaration, String typeParameters) throws Exception {
         var fx = JavacFixture.compile("class " + name + typeParameters + " {\n" + declaration + "\n}\n");
         var type = fx.unit.getTypeDecls().getFirst();
         var owner = fx.javac.typeOf(TreePath.getPath(fx.unit, type)).orElseThrow();
         var field = ElementFilter.fieldsIn(owner.getEnclosedElements()).getFirst();
 
-        return fx.javac.printedName(field.asType());
+        return fx.javac.typeRefOf(field.asType());
     }
 }

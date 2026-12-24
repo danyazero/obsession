@@ -2,6 +2,8 @@ package ua.danyazero.obsession.linker;
 
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 
@@ -26,7 +28,7 @@ public final class Blueprints {
     }
 
     public static Argument arg(String prop, Expression value) {
-        return new Argument("java.lang.Object", value, List.of(new Target.Prop(prop)));
+        return new Argument(TypeRef.OBJECT, value, List.of(new Target.Prop(prop)));
     }
 
     public static LiteralExpression lit(String text) {
@@ -53,7 +55,7 @@ public final class Blueprints {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
         return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", true, null, null,
-                List.of(new StateField("count", "int", null)), List.of(), List.of(), List.of(), List.of(), div(children)));
+                List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)), List.of(), List.of(), List.of(), List.of(), div(children)));
     }
 
     public static ComponentUnit withView(String name, Expression view) {

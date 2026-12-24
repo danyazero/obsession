@@ -7,6 +7,7 @@ import ua.danyazero.obsession.blueprint.action.ActionResult;
 import ua.danyazero.obsession.blueprint.action.ActionVariable;
 import ua.danyazero.obsession.blueprint.action.CodePart.Text;
 import ua.danyazero.obsession.blueprint.action.CodePart.Variable;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 
@@ -14,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class OwnerTest {
 
-    private static final ActionVariable REPO = new ActionVariable("repo", "app.Repo");
+    private static final ActionVariable REPO = new ActionVariable("repo", TypeRef.declared("app", "Repo"));
 
     @Test
     void sameActionTwice_isKeptOnce() {

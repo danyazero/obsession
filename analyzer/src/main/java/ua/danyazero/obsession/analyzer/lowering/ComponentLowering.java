@@ -209,7 +209,7 @@ public class ComponentLowering {
     private StateField state(TypeElement type, VariableElement field, Owner unit) {
         return new StateField(
                 field.getSimpleName().toString(),
-                javac.printedName(field.asType()),
+                javac.typeRefOf(field.asType()),
                 initOf(type, field, unit)
         );
     }

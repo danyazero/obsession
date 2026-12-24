@@ -5,6 +5,7 @@ import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.VariableKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.Set;
 
@@ -19,14 +20,14 @@ public class EachNodeTest {
 
     @Test
     void reactiveRefs_areTheOnesOfTheSourceAndTheBody() {
-        var node = new EachNode(TASKS, ITEM, "app.Task", div(new TextNode(TITLE, Position.NONE)), new ListKey.Field("id"), Position.NONE);
+        var node = new EachNode(TASKS, ITEM, TypeRef.declared("app", "Task"), div(new TextNode(TITLE, Position.NONE)), new ListKey.Field("id"), Position.NONE);
 
         assertEquals(Set.of("state:tasks", "state:title"), node.reactiveRefs());
     }
 
     @Test
     void theItemItself_isNotAReactiveRef() {
-        var node = new EachNode(PLAIN, ITEM, "app.Task", div(new TextNode(ITEM, Position.NONE)), new ListKey.Field("id"), Position.NONE);
+        var node = new EachNode(PLAIN, ITEM, TypeRef.declared("app", "Task"), div(new TextNode(ITEM, Position.NONE)), new ListKey.Field("id"), Position.NONE);
 
         assertTrue(node.reactiveRefs().isEmpty());
         assertFalse(node.isReactive());
@@ -35,14 +36,14 @@ public class EachNodeTest {
     @Test
     void itemReads_areTheFacetsOfTheItemThatTheRowReads() {
         var row = div(new TextNode(new RefRead(ITEM, RefFacet.INDEX, Position.NONE), Position.NONE));
-        var node = new EachNode(TASKS, ITEM, "app.Task", row, new ListKey.Field("id"), Position.NONE);
+        var node = new EachNode(TASKS, ITEM, TypeRef.declared("app", "Task"), row, new ListKey.Field("id"), Position.NONE);
 
         assertEquals(Set.of("position"), node.itemReads());
     }
 
     @Test
     void itemReads_areEmpty_whenTheRowReadsOnlyOtherValues() {
-        var node = new EachNode(TASKS, ITEM, "app.Task", div(new TextNode(TITLE, Position.NONE)), new ListKey.Field("id"), Position.NONE);
+        var node = new EachNode(TASKS, ITEM, TypeRef.declared("app", "Task"), div(new TextNode(TITLE, Position.NONE)), new ListKey.Field("id"), Position.NONE);
 
         assertTrue(node.itemReads().isEmpty());
     }

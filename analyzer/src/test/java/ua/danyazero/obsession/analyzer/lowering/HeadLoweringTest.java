@@ -16,6 +16,7 @@ import ua.danyazero.obsession.blueprint.expression.MemberExpression;
 import ua.danyazero.obsession.blueprint.expression.NonNull;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import javax.lang.model.element.TypeElement;
 import java.util.List;
@@ -177,7 +178,7 @@ class HeadLoweringTest {
         var blueprint = LoweredUnits.headOf(components.lower(type));
 
         assertEquals("OpenGraph", blueprint.qualifiedName());
-        assertEquals(List.of(new PropField("title", "java.lang.String", false)), blueprint.props());
+        assertEquals(List.of(new PropField("title", TypeRef.declared("java.lang", "String"), false)), blueprint.props());
         assertEquals(1, blueprint.constructors().size());
         var view = assertInstanceOf(HeadNode.class, blueprint.view());
         assertEquals("meta", assertInstanceOf(ElementNode.class, view.children().getFirst()).tag());

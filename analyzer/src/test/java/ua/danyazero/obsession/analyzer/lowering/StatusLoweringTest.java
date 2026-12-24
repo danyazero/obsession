@@ -8,6 +8,7 @@ import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.StatusFacet;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -58,7 +59,7 @@ public class StatusLoweringTest {
         var details = assertInstanceOf(DetailsOf.class, lower("detailsOf(this::save, InvalidException.class)"));
 
         assertEquals(new FailedWith("save", "T$LimitException", failed.position()), failed);
-        assertEquals(new DetailsOf("save", "T$InvalidException", "java.util.List<java.lang.String>", details.position()), details);
+        assertEquals(new DetailsOf("save", "T$InvalidException", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), details.position()), details);
         verifyNoInteractions(diagnostics);
     }
 

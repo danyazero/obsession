@@ -6,6 +6,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.generator.names.ClassName;
 
 import java.util.List;
@@ -127,7 +128,7 @@ public class JavaExpressionsTest {
             argumentSet("length of the error message on the server",
                     new MemberExpression("length", new StatusRead("save", StatusFacet.ERROR, AT), AT), "((String) null).length()"),
             argumentSet("details on the server",
-                    new MemberExpression("size", new DetailsOf("save", "app.Notes$Invalid", "java.util.List<java.lang.String>", AT), AT),
+                    new MemberExpression("size", new DetailsOf("save", "app.Notes$Invalid", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT), AT),
                     "((List<String>) null).size()"),
             argumentSet("int sum of a list",
                     new ListSum(variable("lines", VariableKind.STATE), variable("l", VariableKind.LOCAL), new MemberExpression("qty", variable("l", VariableKind.LOCAL), AT), NumericType.INT, AT),

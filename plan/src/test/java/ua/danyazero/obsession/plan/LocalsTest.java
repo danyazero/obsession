@@ -6,6 +6,8 @@ import ua.danyazero.obsession.blueprint.LocalBinding;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 import java.util.Set;
@@ -15,16 +17,16 @@ import static ua.danyazero.obsession.plan.Views.*;
 
 public class LocalsTest {
 
-    private static final String TASKS = "ua.danyazero.obsession.api.list.ReactiveList<app.Task>";
+    private static final TypeRef TASKS = TypeRef.reactiveList(TypeRef.declared("app", "Task"));
 
     @Test
     void localsOfRender_areInTheUnitOfTheComponent_inTheOrderOfTheDeclarations() {
         var count = new ListSize(derived("open"), AT);
         var unit = plan(new LetExpression(
-                List.of(new LocalBinding("open", TASKS, state("tasks"), AT), new LocalBinding("count", "int", count, AT)),
+                List.of(new LocalBinding("open", TASKS, state("tasks"), AT), new LocalBinding("count", new TypeRef.Primitive(PrimitiveKind.INT), count, AT)),
                 div(text(derived("count"))), AT));
 
-        assertEquals(List.of(new LocalPlan("open", TASKS, state("tasks")), new LocalPlan("count", "int", count)), unit.locals());
+        assertEquals(List.of(new LocalPlan("open", TASKS, state("tasks")), new LocalPlan("count", new TypeRef.Primitive(PrimitiveKind.INT), count)), unit.locals());
         assertEquals("div", root(unit).tag());
     }
 
@@ -103,7 +105,7 @@ public class LocalsTest {
     }
 
     private static LocalBinding binding(String name, Expression value) {
-        return new LocalBinding(name, "java.lang.Object", value, AT);
+        return new LocalBinding(name, TypeRef.OBJECT, value, AT);
     }
 
     private static LetExpression let(List<LocalBinding> bindings, Expression body) {

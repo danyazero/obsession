@@ -80,7 +80,7 @@ public class ExpressionMapper {
 
     private static LocalDeclaration local(Function<Expression, Expression> f, LocalDeclaration it) {
         return new LocalDeclaration(
-                (VariableExpression) f.apply(it.variable()), it.type(), orNull(it.value(), f), it.position());
+                (VariableExpression) f.apply(it.variable()), orNull(it.value(), f), it.position());
     }
 
     private static IfStatement ifStatement(Function<Expression, Expression> f, IfStatement it) {
@@ -120,7 +120,7 @@ public class ExpressionMapper {
     }
 
     private static RecordValue recordValue(Function<Expression, Expression> f, RecordValue recordValue) {
-        return new RecordValue(recordValue.type(), values(recordValue.fields(), f), recordValue.position());
+        return new RecordValue(values(recordValue.fields(), f), recordValue.position());
     }
 
     private static ListSize listSize(Function<Expression, Expression> f, ListSize listSize) {

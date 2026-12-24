@@ -6,6 +6,8 @@ import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.generator.js.RuntimeManifest;
 import ua.danyazero.obsession.generator.js.RuntimeName;
 import ua.danyazero.obsession.generator.names.ClassName;
@@ -32,7 +34,7 @@ public class GeneratorTest {
     private static final Component HOME = new Component(
             "k3f9a",
             new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("/", "Home", "en"), null,
-                    List.of(new StateField("count", "int", null)), List.of(), List.of(), List.of(), List.of(), null),
+                    List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)), List.of(), List.of(), List.of(), List.of(), null),
             new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(
                     new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
                             new BinaryExpression(new LiteralExpression("n=", LiteralKind.STRING, AT), BinaryOperator.ADD,

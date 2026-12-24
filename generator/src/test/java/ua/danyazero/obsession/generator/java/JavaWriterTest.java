@@ -2,6 +2,8 @@ package ua.danyazero.obsession.generator.java;
 
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.generator.names.ClassName;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
+import ua.danyazero.obsession.blueprint.type.WildcardBound;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -123,10 +125,10 @@ public class JavaWriterTest {
         var java = new JavaWriter(ClassName.renderer("app.Home"));
 
         assertEquals("Map<String, List<? extends Tag>>",
-                java.type("java.util.Map<java.lang.String, java.util.List<? extends app.model.Tag>>"));
-        assertEquals("Comparator<? super Tag>", java.type("java.util.Comparator<? super app.model.Tag>"));
-        assertEquals("Class<?>", java.type("java.lang.Class<?>"));
-        assertEquals("Tag[]", java.type("app.model.Tag[]"));
+                java.type(TypeRef.declared("java.util", "Map", TypeRef.declared("java.lang", "String"), TypeRef.declared("java.util", "List", new TypeRef.Wildcard(WildcardBound.EXTENDS, TypeRef.declared("app.model", "Tag"))))));
+        assertEquals("Comparator<? super Tag>", java.type(TypeRef.declared("java.util", "Comparator", new TypeRef.Wildcard(WildcardBound.SUPER, TypeRef.declared("app.model", "Tag")))));
+        assertEquals("Class<?>", java.type(TypeRef.declared("java.lang", "Class", new TypeRef.Wildcard(WildcardBound.EXTENDS, TypeRef.OBJECT))));
+        assertEquals("Tag[]", java.type(new TypeRef.Array(TypeRef.declared("app.model", "Tag"))));
 
         var file = java.finish();
         assertTrue(file.contains("import app.model.Tag;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\n"), file);
@@ -143,6 +145,15 @@ public class JavaWriterTest {
     @Test
     void typeWithoutAPackage_isWrittenAsItIs() {
         assertEquals("int", new JavaWriter(ClassName.renderer("app.Home")).type("int"));
+    }
+
+    @Test
+    void nestedType_isImportedByItsQualifiedName_onlyFromAPackage() {
+        var java = new JavaWriter(ClassName.renderer("app.Home"));
+
+        assertEquals("Item", java.type(TypeRef.declared("app.model", "Task.Item")));
+        assertEquals("Task.Item", java.type(TypeRef.declared("", "Task.Item")));
+        assertTrue(java.finish().contains("import app.model.Task.Item;"));
     }
 
     @Test

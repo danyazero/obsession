@@ -4,6 +4,9 @@ import java.util.List;
 
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
+import ua.danyazero.obsession.blueprint.type.WildcardBound;
 
 final class Samples {
 
@@ -97,17 +100,17 @@ final class Samples {
                 new ComponentReference(
                         "app.Row",
                         List.of(
-                                new Argument("java.lang.String", ONE, List.of(new Target.Prop("label"))),
-                                new Argument("int", COUNT, List.of(new Target.StateSeed("seed"), new Target.Prop("start"))),
-                                new Argument("int", ONE, List.of()),
-                                new Argument("java.lang.String", new VariableExpression("value", VariableKind.BOUND, AT), List.of(new Target.Bound("text")))
+                                new Argument(TypeRef.declared("java.lang", "String"), ONE, List.of(new Target.Prop("label"))),
+                                new Argument(new TypeRef.Primitive(PrimitiveKind.INT), COUNT, List.of(new Target.StateSeed("seed"), new Target.Prop("start"))),
+                                new Argument(new TypeRef.Primitive(PrimitiveKind.INT), ONE, List.of()),
+                                new Argument(TypeRef.declared("java.lang", "String"), new VariableExpression("value", VariableKind.BOUND, AT), List.of(new Target.Bound("text")))
                         ),
                         AT
                 ),
                 new SlotExpression("content", AT),
                 each(),
                 new LetExpression(
-                        List.of(new LocalBinding("open", "ua.danyazero.obsession.api.list.ReactiveList<app.Task>", listQuery(), AT)),
+                        List.of(new LocalBinding("open", TypeRef.reactiveList(TypeRef.declared("app", "Task")), listQuery(), AT)),
                         new TextNode(new VariableExpression("open", VariableKind.DERIVED, AT), AT),
                         AT
                 ),
@@ -120,7 +123,7 @@ final class Samples {
                 recordPatch(),
                 listQuery(),
                 new ListSize(listQuery(), AT),
-                new RecordValue("app.Task", List.of(new FieldValue("data", ONE)), AT),
+                new RecordValue(List.of(new FieldValue("data", ONE)), AT),
                 new ListValue(List.of(ONE), AT),
                 new ListAdd(new VariableExpression("tasks", VariableKind.STATE, AT), ONE, ListEnd.LAST, AT),
                 new ListAdd(new VariableExpression("tasks", VariableKind.STATE, AT), ONE, ListEnd.FIRST, AT),
@@ -128,7 +131,7 @@ final class Samples {
                 new ListRemoveIf(new VariableExpression("tasks", VariableKind.STATE, AT), done(), AT),
                 new ListSum(new VariableExpression("tasks", VariableKind.STATE, AT), ITEM_OF_SUM, new MemberExpression("qty", ITEM_OF_SUM, AT), NumericType.INT, AT),
                 new CallbackCall(new VariableExpression("onPress", VariableKind.PROP, AT), List.of(ONE), AT),
-                new LocalDeclaration(new VariableExpression("saved", VariableKind.LOCAL, AT), "app.Task", null, AT),
+                new LocalDeclaration(new VariableExpression("saved", VariableKind.LOCAL, AT), null, AT),
                 new IfStatement(COUNT, new BlockExpression(List.of(new ReturnStatement(AT)), AT), ONE, AT),
                 new ReturnStatement(AT),
                 new ReturnStatement(ONE, AT),
@@ -149,7 +152,7 @@ final class Samples {
                         AT),
                 new StatusRead("save", StatusFacet.PENDING, AT),
                 new FailedWith("save", "app.Notes$Invalid", AT),
-                new DetailsOf("save", "app.Notes$Invalid", "java.util.List<java.lang.String>", AT),
+                new DetailsOf("save", "app.Notes$Invalid", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT),
                 new ClearError("save", AT)
         );
     }
@@ -185,7 +188,7 @@ final class Samples {
         return new EachNode(
                 new VariableExpression("tasks", VariableKind.STATE, AT),
                 new VariableExpression("task", VariableKind.LOOP_ITEM, AT),
-                "app.Task",
+                TypeRef.declared("app", "Task"),
                 element(),
                 new ListKey.Field("id"),
                 AT
@@ -206,8 +209,8 @@ final class Samples {
 
     static ComponentUnit unitWith(Expression view) {
         return new ComponentUnit(new ComponentBlueprint("app.Counter", "Counter", "Counter.java", true, new PageConfig("/", "Counter", "uk"), null,
-                List.of(new StateField("count", "int", ONE), new StateField("later", "int", null)),
-                List.of(new PropField("label", "String", false), new PropField("onDone", "Runnable", true)),
+                List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), ONE), new StateField("later", new TypeRef.Primitive(PrimitiveKind.INT), null)),
+                List.of(new PropField("label", TypeRef.declared("java.lang", "String"), false), new PropField("names", new TypeRef.Array(TypeRef.declared("java.lang", "String")), false), new PropField("onDone", TypeRef.declared("java.util.function", "Consumer", new TypeRef.Wildcard(WildcardBound.SUPER, TypeRef.declared("app", "Task"))), true)),
                 CONSTRUCTORS,
                 List.of(new Loader("load", List.of("app.TaskService", "app.Clock"))),
                 List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1),

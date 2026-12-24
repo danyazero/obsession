@@ -6,6 +6,7 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.generator.names.JsNames;
 import ua.danyazero.obsession.generator.names.UnitName;
 import ua.danyazero.obsession.plan.*;
@@ -13,8 +14,6 @@ import ua.danyazero.obsession.plan.*;
 import java.util.*;
 
 public class JsComponent {
-
-    private static final String REACTIVE_LIST = "ua.danyazero.obsession.api.list.ReactiveList";
 
     private final Imports imports;
     private final JsExpressions expressions;
@@ -346,7 +345,7 @@ public class JsComponent {
     }
 
     private void local(JsWriter js, LocalPlan local) {
-        var value = local.isList() ? expressions.lists().list(local.value()) : expressions.value(local.value());
+        var value = local.type().isReactiveList() ? expressions.lists().list(local.value()) : expressions.value(local.value());
 
         js.line("const " + JsNames.local(local.name()) + " = u.computed(() => " + value + ");");
     }
@@ -354,7 +353,7 @@ public class JsComponent {
     private void state(JsWriter js, StateField field) {
 
         var first = "s." + field.name();
-        var signal = isList(field.type())
+        var signal = field.type().isReactiveList()
                 ? "u.listState(" + first + ")"
                 : imports.runtime(RuntimeName.SIGNAL) + "(" + first + ")";
 
@@ -446,10 +445,14 @@ public class JsComponent {
         }
 
         return switch (field.type()) {
-            case "boolean" -> "false";
-            case "byte", "short", "int", "long", "float", "double" -> "0";
-            case "char" -> JsWriter.string("\0");
-            default -> "null";
+            case TypeRef.Primitive(var kind) -> switch (kind) {
+                case BOOLEAN -> "false";
+                case CHAR -> JsWriter.string("\0");
+                case BYTE, SHORT, INT, LONG, FLOAT, DOUBLE -> "0";
+            };
+            case TypeRef.Declared ignored -> "null";
+            case TypeRef.Array ignored -> "null";
+            case TypeRef.Wildcard wildcard -> throw new IllegalArgumentException("The state " + field.name() + " cannot have the type " + wildcard.text());
         };
     }
 
@@ -476,9 +479,4 @@ public class JsComponent {
         return callbacks.getOrDefault(component, Set.of()).contains(prop);
     }
 
-    private static boolean isList(String type) {
-        var generic = type.indexOf('<');
-
-        return (generic < 0 ? type : type.substring(0, generic)).equals(REACTIVE_LIST);
-    }
 }

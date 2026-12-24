@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -115,11 +116,11 @@ class BlueprintCodecTest {
     @Test
     void each_keyedByItsItem_isReadBackWithTheItemAsItsKey() {
         var each = Samples.each();
-        var unit = Samples.unitWith(new EachNode(each.source(), each.item(), "java.lang.String", each.body(), ListKey.ITEM, each.position()));
+        var unit = Samples.unitWith(new EachNode(each.source(), each.item(), TypeRef.declared("java.lang", "String"), each.body(), ListKey.ITEM, each.position()));
         var back = (EachNode) ((ComponentUnit) roundTrip(unit)).blueprint().view();
 
         assertEquals(ListKey.ITEM, back.key());
-        assertEquals("java.lang.String", back.itemType());
+        assertEquals(TypeRef.declared("java.lang", "String"), back.itemType());
     }
 
     @Test
@@ -215,7 +216,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":41,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":42,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\

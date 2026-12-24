@@ -13,6 +13,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.type.DeclaredType;
@@ -21,8 +22,6 @@ import java.util.List;
 import java.util.Optional;
 
 public class EachLowering {
-
-    private static final String REACTIVE_LIST = "ua.danyazero.obsession.api.list.ReactiveList";
 
     private final Javac javac;
     private final ViewLowering views;
@@ -69,8 +68,8 @@ public class EachLowering {
         var row = row(factoryTree, item, factoryScope);
         if (row.isError()) return Expression.ERROR;
 
-        var printedType = itemType == null ? Object.class.getName() : javac.printedName(itemType);
-        return new EachNode(source, item, printedType, row, key.get(), javac.positionOf(scope.path()));
+        var itemRef = itemType == null ? TypeRef.OBJECT : javac.typeRefOf(itemType);
+        return new EachNode(source, item, itemRef, row, key.get(), javac.positionOf(scope.path()));
     }
 
     Expression empty(MethodInvocationTree tree, Scope scope) {
@@ -100,7 +99,7 @@ public class EachLowering {
         var name = scope.owner().nextSyntheticName();
         var read = new VariableExpression(name, VariableKind.DERIVED, position);
         var shown = new EachNode(read, list.item(), list.itemType(), list.body(), list.key(), list.position());
-        var binding = new LocalBinding(name, REACTIVE_LIST + "<" + list.itemType() + ">", query, position);
+        var binding = new LocalBinding(name, TypeRef.reactiveList(list.itemType()), query, position);
 
         return new LetExpression(List.of(binding), new ConditionExpression(isEmpty(read, position), whenEmpty, shown, position), position);
     }

@@ -25,6 +25,8 @@ import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 import java.util.Set;
@@ -119,7 +121,7 @@ class LoweringsTest {
 
         var let = assertInstanceOf(LetExpression.class, blueprint.view());
         assertEquals(List.of("next", "twice"), let.bindings().stream().map(LocalBinding::name).toList());
-        assertEquals(List.of("int", "java.lang.Integer"), let.bindings().stream().map(LocalBinding::type).toList());
+        assertEquals(List.of(new TypeRef.Primitive(PrimitiveKind.INT), TypeRef.declared("java.lang", "Integer")), let.bindings().stream().map(LocalBinding::type).toList());
         assertEquals(Set.of("local:next"), let.bindings().get(1).value().reactiveRefs());
         var div = assertInstanceOf(ElementNode.class, let.body());
         var title = assertInstanceOf(TextNode.class, div.children().get(0));

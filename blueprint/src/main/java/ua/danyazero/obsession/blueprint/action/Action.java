@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 public record Action(
     String name,
@@ -12,7 +13,7 @@ public record Action(
     List<ActionVariable> dependencies,
     List<ActionVariable> arguments,
     List<CodePart> code,
-    String valueType,
+    TypeRef valueType,
     ActionResult result
 ) {
 
@@ -25,9 +26,6 @@ public record Action(
         }
         if (code.isEmpty()) {
             throw new IllegalArgumentException("The action " + name + " has code");
-        }
-        if ("void".equals(valueType)) {
-            throw new IllegalArgumentException("The value of the action " + name + " is not void");
         }
         if (valueType == null && !(result instanceof ActionResult.None)) {
             throw new IllegalArgumentException("The action " + name + " is a statement, so it has no result");
@@ -62,16 +60,16 @@ public record Action(
         List<ActionVariable> dependencies,
         List<ActionVariable> arguments,
         List<CodePart> code,
-        String valueType,
+        TypeRef valueType,
         ActionResult result
     ) {
         var dependencyKeys = dependencies.stream().map(ActionVariable::key).toList();
         var content = new StringBuilder();
         for (var dependency : dependencies) {
-            content.append("dependency ").append(dependency.type()).append('\0');
+            content.append("dependency ").append(dependency.type().text()).append('\0');
         }
         for (var argument : arguments) {
-            content.append("argument ").append(argument.key()).append(' ').append(argument.type()).append('\0');
+            content.append("argument ").append(argument.key()).append(' ').append(argument.type().text()).append('\0');
         }
         for (var part : code) {
             switch (part) {
@@ -81,7 +79,7 @@ public record Action(
                 case CodePart.Variable(var key) -> content.append('\0').append(key).append('\0');
             }
         }
-        content.append("\0value ").append(valueType == null ? "" : valueType);
+        content.append("\0value ").append(valueType == null ? "" : valueType.text());
         content.append("\0result ").append(switch (result) {
             case ActionResult.None ignored -> "none";
             case ActionResult.Value ignored -> "value";

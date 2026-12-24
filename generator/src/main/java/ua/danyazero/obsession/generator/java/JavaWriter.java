@@ -1,8 +1,10 @@
 package ua.danyazero.obsession.generator.java;
 
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.generator.names.ClassName;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public final class JavaWriter {
 
@@ -23,52 +25,37 @@ public final class JavaWriter {
         simpleNames.put(name.simpleName(), name.qualifiedName());
     }
 
-    public String type(String qualifiedName) {
-        if (qualifiedName.endsWith("[]")) {
-            return type(qualifiedName.substring(0, qualifiedName.length() - 2)) + "[]";
-        }
-        var open = qualifiedName.indexOf('<');
-        if (open >= 0) {
-            var arguments = qualifiedName.substring(open + 1, qualifiedName.length() - 1);
-            return type(qualifiedName.substring(0, open)) + "<" + typeArguments(arguments) + ">";
-        }
-        var dot = qualifiedName.lastIndexOf('.');
-        if (dot < 0 || isNestedInTheUnnamedPackage(qualifiedName)) return qualifiedName;
+    public String type(TypeRef type) {
+        return switch (type) {
+            case TypeRef.Primitive primitive -> primitive.text();
+            case TypeRef.Declared declared when declared.arguments().isEmpty() -> raw(declared);
+            case TypeRef.Declared declared -> declared.arguments().stream()
+                    .map(this::type)
+                    .collect(Collectors.joining(", ", raw(declared) + "<", ">"));
+            case TypeRef.Array(var component) -> type(component) + "[]";
+            case TypeRef.Wildcard wildcard when wildcard.isUnbounded() -> "?";
+            case TypeRef.Wildcard(var bound, var limit) -> "? " + bound.keyword() + " " + type(limit);
+        };
+    }
 
-        var packageName = qualifiedName.substring(0, dot);
-        var simpleName = qualifiedName.substring(dot + 1);
-        var known = simpleNames.putIfAbsent(simpleName, qualifiedName);
-        if (known != null && !known.equals(qualifiedName)) return qualifiedName;
+    public String raw(TypeRef.Declared type) {
+        return type.packageName().isEmpty() ? type.name() : imported(type.qualifiedName());
+    }
 
-        if (!packageName.equals(name.packageName()) && !packageName.equals("java.lang")) imports.add(qualifiedName);
+    public String type(String className) {
+        return className.indexOf('.') < 0 || isNestedInTheUnnamedPackage(className) ? className : imported(className);
+    }
+
+    private String imported(String className) {
+        var dot = className.lastIndexOf('.');
+        var packageName = className.substring(0, dot);
+        var simpleName = className.substring(dot + 1);
+        var known = simpleNames.putIfAbsent(simpleName, className);
+        if (known != null && !known.equals(className)) return className;
+
+        if (!packageName.equals(name.packageName()) && !packageName.equals("java.lang")) imports.add(className);
 
         return simpleName;
-    }
-
-    static List<String> splitTypeArguments(String arguments) {
-        var split = new ArrayList<String>();
-        var depth = 0;
-        var start = 0;
-        for (int i = 0; i <= arguments.length(); i++) {
-            if (i == arguments.length() || arguments.charAt(i) == ',' && depth == 0) {
-                split.add(arguments.substring(start, i).trim());
-                start = i + 1;
-            } else if (arguments.charAt(i) == '<') {
-                depth++;
-            } else if (arguments.charAt(i) == '>') {
-                depth--;
-            }
-        }
-
-        return split;
-    }
-
-    private String typeArgument(String argument) {
-        if (argument.startsWith("? extends ")) return "? extends " + type(argument.substring("? extends ".length()));
-        if (argument.startsWith("? super ")) return "? super " + type(argument.substring("? super ".length()));
-        if (argument.equals("?")) return argument;
-
-        return type(argument);
     }
 
     public JavaWriter implement(String qualifiedName) {
@@ -190,15 +177,6 @@ public final class JavaWriter {
         }
 
         return literal.append('"').toString();
-    }
-
-    private String typeArguments(String arguments) {
-        var printed = new StringJoiner(", ");
-        for (var argument : splitTypeArguments(arguments)) {
-            printed.add(typeArgument(argument));
-        }
-
-        return printed.toString();
     }
 
     private static String commonIndent(String[] lines) {

@@ -10,6 +10,7 @@ import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 final class Mixins {
 
@@ -112,4 +113,13 @@ final class Mixins {
             @Type(value = ListKey.Item.class, name = "item")
     })
     interface ListKeyMixin { }
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
+    @JsonSubTypes({
+            @Type(value = TypeRef.Primitive.class, name = "primitive"),
+            @Type(value = TypeRef.Declared.class, name = "declared"),
+            @Type(value = TypeRef.Array.class, name = "array"),
+            @Type(value = TypeRef.Wildcard.class, name = "wildcard")
+    })
+    interface TypeRefMixin { }
 }

@@ -5,6 +5,8 @@ import org.junit.jupiter.api.io.TempDir;
 import ua.danyazero.obsession.analyzer.lowering.JavacFixture;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
@@ -40,7 +42,7 @@ public class ForeignConstructorTest {
 
     private static final ComponentBlueprint BADGE = new ComponentBlueprint(
             "lib.Badge", "Badge", "Badge.java", false, null, null, List.of(),
-            List.of(new PropField("label", "java.lang.String", false), new PropField("size", "int", false)),
+            List.of(new PropField("label", TypeRef.declared("java.lang", "String"), false), new PropField("size", new TypeRef.Primitive(PrimitiveKind.INT), false)),
             List.of(LABEL, LABEL_AND_SIZE), List.of(), List.of(), Expression.ERROR);
 
     @TempDir
@@ -99,7 +101,7 @@ public class ForeignConstructorTest {
         var props = constructors.propsOf(fx.elements.getTypeElement("lib.Badge"));
 
         assertEquals(List.of("label", "size"), List.copyOf(props.keySet()));
-        assertEquals(new PropField("size", "int", false), props.get("size"));
+        assertEquals(new PropField("size", new TypeRef.Primitive(PrimitiveKind.INT), false), props.get("size"));
     }
 
     @Test

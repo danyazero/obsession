@@ -11,6 +11,7 @@ import ua.danyazero.obsession.blueprint.expression.ListQuery;
 import ua.danyazero.obsession.blueprint.expression.ListSize;
 import ua.danyazero.obsession.blueprint.expression.RefAction;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
@@ -75,7 +76,7 @@ public class PlansTest {
 
         assertEquals(new ListKey.Field("id"), list.key());
         assertEquals("task", list.itemName());
-        assertEquals("TaskData", list.itemType());
+        assertEquals(TypeRef.declared("", "TaskData"), list.itemType());
         assertEquals("Task", assertInstanceOf(RowComponent.class, list.row().roots().getFirst()).qualifiedName());
     }
 
@@ -362,7 +363,7 @@ public class PlansTest {
 
         assertEquals(new ListKey.Field("id"), list.key());
         assertEquals("s$0", list.itemName());
-        assertEquals("TaskData", list.itemType());
+        assertEquals(TypeRef.declared("", "TaskData"), list.itemType());
         assertEquals("Task", assertInstanceOf(RowComponent.class, list.row().roots().getFirst()).qualifiedName());
     }
 
@@ -410,7 +411,7 @@ public class PlansTest {
         var list = assertInstanceOf(ListPlan.class, root.children().getFirst());
 
         assertEquals(new ListKey.Field("id"), list.key());
-        assertEquals("TaskData", list.itemType());
+        assertEquals(TypeRef.declared("", "TaskData"), list.itemType());
     }
 
     @Test
@@ -432,7 +433,7 @@ public class PlansTest {
         var plan = processor.getLinks().get("Home").planOf("Home");
         var root = assertInstanceOf(ElementPlan.class, plan.roots().getFirst());
 
-        assertEquals("Home.Item", assertInstanceOf(ListPlan.class, root.children().getFirst()).itemType());
+        assertEquals(TypeRef.declared("", "Home.Item"), assertInstanceOf(ListPlan.class, root.children().getFirst()).itemType());
     }
 
     @Test

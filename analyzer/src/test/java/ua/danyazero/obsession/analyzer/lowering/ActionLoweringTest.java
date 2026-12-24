@@ -10,6 +10,8 @@ import ua.danyazero.obsession.blueprint.action.ActionVariable;
 import ua.danyazero.obsession.blueprint.action.CodePart.Text;
 import ua.danyazero.obsession.blueprint.action.CodePart.Variable;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.VariableElement;
@@ -126,14 +128,14 @@ public class ActionLoweringTest {
             }
             """;
 
-    private static final ActionVariable REPO = new ActionVariable("repo", "app.TaskRepository");
+    private static final ActionVariable REPO = new ActionVariable("repo", TypeRef.declared("app", "TaskRepository"));
 
     @Test
     void expressionStatement_hasNoValue_andTakesTheFieldsAndTheLocalsFromTheBrowser() throws Exception {
         var action = copy("expression", 1);
 
         assertEquals(List.of(REPO), action.dependencies());
-        assertEquals(List.of(new ActionVariable("title", "java.lang.String")), action.arguments());
+        assertEquals(List.of(new ActionVariable("title", TypeRef.declared("java.lang", "String"))), action.arguments());
         assertEquals(List.of(new Variable("repo"), new Text(".save(new app.Task("), new Variable("title"), new Text(", app.Status.OPEN))")),
                 action.code());
         assertTrue(action.isStatement());
@@ -145,8 +147,8 @@ public class ActionLoweringTest {
         var action = copy("declaration", 0);
 
         assertEquals(new ActionResult.Written("saved"), action.result());
-        assertEquals("app.Task", action.valueType());
-        assertEquals(List.of(new ActionVariable("draft", "java.lang.String")), action.arguments());
+        assertEquals(TypeRef.declared("app", "Task"), action.valueType());
+        assertEquals(List.of(new ActionVariable("draft", TypeRef.declared("java.lang", "String"))), action.arguments());
         assertEquals(List.of(new Variable("repo"), new Text(".save(new app.Task("), new Variable("draft"), new Text(", app.Status.DONE))")),
                 action.code());
     }
@@ -156,7 +158,7 @@ public class ActionLoweringTest {
         var action = copy("assignment", 0);
 
         assertEquals(new ActionResult.Written("count"), action.result());
-        assertEquals("int", action.valueType());
+        assertEquals(new TypeRef.Primitive(PrimitiveKind.INT), action.valueType());
         assertEquals(List.of(), action.arguments());
         assertEquals(List.of(new Variable("repo"), new Text(".count()")), action.code());
     }
@@ -166,7 +168,7 @@ public class ActionLoweringTest {
         var action = copy("compound", 0);
 
         assertEquals(new ActionResult.Written("count"), action.result());
-        assertEquals(List.of(new ActionVariable("count", "int")), action.arguments());
+        assertEquals(List.of(new ActionVariable("count", new TypeRef.Primitive(PrimitiveKind.INT))), action.arguments());
         assertEquals(List.of(new Variable("count"), new Text(" += "), new Variable("repo"), new Text(".next()")), action.code());
     }
 
@@ -174,7 +176,7 @@ public class ActionLoweringTest {
     void staticMember_getsItsFullName_andALambdaParameterStaysAsItIs() throws Exception {
         var action = copy("staticMembers", 0);
 
-        assertEquals(List.of(new ActionVariable("titles", "java.util.List<java.lang.String>")), action.arguments());
+        assertEquals(List.of(new ActionVariable("titles", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")))), action.arguments());
         assertEquals(List.of(new Variable("repo"), new Text(".saveAll("), new Variable("titles"),
                 new Text(".stream().map(title -> new app.Task(title, app.Status.OPEN)).toList(), java.lang.Math.max(1, app.T.LIMIT))")), action.code());
     }
@@ -192,10 +194,10 @@ public class ActionLoweringTest {
         var action = copy("ref", 0);
 
         assertEquals(List.of(
-                new ActionVariable("task", "app.Task"),
-                new ActionVariable("task$index", "int"),
-                new ActionVariable("task$first", "boolean"),
-                new ActionVariable("task$last", "boolean")), action.arguments());
+                new ActionVariable("task", TypeRef.declared("app", "Task")),
+                new ActionVariable("task$index", new TypeRef.Primitive(PrimitiveKind.INT)),
+                new ActionVariable("task$first", new TypeRef.Primitive(PrimitiveKind.BOOLEAN)),
+                new ActionVariable("task$last", new TypeRef.Primitive(PrimitiveKind.BOOLEAN))), action.arguments());
         assertEquals(List.of(new Variable("repo"), new Text(".move("), new Variable("task"), new Text(", "), new Variable("task$index"),
                 new Text(", "), new Variable("task$first"), new Text(", "), new Variable("task$last"), new Text(")")), action.code());
     }

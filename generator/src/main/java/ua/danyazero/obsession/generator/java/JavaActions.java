@@ -4,6 +4,7 @@ import ua.danyazero.obsession.blueprint.action.Action;
 import ua.danyazero.obsession.blueprint.action.ActionResult;
 import ua.danyazero.obsession.blueprint.action.ActionVariable;
 import ua.danyazero.obsession.blueprint.action.CodePart;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.generator.names.ClassName;
 
 import java.util.HashMap;
@@ -18,7 +19,7 @@ public final class JavaActions {
     private static final String RUNTIME = "ua.danyazero.obsession.runtime.";
 
     private final JavaWriter java;
-    private final Map<String, String> typeConstants = new HashMap<>();
+    private final Map<TypeRef, String> typeConstants = new HashMap<>();
 
     private JavaActions(ClassName name) {
         this.java = new JavaWriter(name);
@@ -82,7 +83,7 @@ public final class JavaActions {
     private void invoker(Action action) {
         var values = new StringJoiner(", ");
         for (var dependency : action.dependencies()) {
-            values.add("dependencies.get(" + java.type(erasure(dependency.type())) + ".class)");
+            values.add("dependencies.get(" + erasure(dependency.type()) + ".class)");
         }
         for (var argument : action.arguments()) {
             values.add("args.get(" + JavaWriter.string(argument.key()) + ", " + typeValue(argument) + ")");
@@ -103,36 +104,42 @@ public final class JavaActions {
     }
 
     private String typeValue(ActionVariable argument) {
-        var type = argument.type();
-        if (type.indexOf('<') < 0) return java.type(type) + ".class";
-        if (type.endsWith("[]")) {
-            throw new IllegalArgumentException("The argument " + argument.key() + " has the generic array type " + type + ", which the server cannot read");
-        }
-
-        return typeConstants.computeIfAbsent(type, it -> java.constant(java.type("java.lang.reflect.Type"), parameterized(it)));
+        return switch (argument.type()) {
+            case TypeRef.Declared type when isGeneric(type) ->
+                    typeConstants.computeIfAbsent(type, it -> java.constant(java.type("java.lang.reflect.Type"), parameterized(type)));
+            case TypeRef type when isGeneric(type) ->
+                    throw new IllegalArgumentException("The argument " + argument.key() + " has the generic array type " + type.text() + ", which the server cannot read");
+            case TypeRef type -> java.type(type) + ".class";
+        };
     }
 
-    private String parameterized(String type) {
-        var open = type.indexOf('<');
+    private String parameterized(TypeRef.Declared type) {
         var values = new StringJoiner(", ");
-        values.add(java.type(type.substring(0, open)) + ".class");
-        for (var argument : JavaWriter.splitTypeArguments(type.substring(open + 1, type.length() - 1))) {
+        values.add(java.raw(type) + ".class");
+        for (var argument : type.arguments()) {
             values.add(typeArgumentValue(argument));
         }
 
         return java.type(RUNTIME + "Types") + ".of(" + values + ")";
     }
 
-    private String typeArgumentValue(String argument) {
-        if (argument.equals("?")) return java.type("java.lang.Object") + ".class";
-        if (argument.startsWith("? extends ")) return typeArgumentValue(argument.substring("? extends ".length()));
-        if (argument.startsWith("? super ")) return typeArgumentValue(argument.substring("? super ".length()));
-        if (argument.indexOf('<') < 0) return java.type(argument) + ".class";
-        if (argument.endsWith("[]")) {
-            throw new IllegalArgumentException("The type argument " + argument + " is a generic array, which the server cannot read");
-        }
+    private String typeArgumentValue(TypeRef argument) {
+        return switch (argument) {
+            case TypeRef.Wildcard(var ignored, var limit) -> typeArgumentValue(limit);
+            case TypeRef.Declared type when isGeneric(type) -> parameterized(type);
+            case TypeRef type when isGeneric(type) ->
+                    throw new IllegalArgumentException("The type argument " + type.text() + " is a generic array, which the server cannot read");
+            case TypeRef type -> java.type(type) + ".class";
+        };
+    }
 
-        return parameterized(argument);
+    private static boolean isGeneric(TypeRef type) {
+        return switch (type) {
+            case TypeRef.Declared declared -> !declared.arguments().isEmpty();
+            case TypeRef.Array(var component) -> isGeneric(component);
+            case TypeRef.Primitive ignored -> false;
+            case TypeRef.Wildcard ignored -> false;
+        };
     }
 
     private static String code(List<CodePart> parts) {
@@ -155,9 +162,7 @@ public final class JavaActions {
         return key + "$";
     }
 
-    private static String erasure(String type) {
-        var open = type.indexOf('<');
-
-        return open < 0 ? type : type.substring(0, open);
+    private String erasure(TypeRef type) {
+        return type instanceof TypeRef.Declared declared ? java.raw(declared) : java.type(type);
     }
 }

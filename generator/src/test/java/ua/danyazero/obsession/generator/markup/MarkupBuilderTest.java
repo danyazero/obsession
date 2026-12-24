@@ -8,6 +8,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.blueprint.expression.Attribute;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
@@ -136,7 +137,7 @@ public class MarkupBuilderTest {
     @Test
     void childComponent_isAnOperation_betweenTheStaticsOfItsParent() {
         var child = new ComponentPlan("app.Counter", new BoundaryId(0), List.of(
-                new ViewArgument("app.View", List.of())));
+                new ViewArgument(TypeRef.declared("app", "View"), List.of())));
         var unit = unit(element("div", List.of(), List.of(), text("a"), child, text("b")));
 
         assertEquals(List.of(new Static("<div>a"), new Push("</div>"), new Child(child), Pop.POP, new Static("b</div>")), build(unit));
@@ -145,7 +146,7 @@ public class MarkupBuilderTest {
     @Test
     void childComponentWithTheContentOfASlot_isAChildOperation_thatCarriesTheContent() {
         var content = new TextContent("body", new BoundaryId(1), string("x"));
-        var child = new ComponentPlan("app.Panel", new BoundaryId(0), List.of(new ViewArgument("app.View", List.of(content))));
+        var child = new ComponentPlan("app.Panel", new BoundaryId(0), List.of(new ViewArgument(TypeRef.declared("app", "View"), List.of(content))));
 
         assertEquals(List.of(new Static("<div>"), new Push("</div>"), new Child(child), Pop.POP, new Static("</div>")), build(unit(element("div", List.of(), List.of(), child))));
     }
@@ -164,7 +165,7 @@ public class MarkupBuilderTest {
     void list_isAnEachBetweenThePairOfItsBoundary() {
         var row = new UnitPlan("app.Home", UnitKind.ITEM, List.of(element("li", List.of(), List.of())));
         var list = new ListPlan(new BoundaryId(2), new VariableExpression("tasks", VariableKind.STATE, Position.NONE),
-                "task", "app.Task", new ListKey.Field("id"), java.util.Set.of(), row);
+                "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), java.util.Set.of(), row);
 
         assertEquals(List.of(new Static("<ul><!--$ id=2-->"), new Push("<!--/--></ul>"), new Each(list), Pop.POP, new Static("<!--/--></ul>")),
                 build(unit(element("ul", List.of(), List.of(), list))));
@@ -201,7 +202,7 @@ public class MarkupBuilderTest {
     void pushBeforeAList_startsWithTheEndOfItsBoundary_alsoWhenNoElementIsOpen() {
         var row = new UnitPlan("app.Home", UnitKind.ITEM, List.of(element("li", List.of(), List.of())));
         var list = new ListPlan(new BoundaryId(0), new VariableExpression("tasks", VariableKind.STATE, Position.NONE),
-                "task", "app.Task", new ListKey.Field("id"), java.util.Set.of(), row);
+                "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), java.util.Set.of(), row);
 
         assertEquals(List.of(new Static("<!--$ id=0-->"), new Push("<!--/-->"), new Each(list), Pop.POP, new Static("<!--/-->")),
                 build(new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(list))));
@@ -236,7 +237,7 @@ public class MarkupBuilderTest {
         var badge = new ComponentPlan("app.Badge", new BoundaryId(0), List.of());
         var row = new UnitPlan("app.Home", UnitKind.ITEM, List.of(element("li", List.of(), List.of())));
         var list = new ListPlan(new BoundaryId(1), new VariableExpression("tasks", VariableKind.STATE, Position.NONE),
-                "task", "app.Task", new ListKey.Field("id"), java.util.Set.of(), row);
+                "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), java.util.Set.of(), row);
         var unit = unit(element("main", List.of(), List.of(),
                 element("p", List.of(), List.of(), text("a"), badge, text("b")),
                 element("ul", List.of(), List.of(), list),

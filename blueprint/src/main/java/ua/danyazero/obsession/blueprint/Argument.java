@@ -1,11 +1,12 @@
 package ua.danyazero.obsession.blueprint;
 
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 
 public record Argument(
-      String type,
+      TypeRef type,
       Expression value,
       List<Target> targets
 ) {

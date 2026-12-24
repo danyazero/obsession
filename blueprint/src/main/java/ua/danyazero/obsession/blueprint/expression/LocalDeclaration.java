@@ -5,7 +5,6 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 
 public record LocalDeclaration(
         VariableExpression variable,
-        String type,
         Expression value,
         Position position
 ) implements Expression {

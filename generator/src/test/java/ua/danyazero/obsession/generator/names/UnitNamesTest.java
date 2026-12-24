@@ -6,6 +6,7 @@ import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.plan.*;
 
 import java.util.List;
@@ -72,11 +73,11 @@ public class UnitNamesTest {
     }
 
     private static ListPlan list(int id, UnitPlan row, UnitPlan empty) {
-        return new ListPlan(new BoundaryId(id), VALUE, "item", "app.Item", new ListKey.Field("id"), Set.of(), row);
+        return new ListPlan(new BoundaryId(id), VALUE, "item", TypeRef.declared("app", "Item"), new ListKey.Field("id"), Set.of(), row);
     }
 
     private static ViewArgument view(ContentPlan content) {
-        return new ViewArgument("app.View", List.of(content));
+        return new ViewArgument(TypeRef.declared("app", "View"), List.of(content));
     }
 
 }

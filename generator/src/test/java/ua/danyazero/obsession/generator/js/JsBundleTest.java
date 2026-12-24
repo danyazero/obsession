@@ -3,6 +3,8 @@ package ua.danyazero.obsession.generator.js;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.generator.Component;
 import ua.danyazero.obsession.plan.*;
 
@@ -16,7 +18,7 @@ public class JsBundleTest {
 
     private static final Component HOME = new Component(
             "k3f9a",
-            component("app.Home", List.of(new StateField("count", "int", null))),
+            component("app.Home", List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null))),
             unit("app.Home", new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(),
                     List.of(event("click", true)), List.of(), List.of(),
                     new BinaryExpression(string("n="), BinaryOperator.ADD, variable("count", VariableKind.STATE), AT))));
@@ -97,7 +99,7 @@ public class JsBundleTest {
         var open = variable("open", VariableKind.STATE);
         var panel = new Component(
                 "p0n31",
-                component("app.Panel", List.of(new StateField("open", "boolean", null))),
+                component("app.Panel", List.of(new StateField("open", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), null))),
                 unit("app.Panel", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                         new ShowPlan(new BoundaryId(0), open,
                                 new UnitPlan("app.Panel", UnitKind.BRANCH, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(new StaticText(string("yes")))))),
@@ -129,14 +131,14 @@ public class JsBundleTest {
     void componentInABranch_hasItsTemplateAndItsInit_andThePageHasNone() {
         var home = new Component(
                 "k3f9a",
-                component("app.Home", List.of(new StateField("open", "boolean", null))),
+                component("app.Home", List.of(new StateField("open", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), null))),
                 unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                         new ShowPlan(new BoundaryId(0), variable("open", VariableKind.STATE),
                                 new UnitPlan("app.Home", UnitKind.BRANCH, List.of(new ComponentPlan("app.Counter", new BoundaryId(0), List.of()))),
                                 new UnitPlan("app.Home", UnitKind.BRANCH, List.of()))))));
         var counter = new Component(
                 "h77c1",
-                component("app.Counter", List.of(new StateField("count", "int", new LiteralExpression(1, LiteralKind.INT, AT)))),
+                component("app.Counter", List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), new LiteralExpression(1, LiteralKind.INT, AT)))),
                 unit("app.Counter", new PlainElement("b", TagKind.NORMAL, List.of(), List.of(), List.of())));
 
         var bundle = JsBundle.print(home, List.of(home, counter), RuntimeFixture.MANIFEST);
