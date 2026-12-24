@@ -8,6 +8,7 @@ import com.sun.source.tree.MethodInvocationTree;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.list.RefReads;
+import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.ItemPlace;
@@ -48,7 +49,10 @@ class PlaceLowering {
         }
 
         return VariableLowering.placeKindOf(field)
-                .map(kind -> new VariableExpression(field.getSimpleName().toString(), kind, javac.positionOf(at.path())));
+                .map(kind -> {
+                    if (kind == VariableKind.STATE) at.owner().useState(field.getSimpleName().toString());
+                    return new VariableExpression(field.getSimpleName().toString(), kind, javac.positionOf(at.path()));
+                });
     }
 
     private Optional<Expression> itemPlace(ExpressionTree tree, Scope scope) {

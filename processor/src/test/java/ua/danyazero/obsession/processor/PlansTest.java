@@ -58,7 +58,7 @@ public class PlansTest {
                     @State int clicks;
                     Ref<TaskData> task;
                     Task(Ref<TaskData> task) { this.task = task; }
-                    public ReactiveView render() { return div(); }
+                    public ReactiveView render() { var seen = clicks; return div(); }
                 }
                 @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
@@ -345,7 +345,7 @@ public class PlansTest {
                     @State int clicks;
                     Ref<TaskData> task;
                     Task(Ref<TaskData> task) { this.task = task; }
-                    public ReactiveView render() { return div(Text.of(task.get().data())); }
+                    public ReactiveView render() { var seen = clicks; return div(Text.of(task.get().data())); }
                 }
                 @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {

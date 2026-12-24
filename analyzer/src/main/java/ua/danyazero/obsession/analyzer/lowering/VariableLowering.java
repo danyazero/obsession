@@ -59,7 +59,13 @@ public class VariableLowering {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT, variable.getSimpleName());
         }
 
-        return new VariableExpression(variable.getSimpleName().toString(), variableKind(variable), javac.positionOf(scope.path()));
+        return read(variable.getSimpleName().toString(), variableKind(variable), scope);
+    }
+
+    private VariableExpression read(String name, VariableKind kind, Scope scope) {
+        if (kind == VariableKind.STATE) scope.owner().useState(name);
+
+        return new VariableExpression(name, kind, javac.positionOf(scope.path()));
     }
 
     VariableKind variableKind(VariableElement variable) {
@@ -98,7 +104,7 @@ public class VariableLowering {
             return diagnostics.error(scope.path(), ErrorCode.STMT_LOCAL_FIELD_NAME, name);
         }
 
-        return new VariableExpression(name, kind, javac.positionOf(scope.path()));
+        return read(name, kind, scope);
     }
 
     private Expression lowerVariable(IdentifierTree tree, Scope scope) {

@@ -900,9 +900,9 @@ public class CodeWriterTest {
                     %s
                     BrowserHandler clear;
                     Child(BrowserHandler clear) { this.clear = clear; }
-                    public ReactiveView render() { return div(it -> it.onClick(clear), Text.of("x")); }
+                    public ReactiveView render() { %sreturn div(it -> it.onClick(clear), Text.of("x")); }
                 }
-                """.formatted(state));
+                """.formatted(state, read(state)));
 
         assertEquals(List.of(), result.errors());
         assertEquals(List.of(), result.warnings());
@@ -928,9 +928,9 @@ public class CodeWriterTest {
                     %s
                     ServerHandler<Notes> clear;
                     Child(ServerHandler<Notes> clear) { this.clear = clear; }
-                    public ReactiveView render() { return div(it -> it.onClick(clear), Text.of("x")); }
+                    public ReactiveView render() { %sreturn div(it -> it.onClick(clear), Text.of("x")); }
                 }
-                """.formatted(state));
+                """.formatted(state, read(state)));
 
         assertEquals(List.of(), result.errors());
         assertEquals(List.of(), result.warnings());
@@ -1396,7 +1396,7 @@ public class CodeWriterTest {
                     @State String label;
                     Ref<TaskData> task;
                     Task(Ref<TaskData> task, String label) { this.task = task; this.label = label; }
-                    public ReactiveView render() { return div(Text.of(task.get().title() + task.index() + clicks)); }
+                    public ReactiveView render() { return div(Text.of(task.get().title() + task.index() + clicks + label)); }
                 }
                 @ua.danyazero.obsession.api.Page(path = "/")
                 class Home implements ReactiveComponent {
@@ -2204,7 +2204,7 @@ public class CodeWriterTest {
                     BrowserHandler edit;
                     Form(BrowserHandler save, BrowserHandler edit) { this.save = save; this.edit = edit; }
                     void toggle() { editing = !editing; }
-                    public ReactiveView render() { return div(it -> %s); }
+                    public ReactiveView render() { var seen = editing; return div(it -> %s); }
                 }
                 class Child implements ReactiveComponent {
                     BrowserHandler clear;
@@ -2232,9 +2232,9 @@ public class CodeWriterTest {
                     Runnable clear;
                     java.util.function.Consumer<String> send;
                     Child(Runnable clear, java.util.function.Consumer<String> send) { this.clear = clear; this.send = send; }
-                    public ReactiveView render() { return div(it -> it.onClick(() -> { clear.run(); send.accept("a"); }), Text.of("x")); }
+                    public ReactiveView render() { %sreturn div(it -> it.onClick(() -> { clear.run(); send.accept("a"); }), Text.of("x")); }
                 }
-                """.formatted(event, clear, send, state));
+                """.formatted(event, clear, send, state, read(state)));
 
         assertEquals(List.of(), result.errors());
         assertEquals(List.of(), result.warnings());
@@ -2424,9 +2424,9 @@ public class CodeWriterTest {
                     %s
                     %s x;
                     Child(%s x) { this.x = x; }
-                    public ReactiveView render() { return div(Text.of(%s)); }
+                    public ReactiveView render() { %sreturn div(Text.of(%s)); }
                 }
-                """.formatted(home, state, type, type, text);
+                """.formatted(home, state, type, type, read(state), text);
     }
 
     private static String optionalHandler(String argument, String state) {
@@ -2442,11 +2442,39 @@ public class CodeWriterTest {
                     BrowserHandler clear;
                     Child(BrowserHandler clear) { this.clear = clear; }
                     public ReactiveView render() {
-                        return div(div(it -> it.onClick((clear)), Text.of("a")),
+                        %sreturn div(div(it -> it.onClick((clear)), Text.of("a")),
                                 div(it -> it.onClick(() -> { if (clear != null) clear.accept(); }), Text.of("b")));
                     }
                 }
-                """.formatted(argument, state);
+                """.formatted(argument, state, read(state));
+    }
+
+    @Test
+    void stateThatTheViewDoesNotUse_isNeitherWrittenByTheServerNorCreatedInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int shown;
+                    @State int written;
+                    @State int unused = 7;
+                    public ReactiveView render() { return div(it -> it.onClick(() -> this.written = 1), Text.of(shown)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("s.state(\"shown\", self.shown);"), renderer);
+        assertTrue(renderer.contains("s.state(\"written\", self.written);"), renderer);
+        assertFalse(renderer.contains("unused"), renderer);
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$written(1);"), bundle);
+        assertFalse(bundle.contains("unused"), bundle);
+    }
+
+    private static String read(String state) {
+        if (state.isEmpty()) return "";
+
+        return "var seen = " + state.substring(state.lastIndexOf(' ') + 1, state.length() - 1) + "; ";
     }
 
     private static List<String> bundles(Compilation result) {

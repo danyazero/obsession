@@ -128,7 +128,7 @@ public class LinkerTest {
                 }
                 class Panel implements ReactiveComponent {
                     @State int n;
-                    public ReactiveView render() { return div(new Loop()); }
+                    public ReactiveView render() { return div(Text.of(n), new Loop()); }
                 }
                 class Loop implements ReactiveComponent {
                     public ReactiveView render() { return div(new Loop()); }

@@ -162,6 +162,7 @@ public class ComponentLowering {
         return ElementFilter.fieldsIn(type.getEnclosedElements()).stream()
             .filter(it -> it.getAnnotation(State.class) != null)
             .map(it -> state(type, it, unit))
+            .filter(it -> unit.usesState(it.name()))
             .toList();
     }
 

@@ -135,12 +135,45 @@ class ComponentLoweringTest {
                     @State int count;
                     @State java.util.List<String> names;
                     int plain;
-                    public ReactiveView render() { return null; }
+                    public ReactiveView render() { var a = count; var b = names == null; return null; }
                 }
                 """);
 
         assertEquals(List.of("count", "names"), blueprint.state().stream().map(it -> it.name()).toList());
         assertEquals(List.of(new TypeRef.Primitive(PrimitiveKind.INT), TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String"))), blueprint.state().stream().map(it -> it.type()).toList());
+    }
+
+    @Test
+    void stateThatTheViewDoesNotUse_isNotCollected() throws Exception {
+        var blueprint = lower("""
+                class T implements ReactiveComponent {
+                    @State int read;
+                    @State int viaThis;
+                    @State int unused;
+                    public ReactiveView render() {
+                        var a = read;
+                        var b = this.viaThis;
+                        return null;
+                    }
+                }
+                """);
+
+        assertEquals(List.of("read", "viaThis"), blueprint.state().stream().map(it -> it.name()).toList());
+    }
+
+    @Test
+    void initializerOfAnUnusedState_isStillReported() throws Exception {
+        stubErrors();
+
+        lower("""
+                class T implements ReactiveComponent {
+                    @State int a = 1;
+                    @State int b = a;
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_STATE_INIT_READS_FIELD), eq("b"), eq("a"));
     }
 
     @Test
@@ -631,7 +664,7 @@ class ComponentLoweringTest {
                     @State int count = 1;
                     @State int start = START;
                     @State boolean open;
-                    public ReactiveView render() { return null; }
+                    public ReactiveView render() { var a = count; var b = start; var c = open; return null; }
                 }
                 """);
 
@@ -650,7 +683,7 @@ class ComponentLoweringTest {
                 class T implements ReactiveComponent {
                     @State int a = 1;
                     @State int b = a + this.a;
-                    public ReactiveView render() { return null; }
+                    public ReactiveView render() { var x = a; var y = b; return null; }
                 }
                 """);
 
@@ -667,7 +700,7 @@ class ComponentLoweringTest {
                     String label;
                     @State String text = label;
                     T(String label) { this.label = label; }
-                    public ReactiveView render() { return null; }
+                    public ReactiveView render() { var x = text; return null; }
                 }
                 """);
 

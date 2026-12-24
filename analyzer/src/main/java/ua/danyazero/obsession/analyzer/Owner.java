@@ -22,6 +22,7 @@ public class Owner {
     private final Map<VariableElement, Expression> constants = new HashMap<>();
     private final Set<VariableElement> derived = new HashSet<>();
     private final Map<String, Action> actions = new LinkedHashMap<>();
+    private final Set<String> usedState = new HashSet<>();
     private int synthetics;
 
     public Owner(String qualifiedName, boolean isReactive) {
@@ -31,6 +32,14 @@ public class Owner {
 
     public int showSlot(String name) {
         return shownSlots.merge(name, 1, Integer::sum);
+    }
+
+    public void useState(String name) {
+        usedState.add(name);
+    }
+
+    public boolean usesState(String name) {
+        return usedState.contains(name);
     }
 
     public void declareConstant(VariableElement local, Expression value) {
