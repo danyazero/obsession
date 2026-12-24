@@ -6,6 +6,7 @@ import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.generator.names.PageFiles;
 
 import java.util.List;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -121,6 +122,22 @@ public class JavaPageShellTest {
                         ctx.text(self.name);
                         ctx.write(C2);
                     }
+                """), printed);
+    }
+
+    @Test
+    void localOfTheHead_isDeclaredBeforeTheMarkupThatReadsIt() {
+        var type = TypeRef.declared("java.lang", "String");
+        var title = element("title", TagKind.NORMAL, List.of(), new TextNode(new VariableExpression("t", VariableKind.DERIVED, Position.NONE), Position.NONE));
+        var head = new HeadNode(List.of(new LetExpression(
+                List.of(new LocalBinding("t", type, type, state("name"), Position.NONE)), title, Position.NONE)), Position.NONE);
+
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES);
+
+        assertTrue(printed.contains("""
+                        String t$ = self.name;
+                        ctx.write(C1);
+                        ctx.text(t$);
                 """), printed);
     }
 

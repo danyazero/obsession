@@ -13,6 +13,7 @@ import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HeadNode;
 import ua.danyazero.obsession.blueprint.expression.IfStatement;
+import ua.danyazero.obsession.blueprint.expression.LetExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
 import ua.danyazero.obsession.linker.closure.Closure;
@@ -96,6 +97,7 @@ public final class HeadStage {
                 reportUnsupported(page, condition.left(), diagnostics);
                 reportUnsupported(page, condition.right(), diagnostics);
             }
+            case LetExpression let -> reportUnsupported(page, let.body(), diagnostics);
             case TextNode ignored -> { }
             case ComponentReference ignored -> { }
             case LiteralExpression literal when literal.kind() == LiteralKind.NULL -> { }

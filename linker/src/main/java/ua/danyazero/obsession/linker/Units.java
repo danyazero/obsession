@@ -3,6 +3,7 @@ package ua.danyazero.obsession.linker;
 import ua.danyazero.obsession.blueprint.ComponentUnit;
 import ua.danyazero.obsession.blueprint.HeadUnit;
 import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.Frame;
@@ -30,6 +31,13 @@ public class Units {
         return switch (unit) {
             case ComponentUnit component -> component.blueprint().sourceFile();
             case HeadUnit head -> head.blueprint().sourceFile();
+        };
+    }
+
+    public static List<PropField> propsOf(Unit unit) {
+        return switch (unit) {
+            case ComponentUnit component -> component.blueprint().props();
+            case HeadUnit head -> head.blueprint().props();
         };
     }
 

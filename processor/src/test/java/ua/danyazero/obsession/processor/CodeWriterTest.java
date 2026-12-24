@@ -1870,6 +1870,57 @@ public class CodeWriterTest {
         assertTrue(result.generatedSource("OpenGraph$$Renderer").isEmpty());
     }
 
+    static List<Arguments> headValues = List.of(
+            argumentSet("null", "new Seo(null)", "String title$ = null;"),
+            argumentSet("null in a branch", "on ? new Seo(null) : null", "String title$ = null;"),
+            argumentSet("null next to another null", "new Seo(null), new Seo(null)", "String title1$ = null;"),
+            argumentSet("int to double", "new Half(count)", "double x$ = self.count;"),
+            argumentSet("int to double through a component", "new Outer(count)", "double x$ = self.count;"),
+            argumentSet("local variable", "new Local()", "double h$ = 1;")
+    );
+
+    @ParameterizedTest
+    @FieldSource("headValues")
+    void valueOfAnotherTypeInTheHead_isDeclaredWithTheTypeOfItsTarget(String head, String declaration) {
+        var result = Compilation.run(processor, HEADER + """
+                import static ua.danyazero.obsession.api.elements.HeadElements.headOf;
+                import static ua.danyazero.obsession.api.elements.HeadElements.meta;
+                import ua.danyazero.obsession.api.Head;
+                @ua.danyazero.obsession.api.Page(path = "/", title = "Home")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    @State boolean on;
+                    @Head HeadView head() { return headOf(%s); }
+                    public ReactiveView render() { return div(); }
+                }
+                class Seo implements HeadComponent {
+                    String title;
+                    Seo(String title) { this.title = title; }
+                    public HeadView render() { return headOf(meta(it -> it.content(title == null ? "Tasks" : title.trim()))); }
+                }
+                class Half implements HeadComponent {
+                    double x;
+                    Half(double x) { this.x = x; }
+                    public HeadView render() { return headOf(meta(it -> it.content(x / 2 > 0.4 ? "yes" : "no"))); }
+                }
+                class Outer implements HeadComponent {
+                    double x;
+                    Outer(double x) { this.x = x; }
+                    public HeadView render() { return headOf(new Half(x)); }
+                }
+                class Local implements HeadComponent {
+                    public HeadView render() {
+                        double h = 1;
+                        return headOf(meta(it -> it.content(h / 2 > 0.4 ? "yes" : "no")));
+                    }
+                }
+                """.formatted(head));
+
+        assertEquals(List.of(), result.errors());
+        var shell = result.generatedSource("Home$$Page").orElseThrow();
+        assertTrue(shell.contains(declaration), shell);
+    }
+
     @Test
     void serverHandler_getsItsActionsClass_theActionIndex_andACallInTheBundle() throws IOException {
         var result = Compilation.run(processor, HEADER + """

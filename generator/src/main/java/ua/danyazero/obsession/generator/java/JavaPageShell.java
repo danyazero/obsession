@@ -7,6 +7,7 @@ import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HeadNode;
+import ua.danyazero.obsession.blueprint.expression.LetExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
@@ -169,9 +170,17 @@ public class JavaPageShell {
             case ElementNode element -> element(element);
             case TextNode text -> text(text.value());
             case ConditionExpression condition -> condition(condition);
+            case LetExpression let -> let(let);
             case LiteralExpression literal when literal.kind() == LiteralKind.NULL -> { }
             default -> throw new IllegalArgumentException("The head of a page cannot contain " + node.getClass().getSimpleName());
         }
+    }
+
+    private void let(LetExpression let) {
+        for (var local : let.bindings()) {
+            java.line(java.type(local.type()) + " " + JavaExpressions.name(local.name()) + " = " + expressions.print(local.value()) + ";");
+        }
+        head(let.body());
     }
 
     private void element(ElementNode element) {

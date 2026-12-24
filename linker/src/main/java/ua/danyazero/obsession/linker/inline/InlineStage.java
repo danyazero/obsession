@@ -255,12 +255,10 @@ public class InlineStage {
     }
 
     private static List<LocalBinding> declareConverted(ComponentReference reference, Unit target, Map<String, Expression> values, Set<String> names) {
-        if (!(target instanceof ComponentUnit(var component))) return List.of();
-
         var valueTypes = valueTypesOf(reference);
-        var read = propsReadIn(component.view());
+        var read = propsReadIn(viewOf(target));
         var locals = new ArrayList<LocalBinding>();
-        for (var prop : component.props()) {
+        for (var prop : propsOf(target)) {
             if (!read.contains(prop.name())) continue;
 
             var valueType = valueTypes.get(prop.name());
