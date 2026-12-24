@@ -54,6 +54,16 @@ describe("HandlerStatus", () => {
         expect(status.details("app.ValidationException")).toBeNull();
     });
 
+    test("gives no message for a failure without a message, but is failed", () => {
+        const status = new HandlerStatus("save");
+
+        status.fail(new JavaException(null, INVALID));
+
+        expect(status.error()).toBeNull();
+        expect(status.failed()).toBe(true);
+        expect(status.failedWith("app.ValidationException")).toBe(true);
+    });
+
     test("removes the error on clear, and keeps the pending call", () => {
         const status = new HandlerStatus("save");
         status.enter();

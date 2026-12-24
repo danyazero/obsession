@@ -70,4 +70,12 @@ describe("JavaException", () => {
     test("has no details if the exception does not give them", () => {
         expect(new JavaException("No", INVALID).details).toBeUndefined();
     });
+
+    test("has a null message if the exception has none", () => {
+        expect(new JavaException(null, INVALID).message).toBeNull();
+    });
+
+    test("shows the message in the stack", () => {
+        expect(new JavaException("Title is too long", INVALID).stack).toContain("Title is too long");
+    });
 });

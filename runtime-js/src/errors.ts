@@ -2,8 +2,9 @@ export class JavaException extends Error {
     readonly types: readonly string[];
     readonly details: unknown;
 
-    constructor(message: string, types: readonly string[], details?: unknown) {
-        super(message);
+    constructor(message: string | null, types: readonly string[], details?: unknown) {
+        super(message ?? undefined);
+        this.message = message as string;
         this.name = "JavaException";
         this.types = Object.freeze([...types]);
         this.details = details;

@@ -94,12 +94,12 @@ describe("call", () => {
         expect(outcome.exception.details).toEqual({ field: "title" });
     });
 
-    test("gives an empty message if the exception has none", async () => {
+    test("gives a null message if the exception has none", async () => {
         answer(200, `{"results":[{}],"error":{"at":1,"message":null,"types":["java.lang.IllegalStateException"]}}`);
 
         const { outcome } = await call(null, "k3f9a", runs("Milk"));
 
-        expect(outcome.kind === "failed" && outcome.exception.message).toBe("");
+        expect(outcome.kind === "failed" && outcome.exception.message).toBeNull();
     });
 });
 

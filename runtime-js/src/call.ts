@@ -103,7 +103,7 @@ function read(json: unknown, size: number): Outcome | null {
     if (error.message !== null && typeof error.message !== "string") return null;
     if (!Array.isArray(error.types) || !error.types.every(type => typeof type === "string")) return null;
 
-    const exception = new JavaException(error.message ?? "", error.types, error.details);
+    const exception = new JavaException(error.message, error.types, error.details);
     return { kind: "failed", results, exception };
 }
 
