@@ -107,6 +107,7 @@ public class JavaExpressions {
             case BOOLEAN, INT -> String.valueOf(value);
             case LONG -> value + "L";
             case DOUBLE -> doubleLiteral((Double) value);
+            case CHAR -> "(char) " + (int) String.valueOf(value).charAt(0);
             case STRING -> JavaWriter.string(String.valueOf(value));
         };
     }

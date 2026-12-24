@@ -50,7 +50,7 @@ class PlaceLowering {
 
         return VariableLowering.placeKindOf(field)
                 .map(kind -> {
-                    if (kind == VariableKind.STATE) at.owner().useState(field.getSimpleName().toString());
+                    if (kind == VariableKind.STATE) at.owner().useField(field.getSimpleName().toString());
                     return new VariableExpression(field.getSimpleName().toString(), kind, javac.positionOf(at.path()));
                 });
     }

@@ -504,7 +504,7 @@ public class InlineStageTest {
         var argument = new Argument(valueType, valueType, TITLE, List.of(new Target.Prop("x")));
         var inlined = inline("app.Home",
                 component("app.Home", ref("app.Half", 5, argument)),
-                withProp("app.Half", new PropField("x", fieldType, false), text(prop("x"))));
+                withProp("app.Half", new PropField("x", fieldType, false, null), text(prop("x"))));
 
         var expected = isDeclared
                 ? new LetExpression(List.of(new LocalBinding("x", fieldType, valueType, TITLE, at(5))), div(text(derived("x", 5))), at(5))

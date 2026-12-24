@@ -255,7 +255,7 @@ public class JsExpressions {
             case NULL -> "null";
             case BOOLEAN, INT, LONG -> String.valueOf(value);
             case DOUBLE -> doubleLiteral((Double) value);
-            case STRING -> JsWriter.string(String.valueOf(value));
+            case CHAR, STRING -> JsWriter.string(String.valueOf(value));
         };
     }
 
@@ -463,7 +463,7 @@ public class JsExpressions {
     }
 
     private static Expression argument(Expression value) {
-        return value instanceof ParenthesisExpression parenthesis ? argument(parenthesis.expression()) : value;
+        return value instanceof ParenthesisExpression(Expression expression) ? argument(expression) : value;
     }
 
     private void standardCall(JsWriter js, StandardCall call) {

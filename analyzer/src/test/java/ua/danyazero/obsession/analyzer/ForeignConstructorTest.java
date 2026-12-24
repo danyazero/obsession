@@ -42,7 +42,7 @@ public class ForeignConstructorTest {
 
     private static final ComponentBlueprint BADGE = new ComponentBlueprint(
             "lib.Badge", "Badge", "Badge.java", false, null, null, List.of(),
-            List.of(new PropField("label", TypeRef.declared("java.lang", "String"), false), new PropField("size", new TypeRef.Primitive(PrimitiveKind.INT), false)),
+            List.of(new PropField("label", TypeRef.declared("java.lang", "String"), false, null), new PropField("size", new TypeRef.Primitive(PrimitiveKind.INT), false, null)),
             List.of(LABEL, LABEL_AND_SIZE), List.of(), List.of(), Expression.ERROR);
 
     @TempDir
@@ -101,7 +101,7 @@ public class ForeignConstructorTest {
         var props = constructors.propsOf(fx.elements.getTypeElement("lib.Badge"));
 
         assertEquals(List.of("label", "size"), List.copyOf(props.keySet()));
-        assertEquals(new PropField("size", new TypeRef.Primitive(PrimitiveKind.INT), false), props.get("size"));
+        assertEquals(new PropField("size", new TypeRef.Primitive(PrimitiveKind.INT), false, null), props.get("size"));
     }
 
     @Test

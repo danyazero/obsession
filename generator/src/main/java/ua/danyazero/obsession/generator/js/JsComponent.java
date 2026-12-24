@@ -6,7 +6,6 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
-import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.generator.names.JsNames;
 import ua.danyazero.obsession.generator.names.UnitName;
 import ua.danyazero.obsession.plan.*;
@@ -38,7 +37,7 @@ public class JsComponent {
         if (created && unit.kind() == UnitKind.COMPONENT && !component.state().isEmpty()) {
             var values = new StringJoiner(", ", "(z) => ({ ", ", ...z })");
             for (var field : component.state()) {
-                values.add(field.name() + ": " + initial(field));
+                values.add(field.name() + ": " + expressions.value(field.value()));
             }
             tail += ", " + values;
         }
@@ -437,28 +436,6 @@ public class JsComponent {
         if (item != null && readsOnly(item, refs)) return BindingMode.ITEM_PATCH;
 
         return BindingMode.EFFECT;
-    }
-
-    private String initial(StateField field) {
-        if (field.init() != null) {
-            return expressions.value(field.init());
-        }
-
-        return switch (field.type()) {
-            case TypeRef.Primitive(var kind) -> switch (kind) {
-                case BOOLEAN -> "false";
-                case CHAR -> JsWriter.string("\0");
-                case BYTE, SHORT, INT, LONG, FLOAT, DOUBLE -> "0";
-            };
-            case TypeRef.Declared ignored -> "null";
-            case TypeRef.Array ignored -> "null";
-            case TypeRef.Wildcard ignored -> throw notAStateType(field);
-            case TypeRef.Null ignored -> throw notAStateType(field);
-        };
-    }
-
-    private static IllegalArgumentException notAStateType(StateField field) {
-        return new IllegalArgumentException("The state " + field.name() + " cannot have the type " + field.type().text());
     }
 
     private String hashOf(String component) {

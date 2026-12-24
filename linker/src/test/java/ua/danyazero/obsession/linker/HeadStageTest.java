@@ -128,7 +128,7 @@ public class HeadStageTest {
         var nothing = new LiteralExpression(null, LiteralKind.NULL, at(12));
         var argument = new Argument(string, new TypeRef.Null(), nothing, List.of(new Target.Prop("title")));
         var titled = new HeadUnit(new HeadBlueprint("app.Titled", "Titled", "Titled.java",
-                List.of(new PropField("title", string, false)), List.of(), headOf(text(prop("title")))));
+                List.of(new PropField("title", string, false, null)), List.of(), headOf(text(prop("title")))));
 
         var result = Linker.link("app.Product", source(page("app.Product", "", headOf(ref("app.Titled", 12, argument))), titled));
 

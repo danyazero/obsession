@@ -51,6 +51,6 @@ public class FieldReads extends TreePathScanner<Void, List<TreePath>> {
         return element instanceof VariableElement variable
                 && variable.getKind() == ElementKind.FIELD
                 && !variable.getModifiers().contains(Modifier.STATIC)
-                &&owner.equals(variable.getEnclosingElement());
+                && owner.equals(variable.getEnclosingElement());
     }
 }

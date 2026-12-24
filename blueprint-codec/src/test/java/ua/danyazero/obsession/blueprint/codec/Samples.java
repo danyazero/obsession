@@ -210,7 +210,7 @@ final class Samples {
     static ComponentUnit unitWith(Expression view) {
         return new ComponentUnit(new ComponentBlueprint("app.Counter", "Counter", "Counter.java", true, new PageConfig("/", "Counter", "uk"), null,
                 List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), ONE), new StateField("later", new TypeRef.Primitive(PrimitiveKind.INT), null)),
-                List.of(new PropField("label", TypeRef.declared("java.lang", "String"), false), new PropField("names", new TypeRef.Array(TypeRef.declared("java.lang", "String")), false), new PropField("onDone", TypeRef.declared("java.util.function", "Consumer", new TypeRef.Wildcard(WildcardBound.SUPER, TypeRef.declared("app", "Task"))), true)),
+                List.of(new PropField("label", TypeRef.declared("java.lang", "String"), false, new LiteralExpression("none", LiteralKind.STRING, AT)), new PropField("names", new TypeRef.Array(TypeRef.declared("java.lang", "String")), false, null), new PropField("onDone", TypeRef.declared("java.util.function", "Consumer", new TypeRef.Wildcard(WildcardBound.SUPER, TypeRef.declared("app", "Task"))), true, null)),
                 CONSTRUCTORS,
                 List.of(new Loader("load", List.of("app.TaskService", "app.Clock"))),
                 List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1),

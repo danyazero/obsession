@@ -178,7 +178,7 @@ class HeadLoweringTest {
         var blueprint = LoweredUnits.headOf(components.lower(type));
 
         assertEquals("OpenGraph", blueprint.qualifiedName());
-        assertEquals(List.of(new PropField("title", TypeRef.declared("java.lang", "String"), false)), blueprint.props());
+        assertEquals(List.of(new PropField("title", TypeRef.declared("java.lang", "String"), false, null)), blueprint.props());
         assertEquals(1, blueprint.constructors().size());
         var view = assertInstanceOf(HeadNode.class, blueprint.view());
         assertEquals("meta", assertInstanceOf(ElementNode.class, view.children().getFirst()).tag());

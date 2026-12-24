@@ -55,19 +55,6 @@ public final class Constructors {
         return propsByOwner.computeIfAbsent(owner, this::collectProps);
     }
 
-    private Map<String, PropField> collectProps(TypeElement owner) {
-        if (isForeign(owner)) return foreignProps(owner);
-        var fromParameters = propFields(of(owner));
-        var props = new LinkedHashMap<String, PropField>();
-
-        for (var field : ElementFilter.fieldsIn(owner.getEnclosedElements())) {
-            var name = nameOf(field);
-            if (fromParameters.contains(name)) props.put(name, prop(field));
-        }
-
-        return Collections.unmodifiableMap(props);
-    }
-
     public Optional<ConstructorBinding> bindingOf(ExecutableElement constructor) {
         if (constructor.getEnclosingElement() instanceof TypeElement owner && isForeign(owner)) {
             return foreignBindingOf(constructor, owner);
@@ -100,6 +87,19 @@ public final class Constructors {
         return sourceBindingOf(constructor).parameters().stream()
                 .flatMap(parameter -> parameter.targets().stream())
                 .anyMatch(target -> target.field().equals(nameOf(field)));
+    }
+
+    private Map<String, PropField> collectProps(TypeElement owner) {
+        if (isForeign(owner)) return foreignProps(owner);
+        var fromParameters = propFields(of(owner));
+        var props = new LinkedHashMap<String, PropField>();
+
+        for (var field : ElementFilter.fieldsIn(owner.getEnclosedElements())) {
+            var name = nameOf(field);
+            if (fromParameters.contains(name)) props.put(name, prop(field));
+        }
+
+        return Collections.unmodifiableMap(props);
     }
 
     private Optional<ConstructorBinding> foreignBindingOf(ExecutableElement constructor, TypeElement owner) {
@@ -219,7 +219,7 @@ public final class Constructors {
     }
 
     private PropField prop(VariableElement field) {
-        return new PropField(nameOf(field), javac.typeRefOf(field.asType()), isCallback(field));
+        return new PropField(nameOf(field), javac.typeRefOf(field.asType()), isCallback(field), null);
     }
 
     private boolean isFunctionalInterface(TypeMirror type) {

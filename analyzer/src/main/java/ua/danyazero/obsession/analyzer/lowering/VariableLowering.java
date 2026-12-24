@@ -63,7 +63,10 @@ public class VariableLowering {
     }
 
     private VariableExpression read(String name, VariableKind kind, Scope scope) {
-        if (kind == VariableKind.STATE) scope.owner().useState(name);
+        switch (kind) {
+            case STATE, PROP, REACTIVE_PROP -> scope.owner().useField(name);
+            case BOUND, FIELD, DERIVED, LOOP_ITEM, LOCAL, EVENT -> { }
+        }
 
         return new VariableExpression(name, kind, javac.positionOf(scope.path()));
     }

@@ -177,6 +177,31 @@ class ComponentLoweringTest {
     }
 
     @Test
+    void initializerOfAPropThatTheViewReads_isKept() throws Exception {
+        var blueprint = lower("""
+                class T implements ReactiveComponent {
+                    String label = "new";
+                    String hint = "none";
+                    int size;
+                    Object unread = new Object();
+                    T(String label) { this.label = label; }
+                    T(String label, String hint, int size, Object unread) {
+                        this.label = label;
+                        this.hint = hint;
+                        this.size = size;
+                        this.unread = unread;
+                    }
+                    public ReactiveView render() { var a = label; var b = hint; var c = size; return null; }
+                }
+                """);
+
+        var inits = blueprint.props().stream().filter(it -> it.initializer() != null).toList();
+        assertEquals(List.of("label", "hint", "size", "unread"), blueprint.props().stream().map(it -> it.name()).toList());
+        assertEquals(List.of("label", "hint"), inits.stream().map(it -> it.name()).toList());
+        assertEquals(List.of("new", "none"), inits.stream().map(it -> assertInstanceOf(LiteralExpression.class, it.initializer()).value()).toList());
+    }
+
+    @Test
     void noStateFields_givesEmptyState() throws Exception {
         var blueprint = lower("""
                 class T implements StaticComponent {
@@ -198,7 +223,7 @@ class ComponentLoweringTest {
                 }
                 """);
 
-        assertEquals(List.of(new PropField("label", TypeRef.declared("java.lang", "String"), false)), blueprint.props());
+        assertEquals(List.of(new PropField("label", TypeRef.declared("java.lang", "String"), false, null)), blueprint.props());
     }
 
     @Test
@@ -668,11 +693,11 @@ class ComponentLoweringTest {
                 }
                 """);
 
-        var count = assertInstanceOf(LiteralExpression.class, blueprint.state().get(0).init());
-        var start = assertInstanceOf(LiteralExpression.class, blueprint.state().get(1).init());
+        var count = assertInstanceOf(LiteralExpression.class, blueprint.state().get(0).initializer());
+        var start = assertInstanceOf(LiteralExpression.class, blueprint.state().get(1).initializer());
         assertEquals(List.of(1, LiteralKind.INT), List.of(count.value(), count.kind()));
         assertEquals(List.of(5, LiteralKind.INT), List.of(start.value(), start.kind()));
-        assertNull(blueprint.state().get(2).init());
+        assertNull(blueprint.state().get(2).initializer());
     }
 
     @Test
@@ -687,7 +712,7 @@ class ComponentLoweringTest {
                 }
                 """);
 
-        assertTrue(blueprint.state().get(1).init().isError());
+        assertTrue(blueprint.state().get(1).initializer().isError());
         verify(diagnostics, times(2)).error(any(), eq(ErrorCode.COMPONENT_STATE_INIT_READS_FIELD), eq("b"), eq("a"));
     }
 
@@ -704,7 +729,7 @@ class ComponentLoweringTest {
                 }
                 """);
 
-        assertTrue(blueprint.state().getFirst().init().isError());
+        assertTrue(blueprint.state().getFirst().initializer().isError());
         verify(diagnostics).error(any(), eq(ErrorCode.COMPONENT_STATE_INIT_READS_FIELD), eq("text"), eq("label"));
     }
 

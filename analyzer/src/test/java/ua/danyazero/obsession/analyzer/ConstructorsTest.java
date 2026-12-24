@@ -309,7 +309,7 @@ class ConstructorsTest {
                 T(String label, int count) { this.label = label; this.count = count; }
                 """).props();
 
-        assertEquals(Map.of("label", new PropField("label", TypeRef.declared("java.lang", "String"), false)), props);
+        assertEquals(Map.of("label", new PropField("label", TypeRef.declared("java.lang", "String"), false, null)), props);
     }
 
     @Test
@@ -321,8 +321,8 @@ class ConstructorsTest {
                 """).props();
 
         assertEquals(List.of("onClick", "label"), List.copyOf(props.keySet()));
-        assertEquals(new PropField("onClick", TypeRef.declared("java.lang", "Runnable"), true), props.get("onClick"));
-        assertEquals(new PropField("label", TypeRef.declared("java.lang", "String"), false), props.get("label"));
+        assertEquals(new PropField("onClick", TypeRef.declared("java.lang", "Runnable"), true, null), props.get("onClick"));
+        assertEquals(new PropField("label", TypeRef.declared("java.lang", "String"), false, null), props.get("label"));
     }
 
     @Test
@@ -345,7 +345,7 @@ class ConstructorsTest {
                 T(String label) { this.label = label; }
                 """);
 
-        assertEquals(new PropField("label", TypeRef.declared("java.lang", "String"), false),
+        assertEquals(new PropField("label", TypeRef.declared("java.lang", "String"), false, null),
                 compiled.constructors().propOf(compiled.owner(), "label").orElseThrow());
         assertTrue(compiled.constructors().propOf(compiled.owner(), "internal").isEmpty());
     }
@@ -357,7 +357,7 @@ class ConstructorsTest {
                 T(Runnable onClick) { this.onClick = onClick; }
                 """);
 
-        assertEquals(new PropField("onClick", TypeRef.declared("java.lang", "Runnable"), true),
+        assertEquals(new PropField("onClick", TypeRef.declared("java.lang", "Runnable"), true, null),
                 compiled.constructors().propOf(compiled.owner(), "onClick").orElseThrow());
     }
 

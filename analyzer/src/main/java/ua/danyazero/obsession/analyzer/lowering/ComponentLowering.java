@@ -42,12 +42,12 @@ public class ComponentLowering {
     private final Diagnostics diagnostics;
 
     public ComponentLowering(
-        Javac javac,
-        ViewLowering views,
-        ValueLowering values,
-        Styles styles,
-        Constructors constructors,
-        Diagnostics diagnostics
+            Javac javac,
+            ViewLowering views,
+            ValueLowering values,
+            Styles styles,
+            Constructors constructors,
+            Diagnostics diagnostics
     ) {
         this.javac = javac;
         this.views = views;
@@ -77,18 +77,18 @@ public class ComponentLowering {
         checks.reportComponent(type);
 
         return new ComponentBlueprint(
-            unit.getQualifiedName(),
-            type.getSimpleName().toString(),
-            javac.fileOf(type),
-            unit.isReactive(),
-            pageOf(type),
-            pageHeadOf(type),
-            stateOf(type, unit),
-            propsOf(type),
-            constructors.of(type),
-            loaders.lower(type),
-            styles.rulesOf(unit.getQualifiedName()),
-            view
+                unit.getQualifiedName(),
+                type.getSimpleName().toString(),
+                javac.fileOf(type),
+                unit.isReactive(),
+                pageOf(type),
+                pageHeadOf(type),
+                stateOf(type, unit),
+                propsOf(type, unit),
+                constructors.of(type),
+                loaders.lower(type),
+                styles.rulesOf(unit.getQualifiedName()),
+                view
         );
     }
 
@@ -99,18 +99,18 @@ public class ComponentLowering {
         checks.reportHead(type);
 
         return new HeadBlueprint(
-            unit.getQualifiedName(),
-            type.getSimpleName().toString(),
-            javac.fileOf(type),
-            propsOf(type),
-            constructors.of(type),
-            view
+                unit.getQualifiedName(),
+                type.getSimpleName().toString(),
+                javac.fileOf(type),
+                propsOf(type, unit),
+                constructors.of(type),
+                view
         );
     }
 
     public boolean isComponent(TypeElement type) {
         return javac.isAssignable(type.asType(), REACTIVE_COMPONENT)
-            || javac.isAssignable(type.asType(), STATIC_COMPONENT);
+               || javac.isAssignable(type.asType(), STATIC_COMPONENT);
     }
 
     public boolean isHeadComponent(TypeElement type) {
@@ -160,13 +160,13 @@ public class ComponentLowering {
 
     private List<StateField> stateOf(TypeElement type, Owner unit) {
         return ElementFilter.fieldsIn(type.getEnclosedElements()).stream()
-            .filter(it -> it.getAnnotation(State.class) != null)
-            .map(it -> state(type, it, unit))
-            .filter(it -> unit.usesState(it.name()))
-            .toList();
+                .filter(it -> it.getAnnotation(State.class) != null)
+                .map(it -> state(type, it, unit))
+                .filter(it -> unit.usesField(it.name()))
+                .toList();
     }
 
-    private Expression initOf(TypeElement type, VariableElement field, Owner unit) {
+    private Expression initializerOf(TypeElement type, VariableElement field, Owner unit) {
         var path = javac.pathOf(field);
         if (
                 !(path.getLeaf() instanceof VariableTree declaration)
@@ -187,11 +187,29 @@ public class ComponentLowering {
             return Expression.ERROR;
         }
 
-        return values.lower(declaration.getInitializer(), new Scope(unit, path));
+        return values.lowerAssigned(declaration.getInitializer(), field.asType(), new Scope(unit, path));
     }
 
-    private List<PropField> propsOf(TypeElement type) {
-        return List.copyOf(constructors.propsOf(type).values());
+    private List<PropField> propsOf(TypeElement type, Owner unit) {
+        var props = new ArrayList<PropField>();
+        for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
+            constructors.propOf(type, field.getSimpleName().toString())
+                    .map(prop -> prop.withInitializer(propInitializer(type, field, unit)))
+                    .ifPresent(props::add);
+        }
+
+        return props;
+    }
+
+    private Expression propInitializer(TypeElement type, VariableElement field, Owner unit) {
+        var name = field.getSimpleName().toString();
+        if (!unit.usesField(name)) return null;
+
+        var initializer = initializerOf(type, field, unit);
+
+        return isListWithoutOwner(field, initializer)
+                ? diagnostics.error(javac.pathOf(field), ErrorCode.VALUE_LIST_WITHOUT_OWNER, name)
+                : initializer;
     }
 
     private Expression viewOf(TypeElement type, Owner unit) {
@@ -217,7 +235,7 @@ public class ComponentLowering {
         return new StateField(
                 field.getSimpleName().toString(),
                 javac.typeRefOf(field.asType()),
-                initOf(type, field, unit)
+                initializerOf(type, field, unit)
         );
     }
 
@@ -247,6 +265,10 @@ public class ComponentLowering {
                 .filter(it -> it.getParameters().isEmpty())
                 .filter(it -> !it.getModifiers().contains(Modifier.ABSTRACT))
                 .findFirst();
+    }
+
+    private boolean isListWithoutOwner(VariableElement field, Expression initializer) {
+        return initializer != null && !initializer.isError() && javac.isReactiveList(field.asType()) && !ListLowering.hasOwner(initializer);
     }
 
     private boolean isReactive(TypeElement type) {

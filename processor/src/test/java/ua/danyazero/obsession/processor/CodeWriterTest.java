@@ -2450,6 +2450,37 @@ public class CodeWriterTest {
     }
 
     @Test
+    void initializerOfAnUnsetProp_thatCannotRunInTheBrowser_isReported() {
+        var field = Compilation.run(new ObsessionProcessor(), HEADER + unsetProp("div(new Child(\"a\"))", "", "String x = label;", "x"));
+        var list = Compilation.run(new ObsessionProcessor(), HEADER + unsetProp("div(new Child(\"a\"))", "", "ReactiveList<Item> x = ReactiveList.of();", "x.size()"));
+
+        assertTrue(field.errors().toString().contains("OBS-COMPONENT-STATE-INIT-READS-FIELD"), field.errors().toString());
+        assertTrue(list.errors().toString().contains("OBS-VALUE-LIST-WITHOUT-OWNER"), list.errors().toString());
+    }
+
+    private static String unsetProp(String home, String state, String field, String text) {
+        var type = field.substring(0, field.indexOf(" x"));
+        return """
+                import ua.danyazero.obsession.api.list.ReactiveList;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State boolean on;
+                    @State ReactiveList<Item> items;
+                    public ReactiveView render() { return %s; }
+                }
+                record Item(int id, String name) { }
+                class Child implements ReactiveComponent {
+                    %s
+                    String label;
+                    %s
+                    Child(String label) { this.label = label; }
+                    Child(String label, %s x) { this.label = label; this.x = x; }
+                    public ReactiveView render() { %sreturn div(Text.of(label), Text.of(%s)); }
+                }
+                """.formatted(home, state, field, type, read(state), text);
+    }
+
+    @Test
     void stateThatTheViewDoesNotUse_isNeitherWrittenByTheServerNorCreatedInTheBrowser() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/")

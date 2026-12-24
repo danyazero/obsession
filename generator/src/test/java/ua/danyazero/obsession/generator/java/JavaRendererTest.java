@@ -96,7 +96,7 @@ public class JavaRendererTest {
 
     @Test
     void componentWithoutState_writesAnEmptyStateWriter() {
-        var component = component("app.Logo", null, List.of(), List.of(new PropField("title", TypeRef.declared("java.lang", "String"), false)));
+        var component = component("app.Logo", null, List.of(), List.of(new PropField("title", TypeRef.declared("java.lang", "String"), false, null)));
         var plan = unit("app.Logo", new PlainElement("img", TagKind.VOID, List.of(attribute("alt", string("Logo"), AttributeKind.VALUE)), List.of(), List.of()));
 
         assertEquals("""
@@ -157,8 +157,8 @@ public class JavaRendererTest {
     @Test
     void page_writesItsProps_butNotItsCallbacks() {
         var component = component("app.Home", new PageConfig("/", "Home", "en"), List.of(state("count")), List.of(
-                new PropField("user", TypeRef.declared("java.lang", "String"), false),
-                new PropField("onSave", TypeRef.declared("java.lang", "Runnable"), true)));
+                new PropField("user", TypeRef.declared("java.lang", "String"), false, null),
+                new PropField("onSave", TypeRef.declared("java.lang", "Runnable"), true, null)));
         var plan = unit("app.Home", new PlainElement("main", TagKind.NORMAL, List.of(), List.of(), List.of()));
 
         assertEquals("""
