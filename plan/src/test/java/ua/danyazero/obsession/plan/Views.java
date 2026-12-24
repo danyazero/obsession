@@ -71,7 +71,7 @@ public class Views {
     }
 
     static Argument content(String prop, Expression value) {
-        return new Argument(TypeRef.OBJECT, value, List.of(new Target.Prop(prop)));
+        return new Argument(TypeRef.OBJECT, TypeRef.OBJECT, value, List.of(new Target.Prop(prop)));
     }
 
     static LiteralExpression nothing() {

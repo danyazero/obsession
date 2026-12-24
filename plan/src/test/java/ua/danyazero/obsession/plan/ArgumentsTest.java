@@ -89,6 +89,6 @@ public class ArgumentsTest {
     }
 
     private static Argument argument(TypeRef type, Expression value, Target... targets) {
-        return new Argument(type, value, List.of(targets));
+        return new Argument(type, type, value, List.of(targets));
     }
 }

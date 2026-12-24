@@ -185,7 +185,7 @@ public class ExpressionMapper {
 
     private static LetExpression let(Function<Expression, Expression> f, LetExpression let) {
         var bindings = let.bindings().stream()
-                .map(it -> new LocalBinding(it.name(), it.type(), f.apply(it.value()), it.position()))
+                .map(it -> new LocalBinding(it.name(), it.type(), it.valueType(), f.apply(it.value()), it.position()))
                 .toList();
 
         return new LetExpression(bindings, f.apply(let.body()), let.position());
@@ -246,7 +246,7 @@ public class ExpressionMapper {
 
     private static ComponentReference reference(Function<Expression, Expression> f, ComponentReference reference) {
         var arguments = reference.arguments().stream()
-                .map(it -> new Argument(it.type(), f.apply(it.value()), it.targets()))
+                .map(it -> new Argument(it.type(), it.valueType(), f.apply(it.value()), it.targets()))
                 .toList();
 
         return new ComponentReference(reference.qualifiedName(), arguments, reference.position());

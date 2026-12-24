@@ -72,6 +72,26 @@ public class LibraryTest {
             }
             """;
 
+    private static final String PANEL = """
+            package lib.ui;
+            import static ua.danyazero.obsession.api.elements.ReactiveElements.div;
+            import ua.danyazero.obsession.api.component.*;
+            import ua.danyazero.obsession.api.view.*;
+            public class Panel implements ReactiveComponent {
+                public int count;
+                public Panel(int count) { this.count = count; }
+                public ReactiveView render() { return div(new Half(count)); }
+            }
+            """;
+
+    private static final String HOME_WITH_PANEL = HEADER + """
+            @ua.danyazero.obsession.api.Page(path = "/")
+            class Home implements ReactiveComponent {
+                @State int done;
+                public ReactiveView render() { return div(new lib.ui.Panel(done)); }
+            }
+            """;
+
     @TempDir
     Path library;
 
@@ -227,6 +247,37 @@ public class LibraryTest {
         assertTrue(result.generatedSource("Counter$$Renderer").isEmpty());
     }
 
+    @Test
+    void fieldOfALibraryComponentWithANewType_convertsTheValueOfAParentThatWasNotRebuilt() throws IOException {
+        buildLibrary(true, "Half", half("int"));
+        buildLibrary(true, "Panel", PANEL);
+        var parent = Files.readAllBytes(blueprint("lib.ui.Panel"));
+
+        buildLibrary(true, "Half", half("double"));
+        var result = Compilation.run(processor, classpath(), HOME_WITH_PANEL);
+
+        assertArrayEquals(parent, Files.readAllBytes(blueprint("lib.ui.Panel")));
+        assertEquals(List.of(), result.errors());
+        var home = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(home.contains("double x$ = self.done;"), home);
+        assertTrue(home.contains("x$ / 2 > 0.4"), home);
+    }
+
+    private static String half(String type) {
+        return """
+                package lib.ui;
+                import static ua.danyazero.obsession.api.elements.ReactiveElements.div;
+                import ua.danyazero.obsession.api.Text;
+                import ua.danyazero.obsession.api.component.*;
+                import ua.danyazero.obsession.api.view.*;
+                public class Half implements ReactiveComponent {
+                    public %s x;
+                    public Half(int x) { this.x = x; }
+                    public ReactiveView render() { return div(Text.of(x / 2 > 0.4 ? "yes" : "no")); }
+                }
+                """.formatted(type);
+    }
+
     private Path blueprint(String qualifiedName) {
         return library.resolve(BlueprintCodec.path(qualifiedName));
     }
@@ -252,8 +303,8 @@ public class LibraryTest {
         var source = Files.createDirectories(library.resolve("src")).resolve(name + ".java");
         Files.writeString(source, code);
 
-        var arguments = new ArrayList<>(List.of("-d", library.toString(), "-proc:full",
-                "-classpath", System.getProperty("java.class.path")));
+        var arguments = new ArrayList<>(List.of("-d", library.toString(), "-proc:full"));
+        arguments.addAll(classpath());
         if (emit) arguments.add("-Aobsession.emit=true");
 
         var compiler = ToolProvider.getSystemJavaCompiler();

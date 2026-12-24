@@ -28,7 +28,7 @@ public final class Blueprints {
     }
 
     public static Argument arg(String prop, Expression value) {
-        return new Argument(TypeRef.OBJECT, value, List.of(new Target.Prop(prop)));
+        return new Argument(TypeRef.OBJECT, TypeRef.OBJECT, value, List.of(new Target.Prop(prop)));
     }
 
     public static LiteralExpression lit(String text) {

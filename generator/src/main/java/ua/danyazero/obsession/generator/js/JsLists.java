@@ -5,16 +5,28 @@ import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.generator.names.JsNames;
+import ua.danyazero.obsession.plan.LocalPlan;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 
 final class JsLists {
 
     private final JsExpressions expressions;
+    private final Set<String> nullable = new HashSet<>();
 
     JsLists(JsExpressions expressions) {
         this.expressions = expressions;
+    }
+
+    void declare(LocalPlan local) {
+        if (local.isNullableList()) {
+            nullable.add(local.name());
+        } else {
+            nullable.remove(local.name());
+        }
     }
 
     String source(Expression list) {
@@ -121,10 +133,10 @@ final class JsLists {
         };
     }
 
-    private static boolean isNeverNull(Expression list) {
+    private boolean isNeverNull(Expression list) {
         return list instanceof ListQuery
                || list instanceof VariableExpression variable
-                  && (variable.kind() == VariableKind.STATE || variable.kind() == VariableKind.DERIVED);
+                  && (variable.kind() == VariableKind.STATE || variable.kind() == VariableKind.DERIVED && !nullable.contains(variable.name()));
     }
 
     private static IllegalArgumentException notASum(ListSum sum) {

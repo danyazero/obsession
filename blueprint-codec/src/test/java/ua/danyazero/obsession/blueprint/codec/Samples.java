@@ -100,17 +100,17 @@ final class Samples {
                 new ComponentReference(
                         "app.Row",
                         List.of(
-                                new Argument(TypeRef.declared("java.lang", "String"), ONE, List.of(new Target.Prop("label"))),
-                                new Argument(new TypeRef.Primitive(PrimitiveKind.INT), COUNT, List.of(new Target.StateSeed("seed"), new Target.Prop("start"))),
-                                new Argument(new TypeRef.Primitive(PrimitiveKind.INT), ONE, List.of()),
-                                new Argument(TypeRef.declared("java.lang", "String"), new VariableExpression("value", VariableKind.BOUND, AT), List.of(new Target.Bound("text")))
+                                new Argument(TypeRef.declared("java.lang", "String"), TypeRef.declared("java.lang", "String"), ONE, List.of(new Target.Prop("label"))),
+                                new Argument(new TypeRef.Primitive(PrimitiveKind.INT), new TypeRef.Primitive(PrimitiveKind.INT), COUNT, List.of(new Target.StateSeed("seed"), new Target.Prop("start"))),
+                                new Argument(TypeRef.declared("java.lang", "String"), new TypeRef.Null(), ONE, List.of()),
+                                new Argument(TypeRef.declared("java.lang", "String"), TypeRef.declared("java.lang", "String"), new VariableExpression("value", VariableKind.BOUND, AT), List.of(new Target.Bound("text")))
                         ),
                         AT
                 ),
                 new SlotExpression("content", AT),
                 each(),
                 new LetExpression(
-                        List.of(new LocalBinding("open", TypeRef.reactiveList(TypeRef.declared("app", "Task")), listQuery(), AT)),
+                        List.of(new LocalBinding("open", TypeRef.reactiveList(TypeRef.declared("app", "Task")), TypeRef.reactiveList(TypeRef.declared("app", "Task")), listQuery(), AT)),
                         new TextNode(new VariableExpression("open", VariableKind.DERIVED, AT), AT),
                         AT
                 ),

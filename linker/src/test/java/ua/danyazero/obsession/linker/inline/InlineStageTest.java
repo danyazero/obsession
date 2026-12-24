@@ -5,6 +5,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.FieldSource;
 import ua.danyazero.obsession.blueprint.Argument;
+import ua.danyazero.obsession.blueprint.PropField;
+import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.ListStage;
@@ -22,6 +25,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.Severity;
 import ua.danyazero.obsession.linker.closure.ClosureStage;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
 import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
@@ -406,7 +410,7 @@ public class InlineStageTest {
     @Test
     void unboundArgumentOfABoundary_getsTheValueThatTheParentPassed() {
         var counter = new ComponentReference("app.Counter", List.of(
-                new Argument(TypeRef.declared("java.lang", "String"), prop("title"), List.of())), at(2));
+                new Argument(TypeRef.declared("java.lang", "String"), TypeRef.declared("java.lang", "String"), prop("title"), List.of())), at(2));
         var inlined = inline("app.Home",
                 component("app.Home", ref("app.Card", 1, arg("title", lit("t")))),
                 component("app.Card", counter),
@@ -414,7 +418,7 @@ public class InlineStageTest {
 
         var reference = (ComponentReference) ((ElementNode) ((ElementNode) inlined.viewOf("app.Home")).children().getFirst())
                 .children().getFirst();
-        assertEquals(List.of(new Argument(TypeRef.declared("java.lang", "String"), lit("t"), List.of())), reference.arguments());
+        assertEquals(List.of(new Argument(TypeRef.declared("java.lang", "String"), TypeRef.declared("java.lang", "String"), lit("t"), List.of())), reference.arguments());
         assertEquals(List.of(), diagnostics.problems());
     }
 
@@ -486,6 +490,31 @@ public class InlineStageTest {
         assertEquals(List.of("app.Home"), List.copyOf(inlined.views().keySet()));
         assertEquals(div(div(read)), inlined.viewOf("app.Home"));
         assertEquals(List.of(), diagnostics.problems());
+    }
+
+    static List<Arguments> convertedValues = List.of(
+            argumentSet("wider number", new TypeRef.Primitive(PrimitiveKind.INT), new TypeRef.Primitive(PrimitiveKind.DOUBLE), true),
+            argumentSet("null", new TypeRef.Null(), TypeRef.declared("java.lang", "String"), true),
+            argumentSet("same number", new TypeRef.Primitive(PrimitiveKind.INT), new TypeRef.Primitive(PrimitiveKind.INT), false)
+    );
+
+    @ParameterizedTest
+    @FieldSource("convertedValues")
+    void argumentWhoseTypeIsNotTheTypeOfTheField_isDeclaredWithTheTypeOfTheField(TypeRef valueType, TypeRef fieldType, boolean isDeclared) {
+        var argument = new Argument(valueType, valueType, TITLE, List.of(new Target.Prop("x")));
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Half", 5, argument)),
+                withProp("app.Half", new PropField("x", fieldType, false), text(prop("x"))));
+
+        var expected = isDeclared
+                ? new LetExpression(List.of(new LocalBinding("x", fieldType, valueType, TITLE, at(5))), div(text(derived("x", 5))), at(5))
+                : div(text(TITLE));
+        assertEquals(div(expected), inlined.viewOf("app.Home"));
+    }
+
+    private static ComponentUnit withProp(String name, PropField prop, Expression... children) {
+        return new ComponentUnit(new ComponentBlueprint(name, name, "Half.java", false, null, null,
+                List.of(), List.of(prop), List.of(), List.of(), List.of(), div(children)));
     }
 
     @Test
@@ -634,7 +663,7 @@ public class InlineStageTest {
     }
 
     private static Argument place(String field, Expression owner) {
-        return new Argument(TypeRef.declared("java.lang", "String"), owner, List.of(new Target.Bound(field)));
+        return new Argument(TypeRef.declared("java.lang", "String"), TypeRef.declared("java.lang", "String"), owner, List.of(new Target.Bound(field)));
     }
 
     private static VariableExpression bound(String name, int line) {
@@ -662,7 +691,7 @@ public class InlineStageTest {
     }
 
     private static LocalBinding local(String name, Expression value) {
-        return new LocalBinding(name, TypeRef.declared("java.lang", "String"), value, at(1));
+        return new LocalBinding(name, TypeRef.declared("java.lang", "String"), TypeRef.declared("java.lang", "String"), value, at(1));
     }
 
     private static VariableExpression derived(String name, int line) {

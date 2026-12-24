@@ -44,10 +44,10 @@ public class ExpressionMapperTest {
 
     @Test
     void let_keepsItsNamesTypesAndPositions_andMapsTheInitializersAndTheBody() {
-        var let = new LetExpression(List.of(new LocalBinding("open", new TypeRef.Primitive(PrimitiveKind.INT), ONE, at(2))), ONE, at(5));
+        var let = new LetExpression(List.of(new LocalBinding("open", new TypeRef.Primitive(PrimitiveKind.INT), new TypeRef.Primitive(PrimitiveKind.INT), ONE, at(2))), ONE, at(5));
 
         assertEquals(
-                new LetExpression(List.of(new LocalBinding("open", new TypeRef.Primitive(PrimitiveKind.INT), TWO, at(2))), TWO, at(5)),
+                new LetExpression(List.of(new LocalBinding("open", new TypeRef.Primitive(PrimitiveKind.INT), new TypeRef.Primitive(PrimitiveKind.INT), TWO, at(2))), TWO, at(5)),
                 ExpressionMapper.map(let, it -> it == ONE ? TWO : it));
     }
 

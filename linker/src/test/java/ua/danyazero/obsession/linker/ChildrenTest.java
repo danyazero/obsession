@@ -31,8 +31,8 @@ public class ChildrenTest {
     @Test
     void reference_listsItsArguments_inTheOrderOfTheConstructor() {
         var reference = new ComponentReference("app.Row", List.of(
-                new Argument(new TypeRef.Primitive(PrimitiveKind.INT), TWO, List.of(new Target.StateSeed("seed"))),
-                new Argument(TypeRef.declared("java.lang", "String"), ONE, List.of())), at(1));
+                new Argument(new TypeRef.Primitive(PrimitiveKind.INT), new TypeRef.Primitive(PrimitiveKind.INT), TWO, List.of(new Target.StateSeed("seed"))),
+                new Argument(TypeRef.declared("java.lang", "String"), TypeRef.declared("java.lang", "String"), ONE, List.of())), at(1));
 
         assertEquals(List.of(TWO, ONE), Children.of(reference));
     }

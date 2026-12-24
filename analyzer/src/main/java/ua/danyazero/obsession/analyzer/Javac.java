@@ -155,6 +155,7 @@ public class Javac {
             case PrimitiveType primitive -> new TypeRef.Primitive(PrimitiveKind.valueOf(primitive.getKind().name()));
             case IntersectionType intersection -> erasedRefOf(intersection);
             case DeclaredType declared -> declaredRef(declared);
+            case NullType ignored -> new TypeRef.Null();
             case ArrayType array -> new TypeRef.Array(typeRefOf(array.getComponentType()));
             case WildcardType wildcard -> wildcardRef(wildcard);
             case TypeVariable variable -> erasedRefOf(variable);
@@ -168,7 +169,7 @@ public class Javac {
 
     public String printedName(TypeMirror type) {
         return switch (type.getKind()) {
-            case VOID, NULL, NONE, UNION, EXECUTABLE, PACKAGE, MODULE, OTHER -> type.getKind().toString().toLowerCase(Locale.ROOT);
+            case VOID, NONE, UNION, EXECUTABLE, PACKAGE, MODULE, OTHER -> type.getKind().toString().toLowerCase(Locale.ROOT);
             default -> typeRefOf(type).text();
         };
     }

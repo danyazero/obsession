@@ -345,7 +345,8 @@ public class JsComponent {
     }
 
     private void local(JsWriter js, LocalPlan local) {
-        var value = local.type().isReactiveList() ? expressions.lists().list(local.value()) : expressions.value(local.value());
+        var value = local.type().isReactiveList() && !local.isNullableList() ? expressions.lists().list(local.value()) : expressions.value(local.value());
+        expressions.lists().declare(local);
 
         js.line("const " + JsNames.local(local.name()) + " = u.computed(() => " + value + ");");
     }
@@ -452,8 +453,13 @@ public class JsComponent {
             };
             case TypeRef.Declared ignored -> "null";
             case TypeRef.Array ignored -> "null";
-            case TypeRef.Wildcard wildcard -> throw new IllegalArgumentException("The state " + field.name() + " cannot have the type " + wildcard.text());
+            case TypeRef.Wildcard ignored -> throw notAStateType(field);
+            case TypeRef.Null ignored -> throw notAStateType(field);
         };
+    }
+
+    private static IllegalArgumentException notAStateType(StateField field) {
+        return new IllegalArgumentException("The state " + field.name() + " cannot have the type " + field.type().text());
     }
 
     private String hashOf(String component) {

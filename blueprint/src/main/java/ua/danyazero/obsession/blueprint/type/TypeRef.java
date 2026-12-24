@@ -29,6 +29,8 @@ public sealed interface TypeRef {
         }
     }
 
+    record Null() implements TypeRef { }
+
     static TypeRef declared(String packageName, String name, TypeRef... arguments) {
         return new Declared(packageName, name, List.of(arguments));
     }
@@ -42,6 +44,12 @@ public sealed interface TypeRef {
                && declared.qualifiedName().equals("ua.danyazero.obsession.api.list.ReactiveList");
     }
 
+    default boolean isConvertedTo(TypeRef target) {
+        if (this instanceof Null) return true;
+
+        return (this instanceof Primitive || target instanceof Primitive) && !equals(target);
+    }
+
     default String text() {
         return switch (this) {
             case Primitive(var kind) -> kind.keyword();
@@ -52,6 +60,7 @@ public sealed interface TypeRef {
             case Array(var component) -> component.text() + "[]";
             case Wildcard wildcard when wildcard.isUnbounded() -> "?";
             case Wildcard(var bound, var type) -> "? " + bound.keyword() + " " + type.text();
+            case Null ignored -> "null";
         };
     }
 }

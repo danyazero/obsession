@@ -2212,6 +2212,145 @@ public class CodeWriterTest {
                 """.formatted(argument, state, type, type, attribute);
     }
 
+    static List<Arguments> nullProps = List.of(
+            argumentSet("text", "String", "x == null ? 0 : x.length()", "String x$ = null;"),
+            argumentSet("text without a check", "String", "x.trim()", "String x$ = null;"),
+            argumentSet("boxed number", "Integer", "x == null ? 0 : x + 1", "Integer x$ = null;"),
+            argumentSet("record", "Item", "x == null ? \"\" : x.name()", "Item x$ = null;"),
+            argumentSet("list", "ReactiveList<Item>", "x == null ? 0 : x.where(i -> i.id() > 1).size()", "ReactiveList<Item> x$ = null;")
+    );
+
+    @ParameterizedTest
+    @FieldSource("nullProps")
+    void nullProp_keepsItsType(String type, String text, String declaration) {
+        for (var home : List.of("div(new Child(null))", "div(on ? new Child(null) : null)", "div(items.each(Item::id, i -> new Child(null)))")) {
+            var plain = Compilation.run(new ObsessionProcessor(), HEADER + nullProp(home, "", type, text));
+            var withState = Compilation.run(new ObsessionProcessor(), HEADER + nullProp(home, "@State int n;", type, text));
+
+            assertEquals(List.of(), plain.errors());
+            assertEquals(List.of(), withState.errors());
+            var renderer = plain.generatedSource("Home$$Renderer").orElseThrow();
+            assertTrue(renderer.contains(declaration), renderer);
+            assertTrue(withState.generatedSource("Home$$Renderer").orElseThrow().contains("new Child(null)"));
+        }
+    }
+
+    @Test
+    void nullList_isNullOnTheServerAndInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + nullProp("div(new Child(null), new Child(on ? items : null))", "", "ReactiveList<Item>", "y == null ? 0 : y.size()")
+                .replace("return div(Text", "var y = x; return div(Text"));
+
+        assertEquals(List.of(), result.errors());
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("ReactiveList<Item> y$ = x$;"), renderer);
+        assertTrue(renderer.contains("ctx.text(y$ == null ? 0 : Lists.orEmpty(y$).size());"), renderer);
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("const y$ = u.computed(() => x$());"), bundle);
+        assertTrue(bundle.contains("y$() === null ? 0 : (y$() ?? []).length"), bundle);
+    }
+
+    static List<Arguments> convertedValues = List.of(
+            argumentSet("int literal to double", "div(new Half(1))", "double x$ = 1;"),
+            argumentSet("int to double", "div(new Half(count))", "double x$ = self.count;"),
+            argumentSet("int to double in the assignment of the field", "div(new Seconds(count))", "double x$ = self.count;"),
+            argumentSet("through a component that only passes the prop on", "div(new Outer(count))", "double x$ = self.count;"),
+            argumentSet("in a row", "div(items.each(Item::id, i -> new Half(i.get().id())))", "double x$ = i$.id();"),
+            argumentSet("int to long", "div(new Micros(count))", "long x$ = self.count;"),
+            argumentSet("int to Integer", "div(new Boxed(5))", "Integer x$ = 5;"),
+            argumentSet("Integer to int", "div(new Plain(boxed))", "int x$ = self.boxed;"),
+            argumentSet("local variable", "div(new Local(count))", "double h$ = 1;")
+    );
+
+    @ParameterizedTest
+    @FieldSource("convertedValues")
+    void valueOfAnotherType_isDeclaredWithTheTypeOfItsTarget(String home, String declaration) {
+        var result = Compilation.run(processor, HEADER + conversions(home));
+
+        assertEquals(List.of(), result.errors());
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains(declaration), renderer);
+    }
+
+    @Test
+    void valueOfTheSameType_isPutInPlaceOfTheProp() {
+        var result = Compilation.run(processor, HEADER + conversions("div(new Plain(count))"));
+
+        assertEquals(List.of(), result.errors());
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("ctx.text(self.count / 2);"), renderer);
+    }
+
+    private static String conversions(String home) {
+        return """
+                import ua.danyazero.obsession.api.list.ReactiveList;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    @State Integer boxed;
+                    @State ReactiveList<Item> items;
+                    public ReactiveView render() { return %s; }
+                }
+                record Item(int id) { }
+                class Half implements ReactiveComponent {
+                    double x;
+                    Half(double x) { this.x = x; }
+                    public ReactiveView render() { return div(Text.of(x / 2 > 0.4 ? "yes" : "no")); }
+                }
+                class Seconds implements ReactiveComponent {
+                    double x;
+                    Seconds(int x) { this.x = x; }
+                    public ReactiveView render() { return div(Text.of(x / 2 > 0.4 ? "yes" : "no")); }
+                }
+                class Outer implements ReactiveComponent {
+                    double x;
+                    Outer(double x) { this.x = x; }
+                    public ReactiveView render() { return div(new Half(x)); }
+                }
+                class Micros implements ReactiveComponent {
+                    long x;
+                    Micros(long x) { this.x = x; }
+                    public ReactiveView render() { return div(Text.of(x * 1000000 > 5 ? "yes" : "no")); }
+                }
+                class Boxed implements ReactiveComponent {
+                    Integer x;
+                    Boxed(Integer x) { this.x = x; }
+                    public ReactiveView render() { return div(Text.of(x.equals(5) ? "yes" : "no")); }
+                }
+                class Plain implements ReactiveComponent {
+                    int x;
+                    Plain(int x) { this.x = x; }
+                    public ReactiveView render() { return div(Text.of(x / 2)); }
+                }
+                class Local implements ReactiveComponent {
+                    int x;
+                    Local(int x) { this.x = x; }
+                    public ReactiveView render() {
+                        double h = 1;
+                        return div(Text.of(h / 2 > 0.4 ? x : 0));
+                    }
+                }
+                """.formatted(home);
+    }
+
+    private static String nullProp(String home, String state, String type, String text) {
+        return """
+                import ua.danyazero.obsession.api.list.ReactiveList;
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State boolean on;
+                    @State ReactiveList<Item> items;
+                    public ReactiveView render() { return %s; }
+                }
+                record Item(int id, String name) { }
+                class Child implements ReactiveComponent {
+                    %s
+                    %s x;
+                    Child(%s x) { this.x = x; }
+                    public ReactiveView render() { return div(Text.of(%s)); }
+                }
+                """.formatted(home, state, type, type, text);
+    }
+
     private static String optionalHandler(String argument, String state) {
         return """
                 import ua.danyazero.obsession.api.action.BrowserHandler;

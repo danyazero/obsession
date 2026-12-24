@@ -119,7 +119,8 @@ final class Mixins {
             @Type(value = TypeRef.Primitive.class, name = "primitive"),
             @Type(value = TypeRef.Declared.class, name = "declared"),
             @Type(value = TypeRef.Array.class, name = "array"),
-            @Type(value = TypeRef.Wildcard.class, name = "wildcard")
+            @Type(value = TypeRef.Wildcard.class, name = "wildcard"),
+            @Type(value = TypeRef.Null.class, name = "null")
     })
     interface TypeRefMixin { }
 }

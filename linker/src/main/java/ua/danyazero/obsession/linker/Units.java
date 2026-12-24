@@ -72,7 +72,7 @@ public class Units {
         return reads;
     }
 
-    private static List<Expression> nodesOf(Expression expression) {
+    public static List<Expression> nodesOf(Expression expression) {
         var nodes = new ArrayList<Expression>();
         var pending = new ArrayDeque<Expression>();
         pending.push(expression);

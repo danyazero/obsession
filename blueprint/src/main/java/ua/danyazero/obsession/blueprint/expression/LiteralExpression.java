@@ -19,6 +19,10 @@ public record LiteralExpression(
     }
 
     public static boolean isNull(Expression expression) {
-        return expression instanceof LiteralExpression literal && literal.kind() == LiteralKind.NULL;
+        return switch (expression) {
+            case LiteralExpression literal -> literal.kind() == LiteralKind.NULL;
+            case ParenthesisExpression parenthesis -> isNull(parenthesis.expression());
+            case null, default -> false;
+        };
     }
 }

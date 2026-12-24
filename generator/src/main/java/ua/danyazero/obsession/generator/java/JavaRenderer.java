@@ -68,7 +68,8 @@ public class JavaRenderer {
 
     private void ops(UnitPlan unit) {
         for (var local : unit.locals()) {
-            var value = local.type().isReactiveList() ? expressions.list(local.value()) : expressions.print(local.value());
+            var value = local.type().isReactiveList() && !local.isNullableList() ? expressions.list(local.value()) : expressions.print(local.value());
+            if (local.isNullableList()) expressions.nullableList(local.name());
             java.line(java.type(local.type()) + " " + JavaExpressions.name(local.name()) + " = " + value + ";");
         }
         for (var op : MarkupBuilder.build(unit).ops()) {

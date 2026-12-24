@@ -45,17 +45,23 @@ class LocalLowering {
             }
 
             var value = valueOf(declaration, local, at);
-            if (javac.isReactiveList(local.asType()) && !value.isError() && !ListLowering.hasOwner(value)) {
+            if (value.isError()) {
+                scope.owner().declareConstant(local, value);
+                continue;
+            }
+            if (javac.isReactiveList(local.asType()) && !ListLowering.hasOwner(value)) {
                 var error = diagnostics.error(at.path(), ErrorCode.VALUE_LIST_WITHOUT_OWNER, declaration.getInitializer());
                 scope.owner().declareConstant(local, error);
                 continue;
             }
-            if (!value.isReactive()) {
+            var type = javac.typeRefOf(local.asType());
+            var valueType = javac.typeRefOf(javac.typeOf(at.at(declaration.getInitializer())));
+            if (!value.isReactive() && !valueType.isConvertedTo(type)) {
                 scope.owner().declareConstant(local, value.parenthesized());
                 continue;
             }
             scope.owner().declareDerived(local);
-            bindings.add(new LocalBinding(name, javac.typeRefOf(local.asType()), value, javac.positionOf(at.path())));
+            bindings.add(new LocalBinding(name, type, valueType, value, javac.positionOf(at.path())));
         }
 
         return bindings;

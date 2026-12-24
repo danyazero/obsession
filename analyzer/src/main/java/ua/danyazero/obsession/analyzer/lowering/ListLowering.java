@@ -38,6 +38,7 @@ public class ListLowering {
                 case STATE, PROP, REACTIVE_PROP, BOUND, DERIVED -> true;
                 case FIELD, LOCAL, LOOP_ITEM, EVENT -> false;
             };
+            case LiteralExpression literal -> LiteralExpression.isNull(literal);
             case ListQuery query -> hasOwner(query.root());
             case ParenthesisExpression parenthesis -> hasOwner(parenthesis.expression());
             case ConditionExpression condition -> hasOwner(condition.left()) && hasOwner(condition.right());

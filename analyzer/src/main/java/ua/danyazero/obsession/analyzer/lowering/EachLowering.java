@@ -99,7 +99,8 @@ public class EachLowering {
         var name = scope.owner().nextSyntheticName();
         var read = new VariableExpression(name, VariableKind.DERIVED, position);
         var shown = new EachNode(read, list.item(), list.itemType(), list.body(), list.key(), list.position());
-        var binding = new LocalBinding(name, TypeRef.reactiveList(list.itemType()), query, position);
+        var type = TypeRef.reactiveList(list.itemType());
+        var binding = new LocalBinding(name, type, type, query, position);
 
         return new LetExpression(List.of(binding), new ConditionExpression(isEmpty(read, position), whenEmpty, shown, position), position);
     }

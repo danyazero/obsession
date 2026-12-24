@@ -7,7 +7,9 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -15,6 +17,7 @@ public class JavaExpressions {
 
     private final JavaWriter java;
     private final Map<String, Counter> counters = new HashMap<>();
+    private final Set<String> nullableLists = new HashSet<>();
 
     public JavaExpressions(JavaWriter java) {
         this.java = java;
@@ -80,13 +83,17 @@ public class JavaExpressions {
     }
 
     public String list(Expression list) {
-        if (list instanceof ListQuery || isDerived(list)) return print(list);
+        if (list instanceof ListQuery || isNeverNullLocal(list)) return print(list);
 
         return java.type("ua.danyazero.obsession.runtime.Lists") + ".orEmpty(" + print(list) + ")";
     }
 
     public static String name(String name) {
         return name.indexOf('$') < 0 ? name + "$" : name;
+    }
+
+    public void nullableList(String local) {
+        nullableLists.add(local);
     }
 
     public void count(VariableExpression item, String index, String items) {
@@ -293,8 +300,10 @@ public class JavaExpressions {
         };
     }
 
-    private static boolean isDerived(Expression list) {
-        return list instanceof VariableExpression variable && variable.kind() == VariableKind.DERIVED;
+    private boolean isNeverNullLocal(Expression list) {
+        return list instanceof VariableExpression variable
+               && variable.kind() == VariableKind.DERIVED
+               && !nullableLists.contains(variable.name());
     }
 
     private static IllegalArgumentException notASum(ListSum sum) {

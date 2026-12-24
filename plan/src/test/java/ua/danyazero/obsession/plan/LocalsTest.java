@@ -23,7 +23,7 @@ public class LocalsTest {
     void localsOfRender_areInTheUnitOfTheComponent_inTheOrderOfTheDeclarations() {
         var count = new ListSize(derived("open"), AT);
         var unit = plan(new LetExpression(
-                List.of(new LocalBinding("open", TASKS, state("tasks"), AT), new LocalBinding("count", new TypeRef.Primitive(PrimitiveKind.INT), count, AT)),
+                List.of(new LocalBinding("open", TASKS, TASKS, state("tasks"), AT), new LocalBinding("count", new TypeRef.Primitive(PrimitiveKind.INT), new TypeRef.Primitive(PrimitiveKind.INT), count, AT)),
                 div(text(derived("count"))), AT));
 
         assertEquals(List.of(new LocalPlan("open", TASKS, state("tasks")), new LocalPlan("count", new TypeRef.Primitive(PrimitiveKind.INT), count)), unit.locals());
@@ -105,7 +105,7 @@ public class LocalsTest {
     }
 
     private static LocalBinding binding(String name, Expression value) {
-        return new LocalBinding(name, TypeRef.OBJECT, value, AT);
+        return new LocalBinding(name, TypeRef.OBJECT, TypeRef.OBJECT, value, AT);
     }
 
     private static LetExpression let(List<LocalBinding> bindings, Expression body) {

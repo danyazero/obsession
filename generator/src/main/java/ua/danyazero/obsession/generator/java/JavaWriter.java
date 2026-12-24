@@ -35,6 +35,7 @@ public final class JavaWriter {
             case TypeRef.Array(var component) -> type(component) + "[]";
             case TypeRef.Wildcard wildcard when wildcard.isUnbounded() -> "?";
             case TypeRef.Wildcard(var bound, var limit) -> "? " + bound.keyword() + " " + type(limit);
+            case TypeRef.Null ignored -> throw new IllegalArgumentException("Java has no name for the type of null");
         };
     }
 

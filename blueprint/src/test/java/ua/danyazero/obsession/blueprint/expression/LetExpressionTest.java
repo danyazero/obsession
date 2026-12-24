@@ -73,7 +73,7 @@ public class LetExpressionTest {
     }
 
     private static LocalBinding binding(String name, Expression value) {
-        return new LocalBinding(name, TypeRef.OBJECT, value, Position.NONE);
+        return new LocalBinding(name, TypeRef.OBJECT, TypeRef.OBJECT, value, Position.NONE);
     }
 
     private static LetExpression let(List<LocalBinding> bindings, Expression body) {

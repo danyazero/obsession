@@ -563,22 +563,24 @@ public class JavaRendererTest {
     }
 
     @Test
-    void localOfAListType_isNeverNull_andASyntheticLocalKeepsItsName() {
+    void localList_keepsTheNullOfAProp_butNotOfAState() {
         var plan = new UnitPlan("app.Home", UnitKind.COMPONENT,
-                List.of(new LocalPlan("q$0", TASKS, variable("tasks", VariableKind.REACTIVE_PROP))),
-                List.of(li(new ListSize(variable("q$0", VariableKind.DERIVED), AT))));
+                List.of(new LocalPlan("q$0", TASKS, variable("tasks", VariableKind.REACTIVE_PROP)),
+                        new LocalPlan("q$1", TASKS, variable("mine", VariableKind.STATE))),
+                List.of(li(binary(new ListSize(variable("q$0", VariableKind.DERIVED), AT), BinaryOperator.ADD, new ListSize(variable("q$1", VariableKind.DERIVED), AT)))));
 
         var printed = JavaRenderer.print("k3f9a", home(), plan);
 
         assertTrue(printed.contains("""
-                        ReactiveList<Task> q$0 = Lists.orEmpty(self.tasks);
+                        ReactiveList<Task> q$0 = self.tasks;
+                        ReactiveList<Task> q$1 = Lists.orEmpty(self.mine);
                         ctx.write(C0);
-                        ctx.text(q$0.size());
+                        ctx.text(Lists.orEmpty(q$0).size() + q$1.size());
                 """), printed);
     }
 
     private static LocalBinding local(String name, TypeRef type, Expression value) {
-        return new LocalBinding(name, type, value, AT);
+        return new LocalBinding(name, type, type, value, AT);
     }
 
     private static String calls(String printed) {

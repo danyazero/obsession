@@ -139,6 +139,7 @@ public final class JavaActions {
             case TypeRef.Array(var component) -> isGeneric(component);
             case TypeRef.Primitive ignored -> false;
             case TypeRef.Wildcard ignored -> false;
+            case TypeRef.Null ignored -> false;
         };
     }
 

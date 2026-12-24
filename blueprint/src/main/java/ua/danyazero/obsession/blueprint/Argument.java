@@ -7,6 +7,7 @@ import java.util.List;
 
 public record Argument(
       TypeRef type,
+      TypeRef valueType,
       Expression value,
       List<Target> targets
 ) {

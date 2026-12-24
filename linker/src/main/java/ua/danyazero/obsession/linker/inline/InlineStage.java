@@ -18,6 +18,7 @@ import ua.danyazero.obsession.blueprint.expression.SlotExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.linker.Children;
 import ua.danyazero.obsession.blueprint.ExpressionMapper;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.linker.Units;
 import ua.danyazero.obsession.linker.closure.Closure;
 import ua.danyazero.obsession.linker.diagnostics.Diagnostics;
@@ -139,13 +140,13 @@ public class InlineStage {
         for (var binding : let.bindings()) {
             var value = expand(binding.value(), scope, names);
             var ref = VariableExpression.localRef(binding.name());
-            if (!value.isReactive()) {
+            if (!value.isReactive() && !binding.valueType().isConvertedTo(binding.type())) {
                 scope.put(ref, value.parenthesized());
                 continue;
             }
             var name = freeName(binding.name(), names);
             scope.put(ref, new VariableExpression(name, VariableKind.DERIVED, binding.position()));
-            bindings.add(new LocalBinding(name, binding.type(), value, binding.position()));
+            bindings.add(new LocalBinding(name, binding.type(), binding.valueType(), value, binding.position()));
         }
         var body = expand(let.body(), scope, names);
 
@@ -226,7 +227,7 @@ public class InlineStage {
 
     private Expression place(ComponentReference reference, Map<String, Expression> args, Set<String> names) {
         var arguments = reference.arguments().stream()
-                .map(it -> new Argument(it.type(), expand(it.value(), args, names), it.targets()))
+                .map(it -> new Argument(it.type(), it.valueType(), expand(it.value(), args, names), it.targets()))
                 .toList();
         var kept = new ComponentReference(reference.qualifiedName(), arguments, reference.position());
 
@@ -242,12 +243,57 @@ public class InlineStage {
             throw new IllegalStateException("The inline stage needs a closure without cycles, but " + reference.qualifiedName() + " contains itself");
         }
 
+        var locals = declareConverted(kept, target, values, names);
         trail.enter(reference.qualifiedName(), reference.position());
         try {
-            return expand(viewOf(target), values, names);
+            var view = expand(viewOf(target), values, names);
+
+            return locals.isEmpty() ? view : new LetExpression(locals, view, reference.position());
         } finally {
             trail.leave();
         }
+    }
+
+    private static List<LocalBinding> declareConverted(ComponentReference reference, Unit target, Map<String, Expression> values, Set<String> names) {
+        if (!(target instanceof ComponentUnit(var component))) return List.of();
+
+        var valueTypes = valueTypesOf(reference);
+        var read = propsReadIn(component.view());
+        var locals = new ArrayList<LocalBinding>();
+        for (var prop : component.props()) {
+            if (!read.contains(prop.name())) continue;
+
+            var valueType = valueTypes.get(prop.name());
+            if (valueType == null || !valueType.isConvertedTo(prop.type())) continue;
+
+            var name = freeName(prop.name(), names);
+            locals.add(new LocalBinding(name, prop.type(), valueType, values.get(prop.name()), reference.position()));
+            values.put(prop.name(), new VariableExpression(name, VariableKind.DERIVED, reference.position()));
+        }
+
+        return locals;
+    }
+
+    private static Map<String, TypeRef> valueTypesOf(ComponentReference reference) {
+        var types = new HashMap<String, TypeRef>();
+        for (var argument : reference.arguments()) {
+            for (var target : argument.targets()) {
+                if (target instanceof Target.Prop(String field)) types.put(field, argument.valueType());
+            }
+        }
+
+        return types;
+    }
+
+    private static Set<String> propsReadIn(Expression view) {
+        var names = new HashSet<String>();
+        for (var node : Units.nodesOf(view)) {
+            if (node instanceof VariableExpression variable && variable.kind() == VariableKind.REACTIVE_PROP) {
+                names.add(variable.name());
+            }
+        }
+
+        return names;
     }
 
     private static Map<String, Expression> valuesOf(ComponentReference reference) {

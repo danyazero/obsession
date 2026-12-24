@@ -870,7 +870,7 @@ public class JsComponentTest {
     }
 
     @Test
-    void localOfAListType_isNeverNull_andALocalThatReadsNoReactiveValueIsADirectBinding() {
+    void localList_keepsTheNullOfAProp_andALocalThatReadsNoReactiveValueIsADirectBinding() {
         var span = new BoundElement("span", TagKind.NORMAL, new Address(0),
                 List.of(attribute("title", "title", variable("label", VariableKind.DERIVED), AttributeKind.VALUE)),
                 List.of(), List.of(), List.of(), new ListSize(variable("items", VariableKind.DERIVED), AT));
@@ -884,11 +884,11 @@ public class JsComponentTest {
 
         assertEquals("""
                 const U_k3f9a = (u, p, s) => {
-                  const items$ = u.computed(() => p.tasks() ?? []);
+                  const items$ = u.computed(() => p.tasks());
                   const label$ = u.computed(() => p.title);
                   const e0 = u.el[0];
                   property(e0, "title", label$());
-                  u.effect(() => text(e0, items$().length));
+                  u.effect(() => text(e0, (items$() ?? []).length));
                 };
                 """, js.finish());
     }
@@ -913,7 +913,7 @@ public class JsComponentTest {
     }
 
     private static LocalBinding local(String name, TypeRef type, Expression value) {
-        return new LocalBinding(name, type, value, AT);
+        return new LocalBinding(name, type, type, value, AT);
     }
 
     private static UnitPlan branch(PlanNode... roots) {
