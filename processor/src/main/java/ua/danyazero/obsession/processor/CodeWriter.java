@@ -14,6 +14,7 @@ import ua.danyazero.obsession.runtime.PageIndex;
 import javax.annotation.processing.Filer;
 import javax.annotation.processing.Messager;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.util.Elements;
 import javax.tools.Diagnostic;
@@ -61,7 +62,7 @@ public class CodeWriter {
 
         ComponentOutput renderer;
         try {
-            renderer = Generator.component(root);
+            renderer = Generator.component(root, FieldAccess.DIRECT);
         } catch (IllegalArgumentException | IllegalStateException e) {
             messager.printMessage(Diagnostic.Kind.ERROR, "The page " + page + " has no renderer: " + e.getMessage(), page);
             return;
@@ -138,7 +139,7 @@ public class CodeWriter {
 
         ComponentOutput renderer;
         try {
-            renderer = Generator.component(root);
+            renderer = Generator.component(root, fieldAccessOf(component));
         } catch (IllegalArgumentException | IllegalStateException e) {
             messager.printMessage(Diagnostic.Kind.ERROR, "The component " + component + " has no renderer: " + e.getMessage(), component);
             return;
@@ -150,6 +151,10 @@ public class CodeWriter {
         } catch (IOException e) {
             messager.printMessage(Diagnostic.Kind.ERROR, "Cannot write the renderer of " + result.root() + ": " + e.getMessage(), component);
         }
+    }
+
+    private static FieldAccess fieldAccessOf(TypeElement component) {
+        return component.getKind() == ElementKind.RECORD ? FieldAccess.ACCESSOR : FieldAccess.DIRECT;
     }
 
     static RuntimeManifest readRuntimeManifest() throws IOException {

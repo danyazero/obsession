@@ -123,7 +123,7 @@ public class ValueLowering {
     boolean isBrowserCall(MethodInvocationTree invocation, Scope scope) {
         return switch (callOf(invocation, scope)) {
             case HELPER, STATUS, LIST_CHANGE, EDIT_STEP, REF_ACTION, CALLBACK -> true;
-            case LIST_OF, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, RECORD_ACCESSOR, STANDARD, OTHER -> false;
+            case LIST_OF, OWN_ACCESSOR, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, RECORD_ACCESSOR, STANDARD, OTHER -> false;
         };
     }
 
@@ -131,6 +131,7 @@ public class ValueLowering {
         if (!(javac.elementOf(scope) instanceof ExecutableElement method)) return Call.OTHER;
         if (javac.isListOf(method)) return Call.LIST_OF;
         if (StatusLowering.isStatusFunction(method)) return Call.STATUS;
+        if (javac.variableOf(scope).isPresent()) return Call.OWN_ACCESSOR;
         if (helpers.isHelperCall(invocation, scope)) return Call.HELPER;
         if (!(invocation.getMethodSelect() instanceof MemberSelectTree select)) return Call.OTHER;
 
@@ -190,10 +191,17 @@ public class ValueLowering {
         return switch (call) {
             case LIST_OF -> listOf(invocation, scope);
             case HELPER -> helpers.lower(invocation, scope);
+            case OWN_ACCESSOR -> ownField(invocation, scope);
             case STATUS -> statuses.lower(invocation, scope);
             case OTHER -> diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, invocation);
             default -> memberCall(call, invocation, (MemberSelectTree) invocation.getMethodSelect(), scope);
         };
+    }
+
+    private Expression ownField(MethodInvocationTree accessor, Scope scope) {
+        return refs.isRef(scope)
+                ? diagnostics.error(scope.path(), ErrorCode.VALUE_REF_BARE, accessor)
+                : variables.lowerVariable(javac.variableOf(scope).orElseThrow(), scope);
     }
 
     private Expression memberCall(Call call, MethodInvocationTree invocation, MemberSelectTree select, Scope scope) {
@@ -212,7 +220,7 @@ public class ValueLowering {
             case RECORD_ACCESSOR -> memberAccess(select, scope);
             case STANDARD -> standards.lower(invocation, select, scope);
             case CALLBACK -> callbackCall(invocation, select, scope);
-            case LIST_OF, HELPER, STATUS, OTHER -> throw new IllegalStateException("A call without a receiver is not a member call, but it is " + call);
+            case LIST_OF, HELPER, OWN_ACCESSOR, STATUS, OTHER -> throw new IllegalStateException("A call without a receiver is not a member call, but it is " + call);
         };
     }
 
@@ -607,9 +615,12 @@ public class ValueLowering {
     }
 
     private boolean isFunctionOfAField(ExecutableElement method, Scope receiver) {
-        return javac.elementOf(receiver) instanceof VariableElement field
-                && field.getKind() == ElementKind.FIELD
-                && javac.typeOf(field.asType()).flatMap(javac::singleAbstractMethod).filter(method::equals).isPresent();
+        return javac.variableOf(receiver)
+                .filter(it -> it.getKind() == ElementKind.FIELD)
+                .flatMap(it -> javac.typeOf(it.asType()))
+                .flatMap(javac::singleAbstractMethod)
+                .filter(method::equals)
+                .isPresent();
     }
 
     private boolean isTextConcat(BinaryOperator kind, Scope scope) {

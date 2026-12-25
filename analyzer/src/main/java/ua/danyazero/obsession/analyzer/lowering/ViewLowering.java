@@ -22,6 +22,7 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import java.util.Optional;
 import java.util.Set;
 
 public class ViewLowering {
@@ -79,22 +80,24 @@ public class ViewLowering {
             return read.isError() ? read : unsupportedView(at);
         }
 
-        if (
-                javac.elementOf(at) instanceof VariableElement field
-                && isOwnElementField(field, scope)
-        ) {
-            var name = field.getSimpleName().toString();
-            if (scope.inList()) {
-                return diagnostics.error(at.path(), ErrorCode.VIEW_SLOT_IN_LIST, scope.owner().getQualifiedName(), name);
-            }
-            if (scope.owner().showSlot(name) > 1) {
-                return diagnostics.error(at.path(), ErrorCode.VIEW_SLOT_REPEATED, scope.owner().getQualifiedName(), name);
-            }
+        return slot(at).orElseGet(() -> unsupportedView(at));
+    }
 
-            return new SlotExpression(name, javac.positionOf(at.path()));
+    private Optional<Expression> slot(Scope at) {
+        return javac.variableOf(at)
+                .filter(it -> isOwnElementField(it, at))
+                .map(it -> slot(it.getSimpleName().toString(), at));
+    }
+
+    private Expression slot(String name, Scope at) {
+        if (at.inList()) {
+            return diagnostics.error(at.path(), ErrorCode.VIEW_SLOT_IN_LIST, at.owner().getQualifiedName(), name);
+        }
+        if (at.owner().showSlot(name) > 1) {
+            return diagnostics.error(at.path(), ErrorCode.VIEW_SLOT_REPEATED, at.owner().getQualifiedName(), name);
         }
 
-        return unsupportedView(at);
+        return new SlotExpression(name, javac.positionOf(at.path()));
     }
 
     private boolean isOwnElementField(VariableElement field, Scope scope) {
@@ -127,7 +130,7 @@ public class ViewLowering {
             return text(invocation, invocationScope);
         }
 
-        return unsupportedView(invocationScope);
+        return slot(invocationScope).orElseGet(() -> unsupportedView(invocationScope));
     }
 
     Expression lowerText(ExpressionTree tree, Scope scope) {

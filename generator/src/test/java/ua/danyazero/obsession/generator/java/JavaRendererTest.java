@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.generator.java;
 
+import ua.danyazero.obsession.generator.FieldAccess;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -55,7 +56,7 @@ public class JavaRendererTest {
                         ctx.close();
                     }
                 }
-                """, JavaRenderer.print("k3f9a", component, plan));
+                """, JavaRenderer.print("k3f9a", component, plan, FieldAccess.DIRECT));
     }
 
     @Test
@@ -75,7 +76,7 @@ public class JavaRendererTest {
                         ctx.write(C0);
                         ctx.close();
                     }
-                """, method(JavaRenderer.print("a1b2c", component, plan)));
+                """, method(JavaRenderer.print("a1b2c", component, plan, FieldAccess.DIRECT)));
     }
 
     @Test
@@ -91,7 +92,7 @@ public class JavaRendererTest {
                         ctx.write(C0);
                         ctx.close();
                     }
-                """, method(JavaRenderer.print("a1b2c", component, plan)));
+                """, method(JavaRenderer.print("a1b2c", component, plan, FieldAccess.DIRECT)));
     }
 
     @Test
@@ -105,7 +106,7 @@ public class JavaRendererTest {
                         ctx.write(C0);
                         ctx.close();
                     }
-                """, method(JavaRenderer.print("a1b2c", component, plan)));
+                """, method(JavaRenderer.print("a1b2c", component, plan, FieldAccess.DIRECT)));
     }
 
     @Test
@@ -132,7 +133,7 @@ public class JavaRendererTest {
                         ctx.write(C1);
                         ctx.close();
                     }
-                """, method(JavaRenderer.print("k3f9a", component, plan)));
+                """, method(JavaRenderer.print("k3f9a", component, plan, FieldAccess.DIRECT)));
     }
 
     @Test
@@ -142,7 +143,7 @@ public class JavaRendererTest {
                         branch(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of())),
                         new UnitPlan("app.Home", UnitKind.BRANCH, List.of())))));
 
-        var printed = JavaRenderer.print("k3f9a", home(), plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
 
         assertTrue(printed.contains("""
                         if (self.open) {
@@ -170,7 +171,7 @@ public class JavaRendererTest {
                         ctx.write(C0);
                         ctx.close();
                     }
-                """, method(JavaRenderer.print("k3f9a", component, plan)));
+                """, method(JavaRenderer.print("k3f9a", component, plan, FieldAccess.DIRECT)));
     }
 
     static List<Arguments> bindingArguments = List.of(
@@ -189,7 +190,7 @@ public class JavaRendererTest {
                         ctx.write(C0);
                         %s
                         ctx.write(C1);
-                """.formatted(call), calls(JavaRenderer.print("k3f9a", home(), plan)));
+                """.formatted(call), calls(JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT)));
     }
 
     @Test
@@ -197,7 +198,7 @@ public class JavaRendererTest {
         var plan = unit("app.Home", new BoundElement("div", TagKind.NORMAL, new Address(0), List.of(), List.of(),
                 List.of(new StyleVariable("--width", variable("width", VariableKind.STATE)), new StyleVariable("--color", string("red"))),
                 List.of(), null));
-        var printed = JavaRenderer.print("k3f9a", home(), plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
 
         assertTrue(printed.contains("C0 = Html.bytes(\"<div o:id=\\\"0\\\" style=\\\"--color:red;\");"), printed);
         assertTrue(printed.contains("C1 = Html.bytes(\"\\\"></div>\");"), printed);
@@ -213,7 +214,7 @@ public class JavaRendererTest {
         var plan = unit("app.Home", new BoundElement("p", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
                 new EnumConstantExpression("app.model.Status", "DONE", AT)));
 
-        var printed = JavaRenderer.print("k3f9a", home(), plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
 
         assertTrue(printed.contains("import app.model.Status;\n"), printed);
         assertTrue(printed.contains("ctx.text(Status.DONE);"), printed);
@@ -223,14 +224,14 @@ public class JavaRendererTest {
     void unitThatIsNotAComponent_isRejected() {
         var plan = new UnitPlan("app.Home", UnitKind.SLOT, List.of(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of())));
 
-        assertThrows(IllegalArgumentException.class, () -> JavaRenderer.print("k3f9a", home(), plan));
+        assertThrows(IllegalArgumentException.class, () -> JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT));
     }
 
     @Test
     void planOfAnotherComponent_isRejected() {
         var plan = unit("app.Other", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
 
-        assertThrows(IllegalArgumentException.class, () -> JavaRenderer.print("k3f9a", home(), plan));
+        assertThrows(IllegalArgumentException.class, () -> JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT));
     }
 
     @Test
@@ -240,7 +241,7 @@ public class JavaRendererTest {
                 new ValueArgument(string("Add"), List.of(new Target.Prop("label")))));
         var plan = unit("app.Home", new PlainElement("main", TagKind.NORMAL, List.of(), List.of(), List.of(child)));
 
-        var printed = JavaRenderer.print("k3f9a", home(), plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
 
         assertTrue(printed.contains("import app.ui.Counter;\n"), printed);
         assertTrue(printed.contains("import app.ui.Counter$$Renderer;\n"), printed);
@@ -264,7 +265,7 @@ public class JavaRendererTest {
                 new ViewArgument(TypeRef.declared("ua.danyazero.obsession.api.view", "ReactiveChild"), List.of(body))));
         var plan = unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(panel)));
 
-        var printed = JavaRenderer.print("k3f9a", home(), plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
 
         assertTrue(printed.contains("import ua.danyazero.obsession.runtime.Content;\n"), printed);
         assertTrue(printed.contains("C2 = Html.bytes(\"<p>hi</p>\");"), printed);
@@ -298,7 +299,7 @@ public class JavaRendererTest {
         var outer = new FragmentContent("body", new BoundaryId(1), new UnitPlan("app.Home", UnitKind.SLOT, List.of(card)));
         var plan = unit("app.Home", new ComponentPlan("app.Panel", new BoundaryId(0), List.of(new ViewArgument(TypeRef.declared("app", "View"), List.of(outer)))));
 
-        var printed = JavaRenderer.print("k3f9a", home(), plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
 
         assertTrue(printed.contains("""
                         Content content0 = () -> {
@@ -326,7 +327,7 @@ public class JavaRendererTest {
                         ((Content) self.body).write();
                         ctx.pop();
                         ctx.write(C1);
-                """, body(JavaRenderer.print("h77c1", panel, plan)));
+                """, body(JavaRenderer.print("h77c1", panel, plan, FieldAccess.DIRECT)));
     }
 
     @Test
@@ -335,7 +336,7 @@ public class JavaRendererTest {
         var plan = unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(
                 list(0, variable("tasks", VariableKind.STATE), Set.of(), row))));
 
-        var printed = JavaRenderer.print("k3f9a", home(), plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
 
         assertTrue(printed.contains("import app.model.Task;\n"), printed);
         assertTrue(printed.contains("C0 = Html.bytes(\"<ul><!--$ id=0-->\");"), printed);
@@ -368,7 +369,7 @@ public class JavaRendererTest {
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(li(read(name, RefFacet.VALUE)))));
         var plan = unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list)));
 
-        var printed = JavaRenderer.print("k3f9a", home(), plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
 
         assertTrue(printed.contains("for (String name$ : self.names) {"), printed);
         assertTrue(printed.contains("ctx.open(Boundary.key(keys$0.next(name$)));"), printed);
@@ -381,7 +382,7 @@ public class JavaRendererTest {
         var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app.model", "Task"), new ListKey.Field("id"), Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
 
-        var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
+        var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))), FieldAccess.DIRECT);
 
         assertTrue(printed.contains("""
                         var items$0 = self.tasks;
@@ -413,7 +414,7 @@ public class JavaRendererTest {
                         }
                         ctx.pop();
                         ctx.write(C1);
-                """, body(JavaRenderer.print("k3f9a", home(), plan)));
+                """, body(JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT)));
     }
 
     @Test
@@ -425,7 +426,7 @@ public class JavaRendererTest {
         var outer = list(0, variable("tasks", VariableKind.STATE), Set.of("position"),
                 new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(inner)));
 
-        var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", outer));
+        var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", outer), FieldAccess.DIRECT);
 
         assertTrue(printed.contains("""
                             ctx.write(C2);
@@ -445,7 +446,7 @@ public class JavaRendererTest {
                         branch(new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(new StaticText(string("yes"))))),
                         new UnitPlan("app.Home", UnitKind.BRANCH, List.of())))));
 
-        var printed = JavaRenderer.print("k3f9a", home(), plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
 
         assertFalse(printed.contains("ctx.push("), printed);
         assertFalse(printed.contains("ctx.pop()"), printed);
@@ -457,7 +458,7 @@ public class JavaRendererTest {
 
         assertEquals("""
                         Badge$$Renderer.render(new Badge(), ctx, Boundary.id(0));
-                """, body(JavaRenderer.print("k3f9a", home(), plan)));
+                """, body(JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT)));
     }
 
     @Test
@@ -466,7 +467,7 @@ public class JavaRendererTest {
                 new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(new ComponentPlan("app.Badge", new BoundaryId(0), List.of()))),
                 new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(new ComponentPlan("app.Badge", new BoundaryId(1), List.of()))))));
 
-        var printed = JavaRenderer.print("k3f9a", home(), plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
 
         assertEquals("""
                         ctx.write(C0);
@@ -510,7 +511,7 @@ public class JavaRendererTest {
                         new TextNode(binary(variable("count", VariableKind.DERIVED), BinaryOperator.ADD, string(" open")), AT),
                         new EachNode(variable("open", VariableKind.DERIVED), TASK, TypeRef.declared("app.model", "Task"), row, new ListKey.Field("id"), AT)), AT), AT);
 
-        var printed = JavaRenderer.print("k3f9a", home(), PlanBuilder.componentPlan("app.Home", view));
+        var printed = JavaRenderer.print("k3f9a", home(), PlanBuilder.componentPlan("app.Home", view), FieldAccess.DIRECT);
 
         assertEquals("""
                     public static void render(Home self, RenderContext ctx, Boundary at) throws Exception {
@@ -546,7 +547,7 @@ public class JavaRendererTest {
                 List.of(new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
         var show = new ShowPlan(new BoundaryId(0), variable("open", VariableKind.STATE), branch, new UnitPlan("app.Home", UnitKind.BRANCH, List.of()));
 
-        var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(show))));
+        var printed = JavaRenderer.print("k3f9a", home(), unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(show))), FieldAccess.DIRECT);
 
         assertTrue(printed.contains("""
                         if (self.open) {
@@ -569,7 +570,7 @@ public class JavaRendererTest {
                         new LocalPlan("q$1", TASKS, variable("mine", VariableKind.STATE))),
                 List.of(li(binary(new ListSize(variable("q$0", VariableKind.DERIVED), AT), BinaryOperator.ADD, new ListSize(variable("q$1", VariableKind.DERIVED), AT)))));
 
-        var printed = JavaRenderer.print("k3f9a", home(), plan);
+        var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
 
         assertTrue(printed.contains("""
                         ReactiveList<Task> q$0 = self.tasks;

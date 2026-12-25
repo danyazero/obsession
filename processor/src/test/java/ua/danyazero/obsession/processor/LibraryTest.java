@@ -250,6 +250,48 @@ public class LibraryTest {
     }
 
     @Test
+    void recordOfAnotherModule_isLinkedIntoThePage() throws IOException {
+        buildLibrary(true, "Chip", """
+                package lib;
+                import static ua.danyazero.obsession.api.elements.ReactiveElements.*;
+                import ua.danyazero.obsession.api.Text;
+                import ua.danyazero.obsession.api.component.ReactiveComponent;
+                import ua.danyazero.obsession.api.view.ReactiveView;
+                public record Chip(String label, int size) implements ReactiveComponent {
+                    public ReactiveView render() { return span(Text.of(label()), Text.of(size)); }
+                }
+                """);
+        buildLibrary(true, "Saving", """
+                package lib;
+                import static ua.danyazero.obsession.api.elements.ReactiveElements.*;
+                import ua.danyazero.obsession.api.Text;
+                import ua.danyazero.obsession.api.component.ReactiveComponent;
+                import ua.danyazero.obsession.api.view.ReactiveView;
+                public record Saving(String label) implements ReactiveComponent {
+                    public interface Saver { void save(String label); }
+                    void save(Saver saver) { saver.save(label()); }
+                    public ReactiveView render() { return button(a -> a.onClick(this::save), Text.of(label)); }
+                }
+                """);
+        var result = Compilation.run(new ObsessionProcessor(), classpath(), """
+                import static ua.danyazero.obsession.api.elements.ReactiveElements.*;
+                import ua.danyazero.obsession.api.*;
+                import ua.danyazero.obsession.api.component.ReactiveComponent;
+                import ua.danyazero.obsession.api.view.ReactiveView;
+                @Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() { return div(a -> a.onClick(() -> count++), new lib.Chip("n" + count, 2), new lib.Saving("s" + count)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertTrue(result.generatedSource("Home$$Renderer").orElseThrow().contains("new Saving(\"s\" + self.count)"), result.generatedSource("Home$$Renderer").orElseThrow());
+        assertTrue(bundleOf(result).contains("u.text(0, () => (\"n\" + $count()));"), bundleOf(result));
+        assertTrue(bundleOf(result).contains("label: () => \"s\" + $count(),"), bundleOf(result));
+    }
+
+    @Test
     void componentWithStateOfAnotherModule_bringsItsRenderer_andThePageCallsIt() throws IOException {
         buildLibrary(true, "Counter", COUNTER);
         assertTrue(Files.exists(library.resolve("lib/ui/Counter$$Renderer.class")));

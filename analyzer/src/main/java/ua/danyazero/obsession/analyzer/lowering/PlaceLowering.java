@@ -79,15 +79,12 @@ class PlaceLowering {
 
     private Optional<Expression> ref(ExpressionTree tree, Scope scope) {
         var at = scope.at(tree);
-        if (!isName(tree)
-            || !(javac.elementOf(at) instanceof VariableElement variable)
-            || !javac.isRef(variable.asType())
-            || !(isFieldOfOwner(variable, scope) || javac.isEachItem(variable))) {
+        if (!isName(tree) && !(tree instanceof MethodInvocationTree)) return Optional.empty();
 
-            return Optional.empty();
-        }
-
-        return Optional.of(variables.lowerVariable(variable, at));
+        return javac.variableOf(at)
+                .filter(it -> javac.isRef(it.asType()))
+                .filter(it -> isFieldOfOwner(it, scope) || javac.isEachItem(it))
+                .map(it -> variables.lowerVariable(it, at));
     }
 
     private static boolean isValueOfRef(ExecutableElement method) {

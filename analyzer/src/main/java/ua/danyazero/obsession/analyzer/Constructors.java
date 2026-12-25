@@ -152,8 +152,18 @@ public final class Constructors {
         delegationIn(statements, bodyPath)
                 .ifPresent(call -> slots.putAll(throughDelegation(call, constructor)));
         assignedIn(statements, constructor, slots);
+        if (javac.isCanonicalConstructor(constructor)) assignComponents(constructor, slots);
 
         return bindingsOf(constructor, slots);
+    }
+
+    private static void assignComponents(ExecutableElement constructor, Map<String, ConstructorSlot> slots) {
+        for (var field : fieldsOf(constructor)) {
+            var name = nameOf(field);
+            if (constructor.getParameters().stream().anyMatch(it -> nameOf(it).equals(name))) {
+                slots.putIfAbsent(name, new ConstructorSlot(name, targetOf(field)));
+            }
+        }
     }
 
     private void assignedIn(List<? extends StatementTree> statements, ExecutableElement constructor,

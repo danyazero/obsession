@@ -3,6 +3,7 @@ package ua.danyazero.obsession.analyzer.lowering;
 enum Call {
     LIST_OF,
     HELPER,
+    OWN_ACCESSOR,
     STATUS,
     CATCH_PARAMETER,
     SERVER,

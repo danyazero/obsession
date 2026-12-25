@@ -112,6 +112,9 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
     @Override
     public Boolean visitMethodInvocation(MethodInvocationTree node, Void unused) {
         var path = getCurrentPath();
+        var own = javac.variableOf(path);
+        if (own.isPresent()) return read(path, own.get().getSimpleName().toString(), own.get().asType());
+
         var changed = isBrowserChange(node) && error(path, ErrorCode.STMT_RUN_BROWSER_CHANGE, node.getMethodSelect().toString());
 
         return refKey(path, node)
@@ -252,18 +255,17 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
         if (!(javac.elementOf(new TreePath(path, select)) instanceof ExecutableElement method)) return Optional.empty();
 
         var reads = method.getAnnotation(RefReads.class);
-        var target = javac.elementOf(new TreePath(new TreePath(path, select), select.getExpression()));
-        if (reads == null || !(target instanceof VariableElement variable) || declared.contains(variable) || !isBrowserValue(variable)) {
-            return Optional.empty();
-        }
+        if (reads == null) return Optional.empty();
 
-        var name = variable.getSimpleName().toString();
-        return Optional.of(switch (reads.value()) {
-            case VALUE -> name;
-            case INDEX -> name + "$index";
-            case FIRST -> name + "$first";
-            case LAST -> name + "$last";
-        });
+        return javac.variableOf(new TreePath(new TreePath(path, select), select.getExpression()))
+                .filter(it -> !declared.contains(it) && isBrowserValue(it))
+                .map(it -> it.getSimpleName().toString())
+                .map(name -> switch (reads.value()) {
+                    case VALUE -> name;
+                    case INDEX -> name + "$index";
+                    case FIRST -> name + "$first";
+                    case LAST -> name + "$last";
+                });
     }
 
     private boolean read(TreePath path, String key, TypeMirror type) {

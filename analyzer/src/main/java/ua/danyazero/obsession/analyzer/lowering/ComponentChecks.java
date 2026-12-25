@@ -32,6 +32,7 @@ class ComponentChecks {
 
     void reportComponent(TypeElement type) {
         reportSuperclass(type);
+        reportRecord(type);
         reportPrivateFields(type);
         reportConstructorBodies(type);
         reportDollarNames(type);
@@ -113,7 +114,25 @@ class ComponentChecks {
                 type.getQualifiedName().toString(), javac.printedName(type.getSuperclass()));
     }
 
+    private void reportRecord(TypeElement type) {
+        if (type.getKind() != ElementKind.RECORD) return;
+
+        var name = type.getQualifiedName().toString();
+        for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
+            if (VariableLowering.placeKindOf(field).isPresent()) {
+                diagnostics.error(javac.pathOf(field), ErrorCode.COMPONENT_RECORD_STATE, name, field.getSimpleName().toString());
+            }
+        }
+        for (var method : ElementFilter.methodsIn(type.getEnclosedElements())) {
+            if (javac.isDeclaredAccessor(method)) {
+                diagnostics.error(javac.pathOf(method), ErrorCode.COMPONENT_RECORD_ACCESSOR, name, method.getSimpleName().toString());
+            }
+        }
+    }
+
     private void reportPrivateFields(TypeElement type) {
+        if (type.getKind() == ElementKind.RECORD) return;
+
         for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
             var name = field.getSimpleName().toString();
             if (field.getModifiers().contains(Modifier.PRIVATE) && isReadByRenderer(type, field)) {
@@ -146,6 +165,8 @@ class ComponentChecks {
     }
 
     private void reportBoundFields(TypeElement type) {
+        if (type.getKind() == ElementKind.RECORD) return;
+
         var isReactive = javac.isReactiveComponent(type.asType());
         for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
             if (field.getAnnotation(Bound.class) == null) continue;

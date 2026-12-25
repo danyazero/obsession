@@ -147,6 +147,21 @@ public class ObsessionProcessorTest {
     }
 
     @Test
+    void streamOfViews_isAnError_thatNamesEach() {
+        var result = Compilation.run(processor, HEADER + """
+                class Names implements ReactiveComponent {
+                    @State java.util.List<String> names;
+                    public ReactiveView render() { return div(div(names.stream().map(name -> div(Text.of(name))).toList())); }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-VIEW-CHILD-UNSUPPORTED:"), result.errors().getFirst());
+        assertTrue(result.errors().getFirst().contains("names.each(name -> li(Text.of(name.get())))"), result.errors().getFirst());
+        assertFalse(result.errors().getFirst().contains("stream()"), result.errors().getFirst());
+    }
+
+    @Test
     void localWithDollarInAHandler_isAnError_andThePageGetsNoCode() {
         var result = Compilation.run(processor, EMIT, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/")

@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.generator.java;
 
+import ua.danyazero.obsession.generator.FieldAccess;
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.expression.Attribute;
@@ -31,7 +32,7 @@ public class JavaPageShell {
 
     JavaPageShell(ClassName name) {
         this.java = new JavaWriter(name);
-        this.expressions = new JavaExpressions(java);
+        this.expressions = new JavaExpressions(java, FieldAccess.DIRECT);
     }
 
     public static String print(Expression head, ComponentBlueprint page, PageFiles files) {

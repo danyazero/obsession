@@ -71,6 +71,15 @@ public class ComponentLowering {
         return new LoweredUnit(new ComponentUnit(blueprint), unit.actions());
     }
 
+    public boolean isComponent(TypeElement type) {
+        return javac.isAssignable(type.asType(), REACTIVE_COMPONENT)
+               || javac.isAssignable(type.asType(), STATIC_COMPONENT);
+    }
+
+    public boolean isHeadComponent(TypeElement type) {
+        return javac.isHeadComponent(type.asType());
+    }
+
     private ComponentBlueprint lowerComponent(TypeElement type, Owner unit) {
         var view = viewOf(type, unit);
 
@@ -106,15 +115,6 @@ public class ComponentLowering {
                 constructors.of(type),
                 view
         );
-    }
-
-    public boolean isComponent(TypeElement type) {
-        return javac.isAssignable(type.asType(), REACTIVE_COMPONENT)
-               || javac.isAssignable(type.asType(), STATIC_COMPONENT);
-    }
-
-    public boolean isHeadComponent(TypeElement type) {
-        return javac.isHeadComponent(type.asType());
     }
 
     private Expression pageHeadOf(TypeElement type) {

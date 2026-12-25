@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.generator.java;
 
+import ua.danyazero.obsession.generator.FieldAccess;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.NumericType;
 import ua.danyazero.obsession.blueprint.RefFacet;
@@ -14,9 +15,11 @@ import java.util.stream.IntStream;
 public class JavaExpressions {
 
     private final JavaWriter java;
+    private final FieldAccess fieldAccess;
     private final Map<String, Counter> counters = new HashMap<>();
 
-    public JavaExpressions(JavaWriter java) {
+    public JavaExpressions(JavaWriter java, FieldAccess fieldAccess) {
+        this.fieldAccess = fieldAccess;
         this.java = java;
     }
 
@@ -91,9 +94,16 @@ public class JavaExpressions {
         counters.remove(item.name());
     }
 
+    String field(String name) {
+        return switch (fieldAccess) {
+            case DIRECT -> "self." + name;
+            case ACCESSOR -> "self." + name + "()";
+        };
+    }
+
     private String variable(VariableExpression variable) {
         return switch (variable.kind()) {
-            case STATE, PROP, REACTIVE_PROP, BOUND, FIELD -> "self." + variable.name();
+            case STATE, PROP, REACTIVE_PROP, BOUND, FIELD -> field(variable.name());
             case LOCAL, LOOP_ITEM -> name(variable.name());
             case EVENT -> throw handlerOnly(variable);
             case DERIVED -> name(variable.name());

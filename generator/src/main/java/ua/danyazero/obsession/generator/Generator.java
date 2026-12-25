@@ -17,8 +17,8 @@ public final class Generator {
 
     private Generator() { }
 
-    public static ComponentOutput component(Component input) {
-        var source = JavaRenderer.print(input.hash(), input.blueprint(), input.plan());
+    public static ComponentOutput component(Component input, FieldAccess fieldAccess) {
+        var source = JavaRenderer.print(input.hash(), input.blueprint(), input.plan(), fieldAccess);
 
         return new ComponentOutput(ClassName.renderer(input.blueprint().qualifiedName()), source);
     }

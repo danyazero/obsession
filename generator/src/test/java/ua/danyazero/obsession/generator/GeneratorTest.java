@@ -42,7 +42,7 @@ public class GeneratorTest {
 
     @Test
     void component_givesTheRendererInThePackageOfTheComponent() {
-        var output = Generator.component(new Component(HOME.hash(), HOME.blueprint(), HOME.plan()));
+        var output = Generator.component(new Component(HOME.hash(), HOME.blueprint(), HOME.plan()), FieldAccess.DIRECT);
 
         assertEquals(new ClassName("app", "Home$$Renderer"), output.name());
         assertTrue(output.source().startsWith("package app;\n"), output.source());

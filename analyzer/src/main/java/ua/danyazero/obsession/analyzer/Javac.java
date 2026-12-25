@@ -81,6 +81,22 @@ public class Javac {
         return elementOf(scope.path());
     }
 
+    public Optional<VariableElement> variableOf(Scope at) {
+        return variableOf(at.path());
+    }
+
+    public Optional<VariableElement> variableOf(TreePath path) {
+        return switch (elementOf(path)) {
+            case VariableElement variable -> Optional.of(variable);
+            case ExecutableElement method when isOwnAccessor(path.getLeaf(), method) -> Optional.of(fieldOf(method));
+            case null, default -> Optional.empty();
+        };
+    }
+
+    public boolean isDeclaredAccessor(ExecutableElement method) {
+        return isRecordAccessor(method) && pathOf(method) != null;
+    }
+
     public Element elementOf(TreePath path) {
         return trees.getElement(path);
     }
@@ -487,4 +503,18 @@ public class Javac {
         return isAssignable(type, "ua.danyazero.obsession.api.view.Element");
     }
 
+
+    private boolean isOwnAccessor(Tree tree, ExecutableElement method) {
+        return tree instanceof MethodInvocationTree call
+               && (call.getMethodSelect() instanceof IdentifierTree
+                   || call.getMethodSelect() instanceof MemberSelectTree select && isThis(select.getExpression()))
+               && isRecordAccessor(method);
+    }
+
+    private static VariableElement fieldOf(ExecutableElement accessor) {
+        return ElementFilter.fieldsIn(accessor.getEnclosingElement().getEnclosedElements()).stream()
+                .filter(it -> it.getSimpleName().contentEquals(accessor.getSimpleName()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("A record accessor has no field: " + accessor));
+    }
 }

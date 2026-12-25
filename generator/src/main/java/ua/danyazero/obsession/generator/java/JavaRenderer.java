@@ -2,6 +2,7 @@ package ua.danyazero.obsession.generator.java;
 
 import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
+import ua.danyazero.obsession.generator.FieldAccess;
 import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.PropField;
@@ -29,13 +30,13 @@ public class JavaRenderer {
     private int contents;
     private int lists;
 
-    private JavaRenderer(String hash, ClassName name) {
+    private JavaRenderer(String hash, ClassName name, FieldAccess fieldAccess) {
         this.hash = hash;
         this.java = new JavaWriter(name);
-        this.expressions = new JavaExpressions(java);
+        this.expressions = new JavaExpressions(java, fieldAccess);
     }
 
-    public static String print(String hash, ComponentBlueprint component, UnitPlan plan) {
+    public static String print(String hash, ComponentBlueprint component, UnitPlan plan, FieldAccess fieldAccess) {
         if (plan.kind() != UnitKind.COMPONENT) {
             throw new IllegalArgumentException("A renderer prints the unit of a component, but the unit of " + plan.owner() + " is " + plan.kind());
         }
@@ -43,10 +44,19 @@ public class JavaRenderer {
             throw new IllegalArgumentException("The plan of " + plan.owner() + " is not the plan of " + component.qualifiedName());
         }
 
-        var renderer = new JavaRenderer(hash, ClassName.renderer(component.qualifiedName()));
+        var renderer = new JavaRenderer(hash, ClassName.renderer(component.qualifiedName()), fieldAccess);
         renderer.render(component, plan);
 
         return renderer.java.finish();
+    }
+
+    static void loaders(JavaWriter java, ComponentBlueprint component) {
+        for (var loader : component.loaders()) {
+            var dependencies = loader.dependencies().stream()
+                    .map(it -> "ctx.dependency(" + java.type(it) + ".class)")
+                    .collect(Collectors.joining(", "));
+            java.line("self." + loader.name() + "(" + dependencies + ");");
+        }
     }
 
     private void render(ComponentBlueprint component, UnitPlan plan) {
@@ -75,15 +85,6 @@ public class JavaRenderer {
         }
     }
 
-    static void loaders(JavaWriter java, ComponentBlueprint component) {
-        for (var loader : component.loaders()) {
-            var dependencies = loader.dependencies().stream()
-                    .map(it -> "ctx.dependency(" + java.type(it) + ".class)")
-                    .collect(Collectors.joining(", "));
-            java.line("self." + loader.name() + "(" + dependencies + ");");
-        }
-    }
-
     private void open(ComponentBlueprint component) {
         var head = "ctx.open(at, " + JavaWriter.string(hash) + ", s -> ";
         var props = props(component);
@@ -98,7 +99,7 @@ public class JavaRenderer {
             java.line("s.state(" + JavaWriter.string(field.name()) + ", self." + field.name() + ");");
         }
         for (var prop : props) {
-            java.line("s.prop(" + JavaWriter.string(prop.name()) + ", self." + prop.name() + ");");
+            java.line("s.prop(" + JavaWriter.string(prop.name()) + ", " + expressions.field(prop.name()) + ");");
         }
         java.close("});");
     }
@@ -111,7 +112,7 @@ public class JavaRenderer {
             case Show(var show) -> show(show);
             case Each(var list) -> list(list);
             case Slot(var slot) ->
-                    java.line("((" + java.type(RUNTIME + "Content") + ") self." + slot.name() + ").write();");
+                    java.line("((" + java.type(RUNTIME + "Content") + ") " + expressions.field(slot.name()) + ").write();");
             case Static constant -> java.line("ctx.write(" + constant(constant.text()) + ");");
             case Text text -> java.line("ctx.text(" + expressions.print(text.value()) + ");");
             case Attribute attribute ->

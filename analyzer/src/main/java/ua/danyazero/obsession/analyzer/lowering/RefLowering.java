@@ -17,7 +17,6 @@ import ua.danyazero.obsession.blueprint.expression.RefRead;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.VariableElement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -39,8 +38,9 @@ public class RefLowering {
     }
 
     public boolean isRef(Scope scope) {
-        return javac.elementOf(scope) instanceof VariableElement variable
-               && javac.isRef(variable.asType());
+        return javac.variableOf(scope)
+                .filter(it -> javac.isRef(it.asType()))
+                .isPresent();
     }
 
     public Expression edit(MethodInvocationTree chain, MemberSelectTree select, EditStep step, Scope scope) {
@@ -63,30 +63,6 @@ public class RefLowering {
         return step.value() == EditStep.Kind.SAVE
                 ? RefAction.patch(ref, changes, position)
                 : new RecordPatch(new RefRead(ref, RefFacet.VALUE, position), changes, position);
-    }
-
-    private Expression edited(ExpressionTree edit, Scope scope, List<FieldValue> changes) {
-        var at = scope.at(edit);
-        if (
-                edit instanceof MethodInvocationTree call
-                && call.getMethodSelect() instanceof MemberSelectTree select
-                && javac.elementOf(at) instanceof ExecutableElement method
-                && method.getAnnotation(EditStep.class) instanceof EditStep step
-        ) {
-            if (step.value() == EditStep.Kind.START) return ref(select.getExpression(), at);
-            if (step.value() == EditStep.Kind.CHANGE) {
-                var ref = edited(select.getExpression(), at, changes);
-                if (ref.isError()) return Expression.ERROR;
-
-                var arguments = call.getArguments();
-                var change = change(select.getExpression(), arguments.get(0), arguments.get(1), at);
-                change.ifPresent(changes::add);
-
-                return change.isPresent() ? ref : Expression.ERROR;
-            }
-        }
-
-        return diagnostics.error(at.path(), ErrorCode.VALUE_REF_EDIT_UNSUPPORTED, edit);
     }
 
     Expression action(MethodInvocationTree invocation, MemberSelectTree select, RefActionKind actionKind, Scope scope) {
@@ -121,6 +97,46 @@ public class RefLowering {
                 : RefAction.remove(ref, position));
     }
 
+    Expression read(MemberSelectTree select, RefFacet facet, Scope scope) {
+        var ref = ref(select.getExpression(), scope);
+        if (ref.isError()) return Expression.ERROR;
+
+        return new RefRead(ref, facet, javac.positionOf(scope.path()));
+    }
+
+    Expression ref(Tree tree, Scope scope) {
+        var at = scope.at(tree);
+
+        return javac.variableOf(at)
+                .filter(it -> isRead(tree) && javac.isRef(it.asType()))
+                .map(it -> variables.lowerVariable(it, at))
+                .orElseGet(() -> diagnostics.error(at.path(), ErrorCode.VALUE_REF_SOURCE_UNSUPPORTED, tree));
+    }
+
+    private Expression edited(ExpressionTree edit, Scope scope, List<FieldValue> changes) {
+        var at = scope.at(edit);
+        if (
+                edit instanceof MethodInvocationTree call
+                && call.getMethodSelect() instanceof MemberSelectTree select
+                && javac.elementOf(at) instanceof ExecutableElement method
+                && method.getAnnotation(EditStep.class) instanceof EditStep step
+        ) {
+            if (step.value() == EditStep.Kind.START) return ref(select.getExpression(), at);
+            if (step.value() == EditStep.Kind.CHANGE) {
+                var ref = edited(select.getExpression(), at, changes);
+                if (ref.isError()) return Expression.ERROR;
+
+                var arguments = call.getArguments();
+                var change = change(select.getExpression(), arguments.get(0), arguments.get(1), at);
+                change.ifPresent(changes::add);
+
+                return change.isPresent() ? ref : Expression.ERROR;
+            }
+        }
+
+        return diagnostics.error(at.path(), ErrorCode.VALUE_REF_EDIT_UNSUPPORTED, edit);
+    }
+
     private Expression replace(Expression ref, ExpressionTree valueTree, Scope scope, Position position) {
         var value = values.lower(valueTree, scope);
         if (value.isError()) return Expression.ERROR;
@@ -150,26 +166,6 @@ public class RefLowering {
         return Optional.of(new FieldValue(field, value));
     }
 
-    Expression read(MemberSelectTree select, RefFacet facet, Scope scope) {
-        var ref = ref(select.getExpression(), scope);
-        if (ref.isError()) return Expression.ERROR;
-        
-        return new RefRead(ref, facet, javac.positionOf(scope.path()));
-    }
-    
-    Expression ref(Tree tree, Scope scope) {
-        var at = scope.at(tree);
-        if (
-                isName(tree) 
-                && javac.elementOf(at) instanceof VariableElement variable
-                && javac.isRef(variable.asType())
-        ) {
-            return variables.lowerVariable(variable, at);
-        }
-        
-        return diagnostics.error(at.path(), ErrorCode.VALUE_REF_SOURCE_UNSUPPORTED, tree);
-    }
-
     private boolean canAct(Object action, Scope scope) {
         if (!scope.owner().isReactive()) {
             diagnostics.error(scope.path(), ErrorCode.VALUE_REF_ACTION_STATIC, action, scope.owner().getQualifiedName());
@@ -184,8 +180,9 @@ public class RefLowering {
         return true;
     }
 
-    private boolean isName(Tree tree) {
+    private boolean isRead(Tree tree) {
         return tree instanceof IdentifierTree
+                || tree instanceof MethodInvocationTree
                 || tree instanceof MemberSelectTree member
                 && Javac.isThis(member.getExpression());
     }

@@ -272,9 +272,11 @@ public enum ErrorCode {
     
     VIEW_CHILD_UNSUPPORTED(
             "An element cannot take a child of type '%s'. A child is written inline where the view is written: "
-            + "an element, a component, Text.of(...), a ternary of those, or a "
-            + "list.stream().map(...).toList() pipeline. Nothing here is executed, so a child cannot be "
-            + "computed by a call."),
+            + "an element, a component, Text.of(...), a ternary of those, or the rows of a ReactiveList. "
+            + "Nothing here is executed, so a stream or a method of your own cannot give a child. To show a list, "
+            + "keep the items in a ReactiveList. For records, give a key: "
+            + "tasks.each(TaskData::id, task -> new Task(task)). For a String or a primitive, write no key: "
+            + "names.each(name -> li(Text.of(name.get())))."),
 
     VIEW_STYLE_EMPTY(
             "'%s' gives no style. Give it one or more styles, for example 'style(ROW)' or 'style(ROW, DONE)'. "
@@ -387,6 +389,15 @@ public enum ErrorCode {
             + "browser does not get the fields and the methods of '%2$s'. Remove 'extends', and declare the fields, "
             + "the loaders and the handlers in '%1$s'. To use the same view in two components, make it a component "
             + "and write it in the view of each."),
+
+    COMPONENT_RECORD_STATE(
+            "Component '%1$s' is a record, and its component '%2$s' has @State or @Bound. The fields of a record never "
+            + "change, so a record can have only props. Remove the annotation, or make '%1$s' a class."),
+
+    COMPONENT_RECORD_ACCESSOR(
+            "Component '%1$s' is a record and declares its own method '%2$s()'. The browser gets the value that was "
+            + "given for '%2$s' and does not call this method, so the server and the browser could show different "
+            + "text. Remove the method, and calculate the value in render()."),
 
     COMPONENT_RENDER_MISSING(
             "Component '%1$s' does not declare a render() method with a body. A component is compiled from its own "

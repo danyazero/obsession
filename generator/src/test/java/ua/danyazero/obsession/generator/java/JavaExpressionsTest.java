@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.generator.java;
 
+import ua.danyazero.obsession.generator.FieldAccess;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -19,7 +20,7 @@ public class JavaExpressionsTest {
     private static final Position AT = Position.NONE;
 
     private final JavaWriter java = new JavaWriter(ClassName.renderer("app.Home"));
-    private final JavaExpressions expressions = new JavaExpressions(java);
+    private final JavaExpressions expressions = new JavaExpressions(java, FieldAccess.DIRECT);
 
     static List<Arguments> printArguments = List.of(
             argumentSet("state", variable("count", VariableKind.STATE), "self.count"),
@@ -165,6 +166,15 @@ public class JavaExpressionsTest {
     @FieldSource("rejectArguments")
     void reject(Expression expression) {
         assertThrows(IllegalArgumentException.class, () -> expressions.print(expression));
+    }
+
+    @Test
+    void fieldWithAnAccessor_isReadThroughIt() {
+        var accessors = new JavaExpressions(java, FieldAccess.ACCESSOR);
+
+        assertEquals("self.label()", accessors.print(new VariableExpression("label", VariableKind.REACTIVE_PROP, Position.NONE)));
+        assertEquals("self.label", expressions.print(new VariableExpression("label", VariableKind.REACTIVE_PROP, Position.NONE)));
+        assertEquals("item$", accessors.print(new VariableExpression("item", VariableKind.LOOP_ITEM, Position.NONE)));
     }
 
     @Test
