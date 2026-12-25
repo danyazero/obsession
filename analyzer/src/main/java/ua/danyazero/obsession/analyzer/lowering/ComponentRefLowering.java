@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 
@@ -35,8 +36,8 @@ public class ComponentRefLowering {
 	private final ValueLowering values;
 	private final Constructors constructors;
 	private final HandlerLowering handlers;
+	private final ComponentArguments mismatches;
 	private final Diagnostics diagnostics;
-
 
 	public ComponentRefLowering(
 	    Javac javac,
@@ -52,6 +53,7 @@ public class ComponentRefLowering {
 		this.constructors = constructors;
 		this.handlers = handlers;
 		this.diagnostics = diagnostics;
+		this.mismatches = new ComponentArguments(javac, diagnostics);
 	}
 
     public Expression lowerRow(MemberReferenceTree factory, Expression item, Scope scope) {
@@ -91,6 +93,9 @@ public class ComponentRefLowering {
 
     Expression lower(NewClassTree tree, Scope scope) {
 	    var at = scope.at(tree);
+		var unmatched = unmatchedComponent(tree, at);
+		if (unmatched.isPresent()) return mismatches.report(tree, unmatched.get(), at);
+
 		if (tree.getClassBody() != null
             || !(javac.elementOf(at) instanceof ExecutableElement constructor) 
             || constructor.isVarArgs()
@@ -141,6 +146,14 @@ public class ComponentRefLowering {
 			arguments,
 			javac.positionOf(at.path())
 		);
+	}
+
+	private Optional<TypeElement> unmatchedComponent(NewClassTree tree, Scope at) {
+		if (tree.getClassBody() != null || javac.elementOf(at) instanceof ExecutableElement) return Optional.empty();
+
+		return javac.typeOf(at.advance(tree.getIdentifier()))
+				.filter(it -> it.asType().getKind() != TypeKind.ERROR)
+				.filter(it -> javac.isComponent(it.asType()) || javac.isHeadComponent(it.asType()));
 	}
 
 	private Expression place(ExpressionTree argument, TypeElement type, String field, Scope scope) {

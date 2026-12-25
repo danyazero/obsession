@@ -3,11 +3,14 @@ package ua.danyazero.obsession.analyzer.lowering;
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
+import com.sun.source.tree.NewClassTree;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.elements.ElementFactory;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+
+import javax.lang.model.element.ExecutableElement;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,7 +51,7 @@ public class ElementLowering {
 
     private List<Expression> lowerChildren(List<? extends ExpressionTree> arguments, Scope elementScope) {
         return childrenOf(arguments).stream()
-                .map(it -> javac.isString(elementScope.at(it))
+                .map(it -> isText(it, elementScope.at(it))
                         ? views.lowerText(it, elementScope)
                         : views.lower(it, elementScope))
                 .toList();
@@ -61,6 +64,17 @@ public class ElementLowering {
     private static Optional<LambdaExpressionTree> attributeLambdaOf(List<? extends ExpressionTree> arguments) {
         return !arguments.isEmpty() && arguments.getFirst() instanceof LambdaExpressionTree lambda
                 ? Optional.of(lambda) : Optional.empty();
+    }
+
+    private boolean isText(ExpressionTree child, Scope at) {
+        return javac.isString(at) && (javac.isResolved(at) || !isView(child, at));
+    }
+
+    private boolean isView(ExpressionTree child, Scope at) {
+        return child instanceof NewClassTree
+               || child instanceof MethodInvocationTree
+                  && javac.elementOf(at) instanceof ExecutableElement method
+                  && method.getAnnotation(ElementFactory.class) != null;
     }
 
 }

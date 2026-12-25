@@ -18,7 +18,9 @@ import java.util.*;
 
 import javax.annotation.processing.*;
 import javax.lang.model.SourceVersion;
+import javax.lang.model.element.Element;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.util.ElementFilter;
 import javax.tools.Diagnostic;
 
 @AutoService(Processor.class)
@@ -69,8 +71,8 @@ public final class ObsessionProcessor extends AbstractProcessor {
 
         var pages = new ArrayList<TypeElement>();
         var boundaries = new ArrayList<TypeElement>();
-        for (var element : roundEnv.getRootElements()) {
-            if (!(element instanceof TypeElement type && analyzer.isComponent(type) && lower(type))) continue;
+        for (var type : typesIn(roundEnv.getRootElements())) {
+            if (!(analyzer.isComponent(type) && lower(type))) continue;
 
             if (isPage(type)) {
                 checkPath(type);
@@ -95,6 +97,16 @@ public final class ObsessionProcessor extends AbstractProcessor {
         }
 
         return false;
+    }
+
+    private static List<TypeElement> typesIn(Collection<? extends Element> elements) {
+        var types = new ArrayList<TypeElement>();
+        for (var type : ElementFilter.typesIn(List.copyOf(elements))) {
+            types.add(type);
+            types.addAll(typesIn(type.getEnclosedElements()));
+        }
+
+        return types;
     }
 
     private void checkPath(TypeElement page) {

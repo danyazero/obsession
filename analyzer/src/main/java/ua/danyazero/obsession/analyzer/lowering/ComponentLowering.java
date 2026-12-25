@@ -213,6 +213,10 @@ public class ComponentLowering {
     }
 
     private Expression viewOf(TypeElement type, Owner unit) {
+        if (type.getNestingKind().isNested()) {
+            return diagnostics.error(javac.pathOf(type), ErrorCode.COMPONENT_NESTED, unit.getQualifiedName(), type.getEnclosingElement().toString());
+        }
+
         var render = renderOf(type);
         if (render.isEmpty()) {
             return diagnostics.error(javac.pathOf(type), ErrorCode.COMPONENT_RENDER_MISSING, unit.getQualifiedName());

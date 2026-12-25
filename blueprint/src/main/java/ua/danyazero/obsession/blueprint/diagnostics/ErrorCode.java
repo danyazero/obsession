@@ -324,6 +324,14 @@ public enum ErrorCode {
             + "implements ReactiveComponent or StaticComponent, with a constructor that is not varargs, and "
             + "without a class body."),
 
+    VIEW_COMPONENT_ARGUMENT_SERVER(
+            "'%1$s' cannot be the argument '%2$s' of component '%3$s'. It has a parameter of the type '%5$s', and "
+            + "'%4$s' gives no value for it. Only the server can give this value, so '%1$s' is a server handler. Change the type of "
+            + "'%2$s' to a server handler, for example ServerHandler<%5$s>, or pass a handler without this parameter."),
+
+    VIEW_COMPONENT_CONSTRUCTOR(
+            "The arguments of '%s' do not agree with a constructor of component '%s'. Its constructors are: %s."),
+
     VIEW_BOUND_ARGUMENT_UNSUPPORTED(
             "%s is given to '%s', which is @Bound in '%s'. A @Bound field changes the field that it gets, so "
             + "pass a @State or @Bound field of this component, written as 'name' or 'this.name', or a component "
@@ -383,6 +391,11 @@ public enum ErrorCode {
     VIEW_SLOT_IN_LIST(
             "Component '%s' shows the content '%s' inside a list. The content is shown once, and a row repeats, "
             + "so show it outside the list."),
+
+    COMPONENT_NESTED(
+            "Component '%1$s' is declared inside '%2$s'. A component must be a top-level class, because the "
+            + "compiler makes a renderer and a blueprint only for a class that is directly in a package. Move '%1$s' out of '%2$s'. It can stay in the same file "
+            + "if it is not public."),
 
     COMPONENT_EXTENDS_CLASS(
             "Component '%1$s' extends the class '%2$s'. A component is compiled from its own class only, so the "

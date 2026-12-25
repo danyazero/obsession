@@ -251,6 +251,12 @@ public class Javac {
         return types.getPrimitiveType(TypeKind.INT);
     }
 
+    public boolean isResolved(Scope scope) {
+        var type = typeOf(scope);
+
+        return type != null && type.getKind() != TypeKind.ERROR;
+    }
+
     public boolean isString(Scope scope) {
         var type = typeOf(scope);
 

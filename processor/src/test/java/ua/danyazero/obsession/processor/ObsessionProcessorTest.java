@@ -6,6 +6,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import ua.danyazero.obsession.blueprint.ComponentUnit;
@@ -146,6 +147,44 @@ public class ObsessionProcessorTest {
         assertEquals(Set.of("Row"), processor.getUnits().keySet());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"static class", "class", "private static class"})
+    void nestedComponent_isAnError_andTheComponentThatUsesItIsNotReported(String declaration) {
+        var result = Compilation.run(processor, HEADER + """
+                class Panel implements ReactiveComponent {
+                    @State int done;
+                    %s Inner implements ReactiveComponent {
+                        String label;
+                        Inner(String label) { this.label = label; }
+                        public ReactiveView render() { return div(Text.of(label)); }
+                    }
+                    public ReactiveView render() { return div(a -> a.onClick(() -> done++), new Inner("a")); }
+                }
+                """.formatted(declaration));
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-COMPONENT-NESTED: Component 'Panel.Inner' is declared inside 'Panel'."),
+                result.errors().getFirst());
+        assertEquals(Set.of("Panel.Inner"), processor.getPoisoned());
+    }
+
+    @Test
+    void componentInsideAClassThatIsNotAComponent_isAnError() {
+        var result = Compilation.run(processor, HEADER + """
+                class Kit {
+                    static class Forms {
+                        static class Field implements StaticComponent {
+                            public StaticView render() { return StaticElements.p(Text.of("field")); }
+                        }
+                    }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-COMPONENT-NESTED: Component 'Kit.Forms.Field' is declared inside 'Kit.Forms'."),
+                result.errors().getFirst());
+    }
+
     @Test
     void streamOfViews_isAnError_thatNamesEach() {
         var result = Compilation.run(processor, HEADER + """
@@ -159,6 +198,69 @@ public class ObsessionProcessorTest {
         assertTrue(result.errors().getFirst().startsWith("OBS-VIEW-CHILD-UNSUPPORTED:"), result.errors().getFirst());
         assertTrue(result.errors().getFirst().contains("names.each(name -> li(Text.of(name.get())))"), result.errors().getFirst());
         assertFalse(result.errors().getFirst().contains("stream()"), result.errors().getFirst());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "div(new Action(this::save, 1)) | OBS-VIEW-COMPONENT-ARGUMENT-SERVER: 'this::save' cannot be the argument 'onPress' of component 'Action'.",
+            "div(div(new Action(this::save, 1))) | OBS-VIEW-COMPONENT-ARGUMENT-SERVER: 'this::save' cannot be the argument 'onPress' of component 'Action'.",
+            "div(new Action((Saver saver) -> saver.save(), 1)) | OBS-VIEW-COMPONENT-ARGUMENT-SERVER: '(Saver saver)->saver.save()' cannot be the argument 'onPress' of component 'Action'.",
+            "div(new Action(saver -> saver.save(), 1)) | OBS-VIEW-COMPONENT-CONSTRUCTOR: The arguments of 'new Action((saver)->saver.save(), 1)' do not agree",
+            "div(new Action(event -> plain(), 1)) | OBS-VIEW-COMPONENT-CONSTRUCTOR: The arguments of 'new Action((event)->plain(), 1)' do not agree",
+            "div(new Action(this::plain, null)) | OBS-VIEW-COMPONENT-CONSTRUCTOR: The arguments of 'new Action(this::plain, null)' do not agree",
+            "div(new Typed(this::save)) | OBS-VIEW-COMPONENT-ARGUMENT-SERVER: 'this::save' cannot be the argument 'onText' of component 'Typed'.",
+            "div(new Listener(this::save)) | OBS-VIEW-COMPONENT-CONSTRUCTOR: The arguments of 'new Listener(this::save)' do not agree",
+            "div(new Action()) | OBS-VIEW-COMPONENT-CONSTRUCTOR: The arguments of 'new Action()' do not agree"
+    })
+    void argumentThatDoesNotAgreeWithTheConstructor_isNamed(String view, String message) {
+        var result = Compilation.run(processor, HEADER + """
+                interface Saver { void save(); }
+                class Action implements ReactiveComponent {
+                    ua.danyazero.obsession.api.action.BrowserHandler onPress;
+                    int size;
+                    Action(ua.danyazero.obsession.api.action.BrowserHandler onPress, int size) { this.onPress = onPress; this.size = size; }
+                    public ReactiveView render() { return div(a -> a.onClick(onPress), Text.of(size)); }
+                }
+                class Typed implements ReactiveComponent {
+                    ua.danyazero.obsession.api.action.UnaryHandler<String> onText;
+                    Typed(ua.danyazero.obsession.api.action.UnaryHandler<String> onText) { this.onText = onText; }
+                    public ReactiveView render() { return div(a -> a.onClick(() -> onText.accept("a"))); }
+                }
+                class Listener implements ReactiveComponent {
+                    java.util.function.Consumer<String> onText;
+                    Listener(java.util.function.Consumer<String> onText) { this.onText = onText; }
+                    public ReactiveView render() { return div(a -> a.onClick(() -> onText.accept("a"))); }
+                }
+                class Editor implements ReactiveComponent {
+                    void save(Saver saver) { saver.save(); }
+                    void plain() { }
+                    public ReactiveView render() { return %s; }
+                }
+                """.formatted(view));
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith(message), result.errors().getFirst());
+        assertEquals(Set.of("Editor"), processor.getPoisoned());
+    }
+
+    @Test
+    void serverMethod_isAcceptedByAServerHandlerProp() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.action.ServerHandler;
+                interface Saver { void save(); }
+                class Action implements ReactiveComponent {
+                    ServerHandler<Saver> onPress;
+                    Action(ServerHandler<Saver> onPress) { this.onPress = onPress; }
+                    public ReactiveView render() { return div(a -> a.onClick(onPress), Text.of("save")); }
+                }
+                class Editor implements ReactiveComponent {
+                    void save(Saver saver) { saver.save(); }
+                    public ReactiveView render() { return div(new Action(this::save)); }
+                }
+                """);
+
+        assertTrue(processor.getPoisoned().isEmpty(), result.errors().toString());
+        assertTrue(result.errors().stream().noneMatch(it -> it.startsWith("OBS-")), result.errors().toString());
     }
 
     @Test
