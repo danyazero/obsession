@@ -2,12 +2,14 @@ package ua.danyazero.obsession.blueprint.expression;
 
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 public record RecordValue(
+        TypeRef type,
         List<FieldValue> fields,
         Position position
 ) implements Expression {

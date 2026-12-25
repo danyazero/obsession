@@ -119,6 +119,10 @@ public class JavaExpressionsTest {
             argumentSet("component of a loop item as a place",
                     new ItemPlace(variable("task", VariableKind.LOOP_ITEM), List.of("title"), AT), "task$.title()"),
 
+            argumentSet("record", new RecordValue(TypeRef.declared("app", "Item"), List.of(new FieldValue("id", variable("n", VariableKind.STATE)), new FieldValue("title", literal("a", LiteralKind.STRING))), AT), "new Item(self.n, \"a\")"),
+            argumentSet("generic record", new RecordValue(TypeRef.declared("app", "Box", TypeRef.declared("app", "Item")), List.of(new FieldValue("item", variable("item", VariableKind.STATE))), AT), "new Box<Item>(self.item)"),
+            argumentSet("member of a record", new MemberExpression("id", new RecordValue(TypeRef.declared("app", "Item"), List.of(new FieldValue("id", variable("n", VariableKind.STATE))), AT), AT), "new Item(self.n).id()"),
+
             argumentSet("callback", new HandlerExpression(null, List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)), new BlockExpression(List.of(), AT), AT), "Callbacks::none"),
             argumentSet("server callback", new HandlerExpression(null, TypeRef.declared("app", "Save", TypeRef.declared("app", "Notes")), List.of(variable("e", VariableKind.EVENT)), new BlockExpression(List.of(), AT), AT), "(Save<Notes>) Callbacks::none"),
             argumentSet("callback without parameters", new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), "Callbacks::none"),

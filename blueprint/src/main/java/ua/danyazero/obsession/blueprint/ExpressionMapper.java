@@ -121,7 +121,7 @@ public class ExpressionMapper {
     }
 
     private static RecordValue recordValue(Function<Expression, Expression> f, RecordValue recordValue) {
-        return new RecordValue(values(recordValue.fields(), f), recordValue.position());
+        return new RecordValue(recordValue.type(), values(recordValue.fields(), f), recordValue.position());
     }
 
     private static ListSize listSize(Function<Expression, Expression> f, ListSize listSize) {

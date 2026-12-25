@@ -45,7 +45,7 @@ final class JsLists {
         js.write(expressions.runtime(helper) + "(");
         js.write(source(sum.list()));
         js.write(", (" + JsNames.local(sum.item().name()) + ") => ");
-        expressions.value(js, sum.value());
+        js.write(expressions.arrowBody(sum.value()));
         js.write(")");
     }
 
@@ -57,7 +57,7 @@ final class JsLists {
         switch (listStage) {
             case ListStage.Where where -> {
                 js.write(expressions.runtime(RuntimeName.WHERE) + "((" + JsNames.local(where.item().name()) + ") => ");
-                expressions.value(js, where.predicate());
+                js.write(expressions.arrowBody(where.predicate()));
                 js.write(")");
             }
             case ListStage.SortedBy sorted -> js.write(expressions.runtime(RuntimeName.SORTED_BY) + "(" + JsWriter.string(sorted.field()) + ")");

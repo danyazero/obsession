@@ -14,6 +14,7 @@ import org.mockito.Mockito;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.analyzer.Owner;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.NumericType;
 import ua.danyazero.obsession.blueprint.StandardFunction;
@@ -1887,6 +1888,7 @@ public class ValueLoweringTest {
                 class T { @State String draft; Object x = new TaskData(0, draft); }
                 """, "x", diagnostics));
 
+        assertEquals("TaskData", assertInstanceOf(TypeRef.Declared.class, value.type()).name());
         assertEquals("id", value.fields().get(0).field());
         assertEquals(0, assertInstanceOf(LiteralExpression.class, value.fields().get(0).value()).value());
         assertEquals("data", value.fields().get(1).field());

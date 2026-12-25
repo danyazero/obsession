@@ -109,7 +109,7 @@ public class JsComponent {
         for (var boundary : parts.boundaries()) {
             switch (boundary) {
                 case BoundaryText text ->
-                        js.line("u.text(" + text.id().value() + ", () => " + expressions.value(text.value()) + ");");
+                        js.line("u.text(" + text.id().value() + ", () => " + expressions.arrowBody(text.value()) + ");");
                 case ComponentPlan child -> component(js, name, child, locals);
                 case ShowPlan show -> show(js, name, show, locals);
                 case ListPlan list -> list(js, name, list, locals);
@@ -234,7 +234,7 @@ public class JsComponent {
         var whenTrue = branch(js, name.whenTrue(show.id()), show.whenTrue(), locals);
         var whenFalse = branch(js, name.whenFalse(show.id()), show.whenFalse(), locals);
 
-        js.line("u.show(" + show.id().value() + ", () => " + expressions.value(show.condition()) + ", " + whenTrue + ", " + whenFalse + ");");
+        js.line("u.show(" + show.id().value() + ", () => " + expressions.arrowBody(show.condition()) + ", " + whenTrue + ", " + whenFalse + ");");
     }
 
     private String branch(JsWriter js, UnitName name, UnitPlan branch, Locals locals) {
@@ -311,7 +311,7 @@ public class JsComponent {
         var id = content.id().value();
 
         return switch (content) {
-            case TextContent text -> "textContent(" + id + ", () => " + expressions.value(text.value()) + ")";
+            case TextContent text -> "textContent(" + id + ", () => " + expressions.arrowBody(text.value()) + ")";
             case FragmentContent fragment -> {
                 var name = owner.slot(content.id());
                 closure(js, name, fragment.unit(), locals);
@@ -345,12 +345,12 @@ public class JsComponent {
             case CallbackReference reference -> js.line(name + ": " + expressions.value(reference) + ",");
             case LiteralExpression literal when isCallback(component, name) ->
                     js.line(name + ": " + expressions.value(literal) + ",");
-            default -> js.line(name + ": () => " + expressions.value(value) + ",");
+            default -> js.line(name + ": () => " + expressions.arrowBody(value) + ",");
         }
     }
 
     private void local(JsWriter js, LocalPlan local) {
-        var value = local.type().isReactiveList() ? expressions.lists().source(local.value()) : expressions.value(local.value());
+        var value = local.type().isReactiveList() ? expressions.lists().source(local.value()) : expressions.arrowBody(local.value());
 
         js.line("const " + JsNames.local(local.name()) + " = u.computed(() => " + value + ");");
     }

@@ -39,6 +39,12 @@ public class JsExpressions {
         return js.text();
     }
 
+    String arrowBody(Expression expression) {
+        var body = value(expression);
+
+        return body.startsWith("{") ? "(" + body + ")" : body;
+    }
+
     void write(JsWriter js, Expression over, Expression value) {
         if (over instanceof ItemPlace place) {
             writeItemPlace(js, place, value);
@@ -335,7 +341,7 @@ public class JsExpressions {
 
     private void listRemoveIf(JsWriter js, ListRemoveIf remove) {
         js.write(stateList(remove.list()) + ".removeIf((" + JsNames.local(remove.where().item().name()) + ") => ");
-        value(js, remove.where().predicate());
+        js.write(arrowBody(remove.where().predicate()));
         js.write(")");
     }
 

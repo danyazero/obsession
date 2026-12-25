@@ -57,7 +57,7 @@ public class JavaExpressions {
             case ListClear it -> throw handlerOnly(it);
             case ListRemoveIf it -> throw handlerOnly(it);
             case RecordPatch it -> throw handlerOnly(it);
-            case RecordValue it -> throw handlerOnly(it);
+            case RecordValue it -> recordValue(it);
             case ListValue it -> listValue(it);
             case LocalDeclaration it -> throw handlerOnly(it);
             case IfStatement it -> throw handlerOnly(it);
@@ -207,6 +207,12 @@ public class JavaExpressions {
 
     private String member(MemberExpression member) {
         return print(member.of().parenthesized()) + "." + member.member() + "()";
+    }
+
+    private String recordValue(RecordValue value) {
+        return value.fields().stream()
+                .map(it -> print(it.value()))
+                .collect(Collectors.joining(", ", "new " + java.type(value.type()) + "(", ")"));
     }
 
     private String listSize(ListSize size) {

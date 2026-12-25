@@ -202,6 +202,7 @@ public class ValueLowering {
         }
 
         return new RecordValue(
+                javac.typeRefOf(javac.typeOf(scope)),
                 fields,
                 javac.positionOf(scope.path())
         );

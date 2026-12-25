@@ -167,6 +167,48 @@ public class CodeWriterTest {
     }
 
     @Test
+    void newRecordInRender_isCreatedByTheRenderer_andIsAnObjectInTheBrowser() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    record Item(int id, boolean open) { }
+                    @State int count;
+                    @State ua.danyazero.obsession.api.list.ReactiveList<Item> items;
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(() -> items.removeIf(i -> new Item(i.id(), i.open()).open())),
+                                new Child<>(new Item(count, true)),
+                                Text.of(new Item(count, true).id()),
+                                Text.of(items.where(i -> new Item(i.id(), i.open()).open()).size()),
+                                Text.of(items.sumOfInt(i -> new Item(i.id(), true).id())),
+                                new Item(count, count > 1).open() ? div(Text.of("open")) : div(Text.of("closed")));
+                    }
+                }
+                class Child<T> implements ReactiveComponent {
+                    @State int clicks;
+                    T value;
+                    Child(T value) { this.value = value; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> clicks++), Text.of(clicks)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("new Child(new Home.Item(self.count, true))"), renderer);
+        assertTrue(renderer.contains("ctx.text(new Home.Item(self.count, true).id());"), renderer);
+        assertTrue(renderer.contains("if (new Home.Item(self.count, self.count > 1).open()) {"), renderer);
+
+        var bundle = String.join("\n", bundles(result).stream().map(it -> result.resource(it).orElseThrow()).toList());
+        assertTrue(bundle.contains("value: () => ({ id: $count(), open: true }),"), bundle);
+        assertTrue(bundle.contains("() => ({ id: $count(), open: true }.id)"), bundle);
+        assertTrue(bundle.contains("() => ({ id: $count(), open: $count() > 1 }.open)"), bundle);
+        assertTrue(bundle.contains("where((i$) => ({ id: i$.id, open: i$.open }.open))"), bundle);
+        assertTrue(bundle.contains("(i$) => ({ id: i$.id, open: true }.id)"), bundle);
+        assertTrue(bundle.contains("removeIf((i$) => ({ id: i$.id, open: i$.open }.open))"), bundle);
+        assertFalse(bundle.contains("=> { id:"), bundle);
+    }
+
+    @Test
     void stepOfAWrapper_isCheckedInTheBrowser() {
         var result = Compilation.run(processor, HEADER + """
                 @ua.danyazero.obsession.api.Page(path = "/")

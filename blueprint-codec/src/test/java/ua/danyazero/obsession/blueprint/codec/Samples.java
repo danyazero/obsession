@@ -124,7 +124,7 @@ final class Samples {
                 recordPatch(),
                 listQuery(),
                 new ListSize(listQuery(), AT),
-                new RecordValue(List.of(new FieldValue("data", ONE)), AT),
+                new RecordValue(TypeRef.OBJECT, List.of(new FieldValue("data", ONE)), AT),
                 new ListValue(List.of(ONE), AT),
                 new ListAdd(new VariableExpression("tasks", VariableKind.STATE, AT), ONE, ListEnd.LAST, AT),
                 new ListAdd(new VariableExpression("tasks", VariableKind.STATE, AT), ONE, ListEnd.FIRST, AT),

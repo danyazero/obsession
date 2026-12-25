@@ -178,11 +178,11 @@ public class JsExpressionsTest {
             argumentSet("member of a condition",
                     new MemberExpression("title", new ConditionExpression(variable("open", VariableKind.STATE), variable("a", VariableKind.STATE), variable("b", VariableKind.STATE), AT), AT),
                     "($open() ? $a() : $b()).title"),
-            argumentSet("record", new RecordValue(List.of(new FieldValue("title", literal("a", LiteralKind.STRING)), new FieldValue("done", literal(false, LiteralKind.BOOLEAN))), AT),
+            argumentSet("record", new RecordValue(TypeRef.OBJECT, List.of(new FieldValue("title", literal("a", LiteralKind.STRING)), new FieldValue("done", literal(false, LiteralKind.BOOLEAN))), AT),
                     "{ title: \"a\", done: false }"),
             argumentSet("list of values", new ListValue(List.of(literal("a", LiteralKind.STRING), variable("draft", VariableKind.STATE)), AT), "[\"a\", $draft()]"),
             argumentSet("empty list of values", new ListValue(List.of(), AT), "[]"),
-            argumentSet("empty record", new RecordValue(List.of(), AT), "{}"),
+            argumentSet("empty record", new RecordValue(TypeRef.OBJECT, List.of(), AT), "{}"),
             argumentSet("record patch", new RecordPatch(variable("task", VariableKind.LOCAL), List.of(new FieldValue("done", literal(true, LiteralKind.BOOLEAN))), AT),
                     "{ ...task$, done: true }"),
 

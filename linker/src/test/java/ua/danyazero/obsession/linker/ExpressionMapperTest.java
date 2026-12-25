@@ -129,9 +129,9 @@ public class ExpressionMapperTest {
 
     @Test
     void recordValue_mapsTheValuesOfItsFields() {
-        var value = new RecordValue(List.of(new FieldValue("data", ONE)), at(5));
+        var value = new RecordValue(TypeRef.OBJECT, List.of(new FieldValue("data", ONE)), at(5));
 
-        assertEquals(new RecordValue(List.of(new FieldValue("data", TWO)), at(5)),
+        assertEquals(new RecordValue(TypeRef.OBJECT, List.of(new FieldValue("data", TWO)), at(5)),
                 ExpressionMapper.map(value, it -> it == ONE ? TWO : it));
     }
 
