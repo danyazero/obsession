@@ -37,6 +37,7 @@ final class Samples {
 
     private static final HandlerExpression HANDLER = new HandlerExpression(
             "increment",
+            TypeRef.declared("app", "Save", TypeRef.declared("app", "Notes")),
             List.of(new VariableExpression("e", VariableKind.EVENT, AT)),
             new BlockExpression(
                     List.of(

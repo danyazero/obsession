@@ -119,8 +119,9 @@ public class JavaExpressionsTest {
             argumentSet("component of a loop item as a place",
                     new ItemPlace(variable("task", VariableKind.LOOP_ITEM), List.of("title"), AT), "task$.title()"),
 
-            argumentSet("callback", new HandlerExpression(null, List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)), new BlockExpression(List.of(), AT), AT), "($p0, $p1) -> { }"),
-            argumentSet("callback without parameters", new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), "() -> { }"),
+            argumentSet("callback", new HandlerExpression(null, List.of(variable("a", VariableKind.LOCAL), variable("b", VariableKind.LOCAL)), new BlockExpression(List.of(), AT), AT), "Callbacks::none"),
+            argumentSet("server callback", new HandlerExpression(null, TypeRef.declared("app", "Save", TypeRef.declared("app", "Notes")), List.of(variable("e", VariableKind.EVENT)), new BlockExpression(List.of(), AT), AT), "(Save<Notes>) Callbacks::none"),
+            argumentSet("callback without parameters", new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), "Callbacks::none"),
 
             argumentSet("pending handler on the server", new StatusRead("save", StatusFacet.PENDING, AT), "false"),
             argumentSet("failed handler on the server", new StatusRead("save", StatusFacet.FAILED, AT), "false"),

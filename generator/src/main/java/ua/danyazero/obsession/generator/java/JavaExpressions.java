@@ -10,7 +10,6 @@ import ua.danyazero.obsession.blueprint.expression.*;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 public class JavaExpressions {
 
@@ -269,11 +268,9 @@ public class JavaExpressions {
     }
 
     private String handler(HandlerExpression handler) {
-        return IntStream.range(0, handler.parameters().size())
-                .mapToObj(i -> "$p" + i)
-                .collect(Collectors.joining(", ", "(", returnsValue(handler.body())
-                        ? ") -> { throw new UnsupportedOperationException(); }"
-                        : ") -> { }"));
+        var cast = handler.type() == null ? "" : "(" + java.type(handler.type()) + ") ";
+
+        return cast + java.type("ua.danyazero.obsession.runtime.Callbacks") + (returnsValue(handler.body()) ? "::unavailable" : "::none");
     }
 
     private String doubleLiteral(Double value) {

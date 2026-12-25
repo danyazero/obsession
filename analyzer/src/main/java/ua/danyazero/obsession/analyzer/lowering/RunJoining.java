@@ -66,7 +66,7 @@ final class RunJoining {
                         .map(this::nested)
                         .toList();
                 close();
-                var joined = new CallbackCall(new HandlerExpression(helper.name(), helper.parameters(), join(helper.body()), helper.position()),
+                var joined = new CallbackCall(helper.withBody(join(helper.body())),
                         arguments, call.position());
                 close();
                 yield joined;
@@ -92,7 +92,7 @@ final class RunJoining {
     private Expression nested(Expression expression) {
         return switch (expression) {
             case ServerRun run -> run(run);
-            case HandlerExpression handler -> new HandlerExpression(handler.name(), handler.parameters(), join(handler.body()), handler.position());
+            case HandlerExpression handler -> handler.withBody(join(handler.body()));
             case ConditionExpression condition -> {
                 var tested = nested(condition.condition());
                 close();

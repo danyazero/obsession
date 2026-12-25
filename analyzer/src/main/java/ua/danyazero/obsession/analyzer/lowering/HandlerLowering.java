@@ -124,6 +124,7 @@ public class HandlerLowering {
         
         return new HandlerExpression(
             method.getSimpleName().toString(),
+            javac.typeRefOf(javac.typeOf(refScope)),
             parametersOf(declaration, declarationScope),
             RunJoining.join(statements.lower(body, declarationScope)),
             javac.positionOf(declarationScope.path())
@@ -164,7 +165,7 @@ public class HandlerLowering {
         if (action.get().isError()) return Expression.ERROR;
         var body = returnsValue(attribute) ? new ReturnStatement(action.get(), position) : action.get();
 
-        return new HandlerExpression(null, parameters, body, position);
+        return new HandlerExpression(null, javac.typeRefOf(javac.expressionTypeOf(scope.path())), parameters, body, position);
     }
 
     private Expression lambda(LambdaExpressionTree lambda, TypeMirror attribute, Scope scope) {
@@ -185,7 +186,7 @@ public class HandlerLowering {
                 ? returned(value, attribute, lambdaScope)
                 : RunJoining.join(statements.lower(lambda.getBody(), lambdaScope));
 
-        return body.isError() ? Expression.ERROR : new HandlerExpression(null, parameters, body, javac.positionOf(lambdaScope.path()));
+        return body.isError() ? Expression.ERROR : new HandlerExpression(null, javac.typeRefOf(javac.typeOf(at)), parameters, body, javac.positionOf(lambdaScope.path()));
     }
 
     private Expression returned(ExpressionTree tree, TypeMirror attribute, Scope scope) {

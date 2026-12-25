@@ -138,7 +138,7 @@ public class LibraryTest {
 
         assertEquals(List.of(), result.errors());
         assertEquals(List.of(), result.warnings());
-        assertTrue(result.generatedSource("Home$$Renderer").orElseThrow().contains("Counter$$Renderer.render(new Counter(5, () -> { }), ctx, Boundary.id(0));"));
+        assertTrue(result.generatedSource("Home$$Renderer").orElseThrow().contains("Counter$$Renderer.render(new Counter(5, (Runnable) Callbacks::none), ctx, Boundary.id(0));"));
     }
 
     @Test
@@ -302,7 +302,7 @@ public class LibraryTest {
         assertEquals(List.of(), result.warnings());
         var home = result.generatedSource("Home$$Renderer").orElseThrow();
         assertTrue(home.contains("import lib.ui.Counter$$Renderer;"), home);
-        assertTrue(home.contains("Counter$$Renderer.render(new Counter(5, () -> { }), ctx, Boundary.id(0));"), home);
+        assertTrue(home.contains("Counter$$Renderer.render(new Counter(5, (Runnable) Callbacks::none), ctx, Boundary.id(0));"), home);
         assertTrue(result.generatedSource("Counter$$Renderer").isEmpty());
     }
 

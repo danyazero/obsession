@@ -707,7 +707,7 @@ public class CodeWriterTest {
         assertTrue(renderer.contains("int it$ = self.n + 1;"), renderer);
         assertTrue(renderer.contains("ReactiveList<Task> p0$ = self.tasks.sortedBy($it -> $it.title());"), renderer);
         assertTrue(renderer.contains("for (Task s$0 : p0$) {"), renderer);
-        assertTrue(renderer.contains("new Composer(($p0) -> { })"), renderer);
+        assertTrue(renderer.contains("new Composer((IntConsumer) Callbacks::none)"), renderer);
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("const it$ = u.computed(() => ($n() + 1) | 0);"), bundle);
@@ -878,7 +878,7 @@ public class CodeWriterTest {
         assertEquals(List.of(), result.errors());
         assertEquals(List.of(), result.warnings());
         var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
-        assertTrue(renderer.contains("Composer$$Renderer.render(new Composer(($p0) -> { }), ctx, Boundary.id(0));"), renderer);
+        assertTrue(renderer.contains("Composer$$Renderer.render(new Composer((Consumer<String>) Callbacks::none), ctx, Boundary.id(0));"), renderer);
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("onSend: (text$) => {"), bundle);
@@ -943,6 +943,79 @@ public class CodeWriterTest {
         var handler = "queue(status$wipe, async () => {";
         assertTrue(bundle.contains(state.isEmpty() ? "u.listen(e0, \"click\", " + handler : "clear: " + handler), bundle);
         assertEquals(!state.isEmpty(), bundle.contains("u.listen(e0, \"click\", p.clear, true);"), bundle);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "ServerHandler<Notes> | this::one",
+            "ServerHandler<Notes> | (Notes notes) -> notes.clear()",
+            "BiServerHandler<Notes, Log> | this::two",
+            "ServerEventHandler<HTMLElement, Notes> | this::event"
+    })
+    void serverHandlerForAComponentWithState_hasItsTypeInTheRenderer(String type, String argument) {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.action.*;
+                import ua.danyazero.obsession.api.Event;
+                import ua.danyazero.obsession.api.dom.*;
+                interface Notes { void clear(); }
+                interface Log { void add(); }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() { return div(new Child(%2$s), Text.of(count)); }
+                    void one(Notes notes) { notes.clear(); }
+                    void two(Notes notes, Log log) { notes.clear(); log.add(); }
+                    void event(Event<HTMLElement> event, Notes notes) { notes.clear(); }
+                }
+                class Child implements ReactiveComponent {
+                    @State int clicks;
+                    %1$s save;
+                    Child(%1$s save) { this.save = save; }
+                    public ReactiveView render() { return div(it -> it.onClick(save), Text.of(clicks)); }
+                }
+                """.formatted(type, argument));
+
+        assertEquals(List.of(), result.errors());
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("new Child((" + type + ") Callbacks::none)"), renderer);
+    }
+
+    @Test
+    void handlerPropWithAConstructorForEachKind_getsAHandlerOfTheChosenType_alsoThroughAnotherComponent() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.action.*;
+                import ua.danyazero.obsession.api.dom.*;
+                interface Notes { void clear(); }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() {
+                        return div(new Press(this::one), new Press(() -> count++), new Bar<>(this::one, "a"), Text.of(count));
+                    }
+                    void one(Notes notes) { notes.clear(); }
+                }
+                class Bar<T> implements ReactiveComponent {
+                    Handler action;
+                    T value;
+                    <A> Bar(UnaryHandler<A> action, T value) { this.action = action; this.value = value; }
+                    public ReactiveView render() { return div(new Press(action)); }
+                }
+                class Press implements ReactiveComponent {
+                    @State int clicks;
+                    Handler action;
+                    Press(Handler action) { this.action = action; }
+                    Press(BrowserHandler action) { this.action = action; }
+                    Press(BrowserEventHandler<HTMLElement> action) { this.action = action; }
+                    <A> Press(ServerHandler<A> action) { this.action = action; }
+                    public ReactiveView render() { return div(it -> it.onClick(action), Text.of(clicks)); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("new Press((ServerHandler<Notes>) Callbacks::none)"), renderer);
+        assertTrue(renderer.contains("new Press((BrowserHandler) Callbacks::none)"), renderer);
+        assertTrue(renderer.contains("new Press((UnaryHandler<Notes>) Callbacks::none)"), renderer);
     }
 
     @ParameterizedTest
@@ -1203,7 +1276,7 @@ public class CodeWriterTest {
             if (state.startsWith("@State")) {
                 assertTrue(bundle.contains("p.show(") && bundle.contains("p.next("), bundle);
                 var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
-                assertTrue(renderer.contains("-> { throw new UnsupportedOperationException(); }"), renderer);
+                assertTrue(renderer.contains("Callbacks::unavailable"), renderer);
             }
         }
     }
@@ -1530,7 +1603,7 @@ public class CodeWriterTest {
         var counter = link.idOf("Counter");
 
         assertTrue(result.generatedSource("Home$$Renderer").orElseThrow()
-                .contains("Counter$$Renderer.render(new Counter(self.count, () -> { }), ctx, Boundary.id(0));"));
+                .contains("Counter$$Renderer.render(new Counter(self.count, (Runnable) Callbacks::none), ctx, Boundary.id(0));"));
         assertTrue(result.generatedSource("Counter$$Renderer").orElseThrow().contains("final class Counter$$Renderer"));
 
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
