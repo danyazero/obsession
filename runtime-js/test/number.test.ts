@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { JavaException } from "../src/errors.ts";
-import { formatDouble, intDivide, intRemainder, toInt, toLong } from "../src/number.ts";
+import { formatDouble, formatFloat, intDivide, intRemainder, toInt, toLong } from "../src/number.ts";
 
 type Case = { name: string; input: string; expected: string };
 
@@ -32,6 +32,16 @@ describe("text of a double", () => {
 
     test("null of a Double", () => {
         expect(formatDouble(null)).toBe("null");
+    });
+});
+
+describe("text of a float", () => {
+    test.each(fixture("format-float.json"))("$name", ({ input, expected }) => {
+        expect(formatFloat(Number(input))).toBe(expected);
+    });
+
+    test("null of a Float", () => {
+        expect(formatFloat(null)).toBe("null");
     });
 });
 

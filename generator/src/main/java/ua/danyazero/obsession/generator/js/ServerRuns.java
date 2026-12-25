@@ -125,6 +125,7 @@ final class ServerRuns {
                 collect(remainder.right(), parts, helpers);
             }
             case JavaDouble number -> collect(number.value(), parts, helpers);
+            case JavaFloat number -> collect(number.value(), parts, helpers);
             case NonNull check -> collect(check.value(), parts, helpers);
             case NumericCast cast -> collect(cast.value(), parts, helpers);
             case ArithmeticResult result -> collect(result.value(), parts, helpers);

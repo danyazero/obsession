@@ -77,6 +77,7 @@ public class JsExpressions {
             case TruncatingDivide divide -> divide(js, divide);
             case IntegralRemainder remainder -> remainder(js, remainder);
             case JavaDouble value -> javaDouble(js, value);
+            case JavaFloat value -> javaFloat(js, value);
             case NonNull check -> nonNull(js, check);
             case NumericCast cast -> cast(js, cast);
             case ArithmeticResult result -> arithmeticResult(js, result);
@@ -540,6 +541,12 @@ public class JsExpressions {
 
     private void javaDouble(JsWriter js, JavaDouble number) {
         js.write(runtime(RuntimeName.FORMAT_DOUBLE) + "(");
+        value(js, number.value());
+        js.write(")");
+    }
+
+    private void javaFloat(JsWriter js, JavaFloat number) {
+        js.write(runtime(RuntimeName.FORMAT_FLOAT) + "(");
         value(js, number.value());
         js.write(")");
     }

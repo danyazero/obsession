@@ -28,6 +28,13 @@ class BlueprintCodecTest {
     }
 
     @Test
+    void javaFloat_isWrittenWithItsOwnName() {
+        var json = BlueprintCodec.dump(Samples.unitWith(new JavaFloat(Samples.ITEM)));
+
+        assertTrue(json.contains("\"jflt\""), json);
+    }
+
+    @Test
     void samples_coverEveryExpressionType() {
         var covered = Samples.expressions().stream().map(Object::getClass).collect(Collectors.toSet());
         Set<Class<?>> expected = concreteTypesOf(Expression.class)
@@ -216,7 +223,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":48,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":49,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\

@@ -16,6 +16,7 @@ public class ExpressionMapper {
             case TruncatingDivide it -> truncatingDivide(f, it);
             case IntegralRemainder it -> integralRemainder(f, it);
             case JavaDouble it -> javaDouble(f, it);
+            case JavaFloat it -> new JavaFloat(f.apply(it.value()));
             case NonNull it -> new NonNull(f.apply(it.value()));
             case NumericCast it -> new NumericCast(it.from(), it.to(), f.apply(it.value()), it.position());
             case ArithmeticResult it -> new ArithmeticResult(it.type(), f.apply(it.value()));

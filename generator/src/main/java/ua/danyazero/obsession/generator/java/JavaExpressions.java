@@ -34,6 +34,7 @@ public class JavaExpressions {
             case TruncatingDivide divide -> divide(divide);
             case IntegralRemainder remainder -> remainder(remainder);
             case JavaDouble value -> javaDouble(value);
+            case JavaFloat value -> print(value.value());
             case NonNull check -> print(check.value());
             case NumericCast cast -> cast(cast);
             case ArithmeticResult result -> print(result.value());

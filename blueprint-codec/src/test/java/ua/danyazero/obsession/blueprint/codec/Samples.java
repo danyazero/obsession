@@ -79,6 +79,7 @@ final class Samples {
                 new IntegralRemainder(COUNT, ONE, AT),
                 new BinaryExpression(COUNT, BinaryOperator.REMAINDER, ONE, AT),
                 new JavaDouble(ONE),
+                new JavaFloat(ONE),
                 new NonNull(COUNT),
                 new NumericCast(NumericType.DOUBLE, NumericType.INT, COUNT, AT),
                 new ArithmeticResult(NumericType.INT, COUNT),

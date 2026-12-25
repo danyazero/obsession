@@ -56,6 +56,7 @@ public class JsExpressionsTest {
                     int32(binary(new IntegralRemainder(variable("a", VariableKind.STATE), literal(10, LiteralKind.INT), AT), BinaryOperator.ADD, literal(1, LiteralKind.INT))),
                     "(intRemainder($a(), 10) + 1) | 0"),
             argumentSet("remainder of a double", binary(variable("ratio", VariableKind.STATE), BinaryOperator.REMAINDER, literal(2.5, LiteralKind.DOUBLE)), "$ratio() % 2.5"),
+            argumentSet("java float", new JavaFloat(variable("ratio", VariableKind.STATE)), "formatFloat($ratio())"),
             argumentSet("java double", new JavaDouble(variable("ratio", VariableKind.STATE)), "formatDouble($ratio())"),
             argumentSet("non-null", new NonNull(variable("name", VariableKind.STATE)), "nonNull($name())"),
             argumentSet("member of a non-null condition",

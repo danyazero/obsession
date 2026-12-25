@@ -23,6 +23,7 @@ final class Mixins {
             @Type(value = TruncatingDivide.class, name = "tdiv"),
             @Type(value = IntegralRemainder.class, name = "irem"),
             @Type(value = JavaDouble.class, name = "jdbl"),
+            @Type(value = JavaFloat.class, name = "jflt"),
             @Type(value = NonNull.class, name = "nn"),
             @Type(value = NumericCast.class, name = "cast"),
             @Type(value = ArithmeticResult.class, name = "arith"),

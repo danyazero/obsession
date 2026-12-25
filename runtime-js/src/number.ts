@@ -22,6 +22,53 @@ export function formatDouble(value: number | null): string {
     return sign + (exponent >= -3 && exponent < 7 ? plain(digits, exponent) : scientific(digits, exponent));
 }
 
+export function formatFloat(value: number | null): string {
+    if (value === null) return "null";
+
+    const float = Math.fround(value);
+    if (float === 0 || !Number.isFinite(float)) return formatDouble(float);
+
+    const [digits, exponent] = shortestFloat(Math.abs(float));
+    const text = exponent >= -3 && exponent < 7 ? plain(digits, exponent) : scientific(digits, exponent);
+
+    return float < 0 ? "-" + text : text;
+}
+
+function shortestFloat(value: number): [string, number] {
+    for (let length = 2; length < 9; length++) {
+        const nearest = halfEven(value, length);
+        if (Math.fround(Number(nearest)) === value) return decimal(nearest);
+
+        const other = neighbour(nearest, Number(nearest) < value ? 1 : -1);
+        if (Math.fround(Number(other)) === value) return decimal(other);
+    }
+
+    return decimal(value.toExponential(8));
+}
+
+function halfEven(value: number, length: number): string {
+    const nearest = value.toExponential(length - 1);
+    const longer = value.toExponential(length);
+    const isTie = longer.split("e")[0].endsWith("5") && Number(longer) === value && isHalfway(value, length);
+
+    return isTie && Number(nearest.split("e")[0].slice(-1)) % 2 !== 0 ? neighbour(nearest, -1) : nearest;
+}
+
+function isHalfway(value: number, length: number): boolean {
+    const exact = value.toExponential(100).split("e")[0].replace(".", "");
+
+    return /^50*$/.test(exact.slice(length));
+}
+
+function neighbour(text: string, direction: number): string {
+    const [mantissa, power] = text.split("e");
+    const units = Number(mantissa.replace(".", ""));
+    const scale = Number(power) - (mantissa.length - 2);
+    const isLowestOfDecade = direction < 0 && units === 10 ** (mantissa.length - 2);
+
+    return isLowestOfDecade ? `${units * 10 - 1}e${scale - 1}` : `${units + direction}e${scale}`;
+}
+
 function shortest(value: number): [string, number] {
     const shortest = decimal(value.toString());
     if (shortest[0].length > 1) return shortest;

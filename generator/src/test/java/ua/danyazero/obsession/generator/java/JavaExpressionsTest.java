@@ -52,6 +52,7 @@ public class JavaExpressionsTest {
                     new IntegralRemainder(new ParenthesisExpression(binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, literal(1, LiteralKind.INT))), literal(2, LiteralKind.INT), AT),
                     "(self.a + 1) % 2"),
             argumentSet("remainder of a double", binary(variable("ratio", VariableKind.STATE), BinaryOperator.REMAINDER, literal(2.5, LiteralKind.DOUBLE)), "self.ratio % 2.5"),
+            argumentSet("java float", new JavaFloat(variable("ratio", VariableKind.STATE)), "self.ratio"),
             argumentSet("java double", new JavaDouble(variable("ratio", VariableKind.STATE)), "self.ratio"),
             argumentSet("non-null", new NonNull(variable("name", VariableKind.STATE)), "self.name"),
             argumentSet("member of a non-null condition",
