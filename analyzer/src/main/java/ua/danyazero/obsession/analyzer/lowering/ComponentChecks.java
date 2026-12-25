@@ -34,6 +34,7 @@ class ComponentChecks {
         reportSuperclass(type);
         reportRecord(type);
         reportPrivateFields(type);
+        reportPrivateTypes(type);
         reportConstructorBodies(type);
         reportDollarNames(type);
         reportBoundFields(type);
@@ -138,6 +139,17 @@ class ComponentChecks {
             if (field.getModifiers().contains(Modifier.PRIVATE) && isReadByRenderer(type, field)) {
                 diagnostics.error(javac.pathOf(field), ErrorCode.COMPONENT_FIELD_PRIVATE, name);
             }
+        }
+    }
+
+    private void reportPrivateTypes(TypeElement type) {
+        for (var nested : ElementFilter.typesIn(type.getEnclosedElements())) {
+            if (javac.isComponent(nested.asType()) || javac.isHeadComponent(nested.asType())) continue;
+
+            if (nested.getModifiers().contains(Modifier.PRIVATE)) {
+                diagnostics.error(javac.pathOf(nested), ErrorCode.COMPONENT_TYPE_PRIVATE, nested.getQualifiedName().toString());
+            }
+            reportPrivateTypes(nested);
         }
     }
 

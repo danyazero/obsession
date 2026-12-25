@@ -426,6 +426,11 @@ public enum ErrorCode {
             + "class in the package of the component, and it reads a @State field or a prop directly, without "
             + "reflection. Remove 'private' from the field."),
 
+    COMPONENT_TYPE_PRIVATE(
+            "Type '%1$s' is private, and a component cannot declare a private type. The renderer of the component is a "
+            + "generated class in the same package, and Java does not let it use a private type. Remove 'private' from "
+            + "'%1$s'."),
+
     COMPONENT_NAME_WITH_DOLLAR(
             "The name '%s' contains '$'. Names with '$' are reserved for the code that the framework generates. "
             + "Remove '$' from the name."),

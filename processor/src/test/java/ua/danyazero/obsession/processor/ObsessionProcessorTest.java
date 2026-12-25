@@ -148,6 +148,40 @@ public class ObsessionProcessorTest {
     }
 
     @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "private record Item(int id) { } | Home.Item",
+            "private enum Mode { ON } | Home.Mode",
+            "private static class Theme { } | Home.Theme",
+            "private interface Shape { } | Home.Shape",
+            "static class Model { private record Item(int id) { } } | Home.Model.Item"
+    })
+    void privateTypeInAComponent_isReportedAtTheType(String declaration, String type) {
+        var result = Compilation.run(processor, HEADER + """
+                class Home implements ReactiveComponent {
+                    %s
+                    public ReactiveView render() { return div(Text.of("a")); }
+                }
+                """.formatted(declaration));
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-COMPONENT-TYPE-PRIVATE: Type '" + type + "' is private"),
+                result.errors().getFirst());
+    }
+
+    @Test
+    void packagePrivateTypeInAComponent_isAccepted() {
+        var result = Compilation.run(processor, HEADER + """
+                class Home implements ReactiveComponent {
+                    record Item(int id) { }
+                    @State Item item;
+                    public ReactiveView render() { return div(Text.of(item.id())); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"static class", "class", "private static class"})
     void nestedComponent_isAnError_andTheComponentThatUsesItIsNotReported(String declaration) {
         var result = Compilation.run(processor, HEADER + """
