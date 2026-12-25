@@ -1084,6 +1084,75 @@ public class CodeWriterTest {
     }
 
     @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "BrowserHandler | () -> count = 0 | @State int clicks;",
+            "BrowserHandler | () -> count = 0 | ''",
+            "BrowserEventHandler<HTMLElement> | e -> count = 0 | @State int clicks;",
+            "BrowserEventHandler<HTMLElement> | e -> count = 0 | ''",
+            "ServerHandler<Notes> | this::wipe | @State int clicks;",
+            "ServerHandler<Notes> | this::wipe | ''"
+    })
+    void referenceToACallback_isTheCallback(String type, String argument, String state) {
+        var direct = Compilation.run(new ObsessionProcessor(), HEADER + referencedCallback(type, argument, state, "save", "save"));
+        var reference = Compilation.run(new ObsessionProcessor(), HEADER + referencedCallback(type, argument, state, "save::accept", "this.save::accept"));
+
+        assertEquals(List.of(), direct.errors());
+        assertEquals(List.of(), reference.errors());
+        var expected = direct.resource(bundles(direct).getFirst()).orElseThrow();
+        var bundle = reference.resource(bundles(reference).getFirst()).orElseThrow();
+        assertEquals(!state.isEmpty(), bundle.contains("\"click\", nonNull(p.save), true);"), bundle);
+        assertEquals(!state.isEmpty(), bundle.contains("send: nonNull(p.save),"), bundle);
+        assertEquals(body(expected), body(bundle).replace("nonNull(p.save)", "p.save"));
+        if (!state.isEmpty()) {
+            var renderer = reference.generatedSource("Child$$Renderer").orElseThrow();
+            assertTrue(renderer.contains("Objects.requireNonNull(self.save);"), renderer);
+            assertTrue(renderer.contains("new Inner(self.save::accept)"), renderer);
+        }
+    }
+
+    @Test
+    void referenceToANullCallback_failsOnTheServer_asInJava() {
+        var result = Compilation.run(processor, HEADER + referencedCallback("BrowserHandler", "null", "", "save::accept", "save::accept"));
+
+        assertEquals(List.of(), result.errors());
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("Objects.requireNonNull(null);"), renderer);
+        assertTrue(renderer.contains("new Inner(Objects.requireNonNull(null))"), renderer);
+    }
+
+    @Test
+    void ternaryWithReferencesToCallbacks_checksOnlyTheSelectedOne() {
+        var result = Compilation.run(processor, HEADER + referencedCallback("BrowserHandler", "() -> count = 0", "@State int clicks;",
+                "clicks > 0 ? save::accept : null", "save"));
+
+        assertEquals(List.of(), result.errors());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("return nonNull(p.save);\n    }\n    return null;"), bundle);
+        var renderer = result.generatedSource("Child$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("if (self.clicks > 0) {\n            Objects.requireNonNull(self.save);\n        }\n        ctx.write("), renderer);
+    }
+
+    @Test
+    void referenceToACallbackWithAConvertedParameter_isAnError() {
+        var result = Compilation.run(processor, HEADER + """
+                class Child implements ReactiveComponent {
+                    @State int n;
+                    java.util.function.IntConsumer save;
+                    Child(java.util.function.IntConsumer save) { this.save = save; }
+                    public ReactiveView render() { return div(new Inner(save::accept), Text.of(n)); }
+                }
+                class Inner implements ReactiveComponent {
+                    java.util.function.Consumer<Integer> send;
+                    Inner(java.util.function.Consumer<Integer> send) { this.send = send; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> send.accept(1)), Text.of("x")); }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("OBS-STMT-HANDLER-REFERENCE-FOREIGN"), result.errors().toString());
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"list::removeIf", "System.out::println", "ReactiveList::clear"})
     void referenceToAnotherMethod_isAnError(String reference) {
         var type = switch (reference) {
@@ -2212,6 +2281,36 @@ public class CodeWriterTest {
                     public ReactiveView render() { return div(it -> it.onClick(clear), Text.of("x")); }
                 }
                 """.formatted(view);
+    }
+
+    private static String body(String bundle) {
+        return bundle.substring(bundle.indexOf("const D_"));
+    }
+
+    private static String referencedCallback(String type, String argument, String state, String event, String inner) {
+        return """
+                import ua.danyazero.obsession.api.dom.HTMLElement;
+                import ua.danyazero.obsession.api.action.*;
+                interface Notes { void clear(); }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    public ReactiveView render() { return div(new Child(%2$s), Text.of(count)); }
+                    void wipe(Notes notes) { notes.clear(); count = 0; }
+                }
+                class Child implements ReactiveComponent {
+                    %3$s
+                    %1$s save;
+                    Child(%1$s save) { this.save = save; }
+                    public ReactiveView render() { %4$sreturn div(it -> it.onClick(%5$s), new Inner(%6$s)); }
+                }
+                class Inner implements ReactiveComponent {
+                    @State int n;
+                    %1$s send;
+                    Inner(%1$s send) { this.send = send; }
+                    public ReactiveView render() { return div(it -> it.onClick(send), Text.of(n)); }
+                }
+                """.formatted(type, argument, state, read(state), event, inner);
     }
 
     private static String bundleOfActions(String event, String clear, String send) {

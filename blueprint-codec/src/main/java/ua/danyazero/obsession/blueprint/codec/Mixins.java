@@ -58,6 +58,7 @@ final class Mixins {
             @Type(value = ListRemoveIf.class, name = "rmif"),
             @Type(value = ListSum.class, name = "sum"),
             @Type(value = CallbackCall.class, name = "callback"),
+            @Type(value = CallbackReference.class, name = "cbref"),
             @Type(value = ListValue.class, name = "listv"),
             @Type(value = StandardCall.class, name = "std"),
             @Type(value = LocalDeclaration.class, name = "local"),

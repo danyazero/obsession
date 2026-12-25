@@ -18,6 +18,7 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.ExecutableType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
@@ -105,7 +106,10 @@ public class HandlerLowering {
 
     private Expression inlineHandler(MemberReferenceTree ref, TypeMirror attribute, Scope scope) {
         if (!Javac.isThis(ref.getQualifierExpression())) {
-            return referencedAction(ref, attribute, scope.at(ref).insideHandler(Set.of()));
+            var refScope = scope.at(ref).insideHandler(Set.of());
+
+            return referencedCallback(ref, attribute, refScope)
+                    .orElseGet(() -> referencedAction(ref, attribute, refScope));
         }
         
         var refScope = scope.at(ref);
@@ -124,6 +128,24 @@ public class HandlerLowering {
             RunJoining.join(statements.lower(body, declarationScope)),
             javac.positionOf(declarationScope.path())
         );
+    }
+
+    private Optional<Expression> referencedCallback(MemberReferenceTree ref, TypeMirror attribute, Scope scope) {
+        var callback = javac.typeOf(scope.at(ref.getQualifierExpression()));
+
+        return isServerHandler(javac, callback) == isServerHandler(javac, attribute) && isCalledTheSameWay(callback, attribute)
+                ? values.referencedCallback(ref, scope)
+                : Optional.empty();
+    }
+
+    private List<TypeMirror> signatureOf(TypeMirror of) {
+        var method = javac.typeOf(of).flatMap(javac::singleAbstractMethod);
+        if (method.isEmpty() || !(javac.memberTypeOf(of, method.get()) instanceof ExecutableType type)) return List.of();
+
+        var signature = new ArrayList<TypeMirror>(type.getParameterTypes());
+        if (type.getReturnType().getKind() != TypeKind.VOID) signature.add(type.getReturnType());
+
+        return signature;
     }
 
     private Expression referencedAction(MemberReferenceTree ref, TypeMirror attribute, Scope scope) {
@@ -197,7 +219,21 @@ public class HandlerLowering {
                 .filter(it -> !javac.isEvent(it.asType()))
                 .collect(Collectors.toUnmodifiableSet());
     }
-    
+
+    private boolean isCalledTheSameWay(TypeMirror callback, TypeMirror attribute) {
+        var given = signatureOf(attribute);
+        var taken = signatureOf(callback);
+        if (given.size() != taken.size()) return false;
+
+        for (int i = 0; i < given.size(); i++) {
+            var isConverted = given.get(i).getKind() != taken.get(i).getKind()
+                              && (given.get(i).getKind().isPrimitive() || taken.get(i).getKind().isPrimitive());
+            if (isConverted) return false;
+        }
+
+        return true;
+    }
+
     private boolean isBindable(ExecutableElement method, Scope scope, boolean returnsValue) {
         if (isInherited(method, scope)) {
             diagnostics.error(

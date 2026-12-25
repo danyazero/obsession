@@ -35,6 +35,7 @@ public class JsTemplate {
                 case Show ignored -> { }
                 case Attribute ignored -> { }
                 case Style ignored -> { }
+                case CallbackCheck ignored -> { }
             }
         }
 

@@ -131,6 +131,7 @@ final class Samples {
                 new ListRemoveIf(new VariableExpression("tasks", VariableKind.STATE, AT), done(), AT),
                 new ListSum(new VariableExpression("tasks", VariableKind.STATE, AT), ITEM_OF_SUM, new MemberExpression("qty", ITEM_OF_SUM, AT), NumericType.INT, AT),
                 new CallbackCall(new VariableExpression("onPress", VariableKind.PROP, AT), List.of(ONE), AT),
+                new CallbackReference(new VariableExpression("onPress", VariableKind.PROP, AT), "accept", AT),
                 new LocalDeclaration(new VariableExpression("saved", VariableKind.LOCAL, AT), null, AT),
                 new IfStatement(COUNT, new BlockExpression(List.of(new ReturnStatement(AT)), AT), ONE, AT),
                 new ReturnStatement(AT),

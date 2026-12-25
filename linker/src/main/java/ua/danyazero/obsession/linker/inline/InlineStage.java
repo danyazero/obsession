@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.linker.inline;
 
+import ua.danyazero.obsession.blueprint.expression.CallbackReference;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
@@ -100,6 +101,7 @@ public class InlineStage {
             case ListRemoveIf remove when args != null -> new ListRemoveIf(expand(remove.list(), args, names), where(remove.where(), args, names), remove.position());
             case ListSum sum when args != null -> sum(sum, args, names);
             case HandlerExpression handler when args != null -> handler(handler, args, names);
+            case CallbackReference reference when args != null -> referenced(reference, expand(reference.callback(), args, names));
             case NonNull check when args != null -> checked(expand(check.value(), args, names));
             default -> simplified(ExpressionMapper.map(node, child -> expand(child, args, names)));
         };
@@ -114,12 +116,16 @@ public class InlineStage {
     }
 
     private static Expression compared(BinaryExpression binary) {
-        var handlerAndNull = binary.left() instanceof HandlerExpression && LiteralExpression.isNull(binary.right())
-                || LiteralExpression.isNull(binary.left()) && binary.right() instanceof HandlerExpression;
+        var handlerAndNull = isCallback(binary.left()) && LiteralExpression.isNull(binary.right())
+                || LiteralExpression.isNull(binary.left()) && isCallback(binary.right());
 
         return handlerAndNull
                 ? new LiteralExpression(binary.kind() == BinaryOperator.NOT_EQUAL, LiteralKind.BOOLEAN, binary.position())
                 : binary;
+    }
+
+    private static Expression referenced(CallbackReference reference, Expression callback) {
+        return isCallback(callback) ? callback : new CallbackReference(callback, reference.method(), reference.position());
     }
 
     private static ElementNode withoutNullHandlers(ElementNode element) {
@@ -342,6 +348,10 @@ public class InlineStage {
         for (var n = synthetic < 0 ? 1 : 0; ; n++) {
             if (names.add(stem + n)) return stem + n;
         }
+    }
+
+    private static boolean isCallback(Expression value) {
+        return value instanceof HandlerExpression || value instanceof CallbackReference;
     }
 
     private static boolean isVariableOfTheView(VariableExpression variable) {

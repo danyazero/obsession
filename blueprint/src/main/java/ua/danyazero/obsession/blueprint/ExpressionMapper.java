@@ -49,6 +49,7 @@ public class ExpressionMapper {
             case ListClear it -> new ListClear(f.apply(it.list()), it.position());
             case ListRemoveIf it -> listRemoveIf(f, it);
             case CallbackCall it -> callbackCall(f, it);
+            case CallbackReference it -> new CallbackReference(f.apply(it.callback()), it.method(), it.position());
             case LocalDeclaration it -> local(f, it);
             case IfStatement it -> ifStatement(f, it);
             case TryStatement it -> tryStatement(f, it);

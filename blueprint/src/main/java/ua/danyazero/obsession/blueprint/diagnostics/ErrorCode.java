@@ -248,8 +248,8 @@ public enum ErrorCode {
             + "for example Event<HTMLInputElement> on input, or no event."),
     
     STMT_HANDLER_REFERENCE_FOREIGN(
-            "'%s' cannot be a handler. A handler can reference a method of this component, written as this::name, or "
-            + "an action that needs no function: clear or add of a list, remove or update of a row. For another "
+            "'%s' cannot be a handler. A handler can reference a method of this component, written as this::name, "
+            + "a callback of this component that has the same parameters, or an action that needs no function: clear or add of a list, remove or update of a row. For another "
             + "action, write a lambda, for example () -> list.removeIf(it -> it.done())."),
 
     STMT_HANDLER_METHOD_INHERITED(

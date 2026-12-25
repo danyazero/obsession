@@ -84,6 +84,7 @@ public class JsExpressions {
             case ListSize size -> lists.size(js, size);
             case ListSum sum -> lists.sum(js, sum);
             case CallbackCall call -> callbackCall(js, call);
+            case CallbackReference reference -> nonNull(js, new NonNull(reference.callback()));
             case StandardCall call -> standardCall(js, call);
 
             case AssignmentExpression assignment -> assignment(js, assignment);
@@ -215,7 +216,7 @@ public class JsExpressions {
     }
 
     private void callbackCall(JsWriter js, CallbackCall call) {
-        if (is(call.callback(), VariableKind.PROP) || LiteralExpression.isNull(call.callback())) {
+        if (is(call.callback(), VariableKind.PROP) || call.callback() instanceof CallbackReference || LiteralExpression.isNull(call.callback())) {
             js.write(value(call.callback()));
             arguments(js, call);
             return;

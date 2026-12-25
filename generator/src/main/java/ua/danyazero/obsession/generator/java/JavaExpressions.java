@@ -47,6 +47,7 @@ public class JavaExpressions {
             case ItemPlace place -> print(place.read());
             case HandlerExpression handler -> handler(handler);
             case CallbackCall call -> throw handlerOnly(call);
+            case CallbackReference reference -> reference(reference);
             case StatusRead read -> idle(read);
             case FailedWith ignored -> "false";
             case DetailsOf details -> "((" + java.type(details.details()) + ") null)";
@@ -99,6 +100,16 @@ public class JavaExpressions {
             case DIRECT -> "self." + name;
             case ACCESSOR -> "self." + name + "()";
         };
+    }
+
+    String checked(CallbackReference reference) {
+        return java.type("java.util.Objects") + ".requireNonNull(" + print(reference.callback()) + ")";
+    }
+
+    private String reference(CallbackReference reference) {
+        return LiteralExpression.isNull(reference.callback())
+                ? checked(reference)
+                : print(reference.callback()) + "::" + reference.method();
     }
 
     private String variable(VariableExpression variable) {

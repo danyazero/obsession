@@ -112,6 +112,38 @@ public class ValueLowering {
         return javac.isFloating(type) ? new JavaDouble(expression) : expression;
     }
 
+    Optional<Expression> referencedAction(MemberReferenceTree reference, List<VariableExpression> arguments, Scope scope) {
+        if (
+                !(javac.elementOf(scope) instanceof ExecutableElement method)
+                || javac.elementOf(scope.advance(reference.getQualifierExpression())) instanceof TypeElement
+        ) {
+            return Optional.empty();
+        }
+
+        if (method.getAnnotation(ListChanges.class) instanceof ListChanges changes) {
+            return lists.change(reference, changes, arguments, scope);
+        }
+        if (method.getAnnotation(RefActions.class) instanceof RefActions actions) {
+            return refs.action(reference, actions.value(), arguments, scope);
+        }
+
+        return Optional.empty();
+    }
+
+    Optional<Expression> referencedCallback(MemberReferenceTree reference, Scope scope) {
+        var receiver = scope.at(reference.getQualifierExpression());
+        if (!(javac.elementOf(scope) instanceof ExecutableElement method) || !isFunctionOfAField(method, receiver)) {
+            return Optional.empty();
+        }
+
+        var callback = lower(reference.getQualifierExpression(), scope);
+        if (callback.isError()) return Optional.of(Expression.ERROR);
+
+        return callback instanceof VariableExpression variable && variable.kind() == VariableKind.PROP
+                ? Optional.of(new CallbackReference(callback, method.getSimpleName().toString(), javac.positionOf(scope.path())))
+                : Optional.empty();
+    }
+
     Optional<Expression> lowerPlace(ExpressionTree tree, Scope scope) {
         return places.lower(tree, scope);
     }
@@ -222,24 +254,6 @@ public class ValueLowering {
             case CALLBACK -> callbackCall(invocation, select, scope);
             case LIST_OF, HELPER, OWN_ACCESSOR, STATUS, OTHER -> throw new IllegalStateException("A call without a receiver is not a member call, but it is " + call);
         };
-    }
-
-    Optional<Expression> referencedAction(MemberReferenceTree reference, List<VariableExpression> arguments, Scope scope) {
-        if (
-                !(javac.elementOf(scope) instanceof ExecutableElement method)
-                || javac.elementOf(scope.advance(reference.getQualifierExpression())) instanceof TypeElement
-        ) {
-            return Optional.empty();
-        }
-
-        if (method.getAnnotation(ListChanges.class) instanceof ListChanges changes) {
-            return lists.change(reference, changes, arguments, scope);
-        }
-        if (method.getAnnotation(RefActions.class) instanceof RefActions actions) {
-            return refs.action(reference, actions.value(), arguments, scope);
-        }
-
-        return Optional.empty();
     }
 
     private Expression readCatchParameter(MemberSelectTree select, Scope receiver, Scope scope) {

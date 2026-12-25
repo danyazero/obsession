@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.generator.js;
 
+import ua.danyazero.obsession.blueprint.expression.CallbackReference;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -341,6 +342,7 @@ public class JsComponent {
             case VariableExpression variable
                     when variable.kind() == VariableKind.PROP ->
                     js.line(name + ": " + expressions.value(variable) + ",");
+            case CallbackReference reference -> js.line(name + ": " + expressions.value(reference) + ",");
             case LiteralExpression literal when isCallback(component, name) ->
                     js.line(name + ": " + expressions.value(literal) + ",");
             default -> js.line(name + ": () => " + expressions.value(value) + ",");
@@ -376,6 +378,7 @@ public class JsComponent {
                 case HandlerExpression handler -> handler(js, before, handler, after);
                 case VariableExpression variable when variable.kind() == VariableKind.PROP ->
                         js.line(before + expressions.value(variable) + after);
+                case CallbackReference reference -> js.line(before + expressions.value(reference) + after);
                 case ConditionExpression choice -> {
                     var name = JsNames.choice(element.address(), i);
                     js.open("const " + name + " = () => {");

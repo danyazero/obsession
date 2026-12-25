@@ -28,7 +28,10 @@ public class MarkupBuilder {
         for (var node : nodes) {
             switch (node) {
                 case PlainElement element -> element(element, null, null, closing);
-                case BoundElement element -> element(element, element.address(), element.text(), closing);
+                case BoundElement element -> {
+                    callbackChecks(element);
+                    element(element, element.address(), element.text(), closing);
+                }
                 case ComponentPlan child -> add(new Child(child), closing);
                 case ShowPlan show -> show(show, closing);
                 case ListPlan list -> list(list, closing);
@@ -57,6 +60,12 @@ public class MarkupBuilder {
         constant.append("<!--$ id=").append(text.id().value()).append("-->");
         add(new Text(text.value()));
         constant.append(BOUNDARY_CLOSE);
+    }
+
+    private void callbackChecks(BoundElement element) {
+        for (var event : element.events()) {
+            if (CallbackCheck.isNeeded(event.handler())) add(new CallbackCheck(event.handler()));
+        }
     }
 
     private void element(ElementPlan element, Address address, Expression text, String closing) {

@@ -1,5 +1,7 @@
 package ua.danyazero.obsession.generator.java;
 
+import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
+import ua.danyazero.obsession.blueprint.expression.CallbackReference;
 import ua.danyazero.obsession.blueprint.AttributeKind;
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.generator.FieldAccess;
@@ -108,6 +110,7 @@ public class JavaRenderer {
         switch (op) {
             case Push(var closing) -> java.line("ctx.push(" + constant(closing) + ");");
             case Pop ignored -> java.line("ctx.pop();");
+            case CallbackCheck(var handler) -> callbackCheck(handler);
             case Child child -> child(child.component());
             case Show(var show) -> show(show);
             case Each(var list) -> list(list);
@@ -160,6 +163,26 @@ public class JavaRenderer {
             java.line(index + "++;");
             expressions.stopCounting(item);
         }
+        java.close("}");
+    }
+
+    private void callbackCheck(Expression handler) {
+        switch (handler) {
+            case CallbackReference reference -> java.line(expressions.checked(reference) + ";");
+            case ConditionExpression choice -> {
+                var condition = expressions.print(choice.condition());
+                callbackCheck(condition, choice.left());
+                callbackCheck("!(" + condition + ")", choice.right());
+            }
+            default -> { }
+        }
+    }
+
+    private void callbackCheck(String condition, Expression handler) {
+        if (!CallbackCheck.isNeeded(handler)) return;
+
+        java.open("if (" + condition + ") {");
+        callbackCheck(handler);
         java.close("}");
     }
 
