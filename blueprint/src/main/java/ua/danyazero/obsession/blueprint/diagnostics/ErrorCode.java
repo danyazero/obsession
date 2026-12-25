@@ -324,6 +324,10 @@ public enum ErrorCode {
             + "implements ReactiveComponent or StaticComponent, with a constructor that is not varargs, and "
             + "without a class body."),
 
+    NAME_UNRESOLVED(
+            "'%s' cannot be found. Check the spelling and the imports. If another annotation processor generates "
+            + "this name, it does not exist yet when the component is compiled."),
+
     VIEW_COMPONENT_ARGUMENT_SERVER(
             "'%1$s' cannot be the argument '%2$s' of component '%3$s'. It has a parameter of the type '%5$s', and "
             + "'%4$s' gives no value for it. Only the server can give this value, so '%1$s' is a server handler. Change the type of "

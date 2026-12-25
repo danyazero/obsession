@@ -26,6 +26,7 @@ import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 class HelperLowering {
 
     private final Javac javac;
+    private final NameChecks names;
     private final ValueLowering values;
     private final StatementLowering statements;
     private final Diagnostics diagnostics;
@@ -35,6 +36,7 @@ class HelperLowering {
         this.javac = javac;
         this.values = values;
         this.diagnostics = diagnostics;
+        this.names = new NameChecks(javac, diagnostics);
         this.statements = new StatementLowering(javac, values, diagnostics);
     }
 
@@ -85,6 +87,8 @@ class HelperLowering {
 
     private Expression lowerHelper(ExecutableElement method, Scope scope, Set<VariableElement> dependencies) {
         var declaration = javac.declarationOf(method);
+        if (names.reportUnresolved(declaration)) return Expression.ERROR;
+
         var at = scope.at(declaration).insideHandler(dependencies);
         if (!(declaration.getLeaf() instanceof MethodTree tree)) return Expression.ERROR;
 

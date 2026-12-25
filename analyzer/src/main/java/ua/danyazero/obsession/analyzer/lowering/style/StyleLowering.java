@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.analyzer.lowering.style;
 
+import ua.danyazero.obsession.analyzer.lowering.NameChecks;
 import java.util.Set;
 
 import javax.lang.model.element.ElementKind;
@@ -31,6 +32,7 @@ class StyleLowering {
     private final DeclarationLowering declarations;
     private final ValueLowering values;
     private final Diagnostics diagnostics;
+    private final NameChecks names;
 
     StyleLowering(
         Javac javac,
@@ -41,6 +43,7 @@ class StyleLowering {
         this.javac = javac;
         this.values = values;
         this.diagnostics = diagnostics;
+        this.names = new NameChecks(javac, diagnostics);
         var matches = new MatchLowering(javac, values, this, diagnostics);
         this.declarations = new DeclarationLowering(javac, values, styleValues, this, matches, diagnostics);
     }
@@ -85,6 +88,8 @@ class StyleLowering {
             diagnostics.error(scope.path(), ErrorCode.STYLE_UNSUPPORTED, tree);
             return;
         }
+
+        if (names.reportUnresolved(declaration)) return;
 
         lower(lambda, scope.at(new TreePath(declaration, lambda)), target.expanding(field));
     }

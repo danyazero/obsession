@@ -32,6 +32,7 @@ public class ComponentLowering {
     private static final String STATIC_COMPONENT = "ua.danyazero.obsession.api.component.StaticComponent";
 
     private final Javac javac;
+    private final NameChecks names;
     private final ViewLowering views;
     private final ValueLowering values;
     private final LocalLowering locals;
@@ -55,6 +56,7 @@ public class ComponentLowering {
         this.styles = styles;
         this.constructors = constructors;
         this.diagnostics = diagnostics;
+        this.names = new NameChecks(javac, diagnostics);
         this.locals = new LocalLowering(javac, values, diagnostics);
         this.loaders = new LoaderLowering(javac, constructors, diagnostics);
         this.checks = new ComponentChecks(javac, constructors, diagnostics);
@@ -174,6 +176,8 @@ public class ComponentLowering {
         ) {
             return null;
         }
+        if (names.reportUnresolved(path)) return Expression.ERROR;
+
         var reads = FieldReads.of(javac, type, new TreePath(path, declaration.getInitializer()));
         for (var read : reads) {
             diagnostics.error(
@@ -244,6 +248,8 @@ public class ComponentLowering {
     }
 
     private Expression viewOf(TypeElement type, Scope scope) {
+        if (names.reportUnresolved(scope.path())) return Expression.ERROR;
+
         var statements = ((BlockTree) scope.path().getLeaf()).getStatements();
         var declarations = new ArrayList<VariableTree>();
         for (var statement : statements.subList(0, statements.size() - 1)) {

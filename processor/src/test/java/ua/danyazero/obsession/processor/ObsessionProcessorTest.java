@@ -185,6 +185,85 @@ public class ObsessionProcessorTest {
                 result.errors().getFirst());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "div(Text.of(titel)) | titel",
+            "div(a -> a.id(titel)) | titel",
+            "div(new Label(titel)) | titel",
+            "div(new Labl(\"a\")) | Labl",
+            "dvi() | dvi",
+            "div(a -> a.onClick(() -> count++)) | count",
+            "div(a -> a.onClick(this::sve)) | this::sve",
+            "div(Text.of(this.titel)) | this.titel",
+            "div(a -> a.clss(\"x\")) | a.clss",
+            "div(a -> a.style(s -> s.colr(\"red\"))) | s.colr",
+            "div(a -> a.onClik(() -> save())) | a.onClik"
+    })
+    void unknownName_isAnErrorThatNamesIt_andTheCompilerDoesNotCrash(String view, String name) {
+        var result = Compilation.run(processor, HEADER + """
+                class Label implements ReactiveComponent {
+                    String text;
+                    Label(String text) { this.text = text; }
+                    public ReactiveView render() { return div(Text.of(text)); }
+                }
+                class Editor implements ReactiveComponent {
+                    void save() { }
+                    public ReactiveView render() { return %s; }
+                }
+                """.formatted(view));
+
+        var expected = "OBS-NAME-UNRESOLVED: '" + name + "' cannot be found.";
+        assertTrue(result.errors().stream().anyMatch(it -> it.startsWith(expected)), result.errors().toString());
+        assertEquals(1, result.errors().stream().filter(it -> it.startsWith("OBS-")).count(), result.errors().toString());
+        assertEquals(Set.of("Editor"), processor.getPoisoned());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "void go() { } | div(Text.of(titel), Text.of(nme)) | nme titel",
+            "void go() { } | div(Text.of(titel), Text.of(titel)) | titel titel",
+            "void go() { } | dvi(Text.of(titel)) | dvi titel",
+            "void go() { } | div(a -> a.id(titel).clss(\"x\")) | a.id(titel).clss titel",
+            "void go() { } | div(a -> a.onClick(this::sve), Text.of(titel)) | this::sve titel",
+            "void go() { } | div(a -> a.id(titel).onClick(this::sve)) | this::sve titel",
+            "void go() { } | div(Text.of(user.name())) | user",
+            "void go() { count = 1; total = 2; } | div(a -> a.onClick(this::go)) | count total"
+    })
+    void everyUnknownNameOfTheCode_isReportedOnce(String method, String view, String names) {
+        var result = Compilation.run(processor, HEADER + """
+                class Editor implements ReactiveComponent {
+                    %s
+                    public ReactiveView render() { return %s; }
+                }
+                """.formatted(method, view));
+
+        var reported = result.errors().stream()
+                .filter(it -> it.startsWith("OBS-"))
+                .map(it -> it.replaceFirst("^OBS-NAME-UNRESOLVED: '(.*)' cannot be found\\..*", "$1"))
+                .sorted()
+                .toList();
+        assertEquals(List.of(names.split(" ")), reported, result.errors().toString());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "void go(Saver saver) { saver.generated(); }",
+            "void go(Saver saver) { text = saver.generated(); }",
+            "void go(Saver saver) { keep(saver); } void keep(Saver other) { text = other.generated(); }"
+    })
+    void unknownMethodOfAServerObject_isLeftToJavac_becauseAProcessorMayAddIt(String methods) {
+        var result = Compilation.run(processor, HEADER + """
+                class Saver { }
+                class Editor implements ReactiveComponent {
+                    @State String text;
+                    %s
+                    public ReactiveView render() { return div(a -> a.onClick(this::go), Text.of(text)); }
+                }
+                """.formatted(methods));
+
+        assertTrue(result.errors().stream().noneMatch(it -> it.startsWith("OBS-NAME-UNRESOLVED")), result.errors().toString());
+    }
+
     @Test
     void streamOfViews_isAnError_thatNamesEach() {
         var result = Compilation.run(processor, HEADER + """

@@ -44,6 +44,7 @@ public class HandlerLowering {
     private final VariableLowering variables;
     private final StatementLowering statements;
     private final Diagnostics diagnostics;
+    private final NameChecks names;
 
     public HandlerLowering(
         Javac javac,
@@ -57,6 +58,7 @@ public class HandlerLowering {
         this.variables = variables;
         this.statements = statements;
         this.diagnostics = diagnostics;
+        this.names = new NameChecks(javac, diagnostics);
     }
 
     public Expression lowerEvent(
@@ -111,6 +113,8 @@ public class HandlerLowering {
         if (!isBindable(method, refScope, returnsValue(attribute))) return Expression.ERROR;
         
         var declaration = javac.declarationOf(method);
+        if (names.reportUnresolved(declaration)) return Expression.ERROR;
+
         var declarationScope = scope.at(declaration).insideHandler(dependenciesOf(javac, method.getParameters(), isServerHandler(javac, attribute)));
         var body = javac.bodyOf(declaration);
         
