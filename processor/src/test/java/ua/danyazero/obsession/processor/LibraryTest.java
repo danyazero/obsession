@@ -92,6 +92,23 @@ public class LibraryTest {
             }
             """;
 
+    private static final String GROUP = """
+            package lib.ui;
+            import static ua.danyazero.obsession.api.elements.ReactiveElements.div;
+            import ua.danyazero.obsession.api.component.*;
+            import ua.danyazero.obsession.api.view.*;
+            public class Group implements ReactiveComponent {
+                public ReactiveView render() { return div(new Tag("a")); }
+            }
+            """;
+
+    private static final String HOME_WITH_GROUP = HEADER + """
+            @ua.danyazero.obsession.api.Page(path = "/")
+            class Home implements ReactiveComponent {
+                public ReactiveView render() { return div(new lib.ui.Group()); }
+            }
+            """;
+
     @TempDir
     Path library;
 
@@ -261,6 +278,65 @@ public class LibraryTest {
         var home = result.generatedSource("Home$$Renderer").orElseThrow();
         assertTrue(home.contains("double x$ = self.done;"), home);
         assertTrue(home.contains("x$ / 2 > 0.4"), home);
+    }
+
+    @Test
+    void propThatAConstructorOfALibraryDoesNotSet_hasTheCurrentValueOfItsField() throws IOException {
+        buildLibrary(true, "Tag", tag("", "none"));
+        buildLibrary(true, "Group", GROUP);
+        buildLibrary(true, "Tag", tag("", "empty"));
+        var plain = Compilation.run(new ObsessionProcessor(), classpath(), HOME_WITH_GROUP);
+
+        buildLibrary(true, "Tag", tag("@State int n;", "empty"));
+        var withState = Compilation.run(new ObsessionProcessor(), classpath(), HOME_WITH_GROUP);
+
+        assertEquals(List.of(), plain.errors());
+        assertEquals(List.of(), withState.errors());
+        var renderer = plain.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("String hint$ = \"empty\";"), renderer);
+        assertTrue(bundleOf(withState).contains("hint: () => \"empty\","), bundleOf(withState));
+    }
+
+    @Test
+    void constructorOfALibraryThatChanged_isReportedForAComponentWithAndWithoutState() throws IOException {
+        for (var state : List.of("", "@State int n;")) {
+            buildLibrary(true, "Tag", tag(state, "none"));
+            buildLibrary(true, "Group", GROUP);
+            buildLibrary(true, "Tag", tag(state, "none").replace("public Tag(String label) { this.label = label; }",
+                    "public Tag(String label) { this.label = label; this.hint = label; }"));
+
+            var result = Compilation.run(new ObsessionProcessor(), classpath(), HOME_WITH_GROUP);
+
+            assertEquals(1, result.errors().size(), result.errors().toString());
+            assertTrue(result.errors().getFirst().contains("OBS-LINK-INLINE-PROP-MISSING"), result.errors().toString());
+        }
+    }
+
+    private static String bundleOf(Compilation result) {
+        var name = result.files().stream()
+                .filter(it -> it.startsWith("META-INF/obsession/") && it.endsWith(".js"))
+                .findFirst().orElseThrow();
+
+        return result.resource(name).orElseThrow();
+    }
+
+    private static String tag(String state, String hint) {
+        return """
+                package lib.ui;
+                import static ua.danyazero.obsession.api.elements.ReactiveElements.div;
+                import ua.danyazero.obsession.api.State;
+                import ua.danyazero.obsession.api.Text;
+                import ua.danyazero.obsession.api.component.*;
+                import ua.danyazero.obsession.api.view.*;
+                public class Tag implements ReactiveComponent {
+                    %s
+                    public String label;
+                    public String hint = "%s";
+                    public Tag(String label) { this.label = label; }
+                    public Tag(String label, String hint) { this.label = label; this.hint = hint; }
+                    public ReactiveView render() { return div(Text.of(label + hint%s)); }
+                }
+                """.formatted(state, hint, state.isEmpty() ? "" : " + n");
     }
 
     private static String half(String type) {

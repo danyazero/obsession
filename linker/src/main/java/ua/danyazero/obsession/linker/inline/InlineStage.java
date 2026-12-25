@@ -237,13 +237,18 @@ public class InlineStage {
         var values = valuesOf(kept);
         checkContent(reference, values.keySet(), target);
 
+        var unset = Props.unset(propsOf(target), viewOf(target), values.keySet());
+        if (!unset.isEmpty() && !callsConstructorOf(target, reference)) {
+            reportMissing(reference, unset);
+            return kept;
+        }
         if (!inlinable.contains(target.qualifiedName())) return kept;
 
         if (trail.contains(reference.qualifiedName())) {
             throw new IllegalStateException("The inline stage needs a closure without cycles, but " + reference.qualifiedName() + " contains itself");
         }
 
-        var locals = declareConverted(kept, target, values, names);
+        var locals = declareProps(kept, target, values, names);
         trail.enter(reference.qualifiedName(), reference.position());
         try {
             var view = expand(viewOf(target), values, names);
@@ -254,15 +259,16 @@ public class InlineStage {
         }
     }
 
-    private static List<LocalBinding> declareConverted(ComponentReference reference, Unit target, Map<String, Expression> values, Set<String> names) {
+    private static List<LocalBinding> declareProps(ComponentReference reference, Unit target, Map<String, Expression> values, Set<String> names) {
         var valueTypes = valueTypesOf(reference);
-        var read = propsReadIn(viewOf(target));
+        var read = Props.readIn(viewOf(target));
         var locals = new ArrayList<LocalBinding>();
         for (var prop : propsOf(target)) {
             if (!read.contains(prop.name())) continue;
 
-            var valueType = valueTypes.get(prop.name());
-            if (valueType == null || !valueType.isConvertedTo(prop.type())) continue;
+            var isUnset = values.putIfAbsent(prop.name(), prop.value()) == null;
+            var valueType = valueTypes.getOrDefault(prop.name(), prop.type());
+            if (prop.isCallback() || !isUnset && !valueType.isConvertedTo(prop.type())) continue;
 
             var name = freeName(prop.name(), names);
             locals.add(new LocalBinding(name, prop.type(), valueType, values.get(prop.name()), reference.position()));
@@ -270,6 +276,19 @@ public class InlineStage {
         }
 
         return locals;
+    }
+
+    private static boolean callsConstructorOf(Unit target, ComponentReference reference) {
+        var given = reference.arguments().stream()
+                .map(Argument::targets)
+                .toList();
+
+        return constructorsOf(target).stream()
+                .map(it ->
+                        it.parameters().stream()
+                        .map(ParameterBinding::targets)
+                        .toList())
+                .anyMatch(given::equals);
     }
 
     private static Map<String, TypeRef> valueTypesOf(ComponentReference reference) {
@@ -281,17 +300,6 @@ public class InlineStage {
         }
 
         return types;
-    }
-
-    private static Set<String> propsReadIn(Expression view) {
-        var names = new HashSet<String>();
-        for (var node : Units.nodesOf(view)) {
-            if (node instanceof VariableExpression variable && variable.kind() == VariableKind.REACTIVE_PROP) {
-                names.add(variable.name());
-            }
-        }
-
-        return names;
     }
 
     private static Map<String, Expression> valuesOf(ComponentReference reference) {
@@ -359,6 +367,16 @@ public class InlineStage {
             diagnostics.error(
                     ErrorCode.LINK_SLOT_CONTENT_MISSING,
                     List.of(reference.qualifiedName(), slot.name()),
+                    trail.framesAt(reference.position())
+            );
+        }
+    }
+
+    private void reportMissing(ComponentReference reference, List<PropField> unset) {
+        for (var prop : unset) {
+            diagnostics.error(
+                    ErrorCode.LINK_INLINE_PROP_MISSING,
+                    List.of(reference.qualifiedName(), prop.name()),
                     trail.framesAt(reference.position())
             );
         }

@@ -2449,6 +2449,57 @@ public class CodeWriterTest {
                 """.formatted(argument, state, read(state));
     }
 
+    static List<Arguments> unsetProps = List.of(
+            argumentSet("text", "String x;", "x", "String x$ = null;", "x: () => null,"),
+            argumentSet("int", "int x;", "x", "int x$ = 0;", "x: () => 0,"),
+            argumentSet("long", "long x;", "\"\" + x", "long x$ = 0;", "x: () => 0,"),
+            argumentSet("double", "double x;", "x / 2 > 0.4 ? 1 : 0", "double x$ = 0;", "x: () => 0,"),
+            argumentSet("char", "char x;", "\"\" + x", "char x$ = (char) 0;", "x: () => \"\\u0000\","),
+            argumentSet("boolean", "boolean x;", "x ? 1 : 0", "boolean x$ = false;", "x: () => false,"),
+            argumentSet("boxed number", "Integer x;", "x == null ? 1 : x", "Integer x$ = null;", "x: () => null,"),
+            argumentSet("list", "ReactiveList<Item> x;", "x == null ? 0 : x.size()", "ReactiveList<Item> x$ = null;", "x: () => null,"),
+            argumentSet("text with an initializer", "String x = \"none\";", "x", "String x$ = \"none\";", "x: () => \"none\","),
+            argumentSet("double with an int initializer", "double x = 1;", "x / 2 > 0.4 ? 1 : 0", "double x$ = 1;", "x: () => 1,")
+    );
+
+    @ParameterizedTest
+    @FieldSource("unsetProps")
+    void propThatTheConstructorDoesNotSet_hasTheValueOfItsField(String field, String text, String declaration, String given) {
+        for (var home : List.of("div(new Child(\"a\"))", "div(on ? new Child(\"a\") : null)", "div(items.each(Item::id, i -> new Child(\"a\")))")) {
+            var plain = Compilation.run(new ObsessionProcessor(), HEADER + unsetProp(home, "", field, text));
+            var withState = Compilation.run(new ObsessionProcessor(), HEADER + unsetProp(home, "@State int n;", field, text));
+
+            assertEquals(List.of(), plain.errors());
+            assertEquals(List.of(), withState.errors());
+            var renderer = plain.generatedSource("Home$$Renderer").orElseThrow();
+            assertTrue(renderer.contains(declaration), renderer);
+            assertTrue(withState.generatedSource("Home$$Renderer").orElseThrow().contains("new Child(\"a\")"));
+            var bundle = withState.resource(bundles(withState).getFirst()).orElseThrow();
+            assertTrue(bundle.contains(given), bundle);
+        }
+    }
+
+    @Test
+    void handlerThatTheConstructorDoesNotSet_isNull() {
+        for (var state : List.of("", "@State int n;")) {
+            var code = optionalHandler("", state).replace("Child(BrowserHandler clear) {", "Child() { }\n    Child(BrowserHandler clear) {");
+            var result = Compilation.run(new ObsessionProcessor(), HEADER + code);
+
+            assertEquals(List.of(), result.errors());
+            var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+            assertEquals(!state.isEmpty(), bundle.contains("clear: null,"), bundle);
+        }
+    }
+
+    @Test
+    void propThatNeitherTheConstructorSetsNorTheViewReads_isNotGiven() {
+        var result = Compilation.run(processor, HEADER + unsetProp("div(new Child(\"a\"))", "@State int n;", "Object x = new Object();", "label"));
+
+        assertEquals(List.of(), result.errors());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertFalse(bundle.contains("x: "), bundle);
+    }
+
     @Test
     void initializerOfAnUnsetProp_thatCannotRunInTheBrowser_isReported() {
         var field = Compilation.run(new ObsessionProcessor(), HEADER + unsetProp("div(new Child(\"a\"))", "", "String x = label;", "x"));

@@ -168,7 +168,8 @@ public class JsBundleTest {
 
     private static ComponentBlueprint component(String name, List<StateField> state) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, List.of(), List.of(), List.of(), List.of(), null);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, List.of(), List.of(), List.of(), List.of(),
+                new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(), AT));
     }
 
     private static UnitPlan unit(String owner, PlanNode root) {

@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.linker;
 
 import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.ConstructorBinding;
 import ua.danyazero.obsession.blueprint.HeadUnit;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.PropField;
@@ -38,6 +39,13 @@ public class Units {
         return switch (unit) {
             case ComponentUnit component -> component.blueprint().props();
             case HeadUnit head -> head.blueprint().props();
+        };
+    }
+
+    public static List<ConstructorBinding> constructorsOf(Unit unit) {
+        return switch (unit) {
+            case ComponentUnit component -> component.blueprint().constructors();
+            case HeadUnit head -> head.blueprint().constructors();
         };
     }
 

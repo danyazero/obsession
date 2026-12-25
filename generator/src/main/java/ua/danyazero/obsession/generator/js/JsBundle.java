@@ -1,6 +1,6 @@
 package ua.danyazero.obsession.generator.js;
 
-import ua.danyazero.obsession.blueprint.PropField;
+import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.generator.Component;
 import ua.danyazero.obsession.generator.names.UnitName;
 import ua.danyazero.obsession.generator.names.UnitNames;
@@ -11,7 +11,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 public class JsBundle {
@@ -21,7 +20,7 @@ public class JsBundle {
     public static String print(Component root, List<Component> components, RuntimeManifest manifest) {
         var body = new JsWriter();
         var imports = new Imports(manifest);
-        var printer = new JsComponent(imports, hashesOf(components), callbacksOf(components));
+        var printer = new JsComponent(imports, hashesOf(components), blueprintsOf(components));
         var created = CreatedComponents.of(plansOf(components));
 
         for (var component : components) {
@@ -64,17 +63,10 @@ public class JsBundle {
         return plans;
     }
 
-    private static Map<String, Set<String>> callbacksOf(List<Component> components) {
-        var callbacks = new HashMap<String, Set<String>>();
-        for (var component : components) {
-            var blueprint = component.blueprint();
-            callbacks.put(blueprint.qualifiedName(), blueprint.props().stream()
-                    .filter(PropField::isCallback)
-                    .map(PropField::name)
-                    .collect(Collectors.toUnmodifiableSet()));
-        }
-
-        return callbacks;
+    private static Map<String, ComponentBlueprint> blueprintsOf(List<Component> components) {
+        return components.stream()
+                .map(Component::blueprint)
+                .collect(Collectors.toMap(ComponentBlueprint::qualifiedName, it -> it));
     }
 
     private static Map<String, String> hashesOf(List<Component> components) {

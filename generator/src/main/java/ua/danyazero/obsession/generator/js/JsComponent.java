@@ -11,18 +11,19 @@ import ua.danyazero.obsession.generator.names.UnitName;
 import ua.danyazero.obsession.plan.*;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class JsComponent {
 
     private final Imports imports;
     private final JsExpressions expressions;
     private final Map<String, String> hashes;
-    private final Map<String, Set<String>> callbacks;
+    private final Map<String, ComponentBlueprint> components;
     private final SortedSet<String> delegated = new TreeSet<>();
 
-    public JsComponent(Imports imports, Map<String, String> hashes, Map<String, Set<String>> callbacks) {
+    public JsComponent(Imports imports, Map<String, String> hashes, Map<String, ComponentBlueprint> components) {
         this.hashes = hashes;
-        this.callbacks = callbacks;
+        this.components = components;
         this.imports = imports;
         this.expressions = new JsExpressions(imports);
     }
@@ -185,6 +186,8 @@ public class JsComponent {
             }
         }
 
+        addUnset(name, props);
+
         var target = UnitName.of(hashOf(name));
         var head = "const " + row.function() + " = (u, " + item + ", s) => ";
         var call = target.function() + "(u, {";
@@ -282,6 +285,7 @@ public class JsComponent {
                 }
             }
         }
+        addUnset(child.qualifiedName(), props);
         var hasProps = !props.isEmpty() || !places.isEmpty() || !contents.isEmpty();
 
         var tail = seeds.isEmpty() ? ");" : ", { " + String.join(", ", seeds) + " });";
@@ -457,8 +461,24 @@ public class JsComponent {
         return refs.stream().allMatch(it -> it.startsWith(facets));
     }
 
-    private boolean isCallback(String component, String prop) {
-        return callbacks.getOrDefault(component, Set.of()).contains(prop);
+    private void addUnset(String name, List<Map.Entry<String, Expression>> props) {
+        var component = components.get(name);
+        if (component == null) return;
+
+        var given = props.stream()
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
+
+        for (var prop : Props.unset(component.props(), component.view(), given)) {
+            props.add(Map.entry(prop.name(), prop.value()));
+        }
+    }
+
+    private boolean isCallback(String name, String prop) {
+        var component = components.get(name);
+
+        return component != null && component.props().stream()
+                .anyMatch(it -> it.isCallback() && it.name().equals(prop));
     }
 
 }
