@@ -1,9 +1,9 @@
 <h1 align="center">Obsession</h1>
 
 <p align="center">
-  <a href="https://obsession-framework.github.io/">About</a>
+  <a href="https://obsession-framework.github.io/?utm_campaign=v0.3.4&utm_source=github">About</a>
   &nbsp;•&nbsp;
-  <a href="https://obsession-framework.github.io/start/introduction/">Documentation</a>
+  <a href="https://obsession-framework.github.io/start/introduction/?utm_campaign=v0.3.4&utm_source=github">Documentation</a>
 </p>
 
 Obsession lets you write a web UI in plain Java. A page is an ordinary class with reactive fields
@@ -31,7 +31,7 @@ public class Counter implements ReactiveComponent {
 A click changes `value` in the browser, and only the `span` that reads it updates. An event handler
 can also call your Spring services: only the part that uses a bean runs on the server. A mistake in
 `render()` or in a handler stops the build with a message that tells you what to change. Read more
-in the [Introduction](https://obsession-framework.github.io/start/introduction/).
+in the [Introduction](https://obsession-framework.github.io/start/introduction/?utm_campaign=v0.3.4&utm_source=github).
 
 ## Get started
 
@@ -46,14 +46,14 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.danyazero.obsession:obsession-spring-boot-starter:v0.3.3'
-    annotationProcessor 'com.github.danyazero.obsession:processor:v0.3.3'
+    implementation 'com.github.danyazero.obsession:obsession-spring-boot-starter:v0.3.4'
+    annotationProcessor 'com.github.danyazero.obsession:processor:v0.3.4'
 }
 ```
 
 For Maven, and for the steps that follow, see
-[Installation](https://obsession-framework.github.io/start/installation/). To learn the main
-features in ten short steps, [build a todo app](https://obsession-framework.github.io/guides/todo/).
+[Installation](https://obsession-framework.github.io/start/installation/?utm_campaign=v0.3.4&utm_source=github). To learn the main
+features in ten short steps, [build a todo app](https://obsession-framework.github.io/guides/todo/?utm_campaign=v0.3.4&utm_source=github).
 
 ## Examples
 
