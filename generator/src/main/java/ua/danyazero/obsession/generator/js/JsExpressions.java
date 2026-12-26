@@ -262,6 +262,7 @@ public class JsExpressions {
         return switch (literal.kind()) {
             case NULL -> "null";
             case BOOLEAN, INT, LONG -> String.valueOf(value);
+            case FLOAT -> doubleLiteral(((Float) value).doubleValue());
             case DOUBLE -> doubleLiteral((Double) value);
             case CHAR, STRING -> JsWriter.string(String.valueOf(value));
         };
@@ -387,13 +388,14 @@ public class JsExpressions {
             case VALUE -> value(js, cast.value());
             case TO_INT -> helper(js, RuntimeName.TO_INT, List.of(argument(cast.value())));
             case TO_LONG -> helper(js, RuntimeName.TO_LONG, List.of(argument(cast.value())));
+            case TO_FLOAT -> fround(js, cast.value());
             case LOW_32_BITS, LOW_16_BITS, LOW_8_BITS -> lowBits(js, cast);
         }
     }
 
     private void lowBits(JsWriter js, NumericCast cast) {
         wrapped(js, cast.to(), () -> {
-            if (cast.from() == NumericType.DOUBLE) {
+            if (cast.from() == NumericType.FLOAT || cast.from() == NumericType.DOUBLE) {
                 helper(js, RuntimeName.TO_INT, List.of(argument(cast.value())));
             } else {
                 grouped(js, cast.value());
@@ -401,7 +403,21 @@ public class JsExpressions {
         });
     }
 
+    private void fround(JsWriter js, Expression value) {
+        js.write("Math.fround(");
+        value(js, argument(value));
+        js.write(")");
+    }
+
     private void arithmeticResult(JsWriter js, ArithmeticResult result) {
+        if (result.type() == NumericType.FLOAT) {
+            if (result.value() instanceof UnaryExpression step && isStep(step.operator())) {
+                js.write(checked(step, floatStep(step.operator(), step.operand().unchecked())));
+            } else {
+                fround(js, result.value());
+            }
+            return;
+        }
         if (result.value() instanceof UnaryExpression step && isStep(step.operator())) {
             js.write(intStep(step, result.type()));
             return;
@@ -466,7 +482,7 @@ public class JsExpressions {
             case INT -> 0;
             case SHORT -> 16;
             case BYTE -> 24;
-            case LONG, DOUBLE -> throw new IllegalArgumentException("Java does not wrap a " + type.keyword() + " to fewer bits");
+            case LONG, FLOAT, DOUBLE -> throw new IllegalArgumentException("Java does not wrap a " + type.keyword() + " to fewer bits");
         };
     }
 
@@ -628,6 +644,25 @@ public class JsExpressions {
         throw notWritable(operand);
     }
 
+    private String floatStep(UnaryOperator operator, Expression operand) {
+        var prefix = isPrefix(operator);
+
+        if (isSignal(operand)) {
+            var delta = isIncrement(operator) ? "1" : "-1";
+
+            return runtime(prefix ? RuntimeName.PRE_FLOAT_STEP : RuntimeName.POST_FLOAT_STEP) + "(" + signal(operand) + ", " + delta + ")";
+        }
+
+        if (is(operand, VariableKind.LOCAL)) {
+            var name = value(operand);
+            var written = name + " = Math.fround(" + name + (isIncrement(operator) ? " + 1" : " - 1") + ")";
+
+            return prefix ? "(" + written + ")" : "[" + name + ", " + written + "][0]";
+        }
+
+        throw notWritable(operand);
+    }
+
     private String step(UnaryOperator operator, Expression operand) {
         var prefix = isPrefix(operator);
 
@@ -691,12 +726,13 @@ public class JsExpressions {
 
     private static boolean isBitwise(Expression value) {
         return switch (value) {
+            case ArithmeticResult result when result.type() == NumericType.FLOAT -> false;
             case ArithmeticResult result when result.value() instanceof UnaryExpression step && isStep(step.operator()) ->
                     !isPrefix(step.operator()) && step.operand() instanceof VariableExpression variable && variable.kind() == VariableKind.LOCAL;
             case ArithmeticResult result -> result.type() != NumericType.INT || !isProduct(result.value());
             case NumericCast cast -> switch (CastForm.of(cast)) {
                 case VALUE -> isBitwise(cast.value());
-                case TO_INT, TO_LONG -> false;
+                case TO_INT, TO_LONG, TO_FLOAT -> false;
                 case LOW_32_BITS, LOW_16_BITS, LOW_8_BITS -> true;
             };
             default -> false;

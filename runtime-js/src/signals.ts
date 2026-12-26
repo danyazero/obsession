@@ -31,3 +31,15 @@ export function postIntStep(signal: Signal<number>, delta: number, shift = 0): n
     signal(((previous + delta) << shift) >> shift);
     return previous;
 }
+
+export function preFloatStep(signal: Signal<number>, delta: number): number {
+    const next = Math.fround(signal() + delta);
+    signal(next);
+    return next;
+}
+
+export function postFloatStep(signal: Signal<number>, delta: number): number {
+    const previous = signal();
+    signal(Math.fround(previous + delta));
+    return previous;
+}

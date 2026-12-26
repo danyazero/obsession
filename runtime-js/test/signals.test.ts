@@ -1,7 +1,7 @@
 import { endBatch, signal, startBatch } from "alien-signals";
 import { describe, expect, test } from "vitest";
 import { effect, own } from "../src/scope.ts";
-import { postIntStep, postStep, preIntStep, preStep, setValue } from "../src/signals.ts";
+import { postFloatStep, postIntStep, postStep, preFloatStep, preIntStep, preStep, setValue } from "../src/signals.ts";
 
 describe("writes in a value position", () => {
     test.each([
@@ -42,6 +42,22 @@ describe("writes in a value position", () => {
         expect(((n = (n - 1) | 0) + 1) | 0).toBe(-2147483648);
         expect(n).toBe(2147483647);
         expect((n = (n + 1) | 0)).toBe(-2147483648);
+    });
+
+    test.each([
+        ["preFloatStep that a float cannot hold", 16777216, (count: ReturnType<typeof signal<number>>) => preFloatStep(count, 1), 16777216, 16777216],
+        ["postFloatStep that rounds", Math.fround(0.1), (count: ReturnType<typeof signal<number>>) => postFloatStep(count, 1), Math.fround(0.1), Math.fround(1.1)],
+    ])("%s rounds like Java", (_, start, write, result, after) => {
+        const count = signal(start);
+
+        expect(write(count)).toBe(result);
+        expect(count()).toBe(after);
+    });
+
+    test("a postfix step of a float local, as the generator prints it, gives the value before the step", () => {
+        let n = 16777216;
+        expect([n, n = Math.fround(n + 1)][0]).toBe(16777216);
+        expect(n).toBe(16777216);
     });
 
     test("runs the effects one time for the writes of one handler", () => {

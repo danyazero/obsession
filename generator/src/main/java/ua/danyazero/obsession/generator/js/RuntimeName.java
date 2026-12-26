@@ -23,6 +23,8 @@ public enum RuntimeName {
     POST_STEP("postStep"),
     PRE_INT_STEP("preIntStep"),
     POST_INT_STEP("postIntStep"),
+    PRE_FLOAT_STEP("preFloatStep"),
+    POST_FLOAT_STEP("postFloatStep"),
     QUERY("query"),
     WHERE("where"),
     SORTED_BY("sortedBy"),

@@ -16,6 +16,8 @@ public record LiteralExpression(
         value = switch (kind) {
             case INT -> ((Number) value).intValue();
             case LONG -> ((Number) value).longValue();
+            case FLOAT -> value instanceof String text
+                ? Float.parseFloat(text) : ((Number) value).floatValue();
             case DOUBLE -> value instanceof String text
                 ? Double.parseDouble(text) : ((Number) value).doubleValue();
             default -> value;

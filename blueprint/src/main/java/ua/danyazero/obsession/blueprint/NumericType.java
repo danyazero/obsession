@@ -5,6 +5,7 @@ public enum NumericType {
     SHORT("short"),
     INT("int"),
     LONG("long"),
+    FLOAT("float"),
     DOUBLE("double");
 
     private final String keyword;

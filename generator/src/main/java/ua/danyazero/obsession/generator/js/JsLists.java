@@ -40,7 +40,7 @@ final class JsLists {
         var helper = switch (sum.type()) {
             case INT -> RuntimeName.SUM_OF_INT;
             case DOUBLE -> RuntimeName.SUM_OF_DOUBLE;
-            case BYTE, SHORT, LONG -> throw notASum(sum);
+            case BYTE, SHORT, LONG, FLOAT -> throw notASum(sum);
         };
         js.write(expressions.runtime(helper) + "(");
         js.write(source(sum.list()));

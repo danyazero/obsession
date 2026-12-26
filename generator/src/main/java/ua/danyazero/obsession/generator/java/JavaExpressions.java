@@ -127,6 +127,7 @@ public class JavaExpressions {
             case NULL -> "null";
             case BOOLEAN, INT -> String.valueOf(value);
             case LONG -> value + "L";
+            case FLOAT -> floatLiteral((Float) value);
             case DOUBLE -> doubleLiteral((Double) value);
             case CHAR -> "(char) " + (int) String.valueOf(value).charAt(0);
             case STRING -> JavaWriter.string(String.valueOf(value));
@@ -224,7 +225,7 @@ public class JavaExpressions {
         var method = switch (sum.type()) {
             case INT -> ".sumOfInt(";
             case DOUBLE -> ".sumOfDouble(";
-            case BYTE, SHORT, LONG -> throw notASum(sum);
+            case BYTE, SHORT, LONG, FLOAT -> throw notASum(sum);
         };
 
         return print(sum.list()) + method + name(sum.item().name()) + " -> " + print(sum.value()) + ")";
@@ -278,6 +279,17 @@ public class JavaExpressions {
         var cast = handler.type() == null ? "" : "(" + java.type(handler.type()) + ") ";
 
         return cast + java.type("ua.danyazero.obsession.runtime.Callbacks") + (returnsValue(handler.body()) ? "::unavailable" : "::none");
+    }
+
+    private String floatLiteral(Float value) {
+        if (Float.isNaN(value)) return "Float.NaN";
+        if (Float.isInfinite(value)) {
+            return value > 0
+                    ? "Float.POSITIVE_INFINITY"
+                    : "Float.NEGATIVE_INFINITY";
+        }
+
+        return value + "f";
     }
 
     private String doubleLiteral(Double value) {

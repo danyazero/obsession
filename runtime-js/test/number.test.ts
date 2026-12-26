@@ -15,8 +15,8 @@ type Remainders = {
 type IntOperation = { name: string; operator: string; left: number; right: number; result: number };
 
 type Casts = {
-    fromDouble: { name: string; value: string; asInt: number; asLong: number; asShort: number; asByte: number }[];
-    fromLong: { name: string; value: number; asInt: number; asShort: number; asByte: number }[];
+    fromDouble: { name: string; value: string; asInt: number; asLong: number; asShort: number; asByte: number; asFloat: string }[];
+    fromLong: { name: string; value: number; asInt: number; asShort: number; asByte: number; asFloat: string }[];
 };
 
 function fixture<T = Case[]>(file: string): T {
@@ -93,17 +93,19 @@ describe("remainder", () => {
 describe("cast of a number", () => {
     const casts = fixture<Casts>("casts.json");
 
-    test.each(casts.fromDouble)("$name, as the generator prints it", ({ value, asInt, asLong, asShort, asByte }) => {
+    test.each(casts.fromDouble)("$name, as the generator prints it", ({ value, asInt, asLong, asShort, asByte, asFloat }) => {
         expect(toInt(Number(value))).toBe(asInt);
         expect(toLong(Number(value))).toBe(asLong);
         expect((toInt(Number(value)) << 16) >> 16).toBe(asShort);
         expect((toInt(Number(value)) << 24) >> 24).toBe(asByte);
+        expect(Math.fround(Number(value))).toBe(Number(asFloat));
     });
 
-    test.each(casts.fromLong)("the long $name, as the generator prints it", ({ value, asInt, asShort, asByte }) => {
+    test.each(casts.fromLong)("the long $name, as the generator prints it", ({ value, asInt, asShort, asByte, asFloat }) => {
         expect(value | 0).toBe(asInt);
         expect((value << 16) >> 16).toBe(asShort);
         expect((value << 24) >> 24).toBe(asByte);
+        expect(Math.fround(value)).toBe(Number(asFloat));
     });
 });
 

@@ -57,6 +57,19 @@ public class JsExpressionsTest {
                     "(intRemainder($a(), 10) + 1) | 0"),
             argumentSet("remainder of a double", binary(variable("ratio", VariableKind.STATE), BinaryOperator.REMAINDER, literal(2.5, LiteralKind.DOUBLE)), "$ratio() % 2.5"),
             argumentSet("java float", new JavaFloat(variable("ratio", VariableKind.STATE)), "formatFloat($ratio())"),
+            argumentSet("float literal keeps its exact value", literal(0.1f, LiteralKind.FLOAT), "0.10000000149011612"),
+            argumentSet("float sum", float32(binary(variable("a", VariableKind.STATE), BinaryOperator.ADD, variable("b", VariableKind.STATE))), "Math.fround($a() + $b())"),
+            argumentSet("float product", float32(binary(variable("a", VariableKind.STATE), BinaryOperator.MULTIPLY, variable("b", VariableKind.STATE))), "Math.fround($a() * $b())"),
+            argumentSet("float cast of an int", cast(NumericType.INT, NumericType.FLOAT, variable("count", VariableKind.STATE)), "Math.fround($count())"),
+            argumentSet("float cast of a long", cast(NumericType.LONG, NumericType.FLOAT, variable("total", VariableKind.STATE)), "Math.fround($total())"),
+            argumentSet("float cast of a double", cast(NumericType.DOUBLE, NumericType.FLOAT, variable("ratio", VariableKind.STATE)), "Math.fround($ratio())"),
+            argumentSet("float cast of a short", cast(NumericType.SHORT, NumericType.FLOAT, variable("size", VariableKind.STATE)), "$size()"),
+            argumentSet("double cast of a float", cast(NumericType.FLOAT, NumericType.DOUBLE, variable("weight", VariableKind.STATE)), "$weight()"),
+            argumentSet("int cast of a float", cast(NumericType.FLOAT, NumericType.INT, variable("weight", VariableKind.STATE)), "toInt($weight())"),
+            argumentSet("short cast of a float", cast(NumericType.FLOAT, NumericType.SHORT, variable("weight", VariableKind.STATE)), "(toInt($weight()) << 16) >> 16"),
+            argumentSet("step of a float state", new ArithmeticResult(NumericType.FLOAT, new UnaryExpression(UnaryOperator.POSTFIX_INCREMENT, variable("weight", VariableKind.STATE), AT)), "postFloatStep($weight, 1)"),
+            argumentSet("prefix step of a float local", new ArithmeticResult(NumericType.FLOAT, new UnaryExpression(UnaryOperator.PREFIX_DECREMENT, variable("weight", VariableKind.LOCAL), AT)), "(weight$ = Math.fround(weight$ - 1))"),
+            argumentSet("postfix step of a float local", new ArithmeticResult(NumericType.FLOAT, new UnaryExpression(UnaryOperator.POSTFIX_INCREMENT, variable("weight", VariableKind.LOCAL), AT)), "[weight$, weight$ = Math.fround(weight$ + 1)][0]"),
             argumentSet("java double", new JavaDouble(variable("ratio", VariableKind.STATE)), "formatDouble($ratio())"),
             argumentSet("non-null", new NonNull(variable("name", VariableKind.STATE)), "nonNull($name())"),
             argumentSet("member of a non-null condition",
@@ -625,6 +638,10 @@ public class JsExpressionsTest {
 
     private static LiteralExpression literal(Object value, LiteralKind kind) {
         return new LiteralExpression(value, kind, AT);
+    }
+
+    private static ArithmeticResult float32(Expression value) {
+        return new ArithmeticResult(NumericType.FLOAT, value);
     }
 
     private static ArithmeticResult int32(Expression value) {

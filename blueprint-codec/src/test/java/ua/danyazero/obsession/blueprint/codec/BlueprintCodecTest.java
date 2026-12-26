@@ -223,7 +223,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":49,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":50,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
@@ -519,6 +519,8 @@ class BlueprintCodecTest {
                 Arguments.of(0.1, LiteralKind.DOUBLE),
                 Arguments.of(0.1f, LiteralKind.DOUBLE),
                 Arguments.of(1e300, LiteralKind.DOUBLE),
+                Arguments.of(0.1f, LiteralKind.FLOAT),
+                Arguments.of(Float.NaN, LiteralKind.FLOAT),
                 Arguments.of(Double.NaN, LiteralKind.DOUBLE),
                 Arguments.of(Double.POSITIVE_INFINITY, LiteralKind.DOUBLE),
                 Arguments.of("\uD800 lone \u0000 \"q\" </script> 😀 Привіт", LiteralKind.STRING));
