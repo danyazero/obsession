@@ -61,3 +61,9 @@ features in ten short steps, [build a todo app](https://obsession-framework.gith
   counter on one page. Clone it to start a new project.
 - [obsession-todo](https://github.com/danyazero/obsession-todo): a todo list with a reactive list, row
   components and a child that sends a new task to its parent.
+
+## License
+
+Copyright 2026 Daniil Mozzhukhin
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
