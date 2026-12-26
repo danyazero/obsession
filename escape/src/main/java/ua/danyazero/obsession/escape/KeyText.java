@@ -15,7 +15,6 @@ public final class KeyText {
             case Short value -> Integer.toString(value);
             case Byte value -> Integer.toString(value);
             case Long value when -SAFE_INTEGER <= value && value <= SAFE_INTEGER -> Long.toString(value);
-            case Float value -> number(Double.parseDouble(value.toString()));
             case Number value -> number(value.doubleValue());
             default -> key.toString();
         };

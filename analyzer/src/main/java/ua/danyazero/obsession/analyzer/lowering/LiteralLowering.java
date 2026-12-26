@@ -37,7 +37,7 @@ public class LiteralLowering {
             case Byte ignored -> LiteralKind.INT;
             case Long ignored -> LiteralKind.LONG;
             case Double ignored -> LiteralKind.DOUBLE;
-            case Float ignored -> LiteralKind.DOUBLE;
+            case Float ignored -> LiteralKind.FLOAT;
             default -> null;
         });
     }

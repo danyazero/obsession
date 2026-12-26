@@ -666,10 +666,14 @@ public class ValueLoweringTest {
             "int r = (int) s;        | SHORT  | INT    | false",
             "long r = (long) b;      | BYTE   | LONG   | false",
             "int r = (int) h;        | SHORT  | INT    | true",
+            "float r = (float) d;    | DOUBLE | FLOAT  | false",
+            "float r = (float) n;    | INT    | FLOAT  | false",
+            "int r = (int) f;        | FLOAT  | INT    | false",
+            "double r = (double) f;  | FLOAT  | DOUBLE | false",
     })
     void cast_ofANumber_isANumericCast_thatChecksAWrapper(String member, NumericType from, NumericType to, boolean isChecked) throws Exception {
         var diagnostics = mock(Diagnostics.class);
-        var result = lower("class T { int n = 1; long l = 1L; double d = 1.5; short s = 1; byte b = 1; Integer i = 1; Long w = 1L; Double v = 1.5; Short h = 1; "
+        var result = lower("class T { int n = 1; long l = 1L; double d = 1.5; float f = 1.5f; short s = 1; byte b = 1; Integer i = 1; Long w = 1L; Double v = 1.5; Short h = 1; "
                 + member + " }", "r", diagnostics);
 
         verifyNoInteractions(diagnostics);
@@ -694,9 +698,7 @@ public class ValueLoweringTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "char r = (char) n;",
-            "float r = (float) d;",
             "int r = (int) c;",
-            "int r = (int) f;",
             "Integer r = (Integer) n;",
             "String r = (String) o;",
     })
@@ -708,6 +710,68 @@ public class ValueLoweringTest {
         assertSame(Expression.ERROR, result);
         verify(diagnostics).error(any(TreePath.class), eq(ErrorCode.VALUE_CAST_UNSUPPORTED), any(Object[].class));
         verifyNoMoreInteractions(diagnostics);
+    }
+
+    @Test
+    void literal_float_isAFloat() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { float x = 0.1f; }", "x", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var literal = assertInstanceOf(LiteralExpression.class, result);
+        assertEquals(LiteralKind.FLOAT, literal.kind());
+        assertEquals(0.1f, literal.value());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "float r = p * 3;        | true",
+            "float r = p + d;        | true",
+            "float r = p / n;        | true",
+            "float r = ++p;          | true",
+            "float r = p--;          | true",
+            "float r = w++;          | true",
+            "float r = -p;           | false",
+            "float r = p % 2;        | false",
+            "boolean r = p < 1;      | false",
+    })
+    void resultOfAFloatOperator_isAFloatResult(String member, boolean isFloatResult) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var source = "class T { float p = 1; float d = 2; int n = 3; Float w = 1f; " + member + " }";
+        var result = lower(source, "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertEquals(isFloatResult, result instanceof ArithmeticResult it && it.type() == NumericType.FLOAT);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "boolean r = p == n;         | 1",
+            "boolean r = n < p;          | 1",
+            "float r = p + l;            | 1",
+            "float r = p % i;            | 1",
+            "float r = true ? n : p;     | 1",
+            "boolean r = p == 3;         | 0",
+            "float r = p * s;            | 0",
+            "double r = d + n;           | 0",
+            "boolean r = p == 16777217;  | 1",
+    })
+    void intOrLong_nextToAFloat_isConvertedAsJavaDoes(String member, int conversions) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var source = "class T { float p = 1; int n = 3; long l = 3; Integer i = 3; short s = 3; double d = 2; " + member + " }";
+        var result = lower(source, "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertEquals(conversions, result.toString().split("NumericCast\\[", -1).length - 1);
+    }
+
+    @Test
+    void stringConcat_wrapsFloatOperandAsAFloat() throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { float p = 1; String r = \"a\" + p; }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertInstanceOf(JavaFloat.class, assertInstanceOf(BinaryExpression.class, result).right());
     }
 
     @Test

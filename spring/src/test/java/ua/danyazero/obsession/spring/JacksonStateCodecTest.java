@@ -66,8 +66,14 @@ public class JacksonStateCodecTest {
 
     @Test
     void finiteNumber_isAJsonNumber() {
-        assertEquals("{\"value\":0.1,\"boxed\":-0.0,\"small\":0.1,\"smallBoxed\":null,\"text\":null}",
+        assertEquals("{\"value\":0.1,\"boxed\":-0.0,\"small\":0.10000000149011612,\"smallBoxed\":null,\"text\":null}",
                 encode(new Sample(0.1, -0.0, 0.1f, null, null)));
+    }
+
+    @Test
+    void float_isWrittenWithItsExactValue_alsoInARecordAndAList() {
+        assertEquals("0.10000000149011612", encode(0.1f));
+        assertEquals("[1.6777216E7,0.3333333432674408]", encode(ReactiveList.of(16777216f, 1 / 3f)));
     }
 
     private String encode(Object value) {

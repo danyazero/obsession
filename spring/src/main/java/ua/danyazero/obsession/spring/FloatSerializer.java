@@ -10,7 +10,7 @@ final class FloatSerializer extends ValueSerializer<Float> {
     @Override
     public void serialize(Float value, JsonGenerator out, SerializationContext ctx) throws JacksonException {
         if (Float.isFinite(value)) {
-            out.writeNumber(value.floatValue());
+            out.writeNumber(value.doubleValue());
         } else {
             NonFinite.write(value, out);
         }

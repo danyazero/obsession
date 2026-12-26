@@ -90,7 +90,9 @@ public class ValueLowering {
     }
 
     public Expression lowerAssigned(Tree tree, TypeMirror target, Scope scope) {
-        return nulls.assigned(lower(tree, scope), scope.at(tree), target);
+        var value = nulls.assigned(lower(tree, scope), scope.at(tree), target);
+
+        return widenToFloat(value, tree, target, scope);
     }
 
     public Expression lowerText(Tree tree, Scope scope) {
@@ -109,7 +111,7 @@ public class ValueLowering {
         if (!hasSameText)
             return diagnostics.error(operandScope.path(), ErrorCode.VALUE_TEXT_OBJECT, tree, javac.printedName(type));
 
-        return javac.isFloating(type) ? new JavaDouble(expression) : expression;
+        return javac.isFloating(type) ? javaText(expression, type) : expression;
     }
 
     Optional<Expression> referencedAction(MemberReferenceTree reference, List<VariableExpression> arguments, Scope scope) {
@@ -343,10 +345,7 @@ public class ValueLowering {
             case POSTFIX_DECREMENT -> mutate(operand, UnaryOperator.POSTFIX_DECREMENT, operandScope, scope);
             case LOGICAL_COMPLEMENT ->
                     new UnaryExpression(UnaryOperator.NOT, nulls.unboxed(operand, operandScope), javac.positionOf(scope.path()));
-            case UNARY_MINUS -> inJavaType(
-                    new UnaryExpression(UnaryOperator.NEGATE, nulls.unboxed(operand, operandScope), javac.positionOf(scope.path())),
-                    javac.typeOf(scope)
-            );
+            case UNARY_MINUS -> negated(nulls.unboxed(operand, operandScope), scope);
             case UNARY_PLUS -> nulls.unboxed(operand, operandScope);
             default -> diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
         };
@@ -354,8 +353,8 @@ public class ValueLowering {
 
     private Expression lowerCast(TypeCastTree tree, Scope scope) {
         var valueScope = scope.at(tree.getExpression());
-        var from = numericType(javac.unboxed(javac.typeOf(valueScope)));
-        var to = numericType(javac.typeOf(scope));
+        var from = numericTypeOf(javac.unboxed(javac.typeOf(valueScope)));
+        var to = numericTypeOf(javac.typeOf(scope));
         if (from == null || to == null) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_CAST_UNSUPPORTED, tree);
         }
@@ -366,12 +365,13 @@ public class ValueLowering {
         return new NumericCast(from, to, nulls.unboxed(value, valueScope), javac.positionOf(scope.path()));
     }
 
-    private static NumericType numericType(TypeMirror type) {
+    private static NumericType numericTypeOf(TypeMirror type) {
         return switch (type.getKind()) {
             case BYTE -> NumericType.BYTE;
             case SHORT -> NumericType.SHORT;
             case INT -> NumericType.INT;
             case LONG -> NumericType.LONG;
+            case FLOAT -> NumericType.FLOAT;
             case DOUBLE -> NumericType.DOUBLE;
             default -> null;
         };
@@ -379,8 +379,9 @@ public class ValueLowering {
 
     private Expression lowerConditional(ConditionalExpressionTree tree, Scope scope) {
         var condition = lowerUnboxed(tree.getCondition(), scope);
-        var whenTrue = branch(tree.getTrueExpression(), scope);
-        var whenFalse = branch(tree.getFalseExpression(), scope);
+        var type = javac.typeOf(scope);
+        var whenTrue = widenToFloat(branch(tree.getTrueExpression(), scope), tree.getTrueExpression(), type, scope);
+        var whenFalse = widenToFloat(branch(tree.getFalseExpression(), scope), tree.getFalseExpression(), type, scope);
 
         if (condition.isError() || whenTrue.isError() || whenFalse.isError()) return Expression.ERROR;
 
@@ -412,21 +413,13 @@ public class ValueLowering {
 
         var type = javac.promoted(javac.typeOf(targetScope), javac.typeOf(rightScope));
         var operation = arithmetic(new BinaryExpression(
-                nulls.unboxed(target, targetScope),
+                operand(target, tree.getVariable(), type, scope),
                 operatorKind.get(),
-                nulls.unboxed(right, rightScope).parenthesized(),
+                operand(right, tree.getExpression(), type, scope).parenthesized(),
                 javac.positionOf(scope.path())
         ), type);
 
-        return new AssignmentExpression(target, narrowed(operation, type, scope), javac.positionOf(scope.path()));
-    }
-
-    private Expression narrowed(Expression operation, TypeMirror type, Scope scope) {
-        var from = numericType(type);
-        var to = numericType(javac.unboxed(javac.typeOf(scope)));
-        if (from == null || to == null || from == to) return operation;
-
-        return new NumericCast(from, to, operation, javac.positionOf(scope.path()));
+        return new AssignmentExpression(target, castTo(operation, type, scope), javac.positionOf(scope.path()));
     }
 
     private Expression lowerAssignment(AssignmentTree tree, Scope scope) {
@@ -443,7 +436,7 @@ public class ValueLowering {
     }
 
     private Expression lowerBinary(BinaryTree tree, Scope scope) {
-        var operatorKind = operatorKind(tree.getKind());
+        var operatorKind = operatorKindOf(tree.getKind());
 
         if (operatorKind.isEmpty())
             return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
@@ -455,21 +448,60 @@ public class ValueLowering {
         if (isEquality(operatorKind.get()) && !left.isError() && !right.isError()) {
             var leftType = javac.typeOf(scope.at(tree.getLeftOperand()));
             var rightType = javac.typeOf(scope.at(tree.getRightOperand()));
+
             if (isReferenceComparison(leftType, rightType)) {
                 return diagnostics.error(scope.path(), ErrorCode.VALUE_REFERENCE_COMPARISON, tree, javac.printedName(leftType));
             }
         }
 
-        if (unboxesOperands(tree, scope)) {
-            return combine(
-                    nulls.unboxed(left, scope.at(tree.getLeftOperand())),
-                    operatorKind.get(),
-                    nulls.unboxed(right, scope.at(tree.getRightOperand())),
-                    scope
-            );
+        if (!unboxesOperands(tree, scope)) {
+            return combine(left, operatorKind.get(), right, scope);
         }
 
-        return combine(left, operatorKind.get(), right, scope);
+        var type = javac.promoted(
+                javac.typeOf(scope.at(tree.getLeftOperand())),
+                javac.typeOf(scope.at(tree.getRightOperand()))
+        );
+
+        return combine(
+                operand(left, tree.getLeftOperand(), type, scope),
+                operatorKind.get(),
+                operand(right, tree.getRightOperand(), type, scope),
+                scope
+        );
+    }
+
+    private Expression castTo(Expression operation, TypeMirror type, Scope scope) {
+        var from = numericTypeOf(type);
+        var to = numericTypeOf(javac.unboxed(javac.typeOf(scope)));
+        if (from == null || to == null || from == to) return operation;
+
+        return new NumericCast(from, to, operation, javac.positionOf(scope.path()));
+    }
+
+    private Expression widenToFloat(Expression value, Tree tree, TypeMirror target, Scope scope) {
+        if (value.isError() || javac.unboxed(target).getKind() != TypeKind.FLOAT) return value;
+
+        var at = scope.at(tree);
+        var from = numericTypeOf(javac.unboxed(javac.typeOf(at)));
+        if (from != NumericType.INT && from != NumericType.LONG || isExactFloat(value)) return value;
+
+        return new NumericCast(from, NumericType.FLOAT, value, javac.positionOf(at.path()));
+    }
+
+    private Expression negated(Expression operand, Scope scope) {
+        var negation = new UnaryExpression(UnaryOperator.NEGATE, operand, javac.positionOf(scope.path()));
+        var type = javac.typeOf(scope);
+
+        return type.getKind() == TypeKind.FLOAT ? negation : narrowToJavaType(negation, type);
+    }
+
+    private Expression operand(Expression value, Tree tree, TypeMirror promotedType, Scope scope) {
+        return widenToFloat(nulls.unboxed(value, scope.at(tree)), tree, promotedType, scope);
+    }
+
+    private Expression javaText(Expression number, TypeMirror type) {
+        return javac.unboxed(type).getKind() == TypeKind.FLOAT ? new JavaFloat(number) : new JavaDouble(number);
     }
 
     private Expression branch(Tree tree, Scope scope) {
@@ -508,8 +540,8 @@ public class ValueLowering {
 
     private Expression arithmetic(BinaryExpression operation, TypeMirror type) {
         return switch (operation.kind()) {
-            case ADD, SUBTRACT, MULTIPLY -> inJavaType(operation, type);
-            case DIVIDE -> inJavaType(javac.isIntegral(type)
+            case ADD, SUBTRACT, MULTIPLY -> narrowToJavaType(operation, type);
+            case DIVIDE -> narrowToJavaType(javac.isIntegral(type)
                     ? new TruncatingDivide(operation.left(), operation.right(), operation.position())
                     : operation, type);
             case REMAINDER -> javac.isIntegral(type)
@@ -519,11 +551,12 @@ public class ValueLowering {
         };
     }
 
-    private static Expression inJavaType(Expression result, TypeMirror type) {
+    private static Expression narrowToJavaType(Expression result, TypeMirror type) {
         return switch (type.getKind()) {
             case INT -> new ArithmeticResult(NumericType.INT, result);
             case SHORT -> new ArithmeticResult(NumericType.SHORT, result);
             case BYTE -> new ArithmeticResult(NumericType.BYTE, result);
+            case FLOAT -> new ArithmeticResult(NumericType.FLOAT, result);
             default -> result;
         };
     }
@@ -537,7 +570,7 @@ public class ValueLowering {
     
     private Expression mutate(Expression operand, UnaryOperator operator, Scope operandScope, Scope unaryScope) {
         return requireAssignable(operand, operandScope)
-            .orElseGet(() -> inJavaType(
+            .orElseGet(() -> narrowToJavaType(
                     new UnaryExpression(operator, nulls.unboxed(operand, operandScope), javac.positionOf(unaryScope.path())),
                     javac.unboxed(javac.typeOf(unaryScope))
             ));
@@ -569,7 +602,7 @@ public class ValueLowering {
         });
     }
 
-    private static Optional<BinaryOperator> operatorKind(Tree.Kind kind) {
+    private static Optional<BinaryOperator> operatorKindOf(Tree.Kind kind) {
         return Optional.ofNullable(switch (kind) {
             case PLUS -> BinaryOperator.ADD;
             case MINUS -> BinaryOperator.SUBTRACT;
@@ -594,6 +627,12 @@ public class ValueLowering {
             case EQUAL_TO, NOT_EQUAL_TO -> isPrimitive(tree.getLeftOperand(), scope) || isPrimitive(tree.getRightOperand(), scope);
             default -> true;
         };
+    }
+
+    private static boolean isExactFloat(Expression value) {
+        return value instanceof LiteralExpression literal
+               && literal.value() instanceof Number number
+               && (long) number.floatValue() == number.longValue();
     }
 
     private boolean isPrimitive(Tree operand, Scope scope) {

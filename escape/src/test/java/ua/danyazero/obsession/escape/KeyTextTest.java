@@ -21,8 +21,9 @@ public class KeyTextTest {
     }
 
     @Test
-    void float_isWrittenWithItsOwnDigits() {
-        assertEquals("0.1", KeyText.of(0.1f));
+    void float_isTheNumberThatTheBrowserReads() {
+        assertEquals("0.10000000149011612", KeyText.of(0.1f));
+        assertEquals("2.5", KeyText.of(2.5f));
     }
 
     @Test
