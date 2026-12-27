@@ -81,7 +81,7 @@ public class JavaRendererTest {
 
     @Test
     void loadersOfAPage_areNotCalledByItsRenderer_becauseThePageShellCallsThemBeforeTheCommit() {
-        var component = new ComponentBlueprint("app.Home", "Home", "Home.java", false, new PageConfig("/", "Home", "en"), null, List.of(), List.of(), List.of(),
+        var component = new ComponentBlueprint("app.Home", "Home", "Home.java", false, new PageConfig("/", "Home", "en", List.of()), null, List.of(), List.of(), List.of(),
                 List.of(new Loader("load", List.of("app.service.TaskService"))),
                 List.of(), null);
         var plan = unit("app.Home", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
@@ -157,7 +157,7 @@ public class JavaRendererTest {
 
     @Test
     void page_writesItsProps_butNotItsCallbacks() {
-        var component = component("app.Home", new PageConfig("/", "Home", "en"), List.of(state("count")), List.of(
+        var component = component("app.Home", new PageConfig("/", "Home", "en", List.of()), List.of(state("count")), List.of(
                 new PropField("user", TypeRef.declared("java.lang", "String"), false, null),
                 new PropField("onSave", TypeRef.declared("java.lang", "Runnable"), true, null)));
         var plan = unit("app.Home", new PlainElement("main", TagKind.NORMAL, List.of(), List.of(), List.of()));

@@ -72,6 +72,15 @@ class BlueprintCodecTest {
     }
 
     @Test
+    void pageParams_surviveRoundTrip_andAreWrittenWithTheKindOfTheirType() {
+        var decoded = assertInstanceOf(ComponentUnit.class, roundTrip(Samples.counter()));
+        var json = good();
+
+        assertEquals(Samples.PAGE, decoded.blueprint().page());
+        assertTrue(json.contains("{\"name\":\"tab\",\"source\":\"OPTIONAL_QUERY\",\"type\":{\"t\":\"enum\",\"qualifiedName\":\"app.Tab\"}}"), json);
+    }
+
+    @Test
     void nullStateInitializer_survivesRoundTrip() {
         var decoded = roundTrip(Samples.counter());
         
@@ -223,7 +232,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":50,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":51,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\

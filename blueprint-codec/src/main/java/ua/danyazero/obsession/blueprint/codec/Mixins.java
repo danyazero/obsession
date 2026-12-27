@@ -7,6 +7,7 @@ import ua.danyazero.obsession.blueprint.ComponentUnit;
 import ua.danyazero.obsession.blueprint.HeadUnit;
 import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.ListStage;
+import ua.danyazero.obsession.blueprint.ParamType;
 import ua.danyazero.obsession.blueprint.RuleScope;
 import ua.danyazero.obsession.blueprint.Target;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -125,4 +126,14 @@ final class Mixins {
             @Type(value = TypeRef.Null.class, name = "null")
     })
     interface TypeRefMixin { }
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "t")
+    @JsonSubTypes({
+            @Type(value = ParamType.StringType.class, name = "string"),
+            @Type(value = ParamType.IntType.class, name = "int"),
+            @Type(value = ParamType.LongType.class, name = "long"),
+            @Type(value = ParamType.BooleanType.class, name = "boolean"),
+            @Type(value = ParamType.EnumType.class, name = "enum")
+    })
+    interface ParamTypeMixin { }
 }

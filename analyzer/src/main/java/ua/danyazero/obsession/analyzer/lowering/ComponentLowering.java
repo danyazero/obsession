@@ -157,7 +157,7 @@ public class ComponentLowering {
         var page = type.getAnnotation(Page.class);
         if (page == null) return null;
 
-        return new PageConfig(page.path(), page.title(), page.lang());
+        return new PageConfig(page.path(), page.title(), page.lang(), List.of());
     }
 
     private List<StateField> stateOf(TypeElement type, Owner unit) {

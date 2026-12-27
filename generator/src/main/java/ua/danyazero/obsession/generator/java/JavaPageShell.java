@@ -3,6 +3,8 @@ package ua.danyazero.obsession.generator.java;
 import ua.danyazero.obsession.generator.FieldAccess;
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.LiteralKind;
+import ua.danyazero.obsession.blueprint.PageParam;
+import ua.danyazero.obsession.blueprint.ParamType;
 import ua.danyazero.obsession.blueprint.expression.Attribute;
 import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.ElementNode;
@@ -24,6 +26,7 @@ import java.util.Map;
 public class JavaPageShell {
 
     private static final String RUNTIME = "ua.danyazero.obsession.runtime.";
+    private static final String PAGE_PARAMS = RUNTIME + "PageParams";
 
     private final JavaWriter java;
     private final JavaExpressions expressions;
@@ -50,16 +53,48 @@ public class JavaPageShell {
     private void shell(ComponentBlueprint page) {
         java.implement(RUNTIME + "PageShell");
         java.line("@Override");
-        java.open("public void render("
-                + java.type(RUNTIME + "PageResponse") + " response, "
-                + java.type(RUNTIME + "PageUrls") + " urls, "
-                + java.type(RUNTIME + "StateCodec") + " codec, "
-                + java.type(RUNTIME + "Dependencies") + " dependencies) throws "
-                + java.type("java.io.IOException") + " {"
-        );
-        java.line("render(new " + java.type(page.qualifiedName()) + "(), response, urls, codec, dependencies);");
+        java.open("public " + java.type(RUNTIME + "PageRender") + " create(" + java.type(RUNTIME + "PageRequest") + " request) {");
+        construct(page);
+        java.line("return (response, urls, codec, dependencies) -> render(self, response, urls, codec, dependencies);");
         java.close("}");
         java.newLine();
+    }
+
+    private void construct(ComponentBlueprint page) {
+        var params = page.page().params();
+        var type = java.type(page.qualifiedName());
+        if (params.isEmpty()) {
+            java.line("var self = new " + type + "();");
+            return;
+        }
+
+        java.open("var self = new " + type + "(");
+        for (int i = 0; i < params.size(); i++) {
+            java.line(param(params.get(i)) + (i < params.size() - 1 ? "," : ""));
+        }
+        java.close(");");
+    }
+
+    private String param(PageParam param) {
+        var read = switch (param.source()) {
+            case PATH -> "path";
+            case QUERY -> "query";
+            case OPTIONAL_QUERY -> "optionalQuery";
+        };
+
+        return java.type(PAGE_PARAMS) + "." + read + "(request, " + JavaWriter.string(param.name()) + ", " + parser(param.type()) + ")";
+    }
+
+    private String parser(ParamType type) {
+        var params = java.type(PAGE_PARAMS);
+
+        return switch (type) {
+            case ParamType.StringType ignored -> params + "::asString";
+            case ParamType.IntType ignored -> params + "::asInt";
+            case ParamType.LongType ignored -> params + "::asLong";
+            case ParamType.BooleanType ignored -> params + "::asBoolean";
+            case ParamType.EnumType(var name) -> params + ".asEnum(" + java.type(name) + ".class)";
+        };
     }
 
     private void render(Expression head, ComponentBlueprint page, PageFiles files) {

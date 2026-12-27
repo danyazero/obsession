@@ -70,7 +70,7 @@ class ComponentLoweringTest {
                 }
                 """);
 
-        assertEquals(new PageConfig("/", "Tasks", "uk"), blueprint.page());
+        assertEquals(new PageConfig("/", "Tasks", "uk", List.of()), blueprint.page());
         assertTrue(blueprint.isPage());
     }
 
@@ -83,7 +83,7 @@ class ComponentLoweringTest {
                 }
                 """);
 
-        assertEquals(new PageConfig("/", "", "en"), blueprint.page());
+        assertEquals(new PageConfig("/", "", "en", List.of()), blueprint.page());
     }
 
     @Test

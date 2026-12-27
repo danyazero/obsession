@@ -23,6 +23,8 @@ public class JavaPageShellTest {
                 import ua.danyazero.obsession.runtime.Boundary;
                 import ua.danyazero.obsession.runtime.Dependencies;
                 import ua.danyazero.obsession.runtime.Html;
+                import ua.danyazero.obsession.runtime.PageRender;
+                import ua.danyazero.obsession.runtime.PageRequest;
                 import ua.danyazero.obsession.runtime.PageResponse;
                 import ua.danyazero.obsession.runtime.PageShell;
                 import ua.danyazero.obsession.runtime.PageUrls;
@@ -41,8 +43,9 @@ public class JavaPageShellTest {
                     public Home$$Page() { }
                 
                     @Override
-                    public void render(PageResponse response, PageUrls urls, StateCodec codec, Dependencies dependencies) throws IOException {
-                        render(new Home(), response, urls, codec, dependencies);
+                    public PageRender create(PageRequest request) {
+                        var self = new Home();
+                        return (response, urls, codec, dependencies) -> render(self, response, urls, codec, dependencies);
                     }
                 
                     public static void render(Home self, PageResponse response, PageUrls urls, StateCodec codec, Dependencies dependencies) throws IOException {
@@ -80,7 +83,7 @@ public class JavaPageShellTest {
                         ctx.end();
                     }
                 }
-                """, JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en")), FILES));
+                """, JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en", List.of())), FILES));
     }
 
     @Test
@@ -88,7 +91,7 @@ public class JavaPageShellTest {
         var head = new HeadNode(List.of(
                 element("title", TagKind.NORMAL, List.of(), new TextNode(state("name"), Position.NONE))
         ), Position.NONE);
-        var page = page("app.Home", new PageConfig("/", "", "en"),
+        var page = page("app.Home", new PageConfig("/", "", "en", List.of()),
                 List.of(new Loader("load", List.of("app.service.ProductService")), new Loader("count", List.of())));
 
         var printed = JavaPageShell.print(head, page, FILES);
@@ -132,7 +135,7 @@ public class JavaPageShellTest {
         var head = new HeadNode(List.of(new LetExpression(
                 List.of(new LocalBinding("t", type, type, state("name"), Position.NONE)), title, Position.NONE)), Position.NONE);
 
-        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES);
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES);
 
         assertTrue(printed.contains("""
                         String t$ = self.name;
@@ -142,8 +145,36 @@ public class JavaPageShellTest {
     }
 
     @Test
+    void pageWithParams_isMadeWithThem_inTheOrderOfItsConstructor_eachReadAndParsedAsItsSourceAndTypeSay() {
+        var params = List.of(
+                new PageParam("slug", PageParam.Source.PATH, new ParamType.StringType()),
+                new PageParam("id", PageParam.Source.PATH, new ParamType.LongType()),
+                new PageParam("page", PageParam.Source.QUERY, new ParamType.IntType()),
+                new PageParam("done", PageParam.Source.OPTIONAL_QUERY, new ParamType.BooleanType()),
+                new PageParam("tab", PageParam.Source.QUERY, new ParamType.EnumType("app.tasks.Tab")));
+
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/{slug}/{id}", "Home", "en", params)), FILES);
+
+        assertTrue(printed.contains("""
+                    @Override
+                    public PageRender create(PageRequest request) {
+                        var self = new Home(
+                            PageParams.path(request, "slug", PageParams::asString),
+                            PageParams.path(request, "id", PageParams::asLong),
+                            PageParams.query(request, "page", PageParams::asInt),
+                            PageParams.optionalQuery(request, "done", PageParams::asBoolean),
+                            PageParams.query(request, "tab", PageParams.asEnum(Tab.class))
+                        );
+                        return (response, urls, codec, dependencies) -> render(self, response, urls, codec, dependencies);
+                    }
+                """), printed);
+        assertTrue(printed.contains("import app.tasks.Tab;\n"), printed);
+        assertTrue(printed.contains("import ua.danyazero.obsession.runtime.PageParams;\n"), printed);
+    }
+
+    @Test
     void pageWithLoaders_andWithoutAHead_runsOnlyTheLoadersBeforeTheCommit() {
-        var page = page("app.Home", new PageConfig("/", "Home", "en"), List.of(new Loader("load", List.of())));
+        var page = page("app.Home", new PageConfig("/", "Home", "en", List.of()), List.of(new Loader("load", List.of())));
 
         var printed = JavaPageShell.print(null, page, FILES);
 
@@ -160,7 +191,7 @@ public class JavaPageShellTest {
     void stylesheet_isLinkedAfterThePreloads() {
         var files = new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", "k3f9a.9e8d7c6b.css");
 
-        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en")), files);
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en", List.of())), files);
 
         assertTrue(printed.contains("""
                         ctx.attribute("href", urls.assets() + "runtime.4f2a9c1e.js");
@@ -174,14 +205,14 @@ public class JavaPageShellTest {
 
     @Test
     void titleAndLang_areEscaped_whenTheShellIsPrinted() {
-        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Tom & <Jerry>", "en\"x")), FILES);
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Tom & <Jerry>", "en\"x", List.of())), FILES);
 
         assertTrue(printed.contains("<html lang=\\\"en&quot;x\\\"><head><meta charset=\\\"utf-8\\\"><title>Tom &amp; &lt;Jerry></title>"), printed);
     }
 
     @Test
     void pageInTheUnnamedPackage_callsItsRendererThere() {
-        var printed = JavaPageShell.print(null, page("Home", new PageConfig("/", "Home", "en")), FILES);
+        var printed = JavaPageShell.print(null, page("Home", new PageConfig("/", "Home", "en", List.of())), FILES);
 
         assertTrue(printed.startsWith("import java.io.IOException;\n"), printed);
         assertTrue(printed.contains("            Home$$Renderer.render(self, ctx, Boundary.id(0));\n"), printed);
@@ -194,7 +225,7 @@ public class JavaPageShellTest {
 
     @Test
     void pageWithoutATitle_writesNoTitle() {
-        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "", "en")), FILES);
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES);
 
         assertTrue(printed.contains("C0 = Html.bytes(\"<!DOCTYPE html><html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\">\");"), printed);
         assertFalse(printed.contains("<title>"), printed);
@@ -208,7 +239,7 @@ public class JavaPageShellTest {
                 element("link", TagKind.VOID, List.of(new Attribute("href", "href", string("javascript:x"), AttributeKind.URL, Position.NONE)))
         ), Position.NONE);
 
-        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES);
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES);
 
         assertTrue(printed.contains("C1 = Html.bytes(\"<title>Tom &amp; Jerry</title>"
                 + "<meta name=\\\"description\\\" content=\\\"A &quot;show&quot;\\\">"
@@ -227,7 +258,7 @@ public class JavaPageShellTest {
                 element("meta", TagKind.VOID, List.of(attribute("name", string("description")), attribute("content", state("summary"))))
         ), Position.NONE);
 
-        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES);
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES);
 
         assertTrue(printed.contains("""
                         ctx.write(C1);
@@ -250,7 +281,7 @@ public class JavaPageShellTest {
                 new LiteralExpression(null, LiteralKind.NULL, Position.NONE),
                 Position.NONE)), Position.NONE);
 
-        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES);
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES);
 
         assertTrue(printed.contains("""
                     private static void head(Home self, RenderContext ctx) throws IOException {
@@ -267,7 +298,7 @@ public class JavaPageShellTest {
         var head = new HeadNode(List.of(new SlotExpression("body", Position.NONE)), Position.NONE);
 
         assertThrows(IllegalArgumentException.class,
-                () -> JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en")), FILES));
+                () -> JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES));
     }
 
     private static ElementNode element(String tag, TagKind kind, List<Attribute> attributes, Expression... children) {

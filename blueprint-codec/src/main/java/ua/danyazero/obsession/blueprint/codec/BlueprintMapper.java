@@ -34,6 +34,7 @@ final class BlueprintMapper {
                 .addMixIn(ListStage.class, Mixins.ListStageMixin.class)
                 .addMixIn(ListKey.class, Mixins.ListKeyMixin.class)
                 .addMixIn(TypeRef.class, Mixins.TypeRefMixin.class)
+                .addMixIn(ParamType.class, Mixins.ParamTypeMixin.class)
                 .changeDefaultVisibility(it -> it
                         .withVisibility(PropertyAccessor.ALL, Visibility.NONE)
                         .withVisibility(PropertyAccessor.FIELD, Visibility.ANY)

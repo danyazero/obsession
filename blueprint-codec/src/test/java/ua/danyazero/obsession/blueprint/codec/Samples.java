@@ -19,6 +19,13 @@ final class Samples {
             AT
     );
 
+    static final PageConfig PAGE = new PageConfig("/", "Counter", "uk", List.of(
+            new PageParam("label", PageParam.Source.PATH, new ParamType.StringType()),
+            new PageParam("count", PageParam.Source.QUERY, new ParamType.IntType()),
+            new PageParam("total", PageParam.Source.QUERY, new ParamType.LongType()),
+            new PageParam("done", PageParam.Source.OPTIONAL_QUERY, new ParamType.BooleanType()),
+            new PageParam("tab", PageParam.Source.OPTIONAL_QUERY, new ParamType.EnumType("app.Tab"))));
+
     static final List<ConstructorBinding> CONSTRUCTORS = List.of(
             new ConstructorBinding(
                     List.of("java.lang.String", "java.lang.Runnable", "int", "java.lang.String"),
@@ -211,7 +218,7 @@ final class Samples {
     }
 
     static ComponentUnit unitWith(Expression view) {
-        return new ComponentUnit(new ComponentBlueprint("app.Counter", "Counter", "Counter.java", true, new PageConfig("/", "Counter", "uk"), null,
+        return new ComponentUnit(new ComponentBlueprint("app.Counter", "Counter", "Counter.java", true, PAGE, null,
                 List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), ONE), new StateField("later", new TypeRef.Primitive(PrimitiveKind.INT), null)),
                 List.of(new PropField("label", TypeRef.declared("java.lang", "String"), false, new LiteralExpression("none", LiteralKind.STRING, AT)), new PropField("names", new TypeRef.Array(TypeRef.declared("java.lang", "String")), false, null), new PropField("onDone", TypeRef.declared("java.util.function", "Consumer", new TypeRef.Wildcard(WildcardBound.SUPER, TypeRef.declared("app", "Task"))), true, null)),
                 CONSTRUCTORS,

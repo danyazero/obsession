@@ -7,8 +7,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.servlet.function.HandlerFunction;
 import org.springframework.web.servlet.function.ServerRequest;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.function.ServerResponse;
 import ua.danyazero.obsession.runtime.Dependencies;
+import ua.danyazero.obsession.runtime.PageParamException;
+import ua.danyazero.obsession.runtime.PageRender;
+import ua.danyazero.obsession.runtime.PageRequest;
 import ua.danyazero.obsession.runtime.PageResponse;
 import ua.danyazero.obsession.runtime.PageShell;
 import ua.danyazero.obsession.runtime.PageUrls;
@@ -17,6 +21,7 @@ import ua.danyazero.obsession.runtime.StateCodec;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 final class PageHandler implements HandlerFunction<ServerResponse> {
 
@@ -38,6 +43,7 @@ final class PageHandler implements HandlerFunction<ServerResponse> {
 
     @Override
     public ServerResponse handle(ServerRequest request) {
+        var page = create(request);
         var contextPath = request.requestPath().contextPath().value();
         var urls = new PageUrls(contextPath + ASSETS, contextPath + actions);
 
@@ -45,9 +51,17 @@ final class PageHandler implements HandlerFunction<ServerResponse> {
                 .contentType(HTML)
                 .cacheControl(CacheControl.noCache())
                 .build((req, res) -> {
-                    shell.render(new ServletPageResponse(res), urls, codec, dependencies);
+                    page.render(new ServletPageResponse(res), urls, codec, dependencies);
                     return null;
                 });
+    }
+
+    private PageRender create(ServerRequest request) {
+        try {
+            return shell.create(new ServerPageRequest(request));
+        } catch (PageParamException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, null, e);
+        }
     }
 
     static ServerResponse notAllowed(ServerRequest req) {
@@ -55,6 +69,19 @@ final class PageHandler implements HandlerFunction<ServerResponse> {
                 .status(HttpStatus.METHOD_NOT_ALLOWED)
                 .header(HttpHeaders.ALLOW, "GET")
                 .build();
+    }
+
+    private record ServerPageRequest(ServerRequest request) implements PageRequest {
+
+        @Override
+        public String path(String name) {
+            return request.pathVariables().get(name);
+        }
+
+        @Override
+        public List<String> query(String name) {
+            return request.params().getOrDefault(name, List.of());
+        }
     }
 
     private record ServletPageResponse(HttpServletResponse servlet) implements PageResponse {
