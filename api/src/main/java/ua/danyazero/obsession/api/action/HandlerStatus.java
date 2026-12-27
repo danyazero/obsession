@@ -24,6 +24,10 @@ public final class HandlerStatus {
         throw new AssertException(COMPILED);
     }
 
+    public static boolean isPending(CallStatus call) {
+        throw new AssertException(COMPILED);
+    }
+
     public static String errorOf(BrowserHandler handler) {
         throw new AssertException(COMPILED);
     }
@@ -37,6 +41,10 @@ public final class HandlerStatus {
     }
 
     public static <A, B, C> String errorOf(TriServerHandler<A, B, C> handler) {
+        throw new AssertException(COMPILED);
+    }
+
+    public static String errorOf(CallStatus call) {
         throw new AssertException(COMPILED);
     }
 
@@ -56,6 +64,10 @@ public final class HandlerStatus {
         throw new AssertException(COMPILED);
     }
 
+    public static boolean isFailed(CallStatus call) {
+        throw new AssertException(COMPILED);
+    }
+
     public static boolean failedWith(BrowserHandler handler, Class<? extends Throwable> type) {
         throw new AssertException(COMPILED);
     }
@@ -69,6 +81,10 @@ public final class HandlerStatus {
     }
 
     public static <A, B, C> boolean failedWith(TriServerHandler<A, B, C> handler, Class<? extends Throwable> type) {
+        throw new AssertException(COMPILED);
+    }
+
+    public static boolean failedWith(CallStatus call, Class<? extends Throwable> type) {
         throw new AssertException(COMPILED);
     }
 
@@ -88,6 +104,10 @@ public final class HandlerStatus {
         throw new AssertException(COMPILED);
     }
 
+    public static void clearError(CallStatus call) {
+        throw new AssertException(COMPILED);
+    }
+
     public static <D, E extends Throwable & ErrorDetails<D>> D detailsOf(BrowserHandler handler, Class<E> type) {
         throw new AssertException(COMPILED);
     }
@@ -101,6 +121,10 @@ public final class HandlerStatus {
     }
 
     public static <A, B, C, D, E extends Throwable & ErrorDetails<D>> D detailsOf(TriServerHandler<A, B, C> handler, Class<E> type) {
+        throw new AssertException(COMPILED);
+    }
+
+    public static <D, E extends Throwable & ErrorDetails<D>> D detailsOf(CallStatus call, Class<E> type) {
         throw new AssertException(COMPILED);
     }
 }
