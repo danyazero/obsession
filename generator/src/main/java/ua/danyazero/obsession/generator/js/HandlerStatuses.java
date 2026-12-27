@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.generator.js;
 
 import ua.danyazero.obsession.blueprint.ExpressionMapper;
+import ua.danyazero.obsession.blueprint.StatusOwner;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.StatusExpression;
@@ -73,7 +74,7 @@ final class HandlerStatuses {
         if (expression == null) return;
 
         switch (expression) {
-            case StatusExpression status -> names.add(status.handler());
+            case StatusExpression status when status.owner().kind() == StatusOwner.Kind.HANDLER -> names.add(status.owner().name());
             case HandlerExpression handler when handler.name() != null && ServerRuns.has(handler) -> names.add(handler.name());
             default -> { }
         }

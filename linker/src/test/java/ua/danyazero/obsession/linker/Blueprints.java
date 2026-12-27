@@ -55,21 +55,21 @@ public final class Blueprints {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
         return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", true, null, null,
-                List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)), List.of(), List.of(), List.of(), List.of(), div(children)));
+                List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)), List.of(), List.of(), List.of(), List.of(), List.of(), div(children)));
     }
 
     public static ComponentUnit withView(String name, Expression view) {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
         return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java",
-                false, null, null, List.of(), List.of(), List.of(), List.of(), List.of(), view));
+                false, null, null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), view));
     }
 
     public static ComponentUnit loading(String name, Expression... children) {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
         return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", false, null, null, List.of(),
-                List.of(), List.of(), List.of(new Loader("load", List.of("app.TaskService"))), List.of(), div(children)));
+                List.of(), List.of(), List.of(new Loader("load", List.of("app.TaskService"))), List.of(), List.of(), div(children)));
     }
 
     public static ElementNode title(String text, int line) {
@@ -85,7 +85,7 @@ public final class Blueprints {
 
         return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", false,
                 new PageConfig("/", title, "en", List.of()), head,
-                List.of(), List.of(), List.of(), List.of(), List.of(), div()));
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), div()));
     }
 
     public static HeadUnit headComponent(String name, Expression... children) {

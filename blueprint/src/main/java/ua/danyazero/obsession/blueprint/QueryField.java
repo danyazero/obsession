@@ -1,0 +1,30 @@
+package ua.danyazero.obsession.blueprint;
+
+import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
+
+import java.util.HashSet;
+import java.util.List;
+
+public record QueryField(
+        String name,
+        TypeRef type,
+        String action,
+        List<RunArgument> arguments,
+        int debounceMillis,
+        Expression enabled
+) {
+
+    public QueryField {
+        arguments = List.copyOf(arguments);
+        if (debounceMillis < 0) {
+            throw new IllegalArgumentException("The query " + name + " has the debounce " + debounceMillis + " ms, which is negative");
+        }
+        var keys = new HashSet<String>();
+        for (var argument : arguments) {
+            if (!keys.add(argument.key())) {
+                throw new IllegalArgumentException("The query " + name + " has the argument " + argument.key() + " two times");
+            }
+        }
+    }
+}

@@ -15,6 +15,7 @@ public record ComponentBlueprint(
     List<PropField> props,
     List<ConstructorBinding> constructors,
     List<Loader> loaders,
+    List<QueryField> queries,
     List<CssRule> rules,
     Expression view
 ) {

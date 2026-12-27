@@ -8,6 +8,7 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.StatusFacet;
+import ua.danyazero.obsession.blueprint.StatusOwner;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
@@ -35,18 +36,18 @@ class StatusLowering {
         var found = handlerOf(arguments.getFirst(), scope);
         if (found.isEmpty()) return Expression.ERROR;
 
-        var handler = found.get();
+        var owner = StatusOwner.handler(found.get());
         var position = javac.positionOf(scope.path());
         return switch (function) {
-            case "isPending" -> new StatusRead(handler, StatusFacet.PENDING, position);
-            case "errorOf" -> new StatusRead(handler, StatusFacet.ERROR, position);
-            case "isFailed" -> new StatusRead(handler, StatusFacet.FAILED, position);
-            case "clearError" -> new ClearError(handler, position);
+            case "isPending" -> new StatusRead(owner, StatusFacet.PENDING, position);
+            case "errorOf" -> new StatusRead(owner, StatusFacet.ERROR, position);
+            case "isFailed" -> new StatusRead(owner, StatusFacet.FAILED, position);
+            case "clearError" -> new ClearError(owner, position);
             case "failedWith" -> exceptionOf(arguments.get(1), scope)
-                    .<Expression>map(it -> new FailedWith(handler, it, position))
+                    .<Expression>map(it -> new FailedWith(owner, it, position))
                     .orElse(Expression.ERROR);
             case "detailsOf" -> exceptionOf(arguments.get(1), scope)
-                    .<Expression>map(it -> new DetailsOf(handler, it, javac.typeRefOf(javac.typeOf(scope)), position))
+                    .<Expression>map(it -> new DetailsOf(owner, it, javac.typeRefOf(javac.typeOf(scope)), position))
                     .orElse(Expression.ERROR);
             default -> throw new IllegalStateException("HandlerStatus has no status function " + function);
         };

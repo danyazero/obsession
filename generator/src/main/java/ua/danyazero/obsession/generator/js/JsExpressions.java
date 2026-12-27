@@ -5,6 +5,7 @@ import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.ListEnd;
 import ua.danyazero.obsession.blueprint.NumericType;
+import ua.danyazero.obsession.blueprint.StatusOwner;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -106,7 +107,9 @@ public class JsExpressions {
             case ReturnStatement it -> throw statementOnly(it);
             case TryStatement it -> throw statementOnly(it);
             case ServerRun run -> js.write(ServerCalls.result(run) + ".value");
+            case StatusExpression it when it.owner().kind() == StatusOwner.Kind.QUERY -> throw query(it);
             case StatusExpression status -> status(js, status);
+            case QueryExpression it -> throw query(it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -590,7 +593,7 @@ public class JsExpressions {
     }
 
     private void status(JsWriter js, StatusExpression status) {
-        js.write(JsNames.status(status.handler()) + switch (status) {
+        js.write(JsNames.status(status.owner().name()) + switch (status) {
             case StatusRead read -> switch (read.facet()) {
                 case PENDING -> ".pending()";
                 case ERROR -> ".error()";
@@ -776,6 +779,10 @@ public class JsExpressions {
 
     private static IllegalArgumentException statementOnly(Expression expression) {
         return new IllegalArgumentException(expression.getClass().getSimpleName() + " is a statement, and it has no value: " + expression);
+    }
+
+    private static IllegalArgumentException query(Expression expression) {
+        return new IllegalArgumentException("The JavaScript printer does not print a query: " + expression);
     }
 
     private static IllegalArgumentException markup(Expression expression) {

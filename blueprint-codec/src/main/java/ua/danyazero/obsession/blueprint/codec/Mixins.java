@@ -71,7 +71,9 @@ final class Mixins {
             @Type(value = StatusRead.class, name = "status"),
             @Type(value = FailedWith.class, name = "failed"),
             @Type(value = DetailsOf.class, name = "details"),
-            @Type(value = ClearError.class, name = "clear")
+            @Type(value = ClearError.class, name = "clear"),
+            @Type(value = QueryData.class, name = "qdata"),
+            @Type(value = QueryRefetch.class, name = "refetch")
     })
     interface ExpressionMixin {
     }

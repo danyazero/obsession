@@ -99,6 +99,7 @@ public class ComponentLowering {
                 propsOf(type, unit),
                 constructors.of(type),
                 loaders.lower(type),
+                List.of(),
                 styles.rulesOf(unit.getQualifiedName()),
                 view
         );

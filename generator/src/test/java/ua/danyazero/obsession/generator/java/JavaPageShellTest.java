@@ -323,6 +323,6 @@ public class JavaPageShellTest {
 
     private static ComponentBlueprint page(String name, PageConfig config, List<Loader> loaders) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", true, config, null, List.of(), List.of(), List.of(), loaders, List.of(), null);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", true, config, null, List.of(), List.of(), List.of(), loaders, List.of(), List.of(), null);
     }
 }

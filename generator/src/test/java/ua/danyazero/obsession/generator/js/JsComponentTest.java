@@ -119,12 +119,12 @@ public class JsComponentTest {
         var component = component("app.Notes", List.of());
         var save = new ServerRun("app.Notes", "save", 0, 0, List.of(), List.of(), false, AT);
         var button = new BoundElement("button", TagKind.NORMAL, new Address(0),
-                List.of(attribute("disabled", "disabled", new StatusRead("save", StatusFacet.PENDING, AT), AttributeKind.BOOLEAN)),
+                List.of(attribute("disabled", "disabled", new StatusRead(StatusOwner.handler("save"), StatusFacet.PENDING, AT), AttributeKind.BOOLEAN)),
                 List.of(new EventAttribute("onclick", "click", true, new HandlerExpression("save", List.of(), save, AT), AT)),
                 List.of(), List.of(), null);
         var unit = unit("app.Notes", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                 button,
-                new BoundaryText(new BoundaryId(0), new StatusRead("save", StatusFacet.ERROR, AT)))));
+                new BoundaryText(new BoundaryId(0), new StatusRead(StatusOwner.handler("save"), StatusFacet.ERROR, AT)))));
         var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Notes", "k3f9a"), Map.of());
         var js = new JsWriter();
 
@@ -152,7 +152,7 @@ public class JsComponentTest {
     void componentThatOnlyReadsAStatus_hasAQueueForTheStatus() {
         var component = component("app.Notes", List.of());
         var unit = unit("app.Notes", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(
-                new BoundaryText(new BoundaryId(0), new FailedWith("save", "app.LimitException", AT)))));
+                new BoundaryText(new BoundaryId(0), new FailedWith(StatusOwner.handler("save"), "app.LimitException", AT)))));
         var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of());
         var js = new JsWriter();
 
@@ -931,7 +931,7 @@ public class JsComponentTest {
 
     private static ComponentBlueprint component(String name, List<StateField> state) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, List.of(), List.of(), List.of(), List.of(), null);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, List.of(), List.of(), List.of(), List.of(), List.of(), null);
     }
 
     private static UnitPlan unit(String owner, PlanNode root) {

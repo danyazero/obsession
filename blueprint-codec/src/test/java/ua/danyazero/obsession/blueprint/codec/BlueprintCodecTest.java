@@ -63,6 +63,35 @@ class BlueprintCodecTest {
     }
 
     @Test
+    void queries_surviveRoundTrip_andAreWrittenWithTheirArgumentsDebounceAndCondition() {
+        var decoded = assertInstanceOf(ComponentUnit.class, roundTrip(Samples.counter()));
+        var json = good();
+
+        assertEquals(Samples.QUERIES, decoded.blueprint().queries());
+        assertTrue(json.contains("\"action\":\"found\",\"arguments\":[{\"key\":\"count\",\"value\":{\"t\":\"var\""), json);
+        assertTrue(json.contains("\"debounceMillis\":300,\"enabled\":{\"t\":\"bin\""), json);
+        assertTrue(json.contains("\"action\":\"total\",\"arguments\":[],\"debounceMillis\":0,\"enabled\":null}"), json);
+    }
+
+    @Test
+    void statusNode_isWrittenWithTheKindOfItsOwner() {
+        var handler = BlueprintCodec.dump(Samples.unitWith(new ClearError(StatusOwner.handler("save"), Position.NONE)));
+        var query = BlueprintCodec.dump(Samples.unitWith(new ClearError(StatusOwner.query("save"), Position.NONE)));
+
+        assertTrue(handler.contains("\"view\":{\"t\":\"clear\",\"owner\":{\"kind\":\"HANDLER\",\"name\":\"save\"}"), handler);
+        assertTrue(query.contains("\"view\":{\"t\":\"clear\",\"owner\":{\"kind\":\"QUERY\",\"name\":\"save\"}"), query);
+    }
+
+    @Test
+    void queryNodes_areWrittenWithTheNameOfTheirQuery() {
+        var data = BlueprintCodec.dump(Samples.unitWith(new QueryData("found", Position.NONE)));
+        var refetch = BlueprintCodec.dump(Samples.unitWith(new QueryRefetch("found", Position.NONE)));
+
+        assertTrue(data.contains("\"view\":{\"t\":\"qdata\",\"query\":\"found\""), data);
+        assertTrue(refetch.contains("\"view\":{\"t\":\"refetch\",\"query\":\"found\""), refetch);
+    }
+
+    @Test
     void constructorTargets_areWrittenWithTheirKind() {
         var json = good();
 
@@ -227,14 +256,14 @@ class BlueprintCodecTest {
     void encode_producesTheDocumentedFormat() {
         var position = Samples.AT;
         var unit = new ComponentUnit(new ComponentBlueprint("app.Hello", "Hello", "Hello.java", false, null, null,
-                List.of(), List.of(), List.of(), List.of(new Loader("load", List.of("app.TaskService"))),
+                List.of(), List.of(), List.of(), List.of(new Loader("load", List.of("app.TaskService"))), List.of(),
                 List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1)),
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":51,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":52,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
-                "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],\
+                "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],"queries":[],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
                 "view":{"t":"text","value":{"t":"lit","value":"hi","kind":"STRING","position":{"line":3,"column":7}},\
                 "position":{"line":3,"column":7}}}}}
@@ -248,7 +277,7 @@ class BlueprintCodecTest {
         var was = Samples.counter().blueprint();
         var head = new HeadNode(List.of(Samples.element()), Samples.AT);
         var unit = new ComponentUnit(new ComponentBlueprint(was.qualifiedName(), was.simpleName(), was.sourceFile(),
-                was.isReactive(), was.page(), head, was.state(), was.props(), was.constructors(), was.loaders(), was.rules(),
+                was.isReactive(), was.page(), head, was.state(), was.props(), was.constructors(), was.loaders(), was.queries(), was.rules(),
                 was.view()));
 
         assertEquals(unit, roundTrip(unit));

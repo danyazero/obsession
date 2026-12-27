@@ -6,6 +6,7 @@ import ua.danyazero.obsession.analyzer.Owner;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.StatusFacet;
+import ua.danyazero.obsession.blueprint.StatusOwner;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.blueprint.type.TypeRef;
@@ -49,7 +50,7 @@ public class StatusLoweringTest {
         assertEquals(StatusFacet.PENDING, read("isPending(this::save)").facet());
         assertEquals(StatusFacet.ERROR, read("errorOf(this::save)").facet());
         assertEquals(StatusFacet.FAILED, read("isFailed(this::save)").facet());
-        assertEquals("save", read("isPending(this::save)").handler());
+        assertEquals(StatusOwner.handler("save"), read("isPending(this::save)").owner());
         verifyNoInteractions(diagnostics);
     }
 
@@ -58,8 +59,8 @@ public class StatusLoweringTest {
         var failed = assertInstanceOf(FailedWith.class, lower("failedWith(this::save, LimitException.class)"));
         var details = assertInstanceOf(DetailsOf.class, lower("detailsOf(this::save, InvalidException.class)"));
 
-        assertEquals(new FailedWith("save", "T$LimitException", failed.position()), failed);
-        assertEquals(new DetailsOf("save", "T$InvalidException", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), details.position()), details);
+        assertEquals(new FailedWith(StatusOwner.handler("save"), "T$LimitException", failed.position()), failed);
+        assertEquals(new DetailsOf(StatusOwner.handler("save"), "T$InvalidException", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), details.position()), details);
         verifyNoInteractions(diagnostics);
     }
 
@@ -67,7 +68,7 @@ public class StatusLoweringTest {
     void clearError_isAnActionOnTheStatus() throws Exception {
         var clear = assertInstanceOf(ClearError.class, lower("clearError(this::save)"));
 
-        assertEquals("save", clear.handler());
+        assertEquals(StatusOwner.handler("save"), clear.owner());
     }
 
     @Test
@@ -90,8 +91,8 @@ public class StatusLoweringTest {
 
     @Test
     void browserHandler_andServerHandlerThatUsesNoDependency_areAnError_andStayStatusReads() throws Exception {
-        assertEquals("reset", read("isPending(this::reset)").handler());
-        assertEquals("keep", read("isPending(this::keep)").handler());
+        assertEquals(StatusOwner.handler("reset"), read("isPending(this::reset)").owner());
+        assertEquals(StatusOwner.handler("keep"), read("isPending(this::keep)").owner());
         verify(diagnostics).error(any(), eq(ErrorCode.VALUE_STATUS_WITHOUT_RUN), eq("reset"));
         verify(diagnostics).error(any(), eq(ErrorCode.VALUE_STATUS_WITHOUT_RUN), eq("keep"));
         verify(diagnostics, never()).warning(any(), any(), any(Object[].class));

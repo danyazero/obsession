@@ -34,7 +34,7 @@ public class GeneratorTest {
     private static final Component HOME = new Component(
             "k3f9a",
             new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("/", "Home", "en", List.of()), null,
-                    List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)), List.of(), List.of(), List.of(), List.of(), null),
+                    List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)), List.of(), List.of(), List.of(), List.of(), List.of(), null),
             new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(
                     new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
                             new BinaryExpression(new LiteralExpression("n=", LiteralKind.STRING, AT), BinaryOperator.ADD,
@@ -79,7 +79,7 @@ public class GeneratorTest {
     void page_namesTheStylesheetWithThePageHashAndTheContentHash_andLinksIt() {
         var rule = new CssRule("oa", RuleScope.PLAIN, "color", "red", 0);
         var badge = new ComponentBlueprint("app.Badge", "Badge", "Badge.java", false, null, null,
-                List.of(), List.of(), List.of(), List.of(), List.of(rule), null);
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(rule), null);
 
         var output = Generator.page(new Page(null, HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint(), badge)));
 

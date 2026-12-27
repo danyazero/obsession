@@ -42,6 +42,12 @@ final class Samples {
             )
     );
 
+    static final List<QueryField> QUERIES = List.of(
+            new QueryField("found", TypeRef.declared("java.util", "List", TypeRef.declared("app", "Task")), "found",
+                    List.of(new RunArgument("count", COUNT)), 300, new BinaryExpression(COUNT, BinaryOperator.GREATER, ONE, AT)),
+            new QueryField("total", TypeRef.declared("java.lang", "Integer"), "total", List.of(), 0, null)
+    );
+
     private static final HandlerExpression HANDLER = new HandlerExpression(
             "increment",
             TypeRef.declared("app", "Save", TypeRef.declared("app", "Notes")),
@@ -160,10 +166,13 @@ final class Samples {
                         List.of(new RunWrite("saved", new VariableExpression("saved", VariableKind.LOCAL, AT))),
                         false,
                         AT),
-                new StatusRead("save", StatusFacet.PENDING, AT),
-                new FailedWith("save", "app.Notes$Invalid", AT),
-                new DetailsOf("save", "app.Notes$Invalid", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT),
-                new ClearError("save", AT)
+                new StatusRead(StatusOwner.handler("save"), StatusFacet.PENDING, AT),
+                new FailedWith(StatusOwner.handler("save"), "app.Notes$Invalid", AT),
+                new DetailsOf(StatusOwner.handler("save"), "app.Notes$Invalid", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT),
+                new ClearError(StatusOwner.handler("save"), AT),
+                new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT),
+                new QueryData("found", AT),
+                new QueryRefetch("found", AT)
         );
     }
 
@@ -223,6 +232,7 @@ final class Samples {
                 List.of(new PropField("label", TypeRef.declared("java.lang", "String"), false, new LiteralExpression("none", LiteralKind.STRING, AT)), new PropField("names", new TypeRef.Array(TypeRef.declared("java.lang", "String")), false, null), new PropField("onDone", TypeRef.declared("java.util.function", "Consumer", new TypeRef.Wildcard(WildcardBound.SUPER, TypeRef.declared("app", "Task"))), true, null)),
                 CONSTRUCTORS,
                 List.of(new Loader("load", List.of("app.TaskService", "app.Clock"))),
+                QUERIES,
                 List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1),
                         new CssRule("c2", new RuleScope.Pseudo(":hover", 1), "color", "blue", 1),
                         new CssRule("c3", new RuleScope.Grouped("CARD", "hover", 2), "color", "green", 1)),

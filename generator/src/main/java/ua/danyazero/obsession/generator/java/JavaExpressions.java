@@ -2,8 +2,8 @@ package ua.danyazero.obsession.generator.java;
 
 import ua.danyazero.obsession.generator.FieldAccess;
 import ua.danyazero.obsession.blueprint.ListStage;
-import ua.danyazero.obsession.blueprint.NumericType;
 import ua.danyazero.obsession.blueprint.RefFacet;
+import ua.danyazero.obsession.blueprint.StatusOwner;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.expression.*;
 
@@ -48,6 +48,8 @@ public class JavaExpressions {
             case HandlerExpression handler -> handler(handler);
             case CallbackCall call -> throw handlerOnly(call);
             case CallbackReference reference -> reference(reference);
+            case StatusExpression it when it.owner().kind() == StatusOwner.Kind.QUERY -> throw query(it);
+            case QueryData it -> throw query(it);
             case StatusRead read -> idle(read);
             case FailedWith ignored -> "false";
             case DetailsOf details -> "((" + java.type(details.details()) + ") null)";
@@ -66,6 +68,7 @@ public class JavaExpressions {
             case TryStatement it -> throw handlerOnly(it);
             case ServerRun it -> throw handlerOnly(it);
             case ClearError it -> throw handlerOnly(it);
+            case QueryRefetch it -> throw handlerOnly(it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -331,6 +334,10 @@ public class JavaExpressions {
 
     private static IllegalArgumentException handlerOnly(Expression expression) {
         return new IllegalArgumentException(expression.getClass().getSimpleName() + " occurs only in a handler, and a renderer does not print it: " + expression);
+    }
+
+    private static IllegalArgumentException query(Expression expression) {
+        return new IllegalArgumentException("The Java printer does not print a query: " + expression);
     }
 
     private static IllegalArgumentException markup(Expression expression) {

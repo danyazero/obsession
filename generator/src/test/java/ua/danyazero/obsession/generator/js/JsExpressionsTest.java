@@ -271,12 +271,12 @@ public class JsExpressionsTest {
             argumentSet("call of a callback with arguments",
                     new CallbackCall(variable("onChange", VariableKind.PROP), List.of(variable("count", VariableKind.STATE), literal(1, LiteralKind.INT)), AT),
                     "p.onChange($count(), 1)"),
-            argumentSet("pending call of a handler", new StatusRead("save", StatusFacet.PENDING, AT), "status$save.pending()"),
-            argumentSet("error of a handler", new StatusRead("save", StatusFacet.ERROR, AT), "status$save.error()"),
-            argumentSet("failure of a handler", new StatusRead("save", StatusFacet.FAILED, AT), "status$save.failed()"),
-            argumentSet("failure of a handler with a type", new FailedWith("save", "app.Notes$LimitException", AT),
+            argumentSet("pending call of a handler", new StatusRead(StatusOwner.handler("save"), StatusFacet.PENDING, AT), "status$save.pending()"),
+            argumentSet("error of a handler", new StatusRead(StatusOwner.handler("save"), StatusFacet.ERROR, AT), "status$save.error()"),
+            argumentSet("failure of a handler", new StatusRead(StatusOwner.handler("save"), StatusFacet.FAILED, AT), "status$save.failed()"),
+            argumentSet("failure of a handler with a type", new FailedWith(StatusOwner.handler("save"), "app.Notes$LimitException", AT),
                     "status$save.failedWith(\"app.Notes$LimitException\")"),
-            argumentSet("details of the error of a handler", new DetailsOf("save", "app.InvalidException", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT),
+            argumentSet("details of the error of a handler", new DetailsOf(StatusOwner.handler("save"), "app.InvalidException", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT),
                     "status$save.details(\"app.InvalidException\")")
     );
 
@@ -315,7 +315,10 @@ public class JsExpressionsTest {
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
             argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), null, AT)),
-            argumentSet("return", new ReturnStatement(AT))
+            argumentSet("return", new ReturnStatement(AT)),
+            argumentSet("status of a query", new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT)),
+            argumentSet("value of a query", new QueryData("found", AT)),
+            argumentSet("refetch of a query", new QueryRefetch("found", AT))
     );
 
     @ParameterizedTest
@@ -354,7 +357,7 @@ public class JsExpressionsTest {
             argumentSet("toggle", assign(variable("open", VariableKind.STATE), new UnaryExpression(UnaryOperator.NOT, variable("open", VariableKind.STATE), AT)), "$open(!$open());"),
             argumentSet("action", RefAction.remove(variable("task", VariableKind.LOOP_ITEM), AT), "task$.remove();"),
             argumentSet("value", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task$.value();"),
-            argumentSet("clear the error of a handler", new ClearError("save", AT), "status$save.clear();")
+            argumentSet("clear the error of a handler", new ClearError(StatusOwner.handler("save"), AT), "status$save.clear();")
     );
 
     @ParameterizedTest

@@ -132,14 +132,14 @@ public class JavaExpressionsTest {
             argumentSet("server callback", new HandlerExpression(null, TypeRef.declared("app", "Save", TypeRef.declared("app", "Notes")), List.of(variable("e", VariableKind.EVENT)), new BlockExpression(List.of(), AT), AT), "(Save<Notes>) Callbacks::none"),
             argumentSet("callback without parameters", new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), "Callbacks::none"),
 
-            argumentSet("pending handler on the server", new StatusRead("save", StatusFacet.PENDING, AT), "false"),
-            argumentSet("failed handler on the server", new StatusRead("save", StatusFacet.FAILED, AT), "false"),
-            argumentSet("failure of a type on the server", new FailedWith("save", "app.Notes$Invalid", AT), "false"),
-            argumentSet("error message on the server", new StatusRead("save", StatusFacet.ERROR, AT), "((String) null)"),
+            argumentSet("pending handler on the server", new StatusRead(StatusOwner.handler("save"), StatusFacet.PENDING, AT), "false"),
+            argumentSet("failed handler on the server", new StatusRead(StatusOwner.handler("save"), StatusFacet.FAILED, AT), "false"),
+            argumentSet("failure of a type on the server", new FailedWith(StatusOwner.handler("save"), "app.Notes$Invalid", AT), "false"),
+            argumentSet("error message on the server", new StatusRead(StatusOwner.handler("save"), StatusFacet.ERROR, AT), "((String) null)"),
             argumentSet("length of the error message on the server",
-                    new MemberExpression("length", new StatusRead("save", StatusFacet.ERROR, AT), AT), "((String) null).length()"),
+                    new MemberExpression("length", new StatusRead(StatusOwner.handler("save"), StatusFacet.ERROR, AT), AT), "((String) null).length()"),
             argumentSet("details on the server",
-                    new MemberExpression("size", new DetailsOf("save", "app.Notes$Invalid", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT), AT),
+                    new MemberExpression("size", new DetailsOf(StatusOwner.handler("save"), "app.Notes$Invalid", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT), AT),
                     "((List<String>) null).size()"),
             argumentSet("int sum of a list",
                     new ListSum(variable("lines", VariableKind.STATE), variable("l", VariableKind.LOCAL), new MemberExpression("qty", variable("l", VariableKind.LOCAL), AT), NumericType.INT, AT),
@@ -169,7 +169,10 @@ public class JavaExpressionsTest {
             argumentSet("return", new ReturnStatement(AT)),
             argumentSet("if", new IfStatement(variable("open", VariableKind.STATE), new ReturnStatement(AT), null, AT)),
             argumentSet("server run", new ServerRun("app.Notes", "add", 0, 0, List.of(), List.of(), false, AT)),
-            argumentSet("clear of an error", new ClearError("save", AT))
+            argumentSet("clear of an error", new ClearError(StatusOwner.handler("save"), AT)),
+            argumentSet("status of a query", new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT)),
+            argumentSet("value of a query", new QueryData("found", AT)),
+            argumentSet("refetch of a query", new QueryRefetch("found", AT))
     );
 
     @ParameterizedTest
