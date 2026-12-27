@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
-import { effect } from "alien-signals";
+import { effect, endBatch, signal, startBatch } from "alien-signals";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { TRANSPORT } from "../src/call.ts";
 import { descriptor } from "../src/descriptor.ts";
 import { nonNull } from "../src/errors.ts";
+import { ownerOf } from "../src/list-state.ts";
 import type { PageError } from "../src/page.ts";
-import type { Inputs, ServerQuery } from "../src/server-query.ts";
+import type { Inputs, QueryOptions, ServerQuery } from "../src/server-query.ts";
 import { start } from "../src/start.ts";
 
 const INVALID = ["app.Invalid", "java.lang.RuntimeException", "java.lang.Exception", "java.lang.Throwable"];
@@ -33,15 +34,19 @@ afterEach(() => {
     document.head.innerHTML = "";
 });
 
-function found(inputs: Inputs, saved?: string): ServerQuery {
+function found(inputs: Inputs, saved?: string, options?: QueryOptions): ServerQuery {
     const state = saved === undefined ? "" : `<script type="application/json" id="o:state">{"0":{"q":{"found":${saved}}}}</script>`;
     document.body.innerHTML = `<!--$k3f9a id=0${saved === undefined ? "" : " ref=0"}--><!--/-->${state}`;
     let query!: ServerQuery;
     stop = start(descriptor(0, ""), u => {
-        query = u.query("found", "k3f9a", "found$q7c2k", inputs);
+        query = u.query("found", "k3f9a", "found$q7c2k", inputs, options);
     }, { onError: error => errors.push(error) });
 
     return query;
+}
+
+function sent(): unknown[] {
+    return fetch.mock.calls.map(([, init]) => JSON.parse(init.body).runs[0].args);
 }
 
 async function settle() {
@@ -94,6 +99,91 @@ describe("first run", () => {
     });
 });
 
+describe("change of an input", () => {
+    test("sends one request for all changes of one task", async () => {
+        const text = signal("m");
+        const page = signal(1);
+        found(() => ({ text: text(), page: page() }), `{"value":null}`);
+
+        text("mi");
+        text("mil");
+        page(2);
+        expect(fetch).not.toHaveBeenCalled();
+        await settle();
+
+        expect(sent()).toEqual([{ text: "mil", page: 2 }]);
+    });
+
+    test("sends nothing when the inputs are again those of the current request", async () => {
+        const text = signal("mi");
+        const filter = signal<object>({ size: 1 });
+        found(() => ({ text: text(), filter: filter() }), `{"value":null}`);
+
+        text("mil");
+        text("mi");
+        filter({ size: 1 });
+        await settle();
+
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test("keeps the last value while the new request is in progress", async () => {
+        const text = signal("mi");
+        const query = found(() => ({ text: text() }), `{"value":"Milk"}`);
+
+        text("br");
+        expect(query.status.pending()).toBe(false);
+        await settle();
+
+        expect(query.data()).toBe("Milk");
+        expect(query.status.pending()).toBe(true);
+    });
+
+    test("uses only the answer to the last request, also when an earlier answer comes later or never", async () => {
+        const text = signal("m");
+        const query = found(() => ({ text: text() }));
+        text("mi");
+        await settle();
+        text("mil");
+        await settle();
+
+        await answer(1, value(`"two"`));
+        expect(query.data()).toBeNull();
+        expect(query.status.pending()).toBe(true);
+
+        await answer(2, value(`"three"`));
+        expect(query.data()).toBe("three");
+        expect(query.status.pending()).toBe(false);
+
+        await answer(0, FAILURE);
+        expect(query.data()).toBe("three");
+        expect(query.status.failed()).toBe(false);
+        expect(errors).toEqual([]);
+    });
+
+    test("after a failure of the server sends a request, which removes the error", async () => {
+        const text = signal("m");
+        const query = found(() => ({ text: text() }), `{"error":{"message":"Too short","types":[]}}`);
+        expect(query.status.failed()).toBe(true);
+
+        text("mi");
+        await settle();
+
+        expect(sent()).toEqual([{ text: "mi" }]);
+        expect(query.status.failed()).toBe(false);
+    });
+
+    test("runs again when the value of another query changes", async () => {
+        const first = signal<string | null>(null);
+        found(() => ({ first: first() }), `{"value":null}`);
+
+        first("Milk");
+        await settle();
+
+        expect(sent()).toEqual([{ first: "Milk" }]);
+    });
+});
+
 describe("failure", () => {
     test("is the status of the query and goes to onError", async () => {
         const query = found(() => ({ text: "m" }));
@@ -115,6 +205,32 @@ describe("failure", () => {
         expect(query.status.failedWith(TRANSPORT[0])).toBe(true);
     });
 
+    test("of a later request keeps the last value", async () => {
+        const text = signal("mi");
+        const query = found(() => ({ text: text() }), `{"value":"Milk"}`);
+        text("m");
+        await settle();
+
+        await answer(0, FAILURE);
+
+        expect(query.data()).toBe("Milk");
+        expect(query.status.failed()).toBe(true);
+    });
+
+    test("lets the same inputs send a new request, which removes the error", async () => {
+        const text = signal("m");
+        const query = found(() => ({ text: text() }));
+        await answer(0, FAILURE);
+
+        text("mi");
+        text("m");
+        await settle();
+
+        expect(sent()).toEqual([{ text: "m" }, { text: "m" }]);
+        expect(query.status.failed()).toBe(false);
+        expect(query.status.pending()).toBe(true);
+    });
+
     test("of an input is a failure of the query, and no request is sent", async () => {
         const query = found(() => ({ size: nonNull<string>(null).length }));
         await settle();
@@ -123,6 +239,45 @@ describe("failure", () => {
         expect(query.status.failedWith("java.lang.NullPointerException")).toBe(true);
         expect(query.status.pending()).toBe(false);
         expect(errors).toHaveLength(1);
+    });
+
+    test("of an input that changes stops no other effect, and ignores the request in progress", async () => {
+        const text = signal<string | null>("mi");
+        const page = signal(1);
+        const query = found(() => ({ page: page(), size: nonNull(text()).length }));
+        const seen: unknown[] = [];
+        const stop = effect(() => { seen.push(text()); });
+
+        text(null);
+        page(2);
+        await settle();
+        await answer(0, value(`"Milk"`));
+
+        expect(seen).toEqual(["mi", null]);
+        expect(query.data()).toBeNull();
+        expect(query.status.failedWith("java.lang.NullPointerException")).toBe(true);
+        expect(query.status.pending()).toBe(false);
+        expect(errors).toHaveLength(1);
+
+        text("mil");
+        await settle();
+
+        expect(sent()).toEqual([{ page: 1, size: 2 }, { page: 2, size: 3 }]);
+        stop();
+    });
+
+    test("of an input without a request in progress lets the next request be pending", async () => {
+        const text = signal<string | null>("mi");
+        const query = found(() => ({ size: nonNull(text()).length }), `{"value":"Milk"}`);
+        text(null);
+        await settle();
+        expect(query.status.failed()).toBe(true);
+
+        text("mil");
+        await settle();
+
+        expect(query.status.failed()).toBe(false);
+        expect(query.status.pending()).toBe(true);
     });
 
     test("of an effect that shows the value is reported, but it is not a failure of the query", async () => {
@@ -139,6 +294,75 @@ describe("failure", () => {
     });
 });
 
+describe("refetch", () => {
+    test("sends a request with the same inputs, and the earlier answer is ignored", async () => {
+        const query = found(() => ({ text: "mi" }));
+
+        query.refetch();
+        await settle();
+        await answer(0, value(`"old"`));
+        expect(query.data()).toBeNull();
+        await answer(1, value(`"new"`));
+
+        expect(sent()).toEqual([{ text: "mi" }, { text: "mi" }]);
+        expect(query.data()).toBe("new");
+    });
+
+    test("together with a change of an input sends one request", async () => {
+        const text = signal("mi");
+        const query = found(() => ({ text: text() }), `{"value":null}`);
+
+        startBatch();
+        text("mil");
+        query.refetch();
+        endBatch();
+        query.refetch();
+        await settle();
+        await settle();
+
+        expect(sent()).toEqual([{ text: "mil" }]);
+    });
+
+    test("does not make the next change with the same inputs send a request", async () => {
+        const text = signal("mi");
+        const query = found(() => ({ text: text() }), `{"value":null}`);
+        query.refetch();
+        await settle();
+
+        text("mil");
+        text("mi");
+        await settle();
+
+        expect(fetch).toHaveBeenCalledOnce();
+    });
+});
+
+describe("list", () => {
+    test("is owned by the query, and the next answer replaces its changes", async () => {
+        const text = signal("m");
+        const query = found(() => ({ text: text() }), `{"value":["Milk","Bread"]}`, { list: true });
+
+        ownerOf(query.data() as string[])!(["Bread"]);
+        expect(query.data()).toEqual(["Bread"]);
+        await settle();
+        expect(fetch).not.toHaveBeenCalled();
+
+        text("mi");
+        await settle();
+        await answer(0, value(`["Milk"]`));
+
+        expect(query.data()).toEqual(["Milk"]);
+        expect(ownerOf(query.data() as string[])).toBeDefined();
+    });
+
+    test("of java.util has no owner and can have a null", () => {
+        const query = found(() => ({}), `{"value":["Milk",null]}`);
+
+        expect(query.data()).toEqual(["Milk", null]);
+        expect(ownerOf(query.data() as string[])).toBeUndefined();
+    });
+});
+
 describe("removed unit", () => {
     test("ignores the answer of a request in progress", async () => {
         const query = found(() => ({}));
@@ -148,5 +372,19 @@ describe("removed unit", () => {
 
         expect(query.data()).toBeNull();
         expect(errors).toEqual([]);
+    });
+
+    test("sends no request that waits, and no new request", async () => {
+        const text = signal("m");
+        const query = found(() => ({ text: text() }), `{"value":null}`);
+        text("mi");
+        query.refetch();
+
+        stop!();
+        await settle();
+        text("mil");
+        await settle();
+
+        expect(fetch).not.toHaveBeenCalled();
     });
 });

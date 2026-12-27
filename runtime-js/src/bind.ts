@@ -9,7 +9,7 @@ import {bindShow} from "./regions/show.ts";
 import {bindSlot} from "./regions/slot.ts";
 import {bindList} from "./regions/list.ts";
 import {Queue, queued, type Queued} from "./queue.ts";
-import {type Inputs, ServerQuery} from "./server-query.ts";
+import {type Inputs, type QueryOptions, ServerQuery} from "./server-query.ts";
 
 export type {HandlerError, HydrationError, PageError, QueryError} from "./page.ts";
 
@@ -51,7 +51,7 @@ export interface Unit {
 
     queue(): Queued;
 
-    query(name: string, hash: string, action: string, inputs: Inputs): ServerQuery;
+    query(name: string, hash: string, action: string, inputs: Inputs, options?: QueryOptions): ServerQuery;
 
     listState<T>(first: readonly T[] | null | undefined): ListState<T>;
 
@@ -129,8 +129,8 @@ export class Binder {
                 scope.add(() => queue.stop());
                 return queued(queue, page);
             },
-            query: (name, hash, action, inputs) =>
-                new ServerQuery({name, hash, action, inputs}, queries[name], page, scope),
+            query: (name, hash, action, inputs, options = {}) =>
+                new ServerQuery({name, hash, action, inputs}, options, queries[name], page, scope),
             component: (id, child, fn, props = {}, seeds) => {
                 if (descriptor.children[id] !== "c") {
                     page.report(`${unit} has no component with the id ${id}`, [`The descriptor has the children '${descriptor.children}'`]);

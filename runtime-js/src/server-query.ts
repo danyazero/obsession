@@ -1,8 +1,10 @@
 import { endBatch, signal, startBatch } from "alien-signals";
 import { call, run } from "./call.ts";
 import { JavaException } from "./errors.ts";
+import { writeJson } from "./json.ts";
+import { listState } from "./list-state.ts";
 import type { Page } from "./page.ts";
-import { type Scope, untracked } from "./scope.ts";
+import { effect, type Scope, untracked } from "./scope.ts";
 import type { Signal } from "./signals.ts";
 import type { SavedQuery } from "./state.ts";
 import { CallStatus } from "./status.ts";
@@ -16,28 +18,44 @@ export interface QueryAction {
     readonly inputs: Inputs;
 }
 
-type Read = { readonly args: Record<string, unknown> } | { readonly error: unknown };
+export interface QueryOptions {
+    readonly list?: boolean;
+}
+
+type Read = { readonly args: Record<string, unknown>; readonly text: string } | { readonly error: unknown };
 
 type Answer = { readonly value: unknown } | { readonly error: unknown };
 
 export class ServerQuery {
     readonly status = new CallStatus();
-    readonly data: Signal<unknown> = signal<unknown>(null);
+    readonly data: Signal<unknown>;
+    private current: string | null = null;
+    private last = 0;
     private busy = false;
+    private scheduled = false;
+    private forced = false;
     private stopped = false;
 
     constructor(
         private readonly query: QueryAction,
+        options: QueryOptions,
         saved: SavedQuery | undefined,
         private readonly page: Page,
         scope: Scope,
     ) {
+        this.data = options.list ? listState<unknown>(null) as Signal<unknown> : signal<unknown>(null);
         scope.add(() => {
             this.stopped = true;
         });
 
         if (saved === undefined) this.update();
         else this.restore(saved);
+        this.watch(scope);
+    }
+
+    refetch(): void {
+        this.forced = true;
+        this.schedule();
     }
 
     private restore(saved: SavedQuery): void {
@@ -48,6 +66,27 @@ export class ServerQuery {
         }
 
         this.data(saved.value);
+        const read = untracked(() => this.read());
+        if ("text" in read) this.current = read.text;
+    }
+
+    private watch(scope: Scope): void {
+        let first = true;
+        scope.add(effect(() => {
+            this.read();
+            if (!first) this.schedule();
+            first = false;
+        }));
+    }
+
+    private schedule(): void {
+        if (this.scheduled) return;
+
+        this.scheduled = true;
+        queueMicrotask(() => {
+            this.scheduled = false;
+            if (!this.stopped) this.update();
+        });
     }
 
     private update(): void {
@@ -55,16 +94,24 @@ export class ServerQuery {
     }
 
     private async send(): Promise<void> {
+        const forced = this.forced;
+        this.forced = false;
         const read = untracked(() => this.read());
         if ("error" in read) {
+            this.last++;
             this.finish(read);
             return;
         }
+        if (!forced && read.text === this.current) return;
 
-        this.busy = true;
-        this.status.enter();
+        const turn = ++this.last;
+        this.current = read.text;
+        if (!this.busy) {
+            this.busy = true;
+            this.status.enter();
+        }
         const answer = await this.ask(read.args);
-        if (!this.stopped) this.finish(answer);
+        if (!this.stopped && turn === this.last) this.finish(answer);
     }
 
     private async ask(args: Record<string, unknown>): Promise<Answer> {
@@ -78,7 +125,10 @@ export class ServerQuery {
     }
 
     private finish(answer: Answer): void {
-        if ("error" in answer) this.page.failQuery(this.query.name, answer.error);
+        if ("error" in answer) {
+            this.current = null;
+            this.page.failQuery(this.query.name, answer.error);
+        }
 
         startBatch();
         try {
@@ -95,7 +145,8 @@ export class ServerQuery {
 
     private read(): Read {
         try {
-            return { args: this.query.inputs() };
+            const args = this.query.inputs();
+            return { args, text: writeJson(args) };
         } catch (error) {
             return { error };
         }
