@@ -602,6 +602,15 @@ public enum ErrorCode {
             "Parameter '%s' of page '%s' has the type '%s'. A page gets its parameters from the URL as text, so a "
             + "parameter is a String, an int, a long, a boolean, an Integer, a Long, a Boolean, or an enum."),
 
+    PAGE_PARAM_NOT_REQUIRED_PATH(
+            "Parameter '%s' of page '%s' is in the path and has @NotRequired. Each URL of this page has all the "
+            + "parameters of its path. Remove @NotRequired, or remove the parameter from the path to read it from "
+            + "the query."),
+
+    PAGE_PARAM_NOT_REQUIRED_PRIMITIVE(
+            "Parameter '%s' of page '%s' has @NotRequired and the type '%s'. When the query does not have this "
+            + "parameter, the page gets null, and a value of a primitive type cannot be null. Use the type '%s'."),
+
     PAGE_CONSTRUCTOR_MISSING(
             "Page '%s' has no constructor that its page shell can call. Add a constructor that is not private, "
             + "and do not make the class abstract."),

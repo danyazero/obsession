@@ -99,6 +99,21 @@ public class ObsessionProcessorTest {
     }
 
     @Test
+    void notRequiredParamOfAPrimitiveType_isReported_atTheParameter() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/tasks")
+                class Tasks implements ReactiveComponent {
+                    Tasks(@ua.danyazero.obsession.api.NotRequired int page) { }
+                    public ReactiveView render() { return div(Text.of("tasks")); }
+                }
+                """);
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-PAGE-PARAM-NOT-REQUIRED-PRIMITIVE: Parameter 'page' of page 'Tasks'"),
+                result.errors().getFirst());
+    }
+
+    @Test
     void headComponent_isKeptAsAHeadUnit() {
         var result = Compilation.run(processor, HEADER + """
                 import static ua.danyazero.obsession.api.elements.HeadElements.*;

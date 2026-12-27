@@ -22,6 +22,7 @@ class PageLoweringTest {
 
     private static final String PRELUDE = """
             import ua.danyazero.obsession.api.Bound;
+            import ua.danyazero.obsession.api.NotRequired;
             import ua.danyazero.obsession.api.Page;
             import ua.danyazero.obsession.api.component.ReactiveComponent;
             import ua.danyazero.obsession.api.view.ReactiveView;
@@ -54,6 +55,53 @@ class PageLoweringTest {
                 new PageParam("tab", PageParam.Source.QUERY, new ParamType.EnumType("T.Tab"))
         ), page.params());
         verify(diagnostics, never()).error(any(), any(), any(Object[].class));
+    }
+
+    @Test
+    void queryParam_withNotRequired_isAnOptionalQueryParam() throws Exception {
+        var page = lower("""
+                @Page(path = "/tasks/{id}")
+                class T implements ReactiveComponent {
+                    enum Tab { ALL, DONE }
+                    T(long id, @NotRequired String sort, @NotRequired Integer page, @NotRequired Tab tab, String owner) { }
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        assertEquals(List.of(
+                new PageParam("id", PageParam.Source.PATH, new ParamType.LongType()),
+                new PageParam("sort", PageParam.Source.OPTIONAL_QUERY, new ParamType.StringType()),
+                new PageParam("page", PageParam.Source.OPTIONAL_QUERY, new ParamType.IntType()),
+                new PageParam("tab", PageParam.Source.OPTIONAL_QUERY, new ParamType.EnumType("T.Tab")),
+                new PageParam("owner", PageParam.Source.QUERY, new ParamType.StringType())
+        ), page.params());
+        verify(diagnostics, never()).error(any(), any(), any(Object[].class));
+    }
+
+    @Test
+    void pathParam_withNotRequired_isReported() throws Exception {
+        lower("""
+                @Page(path = "/tasks/{id}")
+                class T implements ReactiveComponent {
+                    T(@NotRequired Long id) { }
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.PAGE_PARAM_NOT_REQUIRED_PATH), eq("id"), eq("T"));
+    }
+
+    @Test
+    void queryParamOfAPrimitiveType_withNotRequired_isReported_withItsBoxedType() throws Exception {
+        lower("""
+                @Page(path = "/")
+                class T implements ReactiveComponent {
+                    T(@NotRequired int page) { }
+                    public ReactiveView render() { return null; }
+                }
+                """);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.PAGE_PARAM_NOT_REQUIRED_PRIMITIVE), eq("page"), eq("T"), eq("int"), eq("java.lang.Integer"));
     }
 
     @Test

@@ -2,6 +2,7 @@ package ua.danyazero.obsession.analyzer.lowering;
 
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.api.Bound;
+import ua.danyazero.obsession.api.NotRequired;
 import ua.danyazero.obsession.api.Page;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.PageConfig;
@@ -71,7 +72,7 @@ class PageLowering {
         var params = new ArrayList<PageParam>();
         for (var parameter : constructor.getParameters()) {
             var name = parameter.getSimpleName().toString();
-            var source = pathParams.contains(name) ? PageParam.Source.PATH : PageParam.Source.QUERY;
+            var source = sourceOf(type, parameter, pathParams.contains(name));
             typeOf(type, parameter).ifPresent(it -> params.add(new PageParam(name, source, it)));
         }
 
@@ -85,6 +86,26 @@ class PageLowering {
         }
 
         return params;
+    }
+
+    private PageParam.Source sourceOf(TypeElement type, VariableElement parameter, boolean isInPath) {
+        var notRequired = parameter.getAnnotation(NotRequired.class) != null;
+        var name = parameter.getSimpleName().toString();
+        if (isInPath) {
+            if (notRequired) {
+                diagnostics.error(javac.pathOf(parameter), ErrorCode.PAGE_PARAM_NOT_REQUIRED_PATH, name, nameOf(type));
+            }
+            return PageParam.Source.PATH;
+        }
+        if (!notRequired) return PageParam.Source.QUERY;
+
+        var declared = parameter.asType();
+        if (declared.getKind().isPrimitive()) {
+            diagnostics.error(javac.pathOf(parameter), ErrorCode.PAGE_PARAM_NOT_REQUIRED_PRIMITIVE, name, nameOf(type),
+                    javac.printedName(declared), javac.printedName(javac.boxed(declared)));
+        }
+
+        return PageParam.Source.OPTIONAL_QUERY;
     }
 
     private Optional<ParamType> typeOf(TypeElement type, VariableElement parameter) {

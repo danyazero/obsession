@@ -55,13 +55,23 @@ public class PageRouteTest {
         var body = response.body();
 
         assertEquals(200, response.statusCode());
-        assertTrue(body.contains("<span o:id=\"0\">Item 42 by name</span>"), body);
-        assertTrue(body.contains("<script type=\"application/json\" id=\"o:state\">{\"0\":{\"p\":{\"id\":42,\"sort\":\"name\"}}}</script>"), body);
+        assertTrue(body.contains("<span o:id=\"0\">Item 42 by name in all</span>"), body);
+        assertTrue(body.contains("<script type=\"application/json\" id=\"o:state\">{\"0\":{\"p\":{\"id\":42,\"sort\":\"name\",\"tab\":null}}}</script>"), body);
+    }
+
+    @Test
+    void notRequiredParam_thatTheQueryHas_isGivenToThePage() throws Exception {
+        var response = send(HttpRequest.newBuilder(uri("/items/42?tab=done&sort=name")).GET());
+        var body = response.body();
+
+        assertEquals(200, response.statusCode());
+        assertTrue(body.contains("<span o:id=\"0\">Item 42 by name in done</span>"), body);
+        assertTrue(body.contains("{\"0\":{\"p\":{\"id\":42,\"sort\":\"name\",\"tab\":\"done\"}}}"), body);
     }
 
     @Test
     void pageWithAParamThatIsNotValid_orMissing_isNotFound() throws Exception {
-        for (var path : List.of("/items/x?sort=name", "/items/042?sort=name", "/items/42", "/items/42?sort=a&sort=b")) {
+        for (var path : List.of("/items/x?sort=name", "/items/042?sort=name", "/items/42", "/items/42?sort=a&sort=b", "/items/42?sort=name&tab=a&tab=b")) {
             var response = send(HttpRequest.newBuilder(uri(path)).GET());
 
             assertEquals(404, response.statusCode(), path);
