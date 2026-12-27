@@ -583,14 +583,36 @@ public enum ErrorCode {
     PAGE_PATH_INVALID(
             "Page '%s' has the path '%s', and this path is not valid. A path is '/', or '/' and segments with "
                     + "'/' between them. A segment has the characters A-Z, a-z, 0-9, '.', '_', '~', and '-', and is not "
-                    + "'.' or '..'. The path does not end with '/'."),
+                    + "'.' or '..'. A segment can also be a parameter, such as {id}: a name of the letters A-Z, a-z, "
+                    + "the digits 0-9 and '_', in braces. The path does not end with '/'."),
 
     PAGE_PATH_DUPLICATE(
             "Pages '%s' and '%s' have the same path '%s'. Give one of the pages a different path."),
 
+    PAGE_PATH_PARAM_DUPLICATE(
+            "Page '%s' has the parameter '{%s}' more than once in its path. Each parameter of a path has its own "
+            + "name. Give the other parameter a different name."),
+
+    PAGE_PATH_PARAM_UNKNOWN(
+            "Page '%s' has the parameter '{%s}' in its path, but its constructor has no parameter with this name. "
+            + "The page shell gives each parameter of the path to the constructor parameter with the same name. "
+            + "Add the parameter to the constructor, or remove it from the path."),
+
+    PAGE_PARAM_TYPE(
+            "Parameter '%s' of page '%s' has the type '%s'. A page gets its parameters from the URL as text, so a "
+            + "parameter is a String, an int, a long, a boolean, an Integer, a Long, a Boolean, or an enum."),
+
     PAGE_CONSTRUCTOR_MISSING(
-            "Page '%s' has no constructor that its page shell can call. Add a constructor without parameters "
-            + "that is not private, and do not make the class abstract."),
+            "Page '%s' has no constructor that its page shell can call. Add a constructor that is not private, "
+            + "and do not make the class abstract."),
+
+    PAGE_CONSTRUCTOR_AMBIGUOUS(
+            "Page '%s' has %s constructors that are not private. The page shell makes the page with one "
+            + "constructor, and gives it the parameters of the URL. Make the other constructors private."),
+
+    PAGE_BOUND(
+            "Page '%s' has the field '%s' with @Bound. A page has no parent, so no signal of a parent can be "
+            + "bound to it. Use @State for a value that the page changes."),
 
     PAGE_HEAD_NOT_ON_PAGE(
             "'%s' has the method '%s' with @Head, but it has no @Page. Only a page has a head. Add @Page to the "

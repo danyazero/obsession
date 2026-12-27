@@ -8,7 +8,7 @@ public final class PageIndex {
     public static final String FILE = "META-INF/obsession/pages";
 
     private static final String NONE = "-";
-    private static final Pattern PATH = Pattern.compile("/[A-Za-z0-9._~/-]*");
+    private static final Pattern PATH = Pattern.compile("/[A-Za-z0-9._~/{}-]*");
     private static final Pattern CLASS = Pattern.compile("[\\p{L}_$][\\p{L}\\p{N}_$]*(\\.[\\p{L}_$][\\p{L}\\p{N}_$]*)*");
     private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]*");
 

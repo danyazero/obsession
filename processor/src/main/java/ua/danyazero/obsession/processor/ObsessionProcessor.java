@@ -4,6 +4,7 @@ import com.google.auto.service.AutoService;
 import ua.danyazero.obsession.analyzer.Analyzer;
 import ua.danyazero.obsession.api.Page;
 import ua.danyazero.obsession.blueprint.ComponentUnit;
+import ua.danyazero.obsession.blueprint.PageConfig;
 import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.codec.BlueprintCodec;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -113,7 +114,7 @@ public final class ObsessionProcessor extends AbstractProcessor {
        if (!(units.get(page.getQualifiedName().toString()) instanceof ComponentUnit(var blueprint))) return;
 
        var path = blueprint.page().path();
-       var first = paths.putIfAbsent(path, page);
+       var first = paths.putIfAbsent(PageConfig.route(path), page);
        if (first == null) return;
 
        var message = ErrorCode.PAGE_PATH_DUPLICATE.format(

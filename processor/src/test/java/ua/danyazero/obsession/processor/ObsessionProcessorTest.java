@@ -78,6 +78,27 @@ public class ObsessionProcessorTest {
     }
 
     @Test
+    void twoPagesWithOneRoute_andDifferentNamesOfTheirParams_areBothReported() {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/tasks/{id}")
+                class Home implements ReactiveComponent {
+                    Home(long id) { }
+                    public ReactiveView render() { return div(Text.of("home")); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/tasks/{key}")
+                class Tasks implements ReactiveComponent {
+                    Tasks(String key) { }
+                    public ReactiveView render() { return div(Text.of("tasks")); }
+                }
+                """);
+
+        assertEquals(2, result.errors().size(), result.errors().toString());
+        for (var error : result.errors()) {
+            assertTrue(error.startsWith("OBS-PAGE-PATH-DUPLICATE: Pages 'Home' and 'Tasks' have the same path '/tasks/{key}'."), error);
+        }
+    }
+
+    @Test
     void headComponent_isKeptAsAHeadUnit() {
         var result = Compilation.run(processor, HEADER + """
                 import static ua.danyazero.obsession.api.elements.HeadElements.*;

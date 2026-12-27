@@ -11,10 +11,8 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.api.Bound;
 import ua.danyazero.obsession.api.Head;
 import ua.danyazero.obsession.api.Load;
-import ua.danyazero.obsession.api.Page;
 import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.blueprint.PageConfig;
 import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 
@@ -39,19 +37,11 @@ class ComponentChecks {
         reportDollarNames(type);
         reportBoundFields(type);
         reportStateHandlers(type);
-        reportPage(type);
     }
 
     void reportHead(TypeElement type) {
         reportComponent(type);
         reportServerParts(type);
-    }
-
-    private boolean hasShellConstructor(TypeElement type) {
-        if (type.getModifiers().contains(Modifier.ABSTRACT)) return false;
-
-        return ElementFilter.constructorsIn(type.getEnclosedElements()).stream()
-                .anyMatch(it -> it.getParameters().isEmpty() && !it.getModifiers().contains(Modifier.PRIVATE));
     }
 
     private boolean bindsParameters(StatementTree statement, ExecutableElement constructor) {
@@ -90,18 +80,6 @@ class ComponentChecks {
     private boolean isParameter(ExpressionTree value, ExecutableElement constructor) {
         return value instanceof IdentifierTree identifier
                && constructor.getParameters().stream().anyMatch(it -> it.getSimpleName().contentEquals(identifier.getName()));
-    }
-
-    private void reportPage(TypeElement type) {
-        var page = type.getAnnotation(Page.class);
-        if (page == null) return;
-
-        if (!hasShellConstructor(type)) {
-            diagnostics.error(javac.pathOf(type), ErrorCode.PAGE_CONSTRUCTOR_MISSING, type.getQualifiedName().toString());
-        }
-        if (!PageConfig.isPath(page.path())) {
-            diagnostics.error(javac.pathOf(type), ErrorCode.PAGE_PATH_INVALID, type.getQualifiedName().toString(), page.path());
-        }
     }
 
     private void reportSuperclass(TypeElement type) {

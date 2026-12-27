@@ -925,21 +925,23 @@ class ComponentLoweringTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/tasks", "/tasks/done", "/a-b_c.d~e", "/.well-known"})
+    @ValueSource(strings = {"/", "/tasks", "/tasks/done", "/a-b_c.d~e", "/.well-known", "/tasks/{id}", "/{a_1}/b/{B}"})
     void page_recordsItsPath(String path) throws Exception {
+        var parameters = PageConfig.pathParams(path).stream().map(it -> "String " + it).toList();
         var blueprint = lower("""
                 @Page(path = "%s")
                 class T implements ReactiveComponent {
+                    T(%s) { }
                     public ReactiveView render() { return null; }
                 }
-                """.formatted(path));
+                """.formatted(path, String.join(", ", parameters)));
 
         assertEquals(path, blueprint.page().path());
         verify(diagnostics, never()).error(any(), any(), any(Object[].class));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "tasks", "/tasks/", "//", "/a//b", "/a/./b", "/a/..", "/a b", "/users/{id}", "/a?b", "/caf\u00e9"})
+    @ValueSource(strings = {"", "tasks", "/tasks/", "//", "/a//b", "/a/./b", "/a/..", "/a b", "/a?b", "/caf\u00e9", "/users/{}", "/users/{1d}", "/users/a{id}", "/users/{id-x}", "/users/{{id}}"})
     void page_withAnInvalidPath_isReported(String path) throws Exception {
         lower("""
                 @Page(path = "%s")
@@ -949,32 +951,6 @@ class ComponentLoweringTest {
                 """.formatted(path));
 
         verify(diagnostics).error(any(), eq(ErrorCode.PAGE_PATH_INVALID), eq("T"), eq(path));
-    }
-
-    @Test
-    void page_withAConstructorWithoutParameters_isNotReported() throws Exception {
-        lower("""
-                @Page(path = "/")
-                class T implements ReactiveComponent {
-                    T(int start) { }
-                    T() { this(0); }
-                    public ReactiveView render() { return null; }
-                }
-                """);
-
-        verify(diagnostics, never()).error(any(), eq(ErrorCode.PAGE_CONSTRUCTOR_MISSING), any(Object[].class));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {
-            "class T implements ReactiveComponent { private T() { } public ReactiveView render() { return null; } }",
-            "class T implements ReactiveComponent { T(int start) { } public ReactiveView render() { return null; } }",
-            "abstract class T implements ReactiveComponent { public ReactiveView render() { return null; } }"
-    })
-    void page_thatTheShellCannotMake_isReported(String declaration) throws Exception {
-        lower("@Page(path = \"/\")\n" + declaration);
-
-        verify(diagnostics).error(any(), eq(ErrorCode.PAGE_CONSTRUCTOR_MISSING), eq("T"));
     }
 
     private void stubErrors() {

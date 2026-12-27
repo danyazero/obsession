@@ -19,7 +19,6 @@ import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.ComponentUnit;
 import ua.danyazero.obsession.blueprint.HeadBlueprint;
 import ua.danyazero.obsession.blueprint.HeadUnit;
-import ua.danyazero.obsession.blueprint.PageConfig;
 import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.blueprint.StateField;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
@@ -38,6 +37,7 @@ public class ComponentLowering {
     private final LocalLowering locals;
     private final LoaderLowering loaders;
     private final ComponentChecks checks;
+    private final PageLowering pages;
     private final Styles styles;
     private final Constructors constructors;
     private final Diagnostics diagnostics;
@@ -60,6 +60,7 @@ public class ComponentLowering {
         this.locals = new LocalLowering(javac, values, diagnostics);
         this.loaders = new LoaderLowering(javac, constructors, diagnostics);
         this.checks = new ComponentChecks(javac, constructors, diagnostics);
+        this.pages = new PageLowering(javac, diagnostics);
     }
 
     public LoweredUnit lower(TypeElement type) {
@@ -92,7 +93,7 @@ public class ComponentLowering {
                 type.getSimpleName().toString(),
                 javac.fileOf(type),
                 unit.isReactive(),
-                pageOf(type),
+                pages.lower(type),
                 pageHeadOf(type),
                 stateOf(type, unit),
                 propsOf(type, unit),
@@ -151,13 +152,6 @@ public class ComponentLowering {
         return ElementFilter.methodsIn(type.getEnclosedElements()).stream()
                 .filter(it -> it.getAnnotation(Head.class) != null)
                 .toList();
-    }
-
-    private PageConfig pageOf(TypeElement type) {
-        var page = type.getAnnotation(Page.class);
-        if (page == null) return null;
-
-        return new PageConfig(page.path(), page.title(), page.lang(), List.of());
     }
 
     private List<StateField> stateOf(TypeElement type, Owner unit) {

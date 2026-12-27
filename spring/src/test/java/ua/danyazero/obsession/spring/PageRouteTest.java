@@ -9,6 +9,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -46,6 +47,26 @@ public class PageRouteTest {
         assertEquals(200, response.statusCode());
         assertTrue(body.contains("<span o:id=\"0\">No list</span>"), body);
         assertTrue(body.contains("{\"0\":{\"s\":{\"tasks\":null}}}"), body);
+    }
+
+    @Test
+    void pageWithParams_isMadeWithTheParamsOfItsUrl_andKeepsThemForTheBrowser() throws Exception {
+        var response = send(HttpRequest.newBuilder(uri("/items/42?sort=name")).GET());
+        var body = response.body();
+
+        assertEquals(200, response.statusCode());
+        assertTrue(body.contains("<span o:id=\"0\">Item 42 by name</span>"), body);
+        assertTrue(body.contains("<script type=\"application/json\" id=\"o:state\">{\"0\":{\"p\":{\"id\":42,\"sort\":\"name\"}}}</script>"), body);
+    }
+
+    @Test
+    void pageWithAParamThatIsNotValid_orMissing_isNotFound() throws Exception {
+        for (var path : List.of("/items/x?sort=name", "/items/042?sort=name", "/items/42", "/items/42?sort=a&sort=b")) {
+            var response = send(HttpRequest.newBuilder(uri(path)).GET());
+
+            assertEquals(404, response.statusCode(), path);
+            assertFalse(response.body().contains("o:state"), path);
+        }
     }
 
     @Test
