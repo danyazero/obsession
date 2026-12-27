@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import javax.tools.*;
 import java.net.URI;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -103,6 +104,18 @@ class QueryTest {
         var error = assertThrows(IllegalStateException.class, query::data);
         assertEquals("The query has no data yet. A query runs after the constructor and the loaders of its component, "
                 + "so they cannot read it", error.getMessage());
+    }
+
+    @Test
+    void data_isTheValueOfTheRun_andNullAfterAFailureOrWhenTheQueryIsSkipped() {
+        var query = new ServerQuery<Integer>();
+
+        query.finish(new QueryResult.Value<>(3));
+        assertEquals(3, query.data());
+        query.finish(new QueryResult.Failure<>(UUID.randomUUID(), new IllegalStateException()));
+        assertNull(query.data());
+        query.finish(new QueryResult.Skipped<>());
+        assertNull(query.data());
     }
 
     @Test

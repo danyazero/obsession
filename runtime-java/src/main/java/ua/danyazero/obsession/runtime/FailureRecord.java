@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 final class FailureRecord {
 
@@ -32,7 +34,16 @@ final class FailureRecord {
         return encode(record, codec);
     }
 
-    private static byte[] encode(Object value, StateCodec codec) throws IOException {
+    static Map<String, Object> error(UUID incident, Throwable exception) {
+        var error = new LinkedHashMap<String, Object>();
+        error.put("incident", incident.toString());
+        error.put("message", exception.getMessage());
+        error.put("types", types(exception));
+
+        return error;
+    }
+
+    static byte[] encode(Object value, StateCodec codec) throws IOException {
         var bytes = new ByteArrayOutputStream();
         codec.write(value, bytes);
 

@@ -126,7 +126,7 @@ public class RenderContextTest {
         ctx.close();
 
         assertEquals("<!--$k3f9a id=0 ref=0--><!--$h77c1 k=t1 ref=1--><!--/--><!--/-->", html());
-        assertEquals(List.of(new StateRecord(0, Map.of("count", 1), Map.of()), new StateRecord(1, Map.of("open", false), Map.of())), ctx.states());
+        assertEquals(List.of(new StateRecord(0, Map.of("count", 1), Map.of(), Map.of()), new StateRecord(1, Map.of("open", false), Map.of(), Map.of())), ctx.states());
     }
 
     @Test
@@ -204,7 +204,7 @@ public class RenderContextTest {
         ctx.close();
 
         assertEquals("<!--$k3f9a id=0 ref=0--><!--/-->", html());
-        assertEquals(List.of(new StateRecord(0, Map.of(), Map.of("label", "a"))), ctx.states());
+        assertEquals(List.of(new StateRecord(0, Map.of(), Map.of("label", "a"), Map.of())), ctx.states());
     }
 
     @Test

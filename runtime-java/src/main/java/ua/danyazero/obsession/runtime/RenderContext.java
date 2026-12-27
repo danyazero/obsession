@@ -1,6 +1,9 @@
 package ua.danyazero.obsession.runtime;
 
 import ua.danyazero.obsession.api.list.Ref;
+import ua.danyazero.obsession.api.query.Query;
+import ua.danyazero.obsession.api.query.QueryResult;
+import ua.danyazero.obsession.api.query.ServerQuery;
 import ua.danyazero.obsession.escape.Escape;
 import ua.danyazero.obsession.escape.Keys;
 import ua.danyazero.obsession.escape.Urls;
@@ -8,6 +11,7 @@ import ua.danyazero.obsession.escape.Urls;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.*;
+import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 
 public final class RenderContext {
@@ -47,7 +51,7 @@ public final class RenderContext {
 
         var block = new LinkedHashMap<String, Object>();
         for (var record : states) {
-            block.put(Integer.toString(record.ref()), parts(record));
+            block.put(Integer.toString(record.ref()), parts(record, codec));
         }
 
         out.write(STATE_OPEN);
@@ -209,6 +213,10 @@ public final class RenderContext {
         return dependency;
     }
 
+    public <T> void query(String name, Query<T> query, boolean enabled, Callable<T> call) {
+        ((ServerQuery<T>) query).finish(enabled ? run(name, call) : new QueryResult.Skipped<>());
+    }
+
     public Keys keys() {
         return new Keys();
     }
@@ -219,6 +227,16 @@ public final class RenderContext {
 
     public int depth() {
         return depth;
+    }
+
+    private static <T> QueryResult<T> run(String name, Callable<T> call) {
+        try {
+            return new QueryResult.Value<>(call.call());
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+
+            return new QueryResult.Failure<>(Incident.log(LOGGER, "The query " + name, e), e);
+        }
     }
 
     private void opened() throws IOException {
@@ -232,10 +250,12 @@ public final class RenderContext {
         safe = top;
     }
 
-    private static Map<String, Object> parts(StateRecord record) {
+    private static Map<String, Object> parts(StateRecord record, StateCodec codec) {
         var parts = new LinkedHashMap<String, Object>();
         if (!record.state().isEmpty()) parts.put("s", record.state());
         if (!record.props().isEmpty()) parts.put("p", record.props());
+        var queries = QueryRecord.of(record.queries(), codec);
+        if (!queries.isEmpty()) parts.put("q", queries);
 
         return parts;
     }

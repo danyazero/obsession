@@ -37,9 +37,7 @@ public record ActionResponse(List<RunResult> results, Failure failure) {
         var exception = failure.exception();
         var error = new LinkedHashMap<String, Object>();
         error.put("at", results.size());
-        error.put("incident", failure.incident().toString());
-        error.put("message", exception.getMessage());
-        error.put("types", FailureRecord.types(exception));
+        error.putAll(FailureRecord.error(failure.incident(), exception));
         response.put("error", error);
         if (!(exception instanceof ErrorDetails<?> source)) {
             return encode(response, codec);

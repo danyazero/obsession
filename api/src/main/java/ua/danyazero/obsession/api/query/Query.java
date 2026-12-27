@@ -4,7 +4,7 @@ import ua.danyazero.obsession.api.action.CallStatus;
 
 import java.util.function.BooleanSupplier;
 
-public interface Query<T> extends CallStatus {
+public sealed interface Query<T> extends CallStatus permits ServerQuery {
 
     static <A, T> Query<T> of(QueryCall<A, T> call) {
         return new ServerQuery<>();
