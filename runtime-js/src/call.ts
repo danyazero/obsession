@@ -1,6 +1,6 @@
 import { JavaException } from "./errors.ts";
 import { parseJson, writeJson } from "./json.ts";
-import type { HandlerStatus } from "./status.ts";
+import type { CallStatus } from "./status.ts";
 
 export interface Run {
     readonly action: string;
@@ -19,7 +19,7 @@ export type Outcome =
     | { readonly kind: "lost"; readonly exception: JavaException };
 
 export interface Call {
-    readonly status: HandlerStatus | null;
+    readonly status: CallStatus | null;
     readonly hash: string;
     readonly runs: readonly Run[];
     readonly outcome: Outcome;
@@ -40,7 +40,7 @@ export const TRANSPORT = Object.freeze([
 
 const NOT_JSON = Symbol("not JSON");
 
-export async function call(status: HandlerStatus | null, hash: string, runs: readonly Run[]): Promise<Call> {
+export async function call(status: CallStatus | null, hash: string, runs: readonly Run[]): Promise<Call> {
     return { status, hash, runs, outcome: await send(hash, runs), retry: null };
 }
 

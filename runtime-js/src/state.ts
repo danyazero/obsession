@@ -3,9 +3,18 @@ import { parseJson } from "./json.ts";
 
 export type Props = Record<string, any>;
 
+export interface SavedError {
+    readonly message: string | null;
+    readonly types: readonly string[];
+    readonly details?: unknown;
+}
+
+export type SavedQuery = { readonly value: unknown } | { readonly error: SavedError };
+
 export interface StateRecord {
     readonly s?: State;
     readonly p?: Props;
+    readonly q?: Readonly<Record<string, SavedQuery>>;
 }
 
 export class StateBlock {

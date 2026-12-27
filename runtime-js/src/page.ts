@@ -13,7 +13,13 @@ export interface HandlerError {
     readonly error: unknown;
 }
 
-export type PageError = HydrationError | HandlerError;
+export interface QueryError {
+    readonly kind: "query";
+    readonly query: string;
+    readonly error: unknown;
+}
+
+export type PageError = HydrationError | HandlerError | QueryError;
 
 export class Page {
     readonly state: StateBlock;
@@ -32,6 +38,11 @@ export class Page {
     fail(handler: string | null, error: unknown): void {
         console.error(`The handler ${handler ?? "(lambda)"} failed`, error);
         this.send({ kind: "handler", handler, error });
+    }
+
+    failQuery(query: string, error: unknown): void {
+        console.error(`The query ${query} failed`, error);
+        this.send({ kind: "query", query, error });
     }
 
     private send(error: PageError): void {

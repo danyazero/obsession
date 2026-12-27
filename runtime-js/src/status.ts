@@ -2,11 +2,9 @@ import { endBatch, signal, startBatch } from "alien-signals";
 import type { JavaException } from "./errors.ts";
 import { untracked } from "./scope.ts";
 
-export class HandlerStatus {
+export class CallStatus {
     private readonly calls = signal(0);
     private readonly failure = signal<JavaException | null>(null);
-
-    constructor(readonly handler: string) {}
 
     pending(): boolean {
         return this.calls() > 0;
@@ -49,5 +47,11 @@ export class HandlerStatus {
 
     fail(exception: JavaException): void {
         this.failure(exception);
+    }
+}
+
+export class HandlerStatus extends CallStatus {
+    constructor(readonly handler: string) {
+        super();
     }
 }

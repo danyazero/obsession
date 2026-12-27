@@ -40,7 +40,7 @@ function run(html: string, d: Descriptor, fn: UnitFunction) {
 function report(error: PageError) {
     if (error.kind === "hydration") {
         errors.push(error);
-    } else {
+    } else if (error.kind === "handler") {
         failures.push(error);
     }
 }

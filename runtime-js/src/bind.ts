@@ -1,7 +1,7 @@
 import {check, type Descriptor, type State, where} from "./descriptor.ts";
 import type {BoundaryRecord} from "./index.ts";
 import {computed, type Dispose, effect, Scope, untracked} from "./scope.ts";
-import {getters, type Props} from "./state.ts";
+import {getters, type Props, type SavedQuery} from "./state.ts";
 import {data, listen, textBetween} from "./dom.ts";
 import {type ListState, listState} from "./list-state.ts";
 import type {Page} from "./page.ts";
@@ -9,8 +9,9 @@ import {bindShow} from "./regions/show.ts";
 import {bindSlot} from "./regions/slot.ts";
 import {bindList} from "./regions/list.ts";
 import {Queue, queued, type Queued} from "./queue.ts";
+import {type Inputs, ServerQuery} from "./server-query.ts";
 
-export type {HandlerError, HydrationError, PageError} from "./page.ts";
+export type {HandlerError, HydrationError, PageError, QueryError} from "./page.ts";
 
 export type UnitFunction = (u: Unit, p: Props, s: State) => void;
 
@@ -49,6 +50,8 @@ export interface Unit {
     listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean): void;
 
     queue(): Queued;
+
+    query(name: string, hash: string, action: string, inputs: Inputs): ServerQuery;
 
     listState<T>(first: readonly T[] | null | undefined): ListState<T>;
 
@@ -92,6 +95,7 @@ export class Binder {
         }
 
         let props = given ?? {};
+        let queries: Readonly<Record<string, SavedQuery>> = {};
         if (record.ref !== null) {
             const saved = page.state.record(record.ref);
             if (saved === null) return;
@@ -101,6 +105,7 @@ export class Binder {
             } else {
                 state = {...state, ...saved.s};
                 props = given ?? getters(saved.p ?? {});
+                queries = saved.q ?? {};
             }
         }
 
@@ -124,6 +129,8 @@ export class Binder {
                 scope.add(() => queue.stop());
                 return queued(queue, page);
             },
+            query: (name, hash, action, inputs) =>
+                new ServerQuery({name, hash, action, inputs}, queries[name], page, scope),
             component: (id, child, fn, props = {}, seeds) => {
                 if (descriptor.children[id] !== "c") {
                     page.report(`${unit} has no component with the id ${id}`, [`The descriptor has the children '${descriptor.children}'`]);
