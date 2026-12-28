@@ -6,10 +6,6 @@ import com.sun.source.util.TreePathScanner;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.api.list.EditStep;
-import ua.danyazero.obsession.api.list.ListChanges;
-import ua.danyazero.obsession.api.list.RefActions;
-import ua.danyazero.obsession.api.list.RefReads;
 import ua.danyazero.obsession.blueprint.Hash;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.action.Action;
@@ -255,13 +251,13 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
         if (!(invocation.getMethodSelect() instanceof MemberSelectTree select)) return Optional.empty();
         if (!(javac.elementOf(new TreePath(path, select)) instanceof ExecutableElement method)) return Optional.empty();
 
-        var reads = method.getAnnotation(RefReads.class);
-        if (reads == null) return Optional.empty();
+        var facet = Marker.REF_READ.of(method);
+        if (facet.isEmpty()) return Optional.empty();
 
         return javac.variableOf(new TreePath(new TreePath(path, select), select.getExpression()))
                 .filter(it -> !declared.contains(it) && isBrowserValue(it))
                 .map(it -> it.getSimpleName().toString())
-                .map(name -> switch (reads.value()) {
+                .map(name -> switch (facet.get()) {
                     case VALUE -> name;
                     case INDEX -> name + "$index";
                     case FIRST -> name + "$first";
@@ -319,9 +315,9 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
         var selectPath = new TreePath(getCurrentPath(), select);
         if (!(javac.elementOf(selectPath) instanceof ExecutableElement method)) return false;
 
-        var changes = method.getAnnotation(ListChanges.class) != null
-                      || method.getAnnotation(EditStep.class) != null
-                      || method.getAnnotation(RefActions.class) != null;
+        var changes = Marker.LIST_CHANGE.isOn(method)
+                      || Marker.EDIT_STEP.isOn(method)
+                      || Marker.REF_ACTION.isOn(method);
 
         return changes && !Uses.any(javac, dependencies, new TreePath(selectPath, select.getExpression()));
     }

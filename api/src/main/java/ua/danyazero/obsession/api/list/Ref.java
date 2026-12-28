@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.api.list;
 
+import ua.danyazero.obsession.blueprint.EditStepKind;
 import ua.danyazero.obsession.blueprint.RefActionKind;
 import ua.danyazero.obsession.blueprint.RefFacet;
 
@@ -13,7 +14,7 @@ public interface Ref<T> {
     @RefActions(RefActionKind.PATCH)
     <V> void set(Function<T, V> field, V value);
 
-    @EditStep(EditStep.Kind.START)
+    @EditStep(EditStepKind.START)
     Edit<T> edit();
 
     @RefActions(RefActionKind.REPLACE)

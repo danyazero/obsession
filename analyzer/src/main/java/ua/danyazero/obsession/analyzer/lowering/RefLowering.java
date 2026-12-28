@@ -4,7 +4,7 @@ import com.sun.source.tree.*;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.api.list.EditStep;
+import ua.danyazero.obsession.blueprint.EditStepKind;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.RefActionKind;
@@ -43,12 +43,12 @@ public class RefLowering {
                 .isPresent();
     }
 
-    public Expression edit(MethodInvocationTree chain, MemberSelectTree select, EditStep step, Scope scope) {
-        if (step.value() != EditStep.Kind.SAVE && step.value() != EditStep.Kind.VALUE) {
+    public Expression edit(MethodInvocationTree chain, MemberSelectTree select, EditStepKind step, Scope scope) {
+        if (step != EditStepKind.SAVE && step != EditStepKind.VALUE) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_REF_EDIT_UNSUPPORTED, chain);
         }
 
-        if (step.value() == EditStep.Kind.SAVE && !canAct(select.getIdentifier(), scope)) return Expression.ERROR;
+        if (step == EditStepKind.SAVE && !canAct(select.getIdentifier(), scope)) return Expression.ERROR;
 
         var changes = new ArrayList<FieldValue>();
         var ref = edited(select.getExpression(), scope, changes);
@@ -60,7 +60,7 @@ public class RefLowering {
 
         var position = javac.positionOf(scope.path());
 
-        return step.value() == EditStep.Kind.SAVE
+        return step == EditStepKind.SAVE
                 ? RefAction.patch(ref, changes, position)
                 : new RecordPatch(new RefRead(ref, RefFacet.VALUE, position), changes, position);
     }
@@ -119,10 +119,9 @@ public class RefLowering {
                 edit instanceof MethodInvocationTree call
                 && call.getMethodSelect() instanceof MemberSelectTree select
                 && javac.elementOf(at) instanceof ExecutableElement method
-                && method.getAnnotation(EditStep.class) instanceof EditStep step
         ) {
-            if (step.value() == EditStep.Kind.START) return ref(select.getExpression(), at);
-            if (step.value() == EditStep.Kind.CHANGE) {
+            if (Marker.EDIT_STEP.isOn(method, EditStepKind.START)) return ref(select.getExpression(), at);
+            if (Marker.EDIT_STEP.isOn(method, EditStepKind.CHANGE)) {
                 var ref = edited(select.getExpression(), at, changes);
                 if (ref.isError()) return Expression.ERROR;
 

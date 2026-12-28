@@ -4,9 +4,6 @@ import com.sun.source.tree.*;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
-import ua.danyazero.obsession.api.list.ListChanges;
-import ua.danyazero.obsession.api.list.ListReads;
-import ua.danyazero.obsession.api.list.ListStep;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
@@ -47,12 +44,12 @@ public class ListLowering {
         };
     }
 
-    Expression step(MethodInvocationTree invocation, MemberSelectTree select, ListStep step, Scope scope) {
+    Expression step(MethodInvocationTree invocation, MemberSelectTree select, ListStepKind step, Scope scope) {
         var source = values.lowerChecked(select.getExpression(), scope);
         if (source.isError()) return Expression.ERROR;
 
         var arguments = invocation.getArguments();
-        var stage = switch (step.value()) {
+        var stage = switch (step) {
             case WHERE -> where(arguments.getFirst(), scope);
             case SORTED_BY -> sortedBy(arguments.getFirst(), scope);
             case REVERSED -> Optional.of(ListStage.REVERSED);
@@ -63,13 +60,13 @@ public class ListLowering {
                 .orElse(Expression.ERROR);
     }
 
-    Expression read(MethodInvocationTree invocation, MemberSelectTree select, ListReads reads, Scope scope) {
+    Expression read(MethodInvocationTree invocation, MemberSelectTree select, ListReadKind read, Scope scope) {
         var source = values.lowerChecked(select.getExpression(), scope);
         if (source.isError()) return Expression.ERROR;
 
         var position = javac.positionOf(scope.path());
 
-        return switch (reads.value()) {
+        return switch (read) {
             case SIZE -> new ListSize(source, position);
             case EMPTY -> isEmpty(source, position);
             case COUNT -> where(invocation.getArguments().getFirst(), scope)
@@ -86,13 +83,13 @@ public class ListLowering {
                 .orElse(Expression.ERROR);
     }
 
-    Expression change(MethodInvocationTree invocation, MemberSelectTree select, ListChanges changes, Scope scope) {
+    Expression change(MethodInvocationTree invocation, MemberSelectTree select, ListChangeKind change, Scope scope) {
         var list = changed(select.getExpression(), select.getIdentifier(), scope);
         if (list.isError()) return Expression.ERROR;
 
         var position = javac.positionOf(scope.path());
 
-        return switch (changes.value()) {
+        return switch (change) {
             case ADD -> {
                 var value = values.lower(invocation.getArguments().getFirst(), scope);
                 yield value.isError() ? Expression.ERROR : new ListAdd(list, value, ListEnd.LAST, position);
@@ -104,15 +101,15 @@ public class ListLowering {
         };
     }
 
-    Optional<Expression> change(MemberReferenceTree reference, ListChanges changes, List<VariableExpression> arguments, Scope scope) {
-        if (changes.value() == ListChanges.Kind.REMOVE_IF) return Optional.empty();
+    Optional<Expression> change(MemberReferenceTree reference, ListChangeKind change, List<VariableExpression> arguments, Scope scope) {
+        if (change == ListChangeKind.REMOVE_IF) return Optional.empty();
 
         var list = changed(reference.getQualifierExpression(), reference.getName(), scope);
         if (list.isError()) return Optional.of(Expression.ERROR);
 
         var position = javac.positionOf(scope.path());
 
-        return Optional.of(changes.value() == ListChanges.Kind.ADD
+        return Optional.of(change == ListChangeKind.ADD
                 ? new ListAdd(list, arguments.getFirst(), ListEnd.LAST, position)
                 : new ListClear(list, position));
     }

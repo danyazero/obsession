@@ -1,6 +1,9 @@
 package ua.danyazero.obsession.api.list;
 
 import ua.danyazero.obsession.api.view.Element;
+import ua.danyazero.obsession.blueprint.ListChangeKind;
+import ua.danyazero.obsession.blueprint.ListReadKind;
+import ua.danyazero.obsession.blueprint.ListStepKind;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -21,37 +24,37 @@ public interface ReactiveList<T> extends Iterable<T> {
         return new ArrayReactiveList<>(items == null ? List.of() : items);
     }
 
-    @ListStep(ListStep.Kind.WHERE)
+    @ListStep(ListStepKind.WHERE)
     ReactiveList<T> where(Predicate<? super T> predicate);
 
-    @ListStep(ListStep.Kind.SORTED_BY)
+    @ListStep(ListStepKind.SORTED_BY)
     <K extends Comparable<? super K>> ReactiveList<T> sortedBy(Function<? super T, ? extends K> field);
 
-    @ListStep(ListStep.Kind.REVERSED)
+    @ListStep(ListStepKind.REVERSED)
     ReactiveList<T> reversed();
 
-    @ListReads(ListReads.Kind.SIZE)
+    @ListReads(ListReadKind.SIZE)
     int size();
 
-    @ListReads(ListReads.Kind.EMPTY)
+    @ListReads(ListReadKind.EMPTY)
     boolean isEmpty();
 
-    @ListReads(ListReads.Kind.COUNT)
+    @ListReads(ListReadKind.COUNT)
     int count(Predicate<? super T> predicate);
 
-    @ListReads(ListReads.Kind.SUM_OF_INT)
+    @ListReads(ListReadKind.SUM_OF_INT)
     int sumOfInt(ToIntFunction<? super T> value);
 
-    @ListReads(ListReads.Kind.SUM_OF_DOUBLE)
+    @ListReads(ListReadKind.SUM_OF_DOUBLE)
     double sumOfDouble(ToDoubleFunction<? super T> value);
 
-    @ListChanges(ListChanges.Kind.ADD)
+    @ListChanges(ListChangeKind.ADD)
     boolean add(T value);
 
-    @ListChanges(ListChanges.Kind.CLEAR)
+    @ListChanges(ListChangeKind.CLEAR)
     void clear();
 
-    @ListChanges(ListChanges.Kind.REMOVE_IF)
+    @ListChanges(ListChangeKind.REMOVE_IF)
     boolean removeIf(Predicate<? super T> predicate);
 
     ReactiveEach<T> each(Function<? super T, ?> key, Function<? super Ref<T>, ? extends Element> factory);

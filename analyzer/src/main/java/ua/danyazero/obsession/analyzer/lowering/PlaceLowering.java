@@ -7,7 +7,6 @@ import com.sun.source.tree.MethodInvocationTree;
 
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
-import ua.danyazero.obsession.api.list.RefReads;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.RefFacet;
 import ua.danyazero.obsession.blueprint.expression.Expression;
@@ -88,7 +87,7 @@ class PlaceLowering {
     }
 
     private static boolean isValueOfRef(ExecutableElement method) {
-        return method.getAnnotation(RefReads.class) instanceof RefReads reads && reads.value() == RefFacet.VALUE;
+        return Marker.REF_READ.isOn(method, RefFacet.VALUE);
     }
 
     private static boolean isFieldOfOwner(VariableElement variable, Scope scope) {

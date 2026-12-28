@@ -138,7 +138,6 @@ public class QueryLoweringTest {
             argumentSet("assignment as the whole body", "@State String text; final Query<String> found = Query.of((Repo<String> repo) -> text = repo.one());", ErrorCode.STMT_RUN_OUTER_ASSIGNMENT),
             argumentSet("compound assignment as the whole body", "@State String text; final Query<String> found = Query.of((Repo<String> repo) -> text += repo.one());", ErrorCode.STMT_RUN_OUTER_ASSIGNMENT),
             argumentSet("debounce two times", "final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).debounce(\"1s\").debounce(\"2s\");", ErrorCode.QUERY_CHAIN),
-            argumentSet("own method with the annotation of the framework", "final Query<String> found = make((Repo<String> repo) -> repo.one()); @QueryStep(QueryStep.Kind.OF) static <A, V> Query<V> make(QueryCall<A, V> call) { return null; }", ErrorCode.QUERY_CHAIN),
             argumentSet("settings of a helper", "final Query<String> found = make().debounce(\"1s\"); static Query<String> make() { return null; }", ErrorCode.QUERY_CHAIN),
             argumentSet("debounce without a unit", "final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).debounce(\"300\");", ErrorCode.QUERY_DEBOUNCE),
             argumentSet("debounce that is too long", "final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).debounce(\"1000000s\");", ErrorCode.QUERY_DEBOUNCE),
