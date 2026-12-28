@@ -10,12 +10,14 @@ public record QueryField(
         String name,
         TypeRef type,
         String action,
+        List<String> dependencies,
         List<RunArgument> arguments,
         int debounceMillis,
         Expression enabled
 ) {
 
     public QueryField {
+        dependencies = List.copyOf(dependencies);
         arguments = List.copyOf(arguments);
         if (debounceMillis < 0) {
             throw new IllegalArgumentException("The query " + name + " has the debounce " + debounceMillis + " ms, which is negative");

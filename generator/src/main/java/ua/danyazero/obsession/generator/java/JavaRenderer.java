@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class JavaRenderer {
 
@@ -52,13 +53,36 @@ public class JavaRenderer {
         return renderer.java.finish();
     }
 
-    static void loaders(JavaWriter java, ComponentBlueprint component) {
+    static void prepare(JavaWriter java, JavaExpressions expressions, ComponentBlueprint component) {
+        loaders(java, component);
+        queries(java, expressions, component);
+    }
+
+    private static void loaders(JavaWriter java, ComponentBlueprint component) {
         for (var loader : component.loaders()) {
             var dependencies = loader.dependencies().stream()
-                    .map(it -> "ctx.dependency(" + java.type(it) + ".class)")
+                    .map(it -> dependency(java, it))
                     .collect(Collectors.joining(", "));
             java.line("self." + loader.name() + "(" + dependencies + ");");
         }
+    }
+
+    private static void queries(JavaWriter java, JavaExpressions expressions, ComponentBlueprint component) {
+        for (var query : component.queries()) {
+            var values = Stream.concat(
+                    query.dependencies().stream().map(it -> dependency(java, it)),
+                    query.arguments().stream().map(it -> expressions.print(it.value()))
+            ).collect(Collectors.joining(", "));
+            var call = java.type(ClassName.actions(component.qualifiedName()).qualifiedName()) + "." + query.action() + "(" + values + ")";
+            var enabled = query.enabled() == null ? "" : "() -> " + expressions.print(query.enabled()) + ", ";
+
+            java.line("ctx.query(" + JavaWriter.string(component.qualifiedName() + "." + query.name()) + ", "
+                      + expressions.field(query.name()) + ", " + enabled + "() -> " + call + ");");
+        }
+    }
+
+    private static String dependency(JavaWriter java, String type) {
+        return "ctx.dependency(" + java.type(type) + ".class)";
     }
 
     private void render(ComponentBlueprint component, UnitPlan plan) {
@@ -70,7 +94,7 @@ public class JavaRenderer {
         );
 
         if (!component.isPage()) {
-            loaders(java, component);
+            prepare(java, expressions, component);
         }
         open(component);
         ops(plan);
@@ -91,7 +115,7 @@ public class JavaRenderer {
         var head = "ctx.open(at, " + JavaWriter.string(hash) + ", s -> ";
         var props = props(component);
 
-        if (component.state().isEmpty() && props.isEmpty()) {
+        if (component.state().isEmpty() && props.isEmpty() && component.queries().isEmpty()) {
             java.line(head + "{ });");
             return;
         }
@@ -102,6 +126,9 @@ public class JavaRenderer {
         }
         for (var prop : props) {
             java.line("s.prop(" + JavaWriter.string(prop.name()) + ", " + expressions.field(prop.name()) + ");");
+        }
+        for (var query : component.queries()) {
+            java.line("s.query(" + JavaWriter.string(query.name()) + ", " + expressions.field(query.name()) + ");");
         }
         java.close("});");
     }

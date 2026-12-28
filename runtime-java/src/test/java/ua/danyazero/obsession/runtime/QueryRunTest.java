@@ -72,7 +72,7 @@ public class QueryRunTest {
 
     @Test
     void disabledQuery_isNotCalled_hasNoData_andNoRecord() throws IOException {
-        ctx.query("app.Search.found", found, false, () -> fail("The service is called"));
+        ctx.query("app.Search.found", found, () -> false, () -> fail("The service is called"));
 
         assertNull(found.data());
         ctx.open(Boundary.id(0), "k3f9a", s -> s.query("found", found));
@@ -83,8 +83,48 @@ public class QueryRunTest {
     }
 
     @Test
+    void exceptionInTheCondition_isAFailureOfTheQuery_asInTheBrowser() {
+        var exception = new NullPointerException("user");
+        ctx.query("app.Search.found", found, () -> { throw exception; }, () -> fail("The service is called"));
+
+        assertNull(found.data());
+        assertEquals("user", QueryStatus.errorOf(found));
+        assertSame(exception, logged.getFirst().getThrown());
+    }
+
+    @Test
+    void statusOfAQueryThatDidNotFail_isIdle() {
+        run(() -> "Milk");
+
+        assertFalse(QueryStatus.isFailed(found));
+        assertNull(QueryStatus.errorOf(found));
+        assertFalse(QueryStatus.failedWith(found, "java.lang.Exception"));
+        assertNull(QueryStatus.detailsOf(found, "java.lang.Exception"));
+    }
+
+    @Test
+    void statusOfAFailure_hasItsMessage_itsTypes_andItsDetails() {
+        run(() -> { throw new Invalid(List.of("text")); });
+
+        assertTrue(QueryStatus.isFailed(found));
+        assertEquals("invalid", QueryStatus.errorOf(found));
+        assertTrue(QueryStatus.failedWith(found, Invalid.class.getName()));
+        assertTrue(QueryStatus.failedWith(found, "java.lang.RuntimeException"));
+        assertFalse(QueryStatus.failedWith(found, "java.io.IOException"));
+        assertEquals("text", QueryStatus.<List<String>>detailsOf(found, Invalid.class.getName()).getFirst());
+        assertNull(QueryStatus.detailsOf(found, "java.io.IOException"));
+    }
+
+    @Test
+    void detailsOfAFailureWithoutDetails_areNull() {
+        run(() -> { throw new IOException("no connection"); });
+
+        assertNull(QueryStatus.detailsOf(found, "java.io.IOException"));
+    }
+
+    @Test
     void disabledQuery_isLeftOutOfARecordWithState() throws IOException {
-        ctx.query("app.Search.found", found, false, () -> "Milk");
+        ctx.query("app.Search.found", found, () -> false, () -> "Milk");
         ctx.open(Boundary.id(0), "k3f9a", s -> {
             s.state("text", "a");
             s.query("found", found);
@@ -161,7 +201,7 @@ public class QueryRunTest {
     }
 
     private void run(Callable<Object> call) {
-        ctx.query("app.Search.found", found, true, call);
+        ctx.query("app.Search.found", found, call);
     }
 
     private String incident() {

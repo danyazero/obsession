@@ -141,6 +141,15 @@ public class JavaExpressionsTest {
             argumentSet("details on the server",
                     new MemberExpression("size", new DetailsOf(StatusOwner.handler("save"), "app.Notes$Invalid", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT), AT),
                     "((List<String>) null).size()"),
+            argumentSet("value of a query", new MemberExpression("size", new QueryData("found", AT), AT), "self.found.data().size()"),
+            argumentSet("pending query on the server", new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT), "false"),
+            argumentSet("failed query on the server", new StatusRead(StatusOwner.query("found"), StatusFacet.FAILED, AT), "QueryStatus.isFailed(self.found)"),
+            argumentSet("error message of a query", new StatusRead(StatusOwner.query("found"), StatusFacet.ERROR, AT), "QueryStatus.errorOf(self.found)"),
+            argumentSet("failure of a query with a type", new FailedWith(StatusOwner.query("found"), "app.Notes$Invalid", AT),
+                    "QueryStatus.failedWith(self.found, \"app.Notes$Invalid\")"),
+            argumentSet("details of a query",
+                    new MemberExpression("size", new DetailsOf(StatusOwner.query("found"), "app.Notes$Invalid", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT), AT),
+                    "QueryStatus.<List<String>>detailsOf(self.found, \"app.Notes$Invalid\").size()"),
             argumentSet("int sum of a list",
                     new ListSum(variable("lines", VariableKind.STATE), variable("l", VariableKind.LOCAL), new MemberExpression("qty", variable("l", VariableKind.LOCAL), AT), NumericType.INT, AT),
                     "self.lines.sumOfInt(l$ -> l$.qty())"),
@@ -170,8 +179,6 @@ public class JavaExpressionsTest {
             argumentSet("if", new IfStatement(variable("open", VariableKind.STATE), new ReturnStatement(AT), null, AT)),
             argumentSet("server run", new ServerRun("app.Notes", "add", 0, 0, List.of(), List.of(), false, AT)),
             argumentSet("clear of an error", new ClearError(StatusOwner.handler("save"), AT)),
-            argumentSet("status of a query", new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT)),
-            argumentSet("value of a query", new QueryData("found", AT)),
             argumentSet("refetch of a query", new QueryRefetch("found", AT))
     );
 

@@ -80,6 +80,36 @@ public class JavaRendererTest {
     }
 
     @Test
+    void queries_runAfterTheLoaders_inTheirOrder_throughTheMethodsOfTheActionsClass() {
+        var length = new MemberExpression("length", variable("text", VariableKind.STATE), AT);
+        var enabled = binary(length, BinaryOperator.GREATER, new LiteralExpression(2, LiteralKind.INT, AT));
+        var string = TypeRef.declared("java.lang", "String");
+        var component = new ComponentBlueprint("app.Search", "Search", "Search.java", false, null, null, List.of(state("text")), List.of(), List.of(),
+                List.of(new Loader("load", List.of())),
+                List.of(new QueryField("found", string, "found$k3f9a", List.of("app.service.Products", "java.time.Clock"),
+                                List.of(new RunArgument("text", variable("text", VariableKind.STATE)), new RunArgument("shop", variable("shop", VariableKind.REACTIVE_PROP))), 300, enabled),
+                        new QueryField("total", string, "total$m4x2b", List.of("app.service.Products"),
+                                List.of(new RunArgument("found", new QueryData("found", AT))), 0, null)),
+                List.of(), null);
+        var plan = unit("app.Search", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
+
+        assertEquals("""
+                    public static void render(Search self, RenderContext ctx, Boundary at) throws Exception {
+                        self.load();
+                        ctx.query("app.Search.found", self.found, () -> self.text.length() > 2, () -> Search$$Actions.found$k3f9a(ctx.dependency(Products.class), ctx.dependency(Clock.class), self.text, self.shop));
+                        ctx.query("app.Search.total", self.total, () -> Search$$Actions.total$m4x2b(ctx.dependency(Products.class), self.found.data()));
+                        ctx.open(at, "a1b2c", s -> {
+                            s.state("text", self.text);
+                            s.query("found", self.found);
+                            s.query("total", self.total);
+                        });
+                        ctx.write(C0);
+                        ctx.close();
+                    }
+                """, method(JavaRenderer.print("a1b2c", component, plan, FieldAccess.DIRECT)));
+    }
+
+    @Test
     void loadersOfAPage_areNotCalledByItsRenderer_becauseThePageShellCallsThemBeforeTheCommit() {
         var component = new ComponentBlueprint("app.Home", "Home", "Home.java", false, new PageConfig("/", "Home", "en", List.of()), null, List.of(), List.of(), List.of(),
                 List.of(new Loader("load", List.of("app.service.TaskService"))), List.of(),
@@ -89,6 +119,24 @@ public class JavaRendererTest {
         assertEquals("""
                     public static void render(Home self, RenderContext ctx, Boundary at) throws Exception {
                         ctx.open(at, "a1b2c", s -> { });
+                        ctx.write(C0);
+                        ctx.close();
+                    }
+                """, method(JavaRenderer.print("a1b2c", component, plan, FieldAccess.DIRECT)));
+    }
+
+    @Test
+    void queriesOfAPage_areOnlyWrittenToItsRecord_becauseThePageShellRunsThem() {
+        var component = new ComponentBlueprint("app.Home", "Home", "Home.java", false, new PageConfig("/", "Home", "en", List.of()), null, List.of(), List.of(), List.of(),
+                List.of(), List.of(new QueryField("found", TypeRef.declared("java.lang", "String"), "found$k3f9a", List.of("app.service.Products"), List.of(), 0, null)),
+                List.of(), null);
+        var plan = unit("app.Home", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
+
+        assertEquals("""
+                    public static void render(Home self, RenderContext ctx, Boundary at) throws Exception {
+                        ctx.open(at, "a1b2c", s -> {
+                            s.query("found", self.found);
+                        });
                         ctx.write(C0);
                         ctx.close();
                     }

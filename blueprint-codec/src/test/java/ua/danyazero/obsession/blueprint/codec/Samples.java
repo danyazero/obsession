@@ -43,9 +43,9 @@ final class Samples {
     );
 
     static final List<QueryField> QUERIES = List.of(
-            new QueryField("found", TypeRef.declared("java.util", "List", TypeRef.declared("app", "Task")), "found",
+            new QueryField("found", TypeRef.declared("java.util", "List", TypeRef.declared("app", "Task")), "found", List.of("app.TaskService", "java.time.Clock"),
                     List.of(new RunArgument("count", COUNT)), 300, new BinaryExpression(COUNT, BinaryOperator.GREATER, ONE, AT)),
-            new QueryField("total", TypeRef.declared("java.lang", "Integer"), "total", List.of(), 0, null)
+            new QueryField("total", TypeRef.declared("java.lang", "Integer"), "total", List.of("app.TaskService"), List.of(), 0, null)
     );
 
     private static final HandlerExpression HANDLER = new HandlerExpression(

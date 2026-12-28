@@ -72,7 +72,7 @@ public final class JavaActions {
         }
         var type = action.isStatement() ? "void" : java.type(action.valueType());
 
-        java.open("private static " + type + " " + method(action) + "(" + parameters + ") throws " + java.type("java.lang.Exception") + " {");
+        java.open("static " + type + " " + method(action) + "(" + parameters + ") throws " + java.type("java.lang.Exception") + " {");
         if (!action.isStatement()) java.write("return ");
         java.code(code(action.code()));
         java.write(";");

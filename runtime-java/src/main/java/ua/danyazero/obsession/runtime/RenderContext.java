@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.*;
 import java.util.concurrent.Callable;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 public final class RenderContext {
@@ -207,14 +208,18 @@ public final class RenderContext {
     public <T> T dependency(Class<T> type) {
         var dependency = dependencies.get(type);
         if (dependency == null) {
-            throw new IllegalStateException("A loader needs a dependency of type " + type.getName() + ", and the application does not give one");
+            throw new IllegalStateException("A loader or a query needs a dependency of type " + type.getName() + ", and the application does not give one");
         }
 
         return dependency;
     }
 
-    public <T> void query(String name, Query<T> query, boolean enabled, Callable<T> call) {
-        ((ServerQuery<T>) query).finish(enabled ? run(name, call) : new QueryResult.Skipped<>());
+    public <T> void query(String name, Query<T> query, Callable<T> call) {
+        query(name, query, () -> true, call);
+    }
+
+    public <T> void query(String name, Query<T> query, BooleanSupplier enabled, Callable<T> call) {
+        ((ServerQuery<T>) query).finish(run(name, enabled, call));
     }
 
     public Keys keys() {
@@ -229,9 +234,11 @@ public final class RenderContext {
         return depth;
     }
 
-    private static <T> QueryResult<T> run(String name, Callable<T> call) {
+    private static <T> QueryResult<T> run(String name, BooleanSupplier enabled, Callable<T> call) {
         try {
-            return new QueryResult.Value<>(call.call());
+            return enabled.getAsBoolean()
+                    ? new QueryResult.Value<>(call.call())
+                    : new QueryResult.Skipped<>();
         } catch (Exception e) {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();
 

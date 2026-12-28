@@ -48,8 +48,11 @@ public class JavaExpressions {
             case HandlerExpression handler -> handler(handler);
             case CallbackCall call -> throw handlerOnly(call);
             case CallbackReference reference -> reference(reference);
-            case StatusExpression it when it.owner().kind() == StatusOwner.Kind.QUERY -> throw query(it);
-            case QueryData it -> throw query(it);
+            case QueryData data -> field(data.query()) + ".data()";
+            case StatusRead read when isOfQuery(read) -> queryStatus(read);
+            case FailedWith read when isOfQuery(read) -> queryStatus("failedWith", read, read.exception());
+            case DetailsOf details when isOfQuery(details) ->
+                    queryStatus("<" + java.type(details.details()) + ">detailsOf", details, details.exception());
             case StatusRead read -> idle(read);
             case FailedWith ignored -> "false";
             case DetailsOf details -> "((" + java.type(details.details()) + ") null)";
@@ -142,6 +145,24 @@ public class JavaExpressions {
             case PENDING, FAILED -> "false";
             case ERROR -> "((String) null)";
         };
+    }
+
+    private String queryStatus(StatusRead read) {
+        var query = field(read.owner().name());
+
+        return switch (read.facet()) {
+            case PENDING -> "false";
+            case FAILED -> queryStatus("isFailed", query);
+            case ERROR -> queryStatus("errorOf", query);
+        };
+    }
+
+    private String queryStatus(String function, StatusExpression read, String exception) {
+        return queryStatus(function, field(read.owner().name()) + ", " + JavaWriter.string(exception));
+    }
+
+    private String queryStatus(String function, String arguments) {
+        return java.type("ua.danyazero.obsession.runtime.QueryStatus") + "." + function + "(" + arguments + ")";
     }
 
     private String enumConstant(EnumConstantExpression constant) {
@@ -315,6 +336,10 @@ public class JavaExpressions {
         return counter;
     }
 
+    private static boolean isOfQuery(StatusExpression expression) {
+        return expression.owner().kind() == StatusOwner.Kind.QUERY;
+    }
+
     private static boolean returnsValue(Expression body) {
         return switch (body) {
             case ReturnStatement returned -> returned.value() != null;
@@ -334,10 +359,6 @@ public class JavaExpressions {
 
     private static IllegalArgumentException handlerOnly(Expression expression) {
         return new IllegalArgumentException(expression.getClass().getSimpleName() + " occurs only in a handler, and a renderer does not print it: " + expression);
-    }
-
-    private static IllegalArgumentException query(Expression expression) {
-        return new IllegalArgumentException("The Java printer does not print a query: " + expression);
     }
 
     private static IllegalArgumentException markup(Expression expression) {

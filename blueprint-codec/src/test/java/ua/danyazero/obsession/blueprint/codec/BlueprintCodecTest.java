@@ -68,9 +68,9 @@ class BlueprintCodecTest {
         var json = good();
 
         assertEquals(Samples.QUERIES, decoded.blueprint().queries());
-        assertTrue(json.contains("\"action\":\"found\",\"arguments\":[{\"key\":\"count\",\"value\":{\"t\":\"var\""), json);
+        assertTrue(json.contains("\"action\":\"found\",\"dependencies\":[\"app.TaskService\",\"java.time.Clock\"],\"arguments\":[{\"key\":\"count\",\"value\":{\"t\":\"var\""), json);
         assertTrue(json.contains("\"debounceMillis\":300,\"enabled\":{\"t\":\"bin\""), json);
-        assertTrue(json.contains("\"action\":\"total\",\"arguments\":[],\"debounceMillis\":0,\"enabled\":null}"), json);
+        assertTrue(json.contains("\"action\":\"total\",\"dependencies\":[\"app.TaskService\"],\"arguments\":[],\"debounceMillis\":0,\"enabled\":null}"), json);
     }
 
     @Test

@@ -569,7 +569,8 @@ public enum ErrorCode {
     LINK_LOADER_IN_CREATED_UNIT(
             "Component '%s' has a loader, and it is a row of a list or in a branch of a condition, also through "
             + "other components. The browser creates such a component, and a loader runs only on the server. "
-            + "Move the loader to the page, and give the data to the component as a prop."),
+            + "Move the loader to the page, and give the data to the component as a prop. Or replace the loader "
+            + "with a Query, which the browser can also run."),
 
     LINK_FIELD_WITHOUT_STATE(
             "Component '%s' reads the field '%s' in its view, and the field has no @State. A view may read "

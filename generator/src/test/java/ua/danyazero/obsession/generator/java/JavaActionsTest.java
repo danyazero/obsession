@@ -56,7 +56,7 @@ public class JavaActionsTest {
                                 Map.entry("lambda$1033", Home$$Actions::lambda$1033$invoke));
                     }
 
-                    private static void add$412(TaskRepository repository$, String title$) throws Exception {
+                    static void add$412(TaskRepository repository$, String title$) throws Exception {
                         repository$.save(new app.Task(title$));
                     }
 
@@ -65,7 +65,7 @@ public class JavaActionsTest {
                         return RunResult.NONE;
                     }
 
-                    private static boolean add$530(TaskRepository repository$, String title$) throws Exception {
+                    static boolean add$530(TaskRepository repository$, String title$) throws Exception {
                         return repository$.exists(title$);
                     }
 
@@ -73,7 +73,7 @@ public class JavaActionsTest {
                         return new RunResult.Value(add$530(dependencies.get(TaskRepository.class), args.get("title", String.class)));
                     }
 
-                    private static int lambda$1033(TaskRepository repository$, int count$) throws Exception {
+                    static int lambda$1033(TaskRepository repository$, int count$) throws Exception {
                         return count$ += repository$.next();
                     }
 
@@ -100,7 +100,7 @@ public class JavaActionsTest {
         assertTrue(java.contains("private static final Type C0 = Types.of(ReactiveList.class, Task.class);"), java);
         assertTrue(java.contains("private static final Type C1 = Types.of(Map.class, String.class, Types.of(List.class, Task.class));"), java);
         assertTrue(java.contains("add$412(dependencies.get(Repository.class), args.get(\"tasks\", C0), args.get(\"groups\", C1), args.get(\"rows\", Task[].class));"), java);
-        assertTrue(java.contains("private static void add$412(Repository<Task> repository$, ReactiveList<Task> tasks$, Map<String, List<? extends Task>> groups$, Task[] rows$)"), java);
+        assertTrue(java.contains("static void add$412(Repository<Task> repository$, ReactiveList<Task> tasks$, Map<String, List<? extends Task>> groups$, Task[] rows$)"), java);
     }
 
     @Test
@@ -130,7 +130,7 @@ public class JavaActionsTest {
         var java = JavaActions.print("app.Home", List.of(action));
 
         assertTrue(java.contains("""
-                    private static void add$412(TaskRepository repository$) throws Exception {
+                    static void add$412(TaskRepository repository$) throws Exception {
                         repository$.saveAll(java.util.stream.Stream.of("a", "b")
                         .map(it -> {
                             return it.strip();

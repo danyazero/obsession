@@ -70,6 +70,32 @@ public class LinkerTest {
     }
 
     @Test
+    void componentWithAQuery_isNotInlined_andGetsAViewOfItsOwn() {
+        var result = Linker.link("app.Home", source(
+                component("app.Home", ref("app.Search", 5)),
+                querying("app.Search", text(lit("t")))));
+
+        assertEquals(List.of(), result.problems());
+        assertEquals(List.of("app.Home", "app.Search"), List.copyOf(result.views().keySet()));
+        assertNotNull(result.planOf("app.Search"));
+    }
+
+    @Test
+    void componentWithAQuery_canBeInABranch_alsoThroughAnotherComponent() {
+        var condition = new ConditionExpression(new VariableExpression("open", VariableKind.STATE, at(4)),
+                ref("app.Panel", 5), ref("app.Search", 6), at(4));
+        var result = Linker.link("app.Home", source(
+                stateful("app.Home", condition),
+                component("app.Panel", ref("app.Stats", 3)),
+                querying("app.Stats"),
+                querying("app.Search")));
+
+        assertEquals(List.of(), result.problems());
+        assertNotNull(result.planOf("app.Stats"));
+        assertNotNull(result.planOf("app.Search"));
+    }
+
+    @Test
     void componentWithALoader_thatTheBrowserCreates_isReported_alsoThroughAnotherComponent() {
         var condition = new ConditionExpression(new VariableExpression("open", VariableKind.STATE, at(4)),
                 ref("app.Panel", 5), ref("app.Tasks", 6), at(4));

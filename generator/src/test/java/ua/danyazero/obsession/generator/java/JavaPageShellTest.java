@@ -188,6 +188,24 @@ public class JavaPageShellTest {
     }
 
     @Test
+    void queriesOfThePage_runBeforeTheCommit_beforeItsHead() {
+        var head = new HeadNode(List.of(element("title", TagKind.NORMAL, List.of(), new TextNode(new QueryData("title", Position.NONE), Position.NONE))), Position.NONE);
+        var query = new QueryField("title", TypeRef.declared("java.lang", "String"), "title$k3f9a", List.of("app.service.ProductService"), List.of(), 0, null);
+        var page = new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("/", "", "en", List.of()), null,
+                List.of(), List.of(), List.of(), List.of(), List.of(query), List.of(), null);
+
+        var printed = JavaPageShell.print(head, page, FILES);
+
+        assertTrue(printed.contains("""
+                        try {
+                            ctx.query("app.Home.title", self.title, () -> Home$$Actions.title$k3f9a(ctx.dependency(ProductService.class)));
+                            head(self, ctx);
+                        } catch (Exception e) {
+                """), printed);
+        assertTrue(JavaPageShell.print(null, page, FILES).contains("ctx.query(\"app.Home.title\""));
+    }
+
+    @Test
     void stylesheet_isLinkedAfterThePreloads() {
         var files = new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", "k3f9a.9e8d7c6b.css");
 

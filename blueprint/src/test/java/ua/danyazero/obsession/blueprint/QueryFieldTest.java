@@ -14,7 +14,7 @@ public class QueryFieldTest {
     private static final RunArgument TEXT = new RunArgument("text", new VariableExpression("text", VariableKind.STATE, Position.NONE));
 
     private static QueryField query(List<RunArgument> arguments, int debounceMillis) {
-        return new QueryField("found", TypeRef.declared("java.lang", "String"), "found", arguments, debounceMillis, null);
+        return new QueryField("found", TypeRef.declared("java.lang", "String"), "found", List.of("app.TaskService"), arguments, debounceMillis, null);
     }
 
     @Test

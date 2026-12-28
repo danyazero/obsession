@@ -79,6 +79,16 @@ public class ListsTest {
         assertEquals(List.of("app.Task"), result.problems().getFirst().args());
     }
 
+    @Test
+    void rowThatIsAComponentWithAQuery_isPermitted_andKeepsItsOwnView() {
+        var result = Linker.link("app.Home", source(
+                component("app.Home", each(ref("app.Task", 5, arg("task", ITEM)))),
+                querying("app.Task")));
+
+        assertEquals(List.of(), result.problems());
+        assertNotNull(result.planOf("app.Task"));
+    }
+
     private static EachNode each(Expression row) {
         return new EachNode(new VariableExpression("tasks", VariableKind.STATE, at(4)), ITEM, TypeRef.declared("app", "Task"), row, new ListKey.Field("id"), at(4));
     }

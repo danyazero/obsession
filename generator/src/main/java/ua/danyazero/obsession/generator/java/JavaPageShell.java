@@ -108,9 +108,9 @@ public class JavaPageShell {
         );
         java.line("var ctx = new " + java.type(RUNTIME + "RenderContext") + "(response.body(), dependencies);");
         java.line("documentStart(ctx);");
-        if (!page.loaders().isEmpty() || head != null) {
+        if (!page.loaders().isEmpty() || !page.queries().isEmpty() || head != null) {
             java.open("try {");
-            JavaRenderer.loaders(java, page);
+            JavaRenderer.prepare(java, expressions, page);
             if (head != null) java.line("head(self, ctx);");
             java.reopen("} catch (" + java.type("java.lang.Exception") + " e) {");
             java.line("response.status(500);");
