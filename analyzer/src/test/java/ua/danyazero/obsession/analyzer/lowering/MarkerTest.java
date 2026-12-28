@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class MarkerTest {
 
     static final List<Marker<?>> MARKERS = List.of(Marker.LIST_STEP, Marker.LIST_READ, Marker.LIST_CHANGE,
-            Marker.EDIT_STEP, Marker.REF_READ, Marker.REF_ACTION, Marker.QUERY_STEP);
+            Marker.EDIT_STEP, Marker.REF_READ, Marker.REF_ACTION, Marker.QUERY_STEP, Marker.QUERY_USE);
 
     private static final List<String> MARKED = List.of("list.ReactiveList", "list.Ref", "list.Edit", "query.Query");
 

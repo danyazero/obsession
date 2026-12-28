@@ -20,12 +20,14 @@ import ua.danyazero.obsession.blueprint.action.CodePart.Variable;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.NonNull;
+import ua.danyazero.obsession.blueprint.expression.QueryData;
 import ua.danyazero.obsession.blueprint.expression.RefRead;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
 import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
@@ -188,6 +190,34 @@ public class QueryLoweringTest {
                 """, render);
 
         verify(diagnostics).error(any(), eq(ErrorCode.QUERY_AS_VALUE), any(Object[].class));
+        verify(diagnostics, times(1)).error(any(), any(), any(Object[].class));
+    }
+
+    @Test
+    void dataOfAQueryAbove_isAnInputWithTheNameOfItsField_andCanBeInTheCondition() throws Exception {
+        var lowered = lower("""
+                final Query<Integer> total = Query.of((Repo<String> repo) -> repo.all().size());
+                final Query<String> found = Query.of((Repo<String> repo) -> repo.save(this.total.data())).enabled(() -> total.data() != null);
+                """);
+
+        var query = LoweredUnits.componentOf(lowered).queries().getLast();
+        assertEquals(List.of("total"), query.arguments().stream().map(RunArgument::key).toList());
+        assertEquals("total", assertInstanceOf(QueryData.class, query.arguments().getFirst().value()).query());
+        assertEquals(List.of(new ActionVariable("total", TypeRef.declared("java.lang", "Integer"))), lowered.actions().getLast().arguments());
+        assertEquals(Set.of("query:total#data"), query.enabled().reactiveRefs());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "final Query<String> found = Query.of((Repo<String> repo) -> repo.save(this.last.data())); final Query<String> last = Query.of((Repo<String> repo) -> repo.one());",
+            "final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).enabled(() -> this.last.data() == null); final Query<String> last = Query.of((Repo<String> repo) -> repo.one());",
+            "final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).enabled(() -> this.found.data() == null);"
+    })
+    void queryThatReadsAQueryThatIsNotAboveIt_isReportedOnce(String members) throws Exception {
+        lower(members);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.QUERY_ORDER), eq("found"), any());
         verify(diagnostics, times(1)).error(any(), any(), any(Object[].class));
     }
 

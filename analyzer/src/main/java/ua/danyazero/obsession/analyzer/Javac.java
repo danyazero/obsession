@@ -230,6 +230,8 @@ public class Javac {
     }
 
     public boolean isAssignable(TypeMirror type, String supertypeName) {
+        if (type.getKind() == TypeKind.ERROR) return false;
+
         return typeOf(supertypeName)
                 .filter(it -> types.isAssignable(types.erasure(type), types.erasure(it.asType())))
                 .isPresent();

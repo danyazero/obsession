@@ -335,6 +335,18 @@ public class ObsessionProcessorTest {
     }
 
     @Test
+    void fieldOfAnUnknownType_isNotAQuery() {
+        var result = Compilation.run(processor, HEADER + """
+                class Editor implements ReactiveComponent {
+                    @State Missing missing;
+                    public ReactiveView render() { return div(Text.of("a")); }
+                }
+                """);
+
+        assertTrue(result.errors().stream().noneMatch(it -> it.startsWith("OBS-")), result.errors().toString());
+    }
+
+    @Test
     void streamOfViews_isAnError_thatNamesEach() {
         var result = Compilation.run(processor, HEADER + """
                 class Names implements ReactiveComponent {

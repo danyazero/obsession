@@ -13,6 +13,8 @@ enum Call {
     EDIT_STEP,
     REF_READ,
     REF_ACTION,
+    QUERY_DATA,
+    QUERY_REFETCH,
     RECORD_ACCESSOR,
     STANDARD,
     CALLBACK,

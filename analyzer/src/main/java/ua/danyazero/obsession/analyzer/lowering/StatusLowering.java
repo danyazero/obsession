@@ -22,21 +22,23 @@ class StatusLowering {
     private static final String HANDLER_STATUS = "ua.danyazero.obsession.api.action.HandlerStatus";
 
     private final Javac javac;
+    private final QueryUseLowering queries;
     private final Diagnostics diagnostics;
     private final Map<TypeElement, Map<String, Boolean>> handlers = new HashMap<>();
 
-    StatusLowering(Javac javac, Diagnostics diagnostics) {
+    StatusLowering(Javac javac, QueryUseLowering queries, Diagnostics diagnostics) {
         this.javac = javac;
+        this.queries = queries;
         this.diagnostics = diagnostics;
     }
 
     Expression lower(MethodInvocationTree invocation, Scope scope) {
         var function = javac.elementOf(scope).getSimpleName().toString();
         var arguments = invocation.getArguments();
-        var found = handlerOf(arguments.getFirst(), scope);
+        var found = ownerOf(arguments.getFirst(), scope);
         if (found.isEmpty()) return Expression.ERROR;
 
-        var owner = StatusOwner.handler(found.get());
+        var owner = found.get();
         var position = javac.positionOf(scope.path());
         return switch (function) {
             case "isPending" -> new StatusRead(owner, StatusFacet.PENDING, position);
@@ -56,6 +58,14 @@ class StatusLowering {
     static boolean isStatusFunction(ExecutableElement method) {
         return method.getEnclosingElement() instanceof TypeElement owner
                && owner.getQualifiedName().contentEquals(HANDLER_STATUS);
+    }
+
+    private Optional<StatusOwner> ownerOf(ExpressionTree argument, Scope scope) {
+        var at = scope.at(argument);
+
+        return queries.isQuery(at)
+                ? queries.nameOf(at).map(StatusOwner::query)
+                : handlerOf(argument, scope).map(StatusOwner::handler);
     }
 
     private Optional<String> handlerOf(ExpressionTree argument, Scope scope) {

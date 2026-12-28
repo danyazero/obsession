@@ -4,6 +4,7 @@ import com.sun.source.tree.*;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.blueprint.QueryUseKind;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
 import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.NumericType;
@@ -32,6 +33,7 @@ public class ValueLowering {
     private final RunLowering runs;
     private final StatusLowering statuses;
     private final StandardLowering standards;
+    private final QueryUseLowering queries;
     private final NullChecks nulls;
     private final VariableLowering variables;
     private final LiteralLowering literals;
@@ -48,7 +50,8 @@ public class ValueLowering {
         this.places = new PlaceLowering(javac, variables);
         this.helpers = new HelperLowering(javac, this, diagnostics);
         this.runs = new RunLowering(javac, this, diagnostics);
-        this.statuses = new StatusLowering(javac, diagnostics);
+        this.queries = new QueryUseLowering(javac, diagnostics);
+        this.statuses = new StatusLowering(javac, queries, diagnostics);
         this.standards = new StandardLowering(javac, this, nulls, diagnostics);
     }
 
@@ -118,6 +121,9 @@ public class ValueLowering {
 
         var change = Marker.LIST_CHANGE.of(method);
         if (change.isPresent()) return lists.change(reference, change.get(), arguments, scope);
+        if (Marker.QUERY_USE.isOn(method, QueryUseKind.REFETCH)) {
+            return Optional.of(queries.refetch(scope.at(reference.getQualifierExpression()), scope));
+        }
 
         return Marker.REF_ACTION.of(method).flatMap(it -> refs.action(reference, it, arguments, scope));
     }
@@ -146,8 +152,8 @@ public class ValueLowering {
 
     boolean isBrowserCall(MethodInvocationTree invocation, Scope scope) {
         return switch (callOf(invocation, scope)) {
-            case HELPER, STATUS, LIST_CHANGE, EDIT_STEP, REF_ACTION, CALLBACK -> true;
-            case LIST_OF, OWN_ACCESSOR, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, RECORD_ACCESSOR, STANDARD, OTHER -> false;
+            case HELPER, STATUS, LIST_CHANGE, EDIT_STEP, REF_ACTION, QUERY_REFETCH, CALLBACK -> true;
+            case LIST_OF, OWN_ACCESSOR, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, QUERY_DATA, RECORD_ACCESSOR, STANDARD, OTHER -> false;
         };
     }
 
@@ -169,6 +175,8 @@ public class ValueLowering {
         if (Marker.EDIT_STEP.isOn(method)) return Call.EDIT_STEP;
         if (Marker.REF_READ.isOn(method)) return Call.REF_READ;
         if (Marker.REF_ACTION.isOn(method)) return Call.REF_ACTION;
+        if (Marker.QUERY_USE.isOn(method, QueryUseKind.DATA)) return Call.QUERY_DATA;
+        if (Marker.QUERY_USE.isOn(method, QueryUseKind.REFETCH)) return Call.QUERY_REFETCH;
         if (javac.isRecordAccessor(method)) return Call.RECORD_ACCESSOR;
         if (standards.isStandard(method)) return Call.STANDARD;
         if (isCallbackMethod(method, receiver)) return Call.CALLBACK;
@@ -205,7 +213,7 @@ public class ValueLowering {
             return diagnostics.error(scope.path(), ErrorCode.STMT_CATCH_PARAMETER_USE, identifier.getName().toString());
         }
 
-        if (isQuery(scope)) {
+        if (queries.isQuery(scope)) {
             return diagnostics.error(scope.path(), ErrorCode.QUERY_AS_VALUE, javac.nameOf(scope).toString());
         }
 
@@ -246,6 +254,8 @@ public class ValueLowering {
             case EDIT_STEP -> refs.edit(invocation, select, Marker.EDIT_STEP.of(method).orElseThrow(), scope);
             case REF_READ -> refs.read(select, Marker.REF_READ.of(method).orElseThrow(), scope);
             case REF_ACTION -> refs.action(invocation, select, Marker.REF_ACTION.of(method).orElseThrow(), scope);
+            case QUERY_DATA -> queries.data(receiver, scope);
+            case QUERY_REFETCH -> queries.refetch(receiver, scope);
             case RECORD_ACCESSOR -> memberAccess(select, scope);
             case STANDARD -> standards.lower(invocation, select, scope);
             case CALLBACK -> callbackCall(invocation, select, scope);
@@ -311,7 +321,7 @@ public class ValueLowering {
 
     private Expression lowerMember(MemberSelectTree tree, Scope scope) {
         if (refs.isRef(scope)) return diagnostics.error(scope.path(), ErrorCode.VALUE_REF_BARE, javac.nameOf(scope));
-        if (isQuery(scope)) {
+        if (queries.isQuery(scope)) {
             return diagnostics.error(scope.path(), ErrorCode.QUERY_AS_VALUE, javac.nameOf(scope).toString());
         }
 
@@ -688,12 +698,6 @@ public class ValueLowering {
 
     private static boolean isThisFieldAccess(MemberSelectTree node, VariableElement field) {
         return Javac.isThis(node.getExpression()) && field.getKind() == ElementKind.FIELD;
-    }
-
-    private boolean isQuery(Scope scope) {
-        return javac.variableOf(scope)
-                .filter(it -> javac.isQuery(it.asType()))
-                .isPresent();
     }
 
     private boolean isServerValue(Tree tree, Scope scope) {

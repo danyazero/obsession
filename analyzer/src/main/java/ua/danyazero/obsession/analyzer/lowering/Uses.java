@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
 import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import java.util.Set;
@@ -32,5 +33,10 @@ final class Uses extends TreePathScanner<Boolean, Void> {
     @Override
     public Boolean visitIdentifier(IdentifierTree tree, Void unused) {
         return variables.contains(javac.elementOf(getCurrentPath()));
+    }
+
+    @Override
+    public Boolean visitMemberSelect(MemberSelectTree tree, Void unused) {
+        return variables.contains(javac.elementOf(getCurrentPath())) || reduce(false, super.visitMemberSelect(tree, unused));
     }
 }

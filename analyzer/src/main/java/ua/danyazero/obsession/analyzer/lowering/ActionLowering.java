@@ -8,6 +8,7 @@ import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.Hash;
 import ua.danyazero.obsession.blueprint.Position;
+import ua.danyazero.obsession.blueprint.QueryUseKind;
 import ua.danyazero.obsession.blueprint.action.Action;
 import ua.danyazero.obsession.blueprint.action.ActionResult;
 import ua.danyazero.obsession.blueprint.action.ActionVariable;
@@ -113,7 +114,7 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
 
         var changed = isBrowserChange(node) && error(path, ErrorCode.STMT_RUN_BROWSER_CHANGE, node.getMethodSelect().toString());
 
-        return refKey(path, node)
+        return browserKey(path, node)
                 .map(s -> reduce(
                         changed,
                         read(path, s, javac.expressionTypeOf(path))
@@ -246,23 +247,15 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
         };
     }
 
-    private Optional<String> refKey(TreePath path, MethodInvocationTree invocation) {
+    private Optional<String> browserKey(TreePath path, MethodInvocationTree invocation) {
         if (!invocation.getArguments().isEmpty()) return Optional.empty();
         if (!(invocation.getMethodSelect() instanceof MemberSelectTree select)) return Optional.empty();
         if (!(javac.elementOf(new TreePath(path, select)) instanceof ExecutableElement method)) return Optional.empty();
 
-        var facet = Marker.REF_READ.of(method);
-        if (facet.isEmpty()) return Optional.empty();
-
-        return javac.variableOf(new TreePath(new TreePath(path, select), select.getExpression()))
-                .filter(it -> !declared.contains(it) && isBrowserValue(it))
-                .map(it -> it.getSimpleName().toString())
-                .map(name -> switch (facet.get()) {
-                    case VALUE -> name;
-                    case INDEX -> name + "$index";
-                    case FIRST -> name + "$first";
-                    case LAST -> name + "$last";
-                });
+        return suffixOf(method)
+                .flatMap(suffix -> javac.variableOf(new TreePath(new TreePath(path, select), select.getExpression()))
+                        .filter(it -> !declared.contains(it) && isBrowserValue(it))
+                        .map(it -> it.getSimpleName() + suffix));
     }
 
     private boolean read(TreePath path, String key, TypeMirror type) {
@@ -300,6 +293,17 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
         } else {
             parts.add(new CodePart.Text(value));
         }
+    }
+
+    private static Optional<String> suffixOf(ExecutableElement method) {
+        if (Marker.QUERY_USE.isOn(method, QueryUseKind.DATA)) return Optional.of("");
+
+        return Marker.REF_READ.of(method).map(it -> switch (it) {
+            case VALUE -> "";
+            case INDEX -> "$index";
+            case FIRST -> "$first";
+            case LAST -> "$last";
+        });
     }
 
     private static List<TreePath> sidesOf(ExpressionTree variable, ExpressionTree value, TreePath assignment) {

@@ -686,7 +686,11 @@ public enum ErrorCode {
 
     QUERY_AS_VALUE(
             "Query '%s' is used as a value. A query belongs to the component that declares it, so it cannot be a "
-            + "prop, a parameter or a local variable. Give the result to the child: found.data().");
+            + "prop, a parameter or a local variable. Give the result to the child: found.data()."),
+
+    QUERY_ORDER(
+            "Query '%1$s' reads the query '%2$s', which is not declared before it. The queries run in the order of their "
+            + "declaration, so '%2$s' has no value yet. A query can read only the queries that are declared above it.");
 
 
     ErrorCode(String template) {

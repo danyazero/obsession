@@ -5,6 +5,7 @@ import ua.danyazero.obsession.blueprint.ListChangeKind;
 import ua.danyazero.obsession.blueprint.ListReadKind;
 import ua.danyazero.obsession.blueprint.ListStepKind;
 import ua.danyazero.obsession.blueprint.QueryStepKind;
+import ua.danyazero.obsession.blueprint.QueryUseKind;
 import ua.danyazero.obsession.blueprint.RefActionKind;
 import ua.danyazero.obsession.blueprint.RefFacet;
 
@@ -20,6 +21,7 @@ record Marker<K extends Enum<K>>(String annotation, Class<K> kinds) {
     static final Marker<RefFacet> REF_READ = new Marker<>("ua.danyazero.obsession.api.list.RefReads", RefFacet.class);
     static final Marker<RefActionKind> REF_ACTION = new Marker<>("ua.danyazero.obsession.api.list.RefActions", RefActionKind.class);
     static final Marker<QueryStepKind> QUERY_STEP = new Marker<>("ua.danyazero.obsession.api.query.QueryStep", QueryStepKind.class);
+    static final Marker<QueryUseKind> QUERY_USE = new Marker<>("ua.danyazero.obsession.api.query.QueryUse", QueryUseKind.class);
 
     Optional<K> of(ExecutableElement method) {
         return method.getAnnotationMirrors().stream()

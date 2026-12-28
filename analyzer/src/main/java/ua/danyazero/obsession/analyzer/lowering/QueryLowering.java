@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 class QueryLowering {
@@ -50,8 +51,13 @@ class QueryLowering {
 
     List<QueryField> lower(TypeElement type, Owner unit) {
         var queries = new ArrayList<QueryField>();
-        for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
-            if (javac.isQuery(field.asType()) && !isMisplaced(type, field, unit)) {
+        var fields = ElementFilter.fieldsIn(type.getEnclosedElements()).stream()
+                .filter(it -> javac.isQuery(it.asType()))
+                .toList();
+
+        for (int i = 0; i < fields.size(); i++) {
+            var field = fields.get(i);
+            if (!isMisplaced(type, field, unit) && !readsLater(field, fields.subList(i, fields.size()))) {
                 query(field, unit).ifPresent(queries::add);
             }
         }
@@ -156,6 +162,16 @@ class QueryLowering {
         if (field.getAnnotation(State.class) != null) return error(field, ErrorCode.QUERY_FIELD_STATE, name);
 
         return !hasModifiersOfAQuery(field) && error(field, ErrorCode.QUERY_FIELD_MODIFIERS, name);
+    }
+
+    private boolean readsLater(VariableElement field, List<VariableElement> later) {
+        for (var query : later) {
+            if (Uses.any(javac, Set.of(query), javac.pathOf(field))) {
+                return error(field, ErrorCode.QUERY_ORDER, field.getSimpleName().toString(), query.getSimpleName().toString());
+            }
+        }
+
+        return false;
     }
 
     private boolean error(VariableElement field, ErrorCode code, Object... arguments) {

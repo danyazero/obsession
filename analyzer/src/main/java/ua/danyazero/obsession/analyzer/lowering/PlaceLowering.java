@@ -4,6 +4,7 @@ import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
+import com.sun.source.tree.Tree;
 
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
@@ -36,6 +37,18 @@ class PlaceLowering {
         return tree instanceof MethodInvocationTree
                 ? itemPlace(tree, scope)
                 : field(tree, scope).map(Expression.class::cast);
+    }
+
+    static boolean isFieldOfOwner(VariableElement variable, Scope scope) {
+        return variable.getKind().isField()
+               && !variable.getModifiers().contains(Modifier.STATIC)
+               && variable.getEnclosingElement() instanceof TypeElement owner
+               && owner.getQualifiedName().contentEquals(scope.owner().getQualifiedName());
+    }
+
+    static boolean isName(Tree tree) {
+        return tree instanceof IdentifierTree
+               || tree instanceof MemberSelectTree member && Javac.isThis(member.getExpression());
     }
 
     private Optional<VariableExpression> field(ExpressionTree tree, Scope scope) {
@@ -88,17 +101,5 @@ class PlaceLowering {
 
     private static boolean isValueOfRef(ExecutableElement method) {
         return Marker.REF_READ.isOn(method, RefFacet.VALUE);
-    }
-
-    private static boolean isFieldOfOwner(VariableElement variable, Scope scope) {
-        return variable.getKind().isField()
-               && !variable.getModifiers().contains(Modifier.STATIC)
-               && variable.getEnclosingElement() instanceof TypeElement owner
-               && owner.getQualifiedName().contentEquals(scope.owner().getQualifiedName());
-    }
-
-    private static boolean isName(ExpressionTree tree) {
-        return tree instanceof IdentifierTree
-               || tree instanceof MemberSelectTree member && Javac.isThis(member.getExpression());
     }
 }
