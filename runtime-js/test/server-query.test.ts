@@ -3,9 +3,11 @@ import { effect, endBatch, signal, startBatch } from "alien-signals";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { TRANSPORT } from "../src/call.ts";
 import { descriptor } from "../src/descriptor.ts";
+import { listen } from "../src/dom.ts";
 import { nonNull } from "../src/errors.ts";
 import { ownerOf } from "../src/list-state.ts";
-import type { PageError } from "../src/page.ts";
+import type { Page, PageError } from "../src/page.ts";
+import { Queue, queued } from "../src/queue.ts";
 import type { Inputs, QueryOptions, ServerQuery } from "../src/server-query.ts";
 import { start } from "../src/start.ts";
 
@@ -56,6 +58,13 @@ async function settle() {
 async function answer(request: number, body: string) {
     answers[request](new Response(body, { status: 200 }));
     await settle();
+}
+
+function fire(html: string, event: string, handler: () => void) {
+    const element = document.createElement("div");
+    element.innerHTML = html;
+    listen(element.firstElementChild!, event, handler, false);
+    element.firstElementChild!.dispatchEvent(new Event(event));
 }
 
 const value = (json: string) => `{"results":[{"value":${json}}]}`;
@@ -457,6 +466,82 @@ describe("debounce", () => {
         expect(fetch).not.toHaveBeenCalled();
         await vi.advanceTimersByTimeAsync(100);
         expect(sent()).toEqual([{ text: "br" }]);
+    });
+
+    test("does not delay a change that a choice makes, which takes the text that waits", async () => {
+        const text = signal("m");
+        const open = signal(false);
+        found(() => ({ text: text(), open: open() }), `{"value":null}`, { debounce: 300 });
+
+        fire(`<input type="text">`, "input", () => text("mi"));
+        await vi.advanceTimersByTimeAsync(200);
+        expect(fetch).not.toHaveBeenCalled();
+
+        fire(`<button></button>`, "click", () => open(true));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(sent()).toEqual([{ text: "mi", open: true }]);
+
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    test("does not delay a choice in the task that also changed the text", async () => {
+        const text = signal("m");
+        const open = signal(false);
+        found(() => ({ text: text(), open: open() }), `{"value":null}`, { debounce: 300 });
+
+        fire(`<input type="text">`, "input", () => text("mi"));
+        fire(`<button></button>`, "click", () => open(true));
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(sent()).toEqual([{ text: "mi", open: true }]);
+    });
+
+    test("delays the text after a choice again", async () => {
+        const text = signal("m");
+        found(() => ({ text: text() }), `{"value":null}`, { debounce: 300 });
+
+        fire(`<button></button>`, "click", () => text(""));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(sent()).toEqual([{ text: "" }]);
+
+        fire(`<input type="text">`, "input", () => text("b"));
+        await vi.advanceTimersByTimeAsync(299);
+        expect(fetch).toHaveBeenCalledOnce();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(sent()).toEqual([{ text: "" }, { text: "b" }]);
+    });
+
+    test("keeps the wait when a choice changes no input of the query", async () => {
+        const text = signal("m");
+        const other = signal(0);
+        found(() => ({ text: text() }), `{"value":null}`, { debounce: 300 });
+
+        fire(`<input type="text">`, "input", () => text("mi"));
+        fire(`<button></button>`, "click", () => other(1));
+        await vi.advanceTimersByTimeAsync(299);
+        expect(fetch).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(1);
+        expect(sent()).toEqual([{ text: "mi" }]);
+    });
+
+    test("does not delay a change that a queued handler makes for a choice, but delays its change after an answer", async () => {
+        const open = signal(0);
+        found(() => ({ open: open() }), `{"value":null}`, { debounce: 300 });
+        const handler = queued(new Queue(), { fail: vi.fn() } as unknown as Page)(null, async () => {
+            open(1);
+            await Promise.resolve();
+            open(2);
+        });
+
+        fire(`<button></button>`, "click", handler);
+        await vi.advanceTimersByTimeAsync(0);
+        const first = sent();
+        await vi.advanceTimersByTimeAsync(300);
+
+        expect(first).toEqual([{ open: 1 }]);
+        expect(sent()).toEqual([{ open: 1 }, { open: 2 }]);
     });
 
     test("does not delay the end of a request when the query is disabled", async () => {

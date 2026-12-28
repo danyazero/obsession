@@ -1,3 +1,4 @@
+import { during, isChoosing } from "./choice.ts";
 import { JavaException } from "./errors.ts";
 import type { Page } from "./page.ts";
 import { HandlerStatus } from "./status.ts";
@@ -37,10 +38,11 @@ export function queued(queue: Queue, page: Page): Queued {
 
     const call = <A extends unknown[]>(status: HandlerStatus | null, handler: (...args: A) => Promise<unknown>) =>
         (...args: A): Promise<void> => {
+            const choice = isChoosing();
             status?.enter();
             return queue.run(() => {
                 status?.clear();
-                return handler(...args);
+                return during(choice, () => handler(...args));
             })
                 .then(() => {}, (error: unknown) => {
                     if (error instanceof JavaException) status?.fail(error);

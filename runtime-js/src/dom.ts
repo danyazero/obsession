@@ -1,4 +1,5 @@
 import { addEventListener } from "dom-expressions/src/client.js";
+import {during, isChoice} from "./choice.ts";
 import {safeUrl} from "./escape.ts";
 import type {Dispose} from "./scope.ts";
 
@@ -7,14 +8,15 @@ export { delegateEvents, template } from "dom-expressions/src/client.js";
 export function listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean): Dispose {
     const node = element as unknown as Record<string, unknown>;
     const key = `$$${name}`;
+    const listener = (event: Event) => during(isChoice(event), () => handler(event));
     let disposed = false;
-    addEventListener(element, name, handler, delegated);
+    addEventListener(element, name, listener, delegated);
     return () => {
         if (disposed) return;
         disposed = true;
         if (!delegated) {
-            element.removeEventListener(name, handler);
-        } else if (node[key] === handler) {
+            element.removeEventListener(name, listener);
+        } else if (node[key] === listener) {
             delete node[key];
         }
     };

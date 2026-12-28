@@ -1,5 +1,6 @@
 import { endBatch, signal, startBatch } from "alien-signals";
 import { call, run } from "./call.ts";
+import { isChoosing } from "./choice.ts";
 import { JavaException } from "./errors.ts";
 import { writeJson } from "./json.ts";
 import { listState } from "./list-state.ts";
@@ -39,6 +40,7 @@ export class ServerQuery {
     private busy = false;
     private scheduled = false;
     private forced = false;
+    private chosen = false;
     private stopped = false;
     private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -87,6 +89,7 @@ export class ServerQuery {
     }
 
     private schedule(): void {
+        this.chosen ||= isChoosing();
         if (this.scheduled) return;
 
         this.scheduled = true;
@@ -99,7 +102,9 @@ export class ServerQuery {
     private settle(): void {
         clearTimeout(this.timer);
         const { debounce } = this.options;
-        if (debounce === undefined || this.forced || "disabled" in untracked(() => this.read())) this.update();
+        const atOnce = this.forced || this.chosen;
+        this.chosen = false;
+        if (debounce === undefined || atOnce || "disabled" in untracked(() => this.read())) this.update();
         else this.timer = setTimeout(() => this.update(), debounce);
     }
 
