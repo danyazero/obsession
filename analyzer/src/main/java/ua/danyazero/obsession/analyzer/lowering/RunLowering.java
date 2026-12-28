@@ -10,6 +10,7 @@ import com.sun.source.tree.Tree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import ua.danyazero.obsession.analyzer.Javac;
@@ -63,21 +64,31 @@ class RunLowering {
                 .orElse(Expression.ERROR);
     }
 
+    Optional<List<RunArgument>> arguments(CopiedAction copy, Scope scope) {
+        var arguments = new ArrayList<RunArgument>();
+        for (var argument : copy.action().arguments()) {
+            var read = copy.reads().get(argument.key());
+            var value = values.lower(read.getLeaf(), scope.at(read.getParentPath()));
+            if (value.isError()) return Optional.empty();
+
+            var browserOnly = browserOnly(value);
+            if (browserOnly.isPresent()) {
+                diagnostics.error(read, browserOnly.get(), argument.key());
+                return Optional.empty();
+            }
+
+            arguments.add(new RunArgument(argument.key(), value));
+        }
+
+        return Optional.of(arguments);
+    }
+
     private Expression run(TreePath statement, CopiedAction copy, Scope scope) {
         var action = copy.action();
         scope.owner().addAction(action);
 
-        var arguments = new ArrayList<RunArgument>();
-        for (var argument : action.arguments()) {
-            var read = copy.reads().get(argument.key());
-            var value = values.lower(read.getLeaf(), scope.at(read.getParentPath()));
-            if (value.isError()) return Expression.ERROR;
-
-            var browserOnly = browserOnly(value);
-            if (browserOnly.isPresent()) return diagnostics.error(read, browserOnly.get(), argument.key());
-
-            arguments.add(new RunArgument(argument.key(), value));
-        }
+        var arguments = arguments(copy, scope);
+        if (arguments.isEmpty()) return Expression.ERROR;
 
         var writes = new ArrayList<RunWrite>();
         if (action.result() instanceof ActionResult.Written(var key)) {
@@ -92,7 +103,7 @@ class RunLowering {
                 action.name(),
                 (int) javac.offsetOf(statement),
                 0,
-                arguments,
+                arguments.get(),
                 writes,
                 action.result() == ActionResult.VALUE,
                 javac.positionOf(statement)

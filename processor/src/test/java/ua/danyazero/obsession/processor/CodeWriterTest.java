@@ -2359,6 +2359,38 @@ public class CodeWriterTest {
     }
 
     @Test
+    void query_runsInTheRendererOfItsComponent_andInTheBrowser_withTheSameAction() throws IOException {
+        var processor = new ObsessionProcessor();
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.query.Query;
+                interface Stock { int left(String shop, long id); }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State String shop = "main";
+                    public ReactiveView render() { return div(new Product(shop, 7)); }
+                }
+                class Product implements ReactiveComponent {
+                    String shop;
+                    long id;
+                    final Query<Integer> left = Query.of((Stock stock) -> stock.left(shop, id));
+                    Product(String shop, long id) { this.shop = shop; this.id = id; }
+                    public ReactiveView render() { return div(Text.of("x")); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var actions = result.generatedSource("Product$$Actions").orElseThrow();
+        var action = actions.substring(actions.indexOf("left$"), actions.indexOf("\", Product$$Actions::"));
+        var renderer = result.generatedSource("Product$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("ctx.query(\"Product.left\", self.left, () -> Product$$Actions." + action
+                + "(ctx.dependency(Stock.class), self.shop, self.id));"), renderer);
+        var hash = processor.getLinks().get("Home").idOf("Product");
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("const query$left = u.query(\"left\", \"" + hash + "\", \"" + action
+                + "\", () => ({ shop: p.shop(), id: p.id() }));"), bundle);
+    }
+
+    @Test
     void componentWithoutAPage_getsItsActionsClass_andACompilationWithoutServerHandlers_writesNoActionIndex() {
         var withActions = Compilation.run(processor, HEADER + """
                 interface Notes { void clear(); }

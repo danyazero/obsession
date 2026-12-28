@@ -36,6 +36,7 @@ public class ComponentLowering {
     private final ValueLowering values;
     private final LocalLowering locals;
     private final LoaderLowering loaders;
+    private final QueryLowering queries;
     private final ComponentChecks checks;
     private final PageLowering pages;
     private final Styles styles;
@@ -59,6 +60,7 @@ public class ComponentLowering {
         this.names = new NameChecks(javac, diagnostics);
         this.locals = new LocalLowering(javac, values, diagnostics);
         this.loaders = new LoaderLowering(javac, constructors, diagnostics);
+        this.queries = new QueryLowering(javac, names, values, diagnostics);
         this.checks = new ComponentChecks(javac, constructors, diagnostics);
         this.pages = new PageLowering(javac, diagnostics);
     }
@@ -86,6 +88,8 @@ public class ComponentLowering {
     private ComponentBlueprint lowerComponent(TypeElement type, Owner unit) {
         var view = viewOf(type, unit);
 
+        var queries = this.queries.lower(type, unit);
+
         checks.reportComponent(type);
 
         return new ComponentBlueprint(
@@ -99,7 +103,7 @@ public class ComponentLowering {
                 propsOf(type, unit),
                 constructors.of(type),
                 loaders.lower(type),
-                List.of(),
+                queries,
                 styles.rulesOf(unit.getQualifiedName()),
                 view
         );

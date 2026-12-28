@@ -651,7 +651,17 @@ public enum ErrorCode {
 
     HEAD_COMPONENT_HANDLER(
             "Head component '%s' has the handler '%s'. The head has no events, so a head component has no handler. "
-            + "Remove the handler.");
+            + "Remove the handler."),
+
+    QUERY_CHAIN(
+            "Query '%s' is not one chain that starts with Query.of(...) in the declaration of the field. The "
+            + "compiler reads the query from its declaration only. Write it there, for example "
+            + "Query.of((ProductService products) -> products.find(text))."),
+
+    QUERY_LAMBDA(
+            "Query '%s' needs a lambda whose body is one expression that uses the parameters of the lambda, for "
+            + "example Query.of((ProductService products) -> products.find(text)). The server runs this "
+            + "expression, and its parameters are services of the server. Put longer code into a method of a service.");
 
 
     ErrorCode(String template) {

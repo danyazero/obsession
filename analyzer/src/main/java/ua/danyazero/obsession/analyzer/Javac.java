@@ -405,6 +405,10 @@ public class Javac {
                 && isReactiveEach(owner.asType());
     }
 
+    public boolean isQuery(TypeMirror type) {
+        return isAssignable(type, "ua.danyazero.obsession.api.query.Query");
+    }
+
     public boolean isRef(TypeMirror type) {
         return isAssignable(type, REF);
     }
