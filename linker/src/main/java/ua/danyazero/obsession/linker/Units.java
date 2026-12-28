@@ -84,11 +84,19 @@ public class Units {
                 .anyMatch(StatusExpression.class::isInstance);
     }
 
-    public static List<VariableExpression> fieldReadsOf(Expression expression) {
+    public static List<VariableExpression> fieldReadsOf(Unit unit) {
+        var expressions = new ArrayList<Expression>();
+        expressions.add(viewOf(unit));
+        if (unit instanceof ComponentUnit component) {
+            component.blueprint().queries().forEach(it -> expressions.addAll(it.expressions()));
+        }
+
         var reads = new ArrayList<VariableExpression>();
-        for (var node : nodesOf(expression)) {
-            if (node instanceof VariableExpression variable && variable.kind() == VariableKind.FIELD) {
-                reads.add(variable);
+        for (var expression : expressions) {
+            for (var node : nodesOf(expression)) {
+                if (node instanceof VariableExpression variable && variable.kind() == VariableKind.FIELD) {
+                    reads.add(variable);
+                }
             }
         }
 

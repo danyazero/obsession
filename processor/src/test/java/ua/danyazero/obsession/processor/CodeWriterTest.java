@@ -2372,7 +2372,7 @@ public class CodeWriterTest {
                 class Product implements ReactiveComponent {
                     String shop;
                     long id;
-                    final Query<Integer> left = Query.of((Stock stock) -> stock.left(shop, id));
+                    final Query<Integer> left = Query.of((Stock stock) -> stock.left(shop, id)).debounce("300ms").enabled(() -> id > 0);
                     Product(String shop, long id) { this.shop = shop; this.id = id; }
                     public ReactiveView render() { return div(Text.of("x")); }
                 }
@@ -2382,12 +2382,12 @@ public class CodeWriterTest {
         var actions = result.generatedSource("Product$$Actions").orElseThrow();
         var action = actions.substring(actions.indexOf("left$"), actions.indexOf("\", Product$$Actions::"));
         var renderer = result.generatedSource("Product$$Renderer").orElseThrow();
-        assertTrue(renderer.contains("ctx.query(\"Product.left\", self.left, () -> Product$$Actions." + action
+        assertTrue(renderer.contains("ctx.query(\"Product.left\", self.left, () -> self.id > 0, () -> Product$$Actions." + action
                 + "(ctx.dependency(Stock.class), self.shop, self.id));"), renderer);
         var hash = processor.getLinks().get("Home").idOf("Product");
         var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
         assertTrue(bundle.contains("const query$left = u.query(\"left\", \"" + hash + "\", \"" + action
-                + "\", () => ({ shop: p.shop(), id: p.id() }));"), bundle);
+                + "\", () => ({ shop: p.shop(), id: p.id() }), { debounce: 300, enabled: () => p.id() > 0 });"), bundle);
     }
 
     @Test

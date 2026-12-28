@@ -3,7 +3,9 @@ package ua.danyazero.obsession.analyzer.lowering;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.FieldSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import ua.danyazero.obsession.analyzer.Lowerings;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.QueryField;
@@ -17,6 +19,7 @@ import ua.danyazero.obsession.blueprint.action.CodePart.Text;
 import ua.danyazero.obsession.blueprint.action.CodePart.Variable;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.NonNull;
 import ua.danyazero.obsession.blueprint.expression.RefRead;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
@@ -86,6 +89,37 @@ public class QueryLoweringTest {
         assertEquals(TypeRef.reactiveList(STRING), queryOf(lowered).type());
     }
 
+    @ParameterizedTest
+    @CsvSource({"'\"300ms\"', 300", "'\"2s\"', 2000", "PAUSE, 250", "'\"999999s\"', 999999000"})
+    void debounce_isAConstantInMilliseconds(String pause, int millis) throws Exception {
+        var lowered = lower("static final String PAUSE = \"250ms\"; final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).debounce(" + pause + ");");
+
+        assertEquals(millis, queryOf(lowered).debounceMillis());
+        assertNull(queryOf(lowered).enabled());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {".enabled(() -> open).debounce(\"1s\")", ".debounce(\"1s\").enabled(() -> open)"})
+    void enabled_isAValueOfTheComponent_andTheOrderOfTheSettingsIsFree(String settings) throws Exception {
+        var lowered = lower("@State boolean open; final Query<ReactiveList<String>> found = Query.of((Repo<String> repo) -> ReactiveList.copyOf(repo.all()))" + settings + ";");
+
+        var query = queryOf(lowered);
+        assertEquals(1000, query.debounceMillis());
+        assertEquals(VariableKind.STATE, assertInstanceOf(VariableExpression.class, query.enabled()).kind());
+        assertEquals(TypeRef.reactiveList(STRING), query.type());
+        assertEquals(List.of(), query.arguments());
+        assertEquals(List.of("open"), LoweredUnits.componentOf(lowered).state().stream().map(StateField::name).toList());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void enabledThatIsABoxedBoolean_isCheckedForNull() throws Exception {
+        var lowered = lower("@State Boolean open; final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).enabled(() -> open);");
+
+        assertInstanceOf(NonNull.class, queryOf(lowered).enabled());
+    }
+
     static List<Arguments> rejected = List.of(
             argumentSet("not final", "Query<String> found = Query.of((Repo<String> repo) -> repo.one());", ErrorCode.QUERY_FIELD_MODIFIERS),
             argumentSet("static", "static final Query<String> found = Query.of((Repo<String> repo) -> repo.one());", ErrorCode.QUERY_FIELD_MODIFIERS),
@@ -103,6 +137,16 @@ public class QueryLoweringTest {
             argumentSet("method of the component", "String name() { return null; } final Query<String> found = Query.of((Repo<String> repo) -> repo.save(name()));", ErrorCode.STMT_RUN_INSTANCE_METHOD),
             argumentSet("assignment as the whole body", "@State String text; final Query<String> found = Query.of((Repo<String> repo) -> text = repo.one());", ErrorCode.STMT_RUN_OUTER_ASSIGNMENT),
             argumentSet("compound assignment as the whole body", "@State String text; final Query<String> found = Query.of((Repo<String> repo) -> text += repo.one());", ErrorCode.STMT_RUN_OUTER_ASSIGNMENT),
+            argumentSet("debounce two times", "final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).debounce(\"1s\").debounce(\"2s\");", ErrorCode.QUERY_CHAIN),
+            argumentSet("own method with the annotation of the framework", "final Query<String> found = make((Repo<String> repo) -> repo.one()); @QueryStep(QueryStep.Kind.OF) static <A, V> Query<V> make(QueryCall<A, V> call) { return null; }", ErrorCode.QUERY_CHAIN),
+            argumentSet("settings of a helper", "final Query<String> found = make().debounce(\"1s\"); static Query<String> make() { return null; }", ErrorCode.QUERY_CHAIN),
+            argumentSet("debounce without a unit", "final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).debounce(\"300\");", ErrorCode.QUERY_DEBOUNCE),
+            argumentSet("debounce that is too long", "final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).debounce(\"1000000s\");", ErrorCode.QUERY_DEBOUNCE),
+            argumentSet("debounce from state", "@State String pause; final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).debounce(pause);", ErrorCode.QUERY_DEBOUNCE),
+            argumentSet("null debounce", "final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).debounce(null);", ErrorCode.QUERY_DEBOUNCE),
+            argumentSet("enabled with a block", "final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).enabled(() -> { return true; });", ErrorCode.QUERY_LAMBDA),
+            argumentSet("enabled with a method reference", "boolean open() { return true; } final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).enabled(this::open);", ErrorCode.QUERY_LAMBDA),
+            argumentSet("enabled that changes state", "@State boolean open; final Query<String> found = Query.of((Repo<String> repo) -> repo.one()).enabled(() -> open = true);", ErrorCode.VALUE_WRITE_OUTSIDE_HANDLER),
             argumentSet("change of a list", "@State ReactiveList<String> tasks; final Query<Boolean> found = Query.of((Repo<String> repo) -> tasks.add(repo.one()));", ErrorCode.STMT_RUN_BROWSER_CHANGE)
     );
 
@@ -183,7 +227,7 @@ public class QueryLoweringTest {
                 import ua.danyazero.obsession.api.component.*;
                 import ua.danyazero.obsession.api.elements.*;
                 import ua.danyazero.obsession.api.list.*;
-                import ua.danyazero.obsession.api.query.Query;
+                import ua.danyazero.obsession.api.query.*;
                 import ua.danyazero.obsession.api.view.*;
 
                 record Item(long id, String title) { }

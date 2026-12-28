@@ -2,7 +2,6 @@ package ua.danyazero.obsession.analyzer.lowering;
 
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.LambdaExpressionTree;
-import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
 import ua.danyazero.obsession.analyzer.Constructors;
@@ -14,9 +13,10 @@ import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.QueryField;
 import ua.danyazero.obsession.blueprint.action.ActionVariable;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.type.TypeRef;
 
-import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
@@ -26,18 +26,23 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 class QueryLowering {
+
+    private static final Pattern PAUSE = Pattern.compile("(\\d{1,6})(ms|s)");
 
     private final Javac javac;
     private final NameChecks names;
     private final RunLowering runs;
+    private final ValueLowering values;
     private final Constructors constructors;
     private final Diagnostics diagnostics;
 
     QueryLowering(Javac javac, NameChecks names, ValueLowering values, Constructors constructors, Diagnostics diagnostics) {
         this.javac = javac;
         this.names = names;
+        this.values = values;
         this.constructors = constructors;
         this.diagnostics = diagnostics;
         this.runs = new RunLowering(javac, values, diagnostics);
@@ -61,23 +66,36 @@ class QueryLowering {
         if (names.reportUnresolved(path)) return Optional.empty();
 
         var made = new TreePath(path, declaration.getInitializer());
-        if (!(made.getLeaf() instanceof MethodInvocationTree of) || !isQueryOf(made)) {
+        var chain = QueryChain.read(javac, made);
+        if (chain.isEmpty()) {
             diagnostics.error(made, ErrorCode.QUERY_CHAIN, name);
             return Optional.empty();
         }
 
-        var argument = new TreePath(made, of.getArguments().getFirst());
-        var scope = lambdaScope(argument, unit);
+        return query(name, chain.get(), unit);
+    }
+
+    private Optional<QueryField> query(String name, QueryChain chain, Owner unit) {
+        var debounce = chain.debounce()
+                .map(it -> pause(name, new Scope(unit, it)))
+                .orElse(Optional.of(0));
+        var enabled = chain.enabled()
+                .map(it -> condition(name, new Scope(unit, it)))
+                .orElse(null);
+
+        var scope = callScope(chain.call(), unit);
         if (scope.isEmpty()) {
-            diagnostics.error(argument, ErrorCode.QUERY_LAMBDA, name);
+            diagnostics.error(chain.call(), ErrorCode.QUERY_LAMBDA, name, "of");
             return Optional.empty();
         }
 
-        return ActionLowering.value(javac, diagnostics, name, scope.get())
-                .flatMap(copy -> query(name, valueTypeOf(made), copy, scope.get()));
+        var copy = ActionLowering.value(javac, diagnostics, name, scope.get());
+        if (copy.isEmpty() || debounce.isEmpty() || enabled != null && enabled.isError()) return Optional.empty();
+
+        return query(name, valueTypeOf(chain.of()), copy.get(), debounce.get(), enabled, scope.get());
     }
 
-    private Optional<QueryField> query(String name, TypeRef type, CopiedAction copy, Scope scope) {
+    private Optional<QueryField> query(String name, TypeRef type, CopiedAction copy, int debounce, Expression enabled, Scope scope) {
         var action = copy.action();
         scope.owner().addAction(action);
 
@@ -87,10 +105,29 @@ class QueryLowering {
                 .toList();
 
         return runs.arguments(copy, scope)
-                .map(it -> new QueryField(name, type, action.name(), dependencies, it, 0, null));
+                .map(it -> new QueryField(name, type, action.name(), dependencies, it, debounce, enabled));
     }
 
-    private Optional<Scope> lambdaScope(TreePath argument, Owner unit) {
+    private Optional<Integer> pause(String name, Scope scope) {
+        var argument = values.lower(scope.path().getLeaf(), scope.at(scope.path().getParentPath()));
+        if (argument.isError()) return Optional.empty();
+
+        if (argument instanceof LiteralExpression literal && literal.value() instanceof String text) {
+            var pause = PAUSE.matcher(text);
+            if (pause.matches()) return Optional.of(Integer.parseInt(pause.group(1)) * (pause.group(2).equals("s") ? 1000 : 1));
+        }
+        diagnostics.error(scope.path(), ErrorCode.QUERY_DEBOUNCE, name, scope.path().getLeaf());
+
+        return Optional.empty();
+    }
+
+    private Expression condition(String name, Scope scope) {
+        return scope.path().getLeaf() instanceof LambdaExpressionTree lambda && lambda.getBody() instanceof ExpressionTree body
+                ? values.lowerUnboxed(body, scope)
+                : diagnostics.error(scope.path(), ErrorCode.QUERY_LAMBDA, name, "enabled");
+    }
+
+    private Optional<Scope> callScope(TreePath argument, Owner unit) {
         if (!(argument.getLeaf() instanceof LambdaExpressionTree lambda) || !(lambda.getBody() instanceof ExpressionTree body)) {
             return Optional.empty();
         }
@@ -125,12 +162,6 @@ class QueryLowering {
         diagnostics.error(javac.pathOf(field), code, arguments);
 
         return true;
-    }
-
-    private boolean isQueryOf(TreePath call) {
-        return javac.elementOf(call) instanceof ExecutableElement method
-               && method.getModifiers().contains(Modifier.STATIC)
-               && javac.isQuery(method.getEnclosingElement().asType());
     }
 
     private static String erasedName(TypeRef type) {

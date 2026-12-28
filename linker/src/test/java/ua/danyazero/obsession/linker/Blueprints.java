@@ -73,10 +73,14 @@ public final class Blueprints {
     }
 
     public static ComponentUnit querying(String name, Expression... children) {
+        return queryingWhen(name, null, children);
+    }
+
+    public static ComponentUnit queryingWhen(String name, Expression enabled, Expression... children) {
         var simple = name.substring(name.lastIndexOf('.') + 1);
 
         return new ComponentUnit(new ComponentBlueprint(name, simple, simple + ".java", false, null, null, List.of(),
-                List.of(), List.of(), List.of(), List.of(new QueryField("found", TypeRef.declared("java.lang", "String"), "found$k3f9a", List.of("app.TaskService"), List.of(), 0, null)), List.of(), div(children)));
+                List.of(), List.of(), List.of(), List.of(new QueryField("found", TypeRef.declared("java.lang", "String"), "found$k3f9a", List.of("app.TaskService"), List.of(), 0, enabled)), List.of(), div(children)));
     }
 
     public static ElementNode title(String text, int line) {

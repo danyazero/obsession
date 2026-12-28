@@ -466,6 +466,15 @@ public class InlineStageTest {
     }
 
     @Test
+    void fieldThatTheConditionOfAQueryReads_isReported() {
+        inline("app.Home",
+                component("app.Home", ref("app.Search", 5)),
+                queryingWhen("app.Search", field("ready"), text(lit("a"))));
+
+        assertEquals(List.of(List.of("app.Search", "ready")), args());
+    }
+
+    @Test
     void fieldReadsOfAComponentWithState_areReported_inTheOrderOfTheView() {
         inline("app.Home",
                 component("app.Home", ref("app.Counter", 5)),

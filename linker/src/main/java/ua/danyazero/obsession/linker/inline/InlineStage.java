@@ -46,7 +46,7 @@ public class InlineStage {
         var inlinable = new HashSet<String>();
 
         for (var unit : closure.units().values()) {
-            var reads = Units.fieldReadsOf(viewOf(unit));
+            var reads = Units.fieldReadsOf(unit);
             reportFields(unit, reads, diagnostics);
 
             if (!isBoundary(unit) && reads.isEmpty()) {

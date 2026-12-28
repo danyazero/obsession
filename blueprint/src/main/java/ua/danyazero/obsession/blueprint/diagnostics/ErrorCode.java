@@ -573,8 +573,8 @@ public enum ErrorCode {
             + "with a Query, which the browser can also run."),
 
     LINK_FIELD_WITHOUT_STATE(
-            "Component '%s' reads the field '%s' in its view, and the field has no @State. A view may read "
-            + "only @State fields, props, and constants. Add @State to the field."),
+            "Component '%s' reads the field '%s' in its view or in enabled of a query, and the field has no "
+            + "@State. These may read only @State fields, props, and constants. Add @State to the field."),
 
     GEN_CSS_CLASS_CONFLICT(
             "Components '%s' and '%s' give the class '%s' two different rules: %s and %s. A class name is a "
@@ -665,12 +665,19 @@ public enum ErrorCode {
     QUERY_CHAIN(
             "Query '%s' is not one chain that starts with Query.of(...) in the declaration of the field. The "
             + "compiler reads the query from its declaration only. Write it there, for example "
-            + "Query.of((ProductService products) -> products.find(text))."),
+            + "Query.of((ProductService products) -> products.find(text)). After it, write debounce and enabled, "
+            + "each at most one time."),
 
     QUERY_LAMBDA(
-            "Query '%s' needs a lambda whose body is one expression that uses the parameters of the lambda, for "
-            + "example Query.of((ProductService products) -> products.find(text)). The server runs this "
-            + "expression, and its parameters are services of the server. Put longer code into a method of a service."),
+            "The argument of %2$s in the query '%1$s' must be a lambda whose body is one expression. The server runs "
+            + "the lambda of of, and its parameters are the services that it uses, for example "
+            + "Query.of((ProductService products) -> products.find(text)). The lambda of enabled has no parameters, "
+            + "for example enabled(() -> text.length() > 2). Put longer code into a method of a service."),
+
+    QUERY_DEBOUNCE(
+            "Query '%s' has the debounce %s, which is not a constant pause. The compiler writes the pause into the "
+            + "code for the browser. Write a whole number of at most six digits with ms or s, for example "
+            + "debounce(\"300ms\")."),
 
     QUERY_STATIC_COMPONENT(
             "Component '%s' has the query '%s', but it is not a ReactiveComponent. A query runs again when state "
