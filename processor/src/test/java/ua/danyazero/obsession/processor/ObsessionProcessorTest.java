@@ -25,6 +25,17 @@ public class ObsessionProcessorTest {
             import ua.danyazero.obsession.api.view.*;
             """;
 
+    private static final String SAVER = HEADER + """
+            import ua.danyazero.obsession.api.query.Query;
+            record Draft(String title, int count) { }
+            interface Saver { String save(String text); String save(Draft draft); }
+            class Editor implements ReactiveComponent {
+                @State String text;
+                %s
+                public ReactiveView render() { return div(a -> a.onClick(this::go), Text.of(text)); }
+            }
+            """;
+
     private static final String ROW = """
             class Row implements StaticComponent {
                 public StaticView render() { return StaticElements.p(Text.of("row")); }
@@ -332,6 +343,37 @@ public class ObsessionProcessorTest {
                 """.formatted(methods));
 
         assertTrue(result.errors().stream().noneMatch(it -> it.startsWith("OBS-NAME-UNRESOLVED")), result.errors().toString());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "void go(Saver saver) { text = saver.save(); } | saver.save | save(java.lang.String), save(Draft)",
+            "void go(Saver saver) { saver.save(text, text); } | saver.save | save(java.lang.String), save(Draft)",
+            "void go(Saver saver) { saver.save(1); } | saver.save | save(java.lang.String), save(Draft)",
+            "void go(Saver saver) { keep(saver); } void keep(Saver other) { other.save(); } | other.save | save(java.lang.String), save(Draft)",
+            "void go(Saver saver) { saver.save(new Draft(text)); } | new Draft(text) | Draft(java.lang.String,int)",
+            "void go() { text = text.substring(); } | text.substring | substring(int), substring(int,int)",
+            "void go() { } final Query<String> found = Query.of((Saver saver) -> saver.save()); | saver.save | save(java.lang.String), save(Draft)",
+            "void go() { } final Query<String> found = Query.of((Saver saver) -> saver.save(new Draft(text))); | new Draft(text) | Draft(java.lang.String,int)"
+    })
+    void callWithWrongArguments_isAnErrorOfTheComponent_andNoClassIsGenerated(String members, String call, String declarations) {
+        var result = Compilation.run(processor, SAVER.formatted(members));
+
+        assertEquals(List.of("OBS-NAME-ARGUMENTS-MISMATCH: '" + call + "' cannot be called with these arguments. Its declarations are ["
+                             + declarations + "]. Give each parameter a value of its type."), result.errors());
+        assertEquals(Set.of("Editor"), processor.getPoisoned());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "void go(Saver saver) { var x = saver.generated(); text = x == null ? \"a\" : \"b\"; }",
+            "void go() { } final Query<String> found = Query.of((Saver saver) -> saver.generated());"
+    })
+    void unknownMethodOfAServerObject_thatGivesTheTypeOfTheResult_isReported(String members) {
+        var result = Compilation.run(processor, SAVER.formatted(members));
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-NAME-UNRESOLVED: 'saver.generated' cannot be found."), result.errors().toString());
     }
 
     @Test

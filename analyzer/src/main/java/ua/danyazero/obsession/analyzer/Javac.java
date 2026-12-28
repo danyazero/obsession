@@ -12,6 +12,7 @@ import ua.danyazero.obsession.blueprint.type.WildcardBound;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import javax.lang.model.element.*;
@@ -99,6 +100,13 @@ public class Javac {
 
     public Element elementOf(TreePath path) {
         return trees.getElement(path);
+    }
+
+    public List<ExecutableElement> methodsOf(TypeMirror type, Name name) {
+        return typeOf(type).stream()
+                .flatMap(it -> ElementFilter.methodsIn(elements.getAllMembers(it)).stream())
+                .filter(it -> it.getSimpleName().equals(name))
+                .toList();
     }
 
     public ExecutableElement methodOf(Scope scope) {

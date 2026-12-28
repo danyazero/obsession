@@ -28,6 +28,7 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
     private final Javac javac;
     private final String source;
     private final String packageName;
+    private final NameChecks nameChecks;
     private final Diagnostics diagnostics;
     private final Set<? extends Element> dependencies;
 
@@ -45,6 +46,7 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
         this.source = javac.sourceOf(scope.path());
         var unit = scope.path().getCompilationUnit().getPackageName();
         this.packageName = unit == null ? "" : unit.toString();
+        this.nameChecks = new NameChecks(javac, diagnostics);
     }
 
     static Optional<CopiedAction> lower(Javac javac, Diagnostics diagnostics, String name, Scope scope) {
@@ -55,7 +57,7 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
         var action = switch (statement.getLeaf()) {
             case VariableTree declaration when declaration.getInitializer() != null
                                                && javac.elementOf(statement) instanceof VariableElement local ->
-                    copy.written(name, position, local, List.of(new TreePath(statement, declaration.getInitializer())));
+                    copy.declared(name, position, local, new TreePath(statement, declaration.getInitializer()));
             case ExpressionStatementTree expression ->
                     copy.expression(name, position, new TreePath(statement, expression.getExpression()));
             case ExpressionTree ignored -> copy.expression(name, position, statement);
@@ -69,6 +71,7 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
     static Optional<CopiedAction> value(Javac javac, Diagnostics diagnostics, String name, Scope scope) {
         var copy = new ActionLowering(javac, diagnostics, scope);
         var type = javac.typeOf(scope);
+        if (new NameChecks(javac, diagnostics).reportUntyped(scope.path())) return Optional.empty();
         if (copy.code(List.of(scope.path())) || copy.inaccessibleType(scope.path(), type)) return Optional.empty();
 
         var action = copy.action(name, javac.positionOf(scope.path()), javac.typeRefOf(type), ActionResult.VALUE);
@@ -188,6 +191,12 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
         if (target.isPresent()) return written(name, position, target.get(), code);
 
         return code(code) ? Optional.empty() : Optional.of(action(name, position, null, ActionResult.NONE));
+    }
+
+    private Optional<Action> declared(String name, Position position, VariableElement local, TreePath value) {
+        if (nameChecks.reportUntyped(value)) return Optional.empty();
+
+        return written(name, position, local, List.of(value));
     }
 
     private Optional<Action> written(String name, Position position, VariableElement variable, List<TreePath> code) {
