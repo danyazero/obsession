@@ -24,6 +24,10 @@ public final class JsNames {
         return "status$" + requireJava(handler);
     }
 
+    public static String query(String field) {
+        return "query$" + requireJava(field);
+    }
+
     public static String element(Address address) {
         return "e" + address.value();
     }

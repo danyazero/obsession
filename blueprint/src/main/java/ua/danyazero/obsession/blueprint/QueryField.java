@@ -3,6 +3,7 @@ package ua.danyazero.obsession.blueprint;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.type.TypeRef;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
@@ -28,5 +29,13 @@ public record QueryField(
                 throw new IllegalArgumentException("The query " + name + " has the argument " + argument.key() + " two times");
             }
         }
+    }
+
+    public List<Expression> expressions() {
+        var expressions = new ArrayList<Expression>();
+        arguments.forEach(it -> expressions.add(it.value()));
+        if (enabled != null) expressions.add(enabled);
+
+        return expressions;
     }
 }

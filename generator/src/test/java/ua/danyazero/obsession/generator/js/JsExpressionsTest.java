@@ -277,7 +277,14 @@ public class JsExpressionsTest {
             argumentSet("failure of a handler with a type", new FailedWith(StatusOwner.handler("save"), "app.Notes$LimitException", AT),
                     "status$save.failedWith(\"app.Notes$LimitException\")"),
             argumentSet("details of the error of a handler", new DetailsOf(StatusOwner.handler("save"), "app.InvalidException", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT),
-                    "status$save.details(\"app.InvalidException\")")
+                    "status$save.details(\"app.InvalidException\")"),
+            argumentSet("value of a query", new MemberExpression("name", new NonNull(new QueryData("found", AT)), AT), "nonNull(query$found.data()).name"),
+            argumentSet("pending query", new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT), "query$found.status.pending()"),
+            argumentSet("failure of a query with a type", new FailedWith(StatusOwner.query("found"), "app.Notes$LimitException", AT),
+                    "query$found.status.failedWith(\"app.Notes$LimitException\")"),
+            argumentSet("steps over the list of a query", new ListQuery(new NonNull(new QueryData("found", AT)), List.of(ListStage.REVERSED), AT),
+                    "query(nonNull(query$found.data()), [reversed])"),
+            argumentSet("add to the list of a query", new ListAdd(new QueryData("found", AT), literal("a", LiteralKind.STRING), ListEnd.LAST, AT), "query$found.data.add(\"a\")")
     );
 
     @ParameterizedTest
@@ -293,6 +300,9 @@ public class JsExpressionsTest {
             argumentSet("checked list in a field of an item", new NonNull(nums(variable("g", VariableKind.LOOP_ITEM))), "nonNull(field(g$, \"nums\"))"),
             argumentSet("list in a field of a state record", new MemberExpression("tasks", variable("project", VariableKind.STATE), AT),
                     "field(stateOwner($project), \"tasks\")"),
+            argumentSet("list of a query", new QueryData("found", AT), "query$found.data()"),
+            argumentSet("list in a field of the value of a query", new MemberExpression("tasks", new NonNull(new QueryData("project", AT)), AT),
+                    "field(stateOwner(query$project.data), \"tasks\")"),
             argumentSet("list in a field of a local", new MemberExpression("nums", variable("g", VariableKind.LOCAL), AT), "g$.nums"),
             argumentSet("list in a field of a checked local", new MemberExpression("nums", new NonNull(variable("g", VariableKind.LOCAL)), AT), "nonNull(g$).nums")
     );
@@ -315,10 +325,7 @@ public class JsExpressionsTest {
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
             argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), null, AT)),
-            argumentSet("return", new ReturnStatement(AT)),
-            argumentSet("status of a query", new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT)),
-            argumentSet("value of a query", new QueryData("found", AT)),
-            argumentSet("refetch of a query", new QueryRefetch("found", AT))
+            argumentSet("return", new ReturnStatement(AT))
     );
 
     @ParameterizedTest
@@ -357,7 +364,9 @@ public class JsExpressionsTest {
             argumentSet("toggle", assign(variable("open", VariableKind.STATE), new UnaryExpression(UnaryOperator.NOT, variable("open", VariableKind.STATE), AT)), "$open(!$open());"),
             argumentSet("action", RefAction.remove(variable("task", VariableKind.LOOP_ITEM), AT), "task$.remove();"),
             argumentSet("value", read(variable("task", VariableKind.LOOP_ITEM), RefFacet.VALUE), "task$.value();"),
-            argumentSet("clear the error of a handler", new ClearError(StatusOwner.handler("save"), AT), "status$save.clear();")
+            argumentSet("clear the error of a handler", new ClearError(StatusOwner.handler("save"), AT), "status$save.clear();"),
+            argumentSet("clear the error of a query", new ClearError(StatusOwner.query("found"), AT), "query$found.status.clear();"),
+            argumentSet("refetch of a query", new QueryRefetch("found", AT), "query$found.refetch();")
     );
 
     @ParameterizedTest

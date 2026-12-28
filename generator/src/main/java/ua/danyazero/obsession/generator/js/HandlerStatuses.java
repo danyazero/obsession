@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.generator.js;
 
 import ua.danyazero.obsession.blueprint.ExpressionMapper;
+import ua.danyazero.obsession.blueprint.QueryField;
 import ua.danyazero.obsession.blueprint.StatusOwner;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
@@ -15,8 +16,11 @@ final class HandlerStatuses {
 
     private HandlerStatuses() { }
 
-    static Set<String> of(UnitPlan unit) {
+    static Set<String> of(UnitPlan unit, List<QueryField> queries) {
         var names = new LinkedHashSet<String>();
+        for (var query : queries) {
+            query.expressions().forEach(it -> expression(it, names));
+        }
         unit(unit, names);
 
         return names;

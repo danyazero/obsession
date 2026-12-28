@@ -158,15 +158,7 @@ final class JsServerHandler {
     }
 
     private String run(ServerRun run) {
-        var text = new StringBuilder("{ action: " + JsWriter.string(run.action()) + ", args: () => (");
-        if (run.arguments().isEmpty()) {
-            text.append("{}");
-        } else {
-            text.append(run.arguments().stream()
-                    .map(it -> it.key() + ": " + expressions.value(it.value()))
-                    .collect(Collectors.joining(", ", "{ ", " }")));
-        }
-        text.append(")");
+        var text = new StringBuilder("{ action: " + JsWriter.string(run.action()) + ", args: " + expressions.inputs(run.arguments()));
         if (!run.writes().isEmpty()) {
             text.append(run.writes().stream()
                     .map(it -> JsWriter.string(it.key()))

@@ -11,8 +11,9 @@ public final class Props {
 
     private Props() { }
 
-    public static List<PropField> unset(List<PropField> props, Expression view, Set<String> given) {
-        var read = readIn(view);
+    public static List<PropField> unset(List<PropField> props, List<Expression> readers, Set<String> given) {
+        var read = new HashSet<String>();
+        readers.forEach(it -> collect(it, read));
 
         return props.stream()
                 .filter(it -> read.contains(it.name()) && !given.contains(it.name()))

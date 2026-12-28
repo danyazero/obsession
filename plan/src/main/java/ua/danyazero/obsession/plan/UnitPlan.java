@@ -22,7 +22,7 @@ public record UnitPlan(
         if (kind == UnitKind.ITEM && !(roots.size() == 1 && isRow(roots.getFirst()))) {
             throw new IllegalArgumentException("A row has exactly one root, an element or a component, but a row of " + owner + " has " + roots);
         }
-        if (kind ==UnitKind.BRANCH && !(roots.isEmpty() || (roots.size() == 1 && isBranch(roots.getFirst())))) {
+        if (kind == UnitKind.BRANCH && !(roots.isEmpty() || (roots.size() == 1 && isBranch(roots.getFirst())))) {
             throw new IllegalArgumentException("A branch has no root or one root, an element, a component, a slot, a condition or a list, but a branch of " + owner + " has " + roots);
         }
     }

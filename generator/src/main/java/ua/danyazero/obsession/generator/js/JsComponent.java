@@ -59,7 +59,7 @@ public class JsComponent {
         var locals = Locals.of(unit);
         var parts = UnitParts.of(unit);
         var head = "const " + name.function() + " = (u, p, s) => {";
-        if (component.state().isEmpty() && parts.isEmpty()) {
+        if (component.state().isEmpty() && component.queries().isEmpty() && parts.isEmpty()) {
             js.line(head + "};");
             return;
         }
@@ -68,12 +68,15 @@ public class JsComponent {
         for (var field : component.state()) {
             state(js, field);
         }
-        var statuses = HandlerStatuses.of(unit);
+        var statuses = HandlerStatuses.of(unit, component.queries());
         if (ServerRuns.has(unit) || !statuses.isEmpty()) {
             js.line("const queue = u.queue();");
         }
         for (var handler : statuses) {
             js.line("const " + JsNames.status(handler) + " = queue.status(" + JsWriter.string(handler) + ");");
+        }
+        for (var query : component.queries()) {
+            query(js, component, query);
         }
         locals(js, unit);
         elements(js, parts, null, locals);
@@ -365,6 +368,17 @@ public class JsComponent {
         js.line("const " + JsNames.state(field.name()) + " = " + signal + ";");
     }
 
+    private void query(JsWriter js, ComponentBlueprint component, QueryField query) {
+        var options = new StringJoiner(", ", ", { ", " }").setEmptyValue("");
+        if (query.type().isReactiveList()) options.add("list: true");
+        if (query.debounceMillis() > 0) options.add("debounce: " + query.debounceMillis());
+        if (query.enabled() != null) options.add("enabled: () => " + expressions.arrowBody(query.enabled()));
+
+        js.line("const " + JsNames.query(query.name()) + " = u.query(" + JsWriter.string(query.name()) + ", "
+                + JsWriter.string(hashOf(component.qualifiedName())) + ", " + JsWriter.string(query.action()) + ", "
+                + expressions.inputs(query.arguments()) + options + ");");
+    }
+
     private void events(JsWriter js, BoundElement element) {
         for (int i = 0; i < element.events().size(); i++) {
             var event = element.events().get(i);
@@ -472,9 +486,17 @@ public class JsComponent {
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toSet());
 
-        for (var prop : Props.unset(component.props(), component.view(), given)) {
+        for (var prop : Props.unset(component.props(), readersOf(component), given)) {
             props.add(Map.entry(prop.name(), prop.value()));
         }
+    }
+
+    private static List<Expression> readersOf(ComponentBlueprint component) {
+        var readers = new ArrayList<Expression>();
+        readers.add(component.view());
+        component.queries().forEach(it -> readers.addAll(it.expressions()));
+
+        return readers;
     }
 
     private boolean isCallback(String name, String prop) {

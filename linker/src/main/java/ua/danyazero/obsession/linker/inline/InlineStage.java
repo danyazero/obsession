@@ -243,7 +243,7 @@ public class InlineStage {
         var values = valuesOf(kept);
         checkContent(reference, values.keySet(), target);
 
-        var unset = Props.unset(propsOf(target), viewOf(target), values.keySet());
+        var unset = Props.unset(propsOf(target), List.of(viewOf(target)), values.keySet());
         if (!unset.isEmpty() && !callsConstructorOf(target, reference)) {
             reportMissing(reference, unset);
             return kept;

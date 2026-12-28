@@ -82,6 +82,7 @@ final class JsLists {
             case RefRead read when read.facet() == RefFacet.VALUE -> Optional.of(expressions.value(read.ref()));
             case VariableExpression variable when variable.kind() == VariableKind.STATE ->
                     Optional.of(expressions.runtime(RuntimeName.STATE_OWNER) + "(" + JsNames.state(variable.name()) + ")");
+            case QueryData data -> Optional.of(expressions.runtime(RuntimeName.STATE_OWNER) + "(" + JsNames.query(data.query()) + ".data)");
             default -> Optional.empty();
         };
     }

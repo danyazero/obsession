@@ -168,6 +168,72 @@ public class JsComponentTest {
     }
 
     @Test
+    void queries_areMadeAfterTheState_withTheirInputsAndOptions_andTheMarkupReadsThemInEffects() {
+        var text = variable("text", VariableKind.STATE);
+        var enabled = new UnaryExpression(UnaryOperator.NOT, new StatusRead(StatusOwner.handler("save"), StatusFacet.PENDING, AT), AT);
+        var component = component("app.Search", List.of(new StateField("text", TypeRef.declared("java.lang", "String"), null)), List.of(), List.of(
+                new QueryField("found", TASKS, "found$q7c2k", List.of("app.Tasks"), List.of(new RunArgument("text", text), new RunArgument("shop", variable("shop", VariableKind.REACTIVE_PROP))), 300, enabled),
+                query("total", new RunArgument("found", new QueryData("found", AT))),
+                query("all")));
+        var unit = unit("app.Search", bound(List.of(attribute("hidden", "hidden", new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT), AttributeKind.BOOLEAN)),
+                List.of(), new QueryData("total", AT)));
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Search", "k3f9a"), Map.of());
+        var js = new JsWriter();
+
+        printer.function(js, component, UnitName.of("k3f9a"), unit);
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const $text = signal(s.text);
+                  const queue = u.queue();
+                  const status$save = queue.status("save");
+                  const query$found = u.query("found", "k3f9a", "found$q7c2k", () => ({ text: $text(), shop: p.shop() }), { list: true, debounce: 300, enabled: () => !status$save.pending() });
+                  const query$total = u.query("total", "k3f9a", "total$q7c2k", () => ({ found: query$found.data() }));
+                  const query$all = u.query("all", "k3f9a", "all$q7c2k", () => ({}));
+                  const e0 = u.el[0];
+                  u.effect(() => property(e0, "hidden", query$found.status.pending()));
+                  u.effect(() => text(e0, query$total.data()));
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void componentWithOnlyAQuery_hasAFunctionThatMakesIt() {
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Search", "k3f9a"), Map.of());
+        var js = new JsWriter();
+
+        printer.function(js, component("app.Search", List.of(), List.of(), List.of(query("all"))), UnitName.of("k3f9a"),
+                unit("app.Search", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of())));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const query$all = u.query("all", "k3f9a", "all$q7c2k", () => ({}));
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void propThatOnlyAQueryOfTheChildReads_getsItsDefault_whenTheParentGivesNone() {
+        var shop = new PropField("shop", TypeRef.declared("java.lang", "String"), false, string("main"));
+        var unread = new PropField("title", TypeRef.declared("java.lang", "String"), false, string("Search"));
+        var child = component("app.Search", List.of(), List.of(shop, unread), List.of(query("all", new RunArgument("shop", variable("shop", VariableKind.REACTIVE_PROP)))));
+        var unit = unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                new ComponentPlan("app.Search", new BoundaryId(0), List.of()))));
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Search", "a1b2c"), Map.of("app.Search", child));
+        var js = new JsWriter();
+
+        printer.function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit);
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  u.component(0, D_a1b2c, U_a1b2c, {
+                    shop: () => "main",
+                  });
+                };
+                """, js.finish());
+    }
+
+    @Test
     void componentWithoutAServerHandler_hasNoQueue() {
         var component = component("app.Counter", List.of());
         var unit = unit("app.Counter", new BoundElement("button", TagKind.NORMAL, new Address(0),
@@ -929,9 +995,17 @@ public class JsComponentTest {
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of()))));
     }
 
+    private static QueryField query(String name, RunArgument... arguments) {
+        return new QueryField(name, TypeRef.declared("java.lang", "String"), name + "$q7c2k", List.of("app.Tasks"), List.of(arguments), 0, null);
+    }
+
     private static ComponentBlueprint component(String name, List<StateField> state) {
+        return component(name, state, List.of(), List.of());
+    }
+
+    private static ComponentBlueprint component(String name, List<StateField> state, List<PropField> props, List<QueryField> queries) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, List.of(), List.of(), List.of(), List.of(), List.of(), null);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, props, List.of(), List.of(), queries, List.of(), new ElementNode("p", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(), AT));
     }
 
     private static UnitPlan unit(String owner, PlanNode root) {

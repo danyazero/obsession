@@ -5,6 +5,7 @@ import ua.danyazero.obsession.blueprint.FieldValue;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.ListEnd;
 import ua.danyazero.obsession.blueprint.NumericType;
+import ua.danyazero.obsession.blueprint.RunArgument;
 import ua.danyazero.obsession.blueprint.StatusOwner;
 import ua.danyazero.obsession.blueprint.UnaryOperator;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -107,9 +108,9 @@ public class JsExpressions {
             case ReturnStatement it -> throw statementOnly(it);
             case TryStatement it -> throw statementOnly(it);
             case ServerRun run -> js.write(ServerCalls.result(run) + ".value");
-            case StatusExpression it when it.owner().kind() == StatusOwner.Kind.QUERY -> throw query(it);
             case StatusExpression status -> status(js, status);
-            case QueryExpression it -> throw query(it);
+            case QueryData data -> js.write(JsNames.query(data.query()) + ".data()");
+            case QueryRefetch refetch -> js.write(JsNames.query(refetch.query()) + ".refetch()");
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -123,6 +124,14 @@ public class JsExpressions {
             case SlotExpression it -> throw markup(it);
             case ErrorExpression ignored -> throw new IllegalArgumentException("The input has an error expression, but the linker must not give one to the generator");
         }
+    }
+
+    String inputs(List<RunArgument> arguments) {
+        if (arguments.isEmpty()) return "() => ({})";
+
+        return arguments.stream()
+                .map(it -> it.key() + ": " + value(it.value()))
+                .collect(Collectors.joining(", ", "() => ({ ", " })"));
     }
 
     static Expression stepped(UnaryExpression step) {
@@ -352,8 +361,9 @@ public class JsExpressions {
 
     private String stateList(Expression list) {
         if (is(list, VariableKind.STATE)) return signal(list);
+        if (list instanceof QueryData data) return JsNames.query(data.query()) + ".data";
 
-        throw new IllegalArgumentException("Only a @State list can change, but the list is " + list);
+        throw new IllegalArgumentException("Only a @State list or the list of a query can change, but the list is " + list);
     }
 
     private void condition(JsWriter js, ConditionExpression condition) {
@@ -593,7 +603,7 @@ public class JsExpressions {
     }
 
     private void status(JsWriter js, StatusExpression status) {
-        js.write(JsNames.status(status.owner().name()) + switch (status) {
+        js.write(status(status.owner()) + switch (status) {
             case StatusRead read -> switch (read.facet()) {
                 case PENDING -> ".pending()";
                 case ERROR -> ".error()";
@@ -603,6 +613,13 @@ public class JsExpressions {
             case DetailsOf details -> ".details(" + JsWriter.string(details.exception()) + ")";
             case ClearError ignored -> ".clear()";
         });
+    }
+
+    private static String status(StatusOwner owner) {
+        return switch (owner.kind()) {
+            case HANDLER -> JsNames.status(owner.name());
+            case QUERY -> JsNames.query(owner.name()) + ".status";
+        };
     }
 
     private void refRead(JsWriter js, RefRead read) {
@@ -779,10 +796,6 @@ public class JsExpressions {
 
     private static IllegalArgumentException statementOnly(Expression expression) {
         return new IllegalArgumentException(expression.getClass().getSimpleName() + " is a statement, and it has no value: " + expression);
-    }
-
-    private static IllegalArgumentException query(Expression expression) {
-        return new IllegalArgumentException("The JavaScript printer does not print a query: " + expression);
     }
 
     private static IllegalArgumentException markup(Expression expression) {
