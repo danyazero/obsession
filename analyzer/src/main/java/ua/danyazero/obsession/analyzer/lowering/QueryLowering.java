@@ -5,9 +5,11 @@ import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.util.TreePath;
+import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Owner;
 import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.QueryField;
 import ua.danyazero.obsession.blueprint.action.ActionVariable;
@@ -30,19 +32,21 @@ class QueryLowering {
     private final Javac javac;
     private final NameChecks names;
     private final RunLowering runs;
+    private final Constructors constructors;
     private final Diagnostics diagnostics;
 
-    QueryLowering(Javac javac, NameChecks names, ValueLowering values, Diagnostics diagnostics) {
+    QueryLowering(Javac javac, NameChecks names, ValueLowering values, Constructors constructors, Diagnostics diagnostics) {
         this.javac = javac;
         this.names = names;
-        this.runs = new RunLowering(javac, values, diagnostics);
+        this.constructors = constructors;
         this.diagnostics = diagnostics;
+        this.runs = new RunLowering(javac, values, diagnostics);
     }
 
     List<QueryField> lower(TypeElement type, Owner unit) {
         var queries = new ArrayList<QueryField>();
         for (var field : ElementFilter.fieldsIn(type.getEnclosedElements())) {
-            if (javac.isQuery(field.asType())) {
+            if (javac.isQuery(field.asType()) && !isMisplaced(type, field, unit)) {
                 query(field, unit).ifPresent(queries::add);
             }
         }
@@ -108,6 +112,21 @@ class QueryLowering {
                 : TypeRef.OBJECT;
     }
 
+    private boolean isMisplaced(TypeElement type, VariableElement field, Owner unit) {
+        var name = field.getSimpleName().toString();
+        if (!unit.isReactive()) return error(field, ErrorCode.QUERY_STATIC_COMPONENT, unit.getQualifiedName(), name);
+        if (constructors.propOf(type, name).isPresent()) return error(field, ErrorCode.QUERY_AS_VALUE, name);
+        if (field.getAnnotation(State.class) != null) return error(field, ErrorCode.QUERY_FIELD_STATE, name);
+
+        return !hasModifiersOfAQuery(field) && error(field, ErrorCode.QUERY_FIELD_MODIFIERS, name);
+    }
+
+    private boolean error(VariableElement field, ErrorCode code, Object... arguments) {
+        diagnostics.error(javac.pathOf(field), code, arguments);
+
+        return true;
+    }
+
     private boolean isQueryOf(TreePath call) {
         return javac.elementOf(call) instanceof ExecutableElement method
                && method.getModifiers().contains(Modifier.STATIC)
@@ -116,5 +135,11 @@ class QueryLowering {
 
     private static String erasedName(TypeRef type) {
         return type instanceof TypeRef.Declared declared ? declared.qualifiedName() : type.text();
+    }
+
+    private static boolean hasModifiersOfAQuery(VariableElement field) {
+        var modifiers = field.getModifiers();
+
+        return modifiers.contains(Modifier.FINAL) && !modifiers.contains(Modifier.STATIC) && !modifiers.contains(Modifier.PRIVATE);
     }
 }

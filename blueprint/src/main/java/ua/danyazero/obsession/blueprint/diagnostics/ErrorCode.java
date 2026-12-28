@@ -653,6 +653,15 @@ public enum ErrorCode {
             "Head component '%s' has the handler '%s'. The head has no events, so a head component has no handler. "
             + "Remove the handler."),
 
+    QUERY_FIELD_MODIFIERS(
+            "Query '%s' must be final, and it must not be static or private. Each component has its own query, "
+            + "which does not change, and the renderer is a generated class in the same package that reads it. "
+            + "Write final Query<...>, without static and private."),
+
+    QUERY_FIELD_STATE(
+            "Query '%s' has @State. A query keeps its own value and status, and the view reads them with data() "
+            + "and the status functions. Remove @State."),
+
     QUERY_CHAIN(
             "Query '%s' is not one chain that starts with Query.of(...) in the declaration of the field. The "
             + "compiler reads the query from its declaration only. Write it there, for example "
@@ -661,7 +670,16 @@ public enum ErrorCode {
     QUERY_LAMBDA(
             "Query '%s' needs a lambda whose body is one expression that uses the parameters of the lambda, for "
             + "example Query.of((ProductService products) -> products.find(text)). The server runs this "
-            + "expression, and its parameters are services of the server. Put longer code into a method of a service.");
+            + "expression, and its parameters are services of the server. Put longer code into a method of a service."),
+
+    QUERY_STATIC_COMPONENT(
+            "Component '%s' has the query '%s', but it is not a ReactiveComponent. A query runs again when state "
+            + "changes, and this component has no state that changes. Make it a ReactiveComponent, or get the "
+            + "data in a parent and give it to this component as a prop."),
+
+    QUERY_AS_VALUE(
+            "Query '%s' is used as a value. A query belongs to the component that declares it, so it cannot be a "
+            + "prop, a parameter or a local variable. Give the result to the child: found.data().");
 
 
     ErrorCode(String template) {

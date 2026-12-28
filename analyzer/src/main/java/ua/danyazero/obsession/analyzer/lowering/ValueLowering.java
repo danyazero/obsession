@@ -215,6 +215,10 @@ public class ValueLowering {
             return diagnostics.error(scope.path(), ErrorCode.STMT_CATCH_PARAMETER_USE, identifier.getName().toString());
         }
 
+        if (isQuery(scope)) {
+            return diagnostics.error(scope.path(), ErrorCode.QUERY_AS_VALUE, javac.nameOf(scope).toString());
+        }
+
         return refs.isRef(scope)
                 ? diagnostics.error(scope.path(), ErrorCode.VALUE_REF_BARE, javac.nameOf(scope))
                 : variables.lower(identifier, scope);
@@ -317,6 +321,9 @@ public class ValueLowering {
 
     private Expression lowerMember(MemberSelectTree tree, Scope scope) {
         if (refs.isRef(scope)) return diagnostics.error(scope.path(), ErrorCode.VALUE_REF_BARE, javac.nameOf(scope));
+        if (isQuery(scope)) {
+            return diagnostics.error(scope.path(), ErrorCode.QUERY_AS_VALUE, javac.nameOf(scope).toString());
+        }
 
         return switch (javac.elementOf(scope)) {
             case VariableElement element when isInlinedConstant(element) 
@@ -691,6 +698,12 @@ public class ValueLowering {
 
     private static boolean isThisFieldAccess(MemberSelectTree node, VariableElement field) {
         return Javac.isThis(node.getExpression()) && field.getKind() == ElementKind.FIELD;
+    }
+
+    private boolean isQuery(Scope scope) {
+        return javac.variableOf(scope)
+                .filter(it -> javac.isQuery(it.asType()))
+                .isPresent();
     }
 
     private boolean isServerValue(Tree tree, Scope scope) {

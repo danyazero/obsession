@@ -87,11 +87,16 @@ public class QueryLoweringTest {
     }
 
     static List<Arguments> rejected = List.of(
+            argumentSet("not final", "Query<String> found = Query.of((Repo<String> repo) -> repo.one());", ErrorCode.QUERY_FIELD_MODIFIERS),
+            argumentSet("static", "static final Query<String> found = Query.of((Repo<String> repo) -> repo.one());", ErrorCode.QUERY_FIELD_MODIFIERS),
+            argumentSet("private", "private final Query<String> found = Query.of((Repo<String> repo) -> repo.one());", ErrorCode.QUERY_FIELD_MODIFIERS),
+            argumentSet("state", "@State final Query<String> found = Query.of((Repo<String> repo) -> repo.one());", ErrorCode.QUERY_FIELD_STATE),
             argumentSet("helper method", "final Query<String> found = make(); static Query<String> make() { return null; }", ErrorCode.QUERY_CHAIN),
             argumentSet("null", "final Query<String> found = null;", ErrorCode.QUERY_CHAIN),
             argumentSet("method reference", "final Query<String> found = Query.of(Repo<String>::one);", ErrorCode.QUERY_LAMBDA),
             argumentSet("block", "final Query<String> found = Query.of((Repo<String> repo) -> { return repo.one(); });", ErrorCode.QUERY_LAMBDA),
             argumentSet("lambda that needs no server", "@State String text; final Query<String> found = Query.of((Repo<String> repo) -> text);", ErrorCode.QUERY_LAMBDA),
+            argumentSet("prop", "final Query<String> found; T(Query<String> found) { this.found = found; }", ErrorCode.QUERY_AS_VALUE),
             argumentSet("made in the constructor", "final Query<String> found; T() { this.found = Query.of((Repo<String> repo) -> repo.one()); }", ErrorCode.COMPONENT_CONSTRUCTOR_BODY),
             argumentSet("plain field", "String plain; final Query<String> found = Query.of((Repo<String> repo) -> repo.save(plain));", ErrorCode.STMT_RUN_FIELD),
             argumentSet("callback", "Runnable done; T(Runnable done) { this.done = done; } final Query<String> found = Query.of((Repo<String> repo) -> repo.save(done));", ErrorCode.STMT_RUN_CALLBACK),
@@ -113,11 +118,62 @@ public class QueryLoweringTest {
         verify(diagnostics, times(1)).error(any(), any(), any(Object[].class));
     }
 
+    @Test
+    void queryOfAStaticComponent_andOfAHeadComponent_isReported() throws Exception {
+        var query = "final Query<String> found = Query.of((Repo<String> repo) -> repo.one());";
+
+        assertEquals(List.of(), LoweredUnits.componentOf(lower("StaticComponent", "StaticView", "return StaticElements.div();", query)).queries());
+        lower("HeadComponent", "HeadView", "return HeadElements.headOf();", query);
+
+        verify(diagnostics, times(2)).error(any(), eq(ErrorCode.QUERY_STATIC_COMPONENT), eq("app.T"), eq("found"));
+    }
+
+    static List<Arguments> readAsAValue = List.of(
+            argumentSet("local variable", "var copy = found; return ReactiveElements.div();"),
+            argumentSet("argument of a component", "return ReactiveElements.div(new Child(found));"),
+            argumentSet("argument with this", "return ReactiveElements.div(new Child(this.found));"),
+            argumentSet("local variable of a handler", "return ReactiveElements.div(it -> it.onClick(() -> { var copy = found; }));")
+    );
+
+    @ParameterizedTest
+    @FieldSource("readAsAValue")
+    void queryThatIsReadAsAValue_isReportedOnce(String render) throws Exception {
+        when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
+
+        lower("""
+                final Query<String> found = Query.of((Repo<String> repo) -> repo.one());
+                """, render);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.QUERY_AS_VALUE), any(Object[].class));
+        verify(diagnostics, times(1)).error(any(), any(), any(Object[].class));
+    }
+
+    @Test
+    void queryThatIsAnInputOfAnotherQuery_isReportedAsAValue() throws Exception {
+        when(diagnostics.error(any(), any(), any(Object[].class))).thenReturn(Expression.ERROR);
+
+        lower("""
+                final Query<String> found = Query.of((Repo<String> repo) -> repo.one());
+                final Query<String> other = Query.of((Repo<String> repo) -> repo.save(found));
+                """);
+
+        verify(diagnostics, times(1)).error(any(), any(), any(Object[].class));
+        verify(diagnostics).error(any(), eq(ErrorCode.QUERY_AS_VALUE), eq("found"));
+    }
+
     private static QueryField queryOf(LoweredUnit lowered) {
         return LoweredUnits.componentOf(lowered).queries().getFirst();
     }
 
     private LoweredUnit lower(String members) throws Exception {
+        return lower(members, "return ReactiveElements.div();");
+    }
+
+    private LoweredUnit lower(String members, String render) throws Exception {
+        return lower("ReactiveComponent", "ReactiveView", render, members);
+    }
+
+    private LoweredUnit lower(String kind, String view, String render, String members) throws Exception {
         var fx = JavacFixture.compile("""
                 package app;
 
@@ -138,12 +194,16 @@ public class QueryLoweringTest {
                     String one();
                     String save(Object value);
                 }
-                class T implements ReactiveComponent {
+                class Child implements ReactiveComponent {
+                    Child(Query<String> found) { }
+                    public ReactiveView render() { return null; }
+                }
+                class T implements %s {
                     static final int LIMIT = 10;
                     %s
-                    public ReactiveView render() { return ReactiveElements.div(); }
+                    public %s render() { %s }
                 }
-                """.formatted(members));
+                """.formatted(kind, members, view, render));
 
         return new Lowerings(fx.javac, diagnostics).components().lower(fx.elements.getTypeElement("app.T"));
     }

@@ -60,7 +60,7 @@ public class ComponentLowering {
         this.names = new NameChecks(javac, diagnostics);
         this.locals = new LocalLowering(javac, values, diagnostics);
         this.loaders = new LoaderLowering(javac, constructors, diagnostics);
-        this.queries = new QueryLowering(javac, names, values, diagnostics);
+        this.queries = new QueryLowering(javac, names, values, constructors, diagnostics);
         this.checks = new ComponentChecks(javac, constructors, diagnostics);
         this.pages = new PageLowering(javac, diagnostics);
     }
@@ -113,6 +113,7 @@ public class ComponentLowering {
         var unit = new Owner(type.getQualifiedName().toString(), false);
         var view = viewOf(type, unit);
 
+        queries.lower(type, unit);
         checks.reportHead(type);
 
         return new HeadBlueprint(
@@ -161,7 +162,7 @@ public class ComponentLowering {
 
     private List<StateField> stateOf(TypeElement type, Owner unit) {
         return ElementFilter.fieldsIn(type.getEnclosedElements()).stream()
-                .filter(it -> it.getAnnotation(State.class) != null)
+                .filter(it -> it.getAnnotation(State.class) != null && !javac.isQuery(it.asType()))
                 .map(it -> state(type, it, unit))
                 .filter(it -> unit.usesField(it.name()))
                 .toList();

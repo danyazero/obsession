@@ -38,6 +38,10 @@ class LocalLowering {
             if (Javac.hasField(component, name)) {
                 diagnostics.error(at.path(), ErrorCode.VIEW_LOCAL_FIELD_NAME, name);
             }
+            if (javac.isQuery(local.asType())) {
+                scope.owner().declareConstant(local, diagnostics.error(at.path(), ErrorCode.QUERY_AS_VALUE, name));
+                continue;
+            }
             if (!isValueType(local.asType())) {
                 var error = diagnostics.error(at.path(), ErrorCode.VIEW_LOCAL_TYPE, name, javac.printedName(local.asType()));
                 scope.owner().declareConstant(local, error);
