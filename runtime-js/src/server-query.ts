@@ -20,9 +20,14 @@ export interface QueryAction {
 
 export interface QueryOptions {
     readonly list?: boolean;
+    readonly debounce?: number;
+    readonly enabled?: () => boolean;
 }
 
-type Read = { readonly args: Record<string, unknown>; readonly text: string } | { readonly error: unknown };
+type Read =
+    | { readonly args: Record<string, unknown>; readonly text: string }
+    | { readonly error: unknown }
+    | { readonly disabled: true };
 
 type Answer = { readonly value: unknown } | { readonly error: unknown };
 
@@ -35,10 +40,11 @@ export class ServerQuery {
     private scheduled = false;
     private forced = false;
     private stopped = false;
+    private timer: ReturnType<typeof setTimeout> | undefined;
 
     constructor(
         private readonly query: QueryAction,
-        options: QueryOptions,
+        private readonly options: QueryOptions,
         saved: SavedQuery | undefined,
         private readonly page: Page,
         scope: Scope,
@@ -46,6 +52,7 @@ export class ServerQuery {
         this.data = options.list ? listState<unknown>(null) as Signal<unknown> : signal<unknown>(null);
         scope.add(() => {
             this.stopped = true;
+            clearTimeout(this.timer);
         });
 
         if (saved === undefined) this.update();
@@ -85,8 +92,15 @@ export class ServerQuery {
         this.scheduled = true;
         queueMicrotask(() => {
             this.scheduled = false;
-            if (!this.stopped) this.update();
+            if (!this.stopped) this.settle();
         });
+    }
+
+    private settle(): void {
+        clearTimeout(this.timer);
+        const { debounce } = this.options;
+        if (debounce === undefined || this.forced || "disabled" in untracked(() => this.read())) this.update();
+        else this.timer = setTimeout(() => this.update(), debounce);
     }
 
     private update(): void {
@@ -97,6 +111,10 @@ export class ServerQuery {
         const forced = this.forced;
         this.forced = false;
         const read = untracked(() => this.read());
+        if ("disabled" in read) {
+            this.abandon();
+            return;
+        }
         if ("error" in read) {
             this.last++;
             this.finish(read);
@@ -124,6 +142,12 @@ export class ServerQuery {
         }
     }
 
+    private abandon(): void {
+        this.last++;
+        if (this.busy) this.current = null;
+        this.idle();
+    }
+
     private finish(answer: Answer): void {
         if ("error" in answer) {
             this.current = null;
@@ -134,17 +158,23 @@ export class ServerQuery {
         try {
             if (!("error" in answer)) this.data(answer.value);
             else if (answer.error instanceof JavaException) this.status.fail(answer.error);
-            if (this.busy) {
-                this.busy = false;
-                this.status.leave();
-            }
+            this.idle();
         } finally {
             endBatch();
         }
     }
 
+    private idle(): void {
+        if (!this.busy) return;
+
+        this.busy = false;
+        this.status.leave();
+    }
+
     private read(): Read {
         try {
+            if (this.options.enabled?.() === false) return { disabled: true };
+
             const args = this.query.inputs();
             return { args, text: writeJson(args) };
         } catch (error) {

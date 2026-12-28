@@ -363,6 +363,192 @@ describe("list", () => {
     });
 });
 
+describe("debounce", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    async function type(input: (text: string) => void, ...texts: string[]) {
+        for (const text of texts) {
+            input(text);
+            await vi.advanceTimersByTimeAsync(200);
+        }
+    }
+
+    test("sends the request when no input changed for the time, and is not pending before", async () => {
+        const text = signal("m");
+        const query = found(() => ({ text: text() }), `{"value":null}`, { debounce: 300 });
+
+        await type(text, "mi", "mil", "milk");
+        await vi.advanceTimersByTimeAsync(99);
+        expect(fetch).not.toHaveBeenCalled();
+        expect(query.status.pending()).toBe(false);
+
+        await vi.advanceTimersByTimeAsync(1);
+        expect(sent()).toEqual([{ text: "milk" }]);
+        expect(query.status.pending()).toBe(true);
+    });
+
+    test("does not delay the first request", () => {
+        found(() => ({ text: "mi" }), undefined, { debounce: 300 });
+
+        expect(sent()).toEqual([{ text: "mi" }]);
+    });
+
+    test("keeps the error of the last request during the wait", async () => {
+        const text = signal("m");
+        const query = found(() => ({ text: text() }), `{"error":{"message":"Too short","types":[]}}`, { debounce: 300 });
+
+        await type(text, "mi");
+        expect(query.status.error()).toBe("Too short");
+
+        await vi.advanceTimersByTimeAsync(100);
+        expect(query.status.error()).toBeNull();
+    });
+
+    test("uses the answer that comes during the wait", async () => {
+        const text = signal("m");
+        const query = found(() => ({ text: text() }), undefined, { debounce: 300 });
+
+        await type(text, "mi");
+        answers[0](new Response(value(`"one"`)));
+        await vi.waitFor(() => expect(query.data()).toBe("one"), { interval: 1 });
+
+        expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    test("does not delay a refetch, which takes the inputs that wait", async () => {
+        const text = signal("m");
+        const query = found(() => ({ text: text() }), `{"value":null}`, { debounce: 300 });
+
+        await type(text, "mi");
+        query.refetch();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(sent()).toEqual([{ text: "mi" }]);
+
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    test("sends nothing after the unit stops", async () => {
+        const text = signal("m");
+        found(() => ({ text: text() }), `{"value":null}`, { debounce: 300 });
+
+        await type(text, "mi");
+        stop!();
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test("is cancelled when the query is disabled, and starts again when it is enabled", async () => {
+        const text = signal("mi");
+        found(() => ({ text: text() }), `{"value":null}`, { debounce: 300, enabled: () => text().length >= 2 });
+
+        await type(text, "mil", "m");
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(fetch).not.toHaveBeenCalled();
+
+        await type(text, "br");
+        expect(fetch).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(100);
+        expect(sent()).toEqual([{ text: "br" }]);
+    });
+
+    test("does not delay the end of a request when the query is disabled", async () => {
+        const open = signal(true);
+        const query = found(() => ({}), undefined, { debounce: 300, enabled: () => open() });
+
+        open(false);
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(query.status.pending()).toBe(false);
+    });
+});
+
+describe("enabled", () => {
+    test("that is false sends nothing and does not read the inputs", async () => {
+        const user = signal<{ id: number } | null>(null);
+        const query = found(() => ({ id: nonNull(user()).id }), undefined, { enabled: () => user() !== null });
+        await settle();
+
+        expect(fetch).not.toHaveBeenCalled();
+        expect(query.data()).toBeNull();
+        expect(query.status.pending()).toBe(false);
+        expect(errors).toEqual([]);
+
+        user({ id: 7 });
+        await settle();
+
+        expect(sent()).toEqual([{ id: 7 }]);
+    });
+
+    test("that becomes false ignores the request in progress, and that becomes true sends it again", async () => {
+        const open = signal(true);
+        const query = found(() => ({ text: "mi" }), undefined, { enabled: () => open() });
+
+        open(false);
+        await settle();
+        expect(query.status.pending()).toBe(false);
+        await answer(0, value(`"Milk"`));
+        expect(query.data()).toBeNull();
+
+        open(true);
+        await settle();
+
+        expect(sent()).toEqual([{ text: "mi" }, { text: "mi" }]);
+        expect(query.status.pending()).toBe(true);
+    });
+
+    test("that becomes false keeps the value, and that becomes true sends nothing for the same inputs", async () => {
+        const open = signal(true);
+        const text = signal("mi");
+        const query = found(() => ({ text: text() }), `{"value":"Milk"}`, { enabled: () => open() });
+
+        open(false);
+        await settle();
+        expect(query.data()).toBe("Milk");
+        open(true);
+        await settle();
+        expect(fetch).not.toHaveBeenCalled();
+
+        open(false);
+        await settle();
+        text("br");
+        await settle();
+        expect(fetch).not.toHaveBeenCalled();
+        open(true);
+        await settle();
+        expect(sent()).toEqual([{ text: "br" }]);
+    });
+
+    test("that is false makes refetch do nothing, also later", async () => {
+        const open = signal(true);
+        const query = found(() => ({}), `{"value":"Milk"}`, { enabled: () => open() });
+        open(false);
+        await settle();
+
+        query.refetch();
+        await settle();
+        open(true);
+        await settle();
+
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test("that throws is a failure of the query", async () => {
+        const query = found(() => ({}), undefined, { enabled: () => nonNull<string>(null).length > 2 });
+        await settle();
+
+        expect(fetch).not.toHaveBeenCalled();
+        expect(query.status.failedWith("java.lang.NullPointerException")).toBe(true);
+    });
+});
+
 describe("removed unit", () => {
     test("ignores the answer of a request in progress", async () => {
         const query = found(() => ({}));
