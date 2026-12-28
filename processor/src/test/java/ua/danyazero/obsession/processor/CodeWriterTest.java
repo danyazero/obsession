@@ -613,7 +613,7 @@ public class CodeWriterTest {
                 """);
 
         assertEquals(1, result.errors().size(), result.errors().toString());
-        assertTrue(result.errors().getFirst().contains("'all' is not a @State field of this component, so 'add' cannot change it"), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("'all' is not a @State field or a query of this component, so 'add' cannot change it"), result.errors().toString());
         assertEquals(List.of(), result.warnings());
     }
 
@@ -870,7 +870,7 @@ public class CodeWriterTest {
                 """);
 
         assertEquals(1, result.errors().size(), result.errors().toString());
-        assertTrue(result.errors().getFirst().contains("'open' is not a @State field of this component, so 'add' cannot change it"), result.errors().toString());
+        assertTrue(result.errors().getFirst().contains("'open' is not a @State field or a query of this component, so 'add' cannot change it"), result.errors().toString());
     }
 
     @Test

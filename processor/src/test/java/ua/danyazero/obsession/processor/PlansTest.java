@@ -242,6 +242,37 @@ public class PlansTest {
     }
 
     @Test
+    void listOfAQuery_isShown_givenToAProp_andReadFromARecord() {
+        var result = Compilation.run(processor, HEADER + """
+                import ua.danyazero.obsession.api.list.*;
+                import ua.danyazero.obsession.api.query.Query;
+                record TaskData(int id, String data) { }
+                record Found(ReactiveList<TaskData> tasks) { }
+                interface Repo { ReactiveList<TaskData> all(); Found find(); }
+                class Tasks implements ReactiveComponent {
+                    ReactiveList<TaskData> tasks;
+                    Tasks(ReactiveList<TaskData> tasks) { this.tasks = tasks; }
+                    public ReactiveView render() { return div(tasks.each(TaskData::id, task -> div())); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    final Query<ReactiveList<TaskData>> all = Query.of((Repo repo) -> repo.all());
+                    final Query<Found> found = Query.of((Repo repo) -> repo.find());
+                    public ReactiveView render() {
+                        var shown = all.data();
+                        return div(
+                                shown.each(TaskData::id, task -> div()),
+                                all.data().reversed().each(TaskData::id, task -> div()),
+                                new Tasks(all.data()),
+                                new Tasks(found.data().tasks()));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+    }
+
+    @Test
     void listWithARowComponentWithoutState_knowsTheFacetsThatTheComponentReads() {
         var result = Compilation.run(processor, HEADER + """
                 import ua.danyazero.obsession.api.list.*;

@@ -35,6 +35,7 @@ public class ListLowering {
                 case STATE, PROP, REACTIVE_PROP, BOUND, DERIVED -> true;
                 case FIELD, LOCAL, LOOP_ITEM, EVENT -> false;
             };
+            case QueryData ignored -> true;
             case LiteralExpression literal -> LiteralExpression.isNull(literal);
             case ListQuery query -> hasOwner(query.root());
             case ParenthesisExpression parenthesis -> hasOwner(parenthesis.expression());
@@ -124,7 +125,7 @@ public class ListLowering {
         }
 
         var list = values.lower(source, scope);
-        if (list.isError()) return Expression.ERROR;
+        if (list.isError() || list instanceof QueryData) return list;
         if (!(list instanceof VariableExpression variable)) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_LIST_ACTION_SOURCE_UNSUPPORTED, source);
         }
@@ -210,7 +211,8 @@ public class ListLowering {
             of = inner.of().unchecked();
         }
 
-        return of instanceof RefRead read && read.facet() == RefFacet.VALUE
+        return of instanceof QueryData
+               || of instanceof RefRead read && read.facet() == RefFacet.VALUE
                || of instanceof VariableExpression variable && variable.kind() == VariableKind.STATE;
     }
 

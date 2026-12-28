@@ -19,13 +19,16 @@ public class ListActionLoweringTest {
             import ua.danyazero.obsession.api.State;
             import ua.danyazero.obsession.api.action.*;
             import ua.danyazero.obsession.api.list.*;
+            import ua.danyazero.obsession.api.query.Query;
             record TaskData(int id, String data, boolean done) { }
             class T {
+                interface Repo { ReactiveList<TaskData> all(); }
                 interface Attrs { Attrs onClick(BrowserHandler handler); }
                 static Attrs attrs() { return null; }
 
                 @State ReactiveList<TaskData> tasks;
                 @State String draft;
+                final Query<ReactiveList<TaskData>> found = Query.of((Repo repo) -> repo.all());
                 ReactiveList<TaskData> given;
 
                 T(ReactiveList<TaskData> given) { this.given = given; }
@@ -78,6 +81,26 @@ public class ListActionLoweringTest {
 
         assertTrue(lower("() -> tasks.removeIf(java.util.Objects::isNull)", true).isError());
         verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_PREDICATE_UNSUPPORTED), any(Object[].class));
+    }
+
+    @Test
+    void changeOfTheListOfAQuery_changesTheListThatTheQueryKeeps() throws Exception {
+        var add = assertInstanceOf(HandlerExpression.class, lower("() -> found.data().add(new TaskData(0, draft, false))", true));
+        var remove = assertInstanceOf(HandlerExpression.class, lower("() -> this.found.data().removeIf(TaskData::done)", true));
+        var clear = assertInstanceOf(HandlerExpression.class, lower("() -> found.data().clear()", true));
+
+        assertEquals("found", assertInstanceOf(QueryData.class, assertInstanceOf(ListAdd.class, add.body()).list()).query());
+        assertEquals("found", assertInstanceOf(QueryData.class, assertInstanceOf(ListRemoveIf.class, remove.body()).list()).query());
+        assertEquals("found", assertInstanceOf(QueryData.class, assertInstanceOf(ListClear.class, clear.body()).list()).query());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void changeOfAPartOfTheListOfAQuery_isReported() throws Exception {
+        stubErrors();
+
+        assertTrue(lower("() -> found.data().reversed().clear()", true).isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_LIST_ACTION_SOURCE_UNSUPPORTED), any(Object[].class));
     }
 
     @Test

@@ -151,17 +151,17 @@ public enum ErrorCode {
             + "where(...), sortedBy(...) and reversed() only describe how the list is shown."),
 
     VALUE_LIST_ACTION_NOT_STATE(
-            "'%s' is not a @State field of this component, so '%s' cannot change it. Only the component that "
-            + "keeps a list in a @State field can change the list. Make the list a @State field of this "
-            + "component, or change it in the component that keeps it. A row can change its own item with the "
+            "'%s' is not a @State field or a query of this component, so '%s' cannot change it. Only the component "
+            + "that keeps a list in a @State field or in a query can change the list. Make the list a @State field of "
+            + "this component, or change it in the component that keeps it. A row can change its own item with the "
             + "actions of its Ref: patch, replace and remove."),
 
     VALUE_LIST_WITHOUT_OWNER(
             "%s is a list without an owner, so it cannot be shown with each(...), given to a prop, or kept in a "
-            + "local variable of the view. A row changes its item in the list that a @State field keeps. A list "
-            + "in a view must be a @State field, a prop, a query of these (where, sortedBy, reversed), a field of "
-            + "a @State record, or a field of the item of a Ref. Keep the list in a @State field: "
-            + "ReactiveList.of(...) can be its first value."),
+            + "local variable of the view. A row changes its item in the list that a @State field or a query keeps. "
+            + "A list in a view must be a @State field, a prop, the data() of a query, one of these with where, "
+            + "sortedBy or reversed, a field of a record in a @State field or in a query, or a field of the item of "
+            + "a Ref. Keep the list in a @State field: ReactiveList.of(...) can be its first value."),
 
     VALUE_LIST_SORT_UNSUPPORTED(
             "%s cannot be the order of sortedBy(...). A list is sorted by one component of the record of an "
