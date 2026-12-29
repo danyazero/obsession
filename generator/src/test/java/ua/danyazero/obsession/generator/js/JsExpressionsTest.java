@@ -325,7 +325,8 @@ public class JsExpressionsTest {
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
             argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), null, AT)),
-            argumentSet("return", new ReturnStatement(AT))
+            argumentSet("return", new ReturnStatement(AT)),
+            argumentSet("shared constant", new SharedConstant("app.Forms", "EMAIL", AT))
     );
 
     @ParameterizedTest

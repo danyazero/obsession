@@ -31,6 +31,7 @@ public final class RenderContext {
     private final Utf8 out;
     private final Dependencies dependencies;
     private final List<StateRecord> states = new ArrayList<>();
+    private final Map<String, Object> constants = new LinkedHashMap<>();
     private int depth;
     private Closing top;
     private Closing safe;
@@ -44,13 +45,21 @@ public final class RenderContext {
         out.write(constant);
     }
 
+    public void constant(String key, Object value) {
+        if (constants.containsKey(key)) {
+            throw new IllegalArgumentException("The page already has the constant '" + key + "'");
+        }
+        constants.put(key, value);
+    }
+
     public void stateBlock(StateCodec codec) throws IOException {
         if (depth != 0) {
             throw new IllegalStateException("The state block comes after the last boundary, but " + depth + " boundaries are open");
         }
-        if (states.isEmpty()) return;
+        if (states.isEmpty() && constants.isEmpty()) return;
 
         var block = new LinkedHashMap<String, Object>();
+        if (!constants.isEmpty()) block.put("c", constants);
         for (var record : states) {
             block.put(Integer.toString(record.ref()), parts(record, codec));
         }

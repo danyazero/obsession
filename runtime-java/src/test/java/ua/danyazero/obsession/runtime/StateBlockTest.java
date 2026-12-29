@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -52,6 +54,43 @@ public class StateBlockTest {
                 + "</script>",
                 html()
         );
+    }
+
+    @Test
+    void constants_areWrittenUnderTheirKeys_besideTheRecords() throws IOException {
+        ctx.open(Boundary.id(0), "k3f9a", s -> s.state("open", true));
+        ctx.close();
+        bytes.reset();
+
+        ctx.constant("app.Forms#EMAIL", Map.of("pattern", ".+@.+"));
+        ctx.constant("app.Forms#HINT", null);
+        ctx.stateBlock(CODEC);
+
+        assertEquals(
+                "<script type=\"application/json\" id=\"o:state\">"
+                + "{\"c\":{\"app.Forms#EMAIL\":{\"pattern\":\".+@.+\"},\"app.Forms#HINT\":null},\"0\":{\"s\":{\"open\":true}}}"
+                + "</script>",
+                html()
+        );
+    }
+
+    @Test
+    void constantsWithoutRecords_alsoMakeABlock() throws IOException {
+        ctx.constant("app.Forms#LIMITS", List.of(1, 2));
+
+        ctx.stateBlock(CODEC);
+
+        assertEquals(
+                "<script type=\"application/json\" id=\"o:state\">{\"c\":{\"app.Forms#LIMITS\":[1,2]}}</script>",
+                html()
+        );
+    }
+
+    @Test
+    void constantWithAKeyThatExists_isRejected_alsoWhenItsValueIsNull() {
+        ctx.constant("app.Forms#HINT", null);
+
+        assertThrows(IllegalArgumentException.class, () -> ctx.constant("app.Forms#HINT", "a"));
     }
 
     @Test

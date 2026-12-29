@@ -92,6 +92,13 @@ class BlueprintCodecTest {
     }
 
     @Test
+    void sharedConstant_isWrittenWithItsOwnerAndField() {
+        var json = BlueprintCodec.dump(Samples.unitWith(new SharedConstant("app.Forms", "EMAIL", Position.NONE)));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"const\",\"owner\":\"app.Forms\",\"field\":\"EMAIL\""), json);
+    }
+
+    @Test
     void constructorTargets_areWrittenWithTheirKind() {
         var json = good();
 
@@ -261,7 +268,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":52,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":53,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],"queries":[],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\

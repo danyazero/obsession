@@ -7,7 +7,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 
 public sealed interface Expression
-        permits ArithmeticResult, AssignmentExpression, Attribute, BinaryExpression, BlockExpression, CallbackCall, CallbackReference, ComponentReference, ConditionExpression, EachNode, ElementNode, EnumConstantExpression, ErrorExpression, EventAttribute, HandlerExpression, HeadNode, IfStatement, IntegralRemainder, ItemPlace, JavaDouble, JavaFloat, LetExpression, StandardCall, ListChange, ListQuery, ListSize, ListSum, ListValue, LiteralExpression, LocalDeclaration, MemberExpression, NonNull, NumericCast, ParenthesisExpression, QueryExpression, RecordPatch, RecordValue, RefAction, RefRead, ReturnStatement, ServerRun, SlotExpression, StatusExpression, StyleVariable, TextNode, TruncatingDivide, TryStatement, UnaryExpression, VariableExpression {
+        permits ArithmeticResult, AssignmentExpression, Attribute, BinaryExpression, BlockExpression, CallbackCall, CallbackReference, ComponentReference, ConditionExpression, EachNode, ElementNode, EnumConstantExpression, ErrorExpression, EventAttribute, HandlerExpression, HeadNode, IfStatement, IntegralRemainder, ItemPlace, JavaDouble, JavaFloat, LetExpression, StandardCall, ListChange, ListQuery, ListSize, ListSum, ListValue, LiteralExpression, LocalDeclaration, MemberExpression, NonNull, NumericCast, ParenthesisExpression, QueryExpression, RecordPatch, RecordValue, RefAction, RefRead, ReturnStatement, ServerRun, SharedConstant, SlotExpression, StatusExpression, StyleVariable, TextNode, TruncatingDivide, TryStatement, UnaryExpression, VariableExpression {
 
     ErrorExpression ERROR = new ErrorExpression();
 

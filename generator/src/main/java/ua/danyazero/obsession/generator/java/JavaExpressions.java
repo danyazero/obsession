@@ -73,6 +73,8 @@ public class JavaExpressions {
             case ClearError it -> throw handlerOnly(it);
             case QueryRefetch it -> throw handlerOnly(it);
 
+            case SharedConstant it -> throw new IllegalArgumentException("The Java printer does not print a shared constant: " + it);
+
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
             case HeadNode it -> throw markup(it);

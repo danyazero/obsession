@@ -73,7 +73,8 @@ final class Mixins {
             @Type(value = DetailsOf.class, name = "details"),
             @Type(value = ClearError.class, name = "clear"),
             @Type(value = QueryData.class, name = "qdata"),
-            @Type(value = QueryRefetch.class, name = "refetch")
+            @Type(value = QueryRefetch.class, name = "refetch"),
+            @Type(value = SharedConstant.class, name = "const")
     })
     interface ExpressionMixin {
     }

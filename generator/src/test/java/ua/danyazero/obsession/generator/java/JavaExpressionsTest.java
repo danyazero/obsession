@@ -179,7 +179,8 @@ public class JavaExpressionsTest {
             argumentSet("if", new IfStatement(variable("open", VariableKind.STATE), new ReturnStatement(AT), null, AT)),
             argumentSet("server run", new ServerRun("app.Notes", "add", 0, 0, List.of(), List.of(), false, AT)),
             argumentSet("clear of an error", new ClearError(StatusOwner.handler("save"), AT)),
-            argumentSet("refetch of a query", new QueryRefetch("found", AT))
+            argumentSet("refetch of a query", new QueryRefetch("found", AT)),
+            argumentSet("shared constant", new SharedConstant("app.Forms", "EMAIL", AT))
     );
 
     @ParameterizedTest

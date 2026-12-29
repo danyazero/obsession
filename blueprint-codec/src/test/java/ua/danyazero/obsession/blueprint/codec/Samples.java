@@ -172,7 +172,8 @@ final class Samples {
                 new ClearError(StatusOwner.handler("save"), AT),
                 new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT),
                 new QueryData("found", AT),
-                new QueryRefetch("found", AT)
+                new QueryRefetch("found", AT),
+                new SharedConstant("app.Forms", "EMAIL", AT)
         );
     }
 
