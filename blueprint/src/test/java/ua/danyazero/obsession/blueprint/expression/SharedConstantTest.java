@@ -14,4 +14,9 @@ public class SharedConstantTest {
         assertFalse(constant.isReactive());
         assertFalse(constant.isNeverNull());
     }
+
+    @Test
+    void key_hasTheClassAndTheField() {
+        assertEquals("app.Forms#EMAIL", new SharedConstant("app.Forms", "EMAIL", Position.NONE).key());
+    }
 }

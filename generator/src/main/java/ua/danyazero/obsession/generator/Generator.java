@@ -36,7 +36,7 @@ public final class Generator {
 
         var className = ClassName.page(input.page().blueprint().qualifiedName());
         var pageFiles = new PageFiles(bundleFile, input.manifest().file(), stylesheetFile);
-        var shell = JavaPageShell.print(input.head(), input.page().blueprint(), pageFiles);
+        var shell = JavaPageShell.print(input.head(), input.page().blueprint(), pageFiles, SharedConstants.of(input.blueprints()));
 
         return new PageOutput(
                 className, shell,

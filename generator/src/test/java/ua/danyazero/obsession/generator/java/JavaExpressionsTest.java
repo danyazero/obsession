@@ -141,6 +141,8 @@ public class JavaExpressionsTest {
             argumentSet("details on the server",
                     new MemberExpression("size", new DetailsOf(StatusOwner.handler("save"), "app.Notes$Invalid", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT), AT),
                     "((List<String>) null).size()"),
+            argumentSet("shared constant", new SharedConstant("app.Forms", "EMAIL", AT), "Forms.EMAIL"),
+            argumentSet("shared constant of a nested class", new SharedConstant("app.Forms.Rules", "EMAIL", AT), "Rules.EMAIL"),
             argumentSet("value of a query", new MemberExpression("size", new QueryData("found", AT), AT), "self.found.data().size()"),
             argumentSet("pending query on the server", new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT), "false"),
             argumentSet("failed query on the server", new StatusRead(StatusOwner.query("found"), StatusFacet.FAILED, AT), "QueryStatus.isFailed(self.found)"),
@@ -179,8 +181,7 @@ public class JavaExpressionsTest {
             argumentSet("if", new IfStatement(variable("open", VariableKind.STATE), new ReturnStatement(AT), null, AT)),
             argumentSet("server run", new ServerRun("app.Notes", "add", 0, 0, List.of(), List.of(), false, AT)),
             argumentSet("clear of an error", new ClearError(StatusOwner.handler("save"), AT)),
-            argumentSet("refetch of a query", new QueryRefetch("found", AT)),
-            argumentSet("shared constant", new SharedConstant("app.Forms", "EMAIL", AT))
+            argumentSet("refetch of a query", new QueryRefetch("found", AT))
     );
 
     @ParameterizedTest

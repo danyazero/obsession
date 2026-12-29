@@ -83,7 +83,30 @@ public class JavaPageShellTest {
                         ctx.end();
                     }
                 }
-                """, JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en", List.of())), FILES));
+                """, JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en", List.of())), FILES, List.of()));
+    }
+
+    @Test
+    void sharedConstants_areReadWhenTheShellLoads_andThoseOfTheHeadStayOnTheServer() {
+        var email = new SharedConstant("lib.Forms", "EMAIL", Position.NONE);
+        var title = new SharedConstant("app.Titles", "HOME", Position.NONE);
+        var head = new HeadNode(List.of(
+                element("title", TagKind.NORMAL, List.of(), new TextNode(new BinaryExpression(title, BinaryOperator.ADD, email, Position.NONE), Position.NONE))
+        ), Position.NONE);
+
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES, List.of(email));
+
+        assertTrue(printed.contains("import lib.Forms;\n"), printed);
+        assertTrue(printed.contains("private static final Object C0 = Forms.EMAIL;\n"), printed);
+        assertTrue(printed.contains(" = Titles.HOME;\n"), printed);
+        assertEquals(1, printed.split(" = Forms.EMAIL;", -1).length - 1, printed);
+        assertTrue(printed.contains("""
+                            Home$$Renderer.render(self, ctx, Boundary.id(0));
+                            ctx.constant("lib.Forms#EMAIL", C0);
+                            ctx.stateBlock(codec);
+                """), printed);
+        assertFalse(printed.contains("app.Titles#HOME"), printed);
+        assertTrue(printed.contains("ctx.text(Titles.HOME + Forms.EMAIL);"), printed);
     }
 
     @Test
@@ -94,7 +117,7 @@ public class JavaPageShellTest {
         var page = page("app.Home", new PageConfig("/", "", "en", List.of()),
                 List.of(new Loader("load", List.of("app.service.ProductService")), new Loader("count", List.of())));
 
-        var printed = JavaPageShell.print(head, page, FILES);
+        var printed = JavaPageShell.print(head, page, FILES, List.of());
 
         assertTrue(printed.contains("""
                     public static void render(Home self, PageResponse response, PageUrls urls, StateCodec codec, Dependencies dependencies) throws IOException {
@@ -135,7 +158,7 @@ public class JavaPageShellTest {
         var head = new HeadNode(List.of(new LetExpression(
                 List.of(new LocalBinding("t", type, type, state("name"), Position.NONE)), title, Position.NONE)), Position.NONE);
 
-        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES);
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES, List.of());
 
         assertTrue(printed.contains("""
                         String t$ = self.name;
@@ -153,7 +176,7 @@ public class JavaPageShellTest {
                 new PageParam("done", PageParam.Source.OPTIONAL_QUERY, new ParamType.BooleanType()),
                 new PageParam("tab", PageParam.Source.QUERY, new ParamType.EnumType("app.tasks.Tab")));
 
-        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/{slug}/{id}", "Home", "en", params)), FILES);
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/{slug}/{id}", "Home", "en", params)), FILES, List.of());
 
         assertTrue(printed.contains("""
                     @Override
@@ -176,7 +199,7 @@ public class JavaPageShellTest {
     void pageWithLoaders_andWithoutAHead_runsOnlyTheLoadersBeforeTheCommit() {
         var page = page("app.Home", new PageConfig("/", "Home", "en", List.of()), List.of(new Loader("load", List.of())));
 
-        var printed = JavaPageShell.print(null, page, FILES);
+        var printed = JavaPageShell.print(null, page, FILES, List.of());
 
         assertTrue(printed.contains("""
                         documentStart(ctx);
@@ -192,9 +215,9 @@ public class JavaPageShellTest {
         var head = new HeadNode(List.of(element("title", TagKind.NORMAL, List.of(), new TextNode(new QueryData("title", Position.NONE), Position.NONE))), Position.NONE);
         var query = new QueryField("title", TypeRef.declared("java.lang", "String"), "title$k3f9a", List.of("app.service.ProductService"), List.of(), 0, null);
         var page = new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("/", "", "en", List.of()), null,
-                List.of(), List.of(), List.of(), List.of(), List.of(query), List.of(), null);
+                List.of(), List.of(), List.of(), List.of(), List.of(query), List.of(), List.of(), null);
 
-        var printed = JavaPageShell.print(head, page, FILES);
+        var printed = JavaPageShell.print(head, page, FILES, List.of());
 
         assertTrue(printed.contains("""
                         try {
@@ -202,14 +225,14 @@ public class JavaPageShellTest {
                             head(self, ctx);
                         } catch (Exception e) {
                 """), printed);
-        assertTrue(JavaPageShell.print(null, page, FILES).contains("ctx.query(\"app.Home.title\""));
+        assertTrue(JavaPageShell.print(null, page, FILES, List.of()).contains("ctx.query(\"app.Home.title\""));
     }
 
     @Test
     void stylesheet_isLinkedAfterThePreloads() {
         var files = new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", "k3f9a.9e8d7c6b.css");
 
-        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en", List.of())), files);
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en", List.of())), files, List.of());
 
         assertTrue(printed.contains("""
                         ctx.attribute("href", urls.assets() + "runtime.4f2a9c1e.js");
@@ -223,14 +246,14 @@ public class JavaPageShellTest {
 
     @Test
     void titleAndLang_areEscaped_whenTheShellIsPrinted() {
-        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Tom & <Jerry>", "en\"x", List.of())), FILES);
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Tom & <Jerry>", "en\"x", List.of())), FILES, List.of());
 
         assertTrue(printed.contains("<html lang=\\\"en&quot;x\\\"><head><meta charset=\\\"utf-8\\\"><title>Tom &amp; &lt;Jerry></title>"), printed);
     }
 
     @Test
     void pageInTheUnnamedPackage_callsItsRendererThere() {
-        var printed = JavaPageShell.print(null, page("Home", new PageConfig("/", "Home", "en", List.of())), FILES);
+        var printed = JavaPageShell.print(null, page("Home", new PageConfig("/", "Home", "en", List.of())), FILES, List.of());
 
         assertTrue(printed.startsWith("import java.io.IOException;\n"), printed);
         assertTrue(printed.contains("            Home$$Renderer.render(self, ctx, Boundary.id(0));\n"), printed);
@@ -238,12 +261,12 @@ public class JavaPageShellTest {
 
     @Test
     void componentThatIsNotAPage_isRejected() {
-        assertThrows(IllegalArgumentException.class, () -> JavaPageShell.print(null, page("app.Counter", null), FILES));
+        assertThrows(IllegalArgumentException.class, () -> JavaPageShell.print(null, page("app.Counter", null), FILES, List.of()));
     }
 
     @Test
     void pageWithoutATitle_writesNoTitle() {
-        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES);
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES, List.of());
 
         assertTrue(printed.contains("C0 = Html.bytes(\"<!DOCTYPE html><html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\">\");"), printed);
         assertFalse(printed.contains("<title>"), printed);
@@ -257,7 +280,7 @@ public class JavaPageShellTest {
                 element("link", TagKind.VOID, List.of(new Attribute("href", "href", string("javascript:x"), AttributeKind.URL, Position.NONE)))
         ), Position.NONE);
 
-        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES);
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES, List.of());
 
         assertTrue(printed.contains("C1 = Html.bytes(\"<title>Tom &amp; Jerry</title>"
                 + "<meta name=\\\"description\\\" content=\\\"A &quot;show&quot;\\\">"
@@ -276,7 +299,7 @@ public class JavaPageShellTest {
                 element("meta", TagKind.VOID, List.of(attribute("name", string("description")), attribute("content", state("summary"))))
         ), Position.NONE);
 
-        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES);
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES, List.of());
 
         assertTrue(printed.contains("""
                         ctx.write(C1);
@@ -299,7 +322,7 @@ public class JavaPageShellTest {
                 new LiteralExpression(null, LiteralKind.NULL, Position.NONE),
                 Position.NONE)), Position.NONE);
 
-        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES);
+        var printed = JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES, List.of());
 
         assertTrue(printed.contains("""
                     private static void head(Home self, RenderContext ctx) throws IOException {
@@ -316,7 +339,7 @@ public class JavaPageShellTest {
         var head = new HeadNode(List.of(new SlotExpression("body", Position.NONE)), Position.NONE);
 
         assertThrows(IllegalArgumentException.class,
-                () -> JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES));
+                () -> JavaPageShell.print(head, page("app.Home", new PageConfig("/", "", "en", List.of())), FILES, List.of()));
     }
 
     private static ElementNode element(String tag, TagKind kind, List<Attribute> attributes, Expression... children) {
@@ -341,6 +364,6 @@ public class JavaPageShellTest {
 
     private static ComponentBlueprint page(String name, PageConfig config, List<Loader> loaders) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", true, config, null, List.of(), List.of(), List.of(), loaders, List.of(), List.of(), null);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", true, config, null, List.of(), List.of(), List.of(), loaders, List.of(), List.of(), List.of(), null);
     }
 }

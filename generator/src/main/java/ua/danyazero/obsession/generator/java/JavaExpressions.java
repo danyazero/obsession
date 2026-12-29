@@ -27,6 +27,7 @@ public class JavaExpressions {
             case VariableExpression variable -> variable(variable);
             case LiteralExpression literal -> literal(literal);
             case EnumConstantExpression constant -> enumConstant(constant);
+            case SharedConstant constant -> java.type(constant.owner()) + "." + constant.field();
             case BinaryExpression binary -> binary(binary);
             case UnaryExpression unary -> unary(unary);
             case ConditionExpression condition -> condition(condition);
@@ -72,8 +73,6 @@ public class JavaExpressions {
             case ServerRun it -> throw handlerOnly(it);
             case ClearError it -> throw handlerOnly(it);
             case QueryRefetch it -> throw handlerOnly(it);
-
-            case SharedConstant it -> throw new IllegalArgumentException("The Java printer does not print a shared constant: " + it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);

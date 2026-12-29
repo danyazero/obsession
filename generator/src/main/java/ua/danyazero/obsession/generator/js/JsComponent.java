@@ -37,7 +37,7 @@ public class JsComponent {
             tail = ", " + name.template();
         }
         if (created && unit.kind() == UnitKind.COMPONENT && !component.state().isEmpty()) {
-            var values = new StringJoiner(", ", "(z) => ({ ", ", ...z })");
+            var values = new StringJoiner(", ", (component.constants().isEmpty() ? "(z)" : "(z, u)") + " => ({ ", ", ...z })");
             for (var field : component.state()) {
                 values.add(field.name() + ": " + expressions.value(field.value()));
             }

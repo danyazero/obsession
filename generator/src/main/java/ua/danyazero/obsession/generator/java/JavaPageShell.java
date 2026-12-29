@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.generator.java;
 
 import ua.danyazero.obsession.generator.FieldAccess;
+import ua.danyazero.obsession.generator.SharedConstants;
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.PageParam;
@@ -12,6 +13,7 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HeadNode;
 import ua.danyazero.obsession.blueprint.expression.LetExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
+import ua.danyazero.obsession.blueprint.expression.SharedConstant;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
 import ua.danyazero.obsession.blueprint.expression.TextNode;
 import ua.danyazero.obsession.escape.Escape;
@@ -21,6 +23,7 @@ import ua.danyazero.obsession.generator.names.PageFiles;
 import ua.danyazero.obsession.plan.Constant;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class JavaPageShell {
@@ -32,20 +35,22 @@ public class JavaPageShell {
     private final JavaExpressions expressions;
     private final StringBuilder markup = new StringBuilder();
     private final Map<String, String> constants = new HashMap<>();
+    private final Map<String, String> shared = new HashMap<>();
 
     JavaPageShell(ClassName name) {
         this.java = new JavaWriter(name);
         this.expressions = new JavaExpressions(java, FieldAccess.DIRECT);
     }
 
-    public static String print(Expression head, ComponentBlueprint page, PageFiles files) {
+    public static String print(Expression head, ComponentBlueprint page, PageFiles files, List<SharedConstant> constants) {
         if (!page.isPage()) {
             throw new IllegalArgumentException("A page shell is printed for a @Page, but " + page.qualifiedName() + " is not a page");
         }
 
         var shell = new JavaPageShell(ClassName.page(page.qualifiedName()));
         shell.shell(page);
-        shell.render(head, page, files);
+        shell.render(head, page, files, constants);
+        if (head != null) SharedConstants.of(head).forEach(shell::shared);
 
         return shell.java.finish();
     }
@@ -97,7 +102,7 @@ public class JavaPageShell {
         };
     }
 
-    private void render(Expression head, ComponentBlueprint page, PageFiles files) {
+    private void render(Expression head, ComponentBlueprint page, PageFiles files, List<SharedConstant> constants) {
         java.open("public static void render("
                 + java.type(page.qualifiedName()) + " self, "
                 + java.type(RUNTIME + "PageResponse") + " response, "
@@ -127,6 +132,9 @@ public class JavaPageShell {
         java.line("ctx.flush();");
         java.open("try {");
         java.line(java.type(ClassName.renderer(page.qualifiedName()).qualifiedName()) + ".render(self, ctx, " + java.type(RUNTIME + "Boundary") + ".id(0));");
+        for (var constant : constants) {
+            java.line("ctx.constant(" + JavaWriter.string(constant.key()) + ", " + shared(constant) + ");");
+        }
         java.line("ctx.stateBlock(codec);");
         java.reopen("} catch (" + java.type("java.lang.Exception") + " e) {");
         java.line("ctx.fail(e, codec);");
@@ -271,6 +279,11 @@ public class JavaPageShell {
                 + ".bytes(" + JavaWriter.string(text) + ")"));
         java.line("ctx.write(" + constant + ");");
         markup.setLength(0);
+    }
+
+    private String shared(SharedConstant constant) {
+        return shared.computeIfAbsent(constant.key(),
+                ignored -> java.constant("Object", java.type(constant.owner()) + "." + constant.field()));
     }
 
     private void url(String attribute, String file) {

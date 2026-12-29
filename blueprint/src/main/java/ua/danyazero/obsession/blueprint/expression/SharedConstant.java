@@ -7,4 +7,8 @@ public record SharedConstant(
         String field,
         Position position
 ) implements Expression {
+
+    public String key() {
+        return owner + "#" + field;
+    }
 }

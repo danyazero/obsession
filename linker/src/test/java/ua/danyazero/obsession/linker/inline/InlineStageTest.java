@@ -524,7 +524,7 @@ public class InlineStageTest {
 
     private static ComponentUnit withProp(String name, PropField prop, Expression... children) {
         return new ComponentUnit(new ComponentBlueprint(name, name, "Half.java", false, null, null,
-                List.of(), List.of(prop), List.of(), List.of(), List.of(), List.of(), div(children)));
+                List.of(), List.of(prop), List.of(), List.of(), List.of(), List.of(), List.of(), div(children)));
     }
 
     @Test

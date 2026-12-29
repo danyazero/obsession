@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
@@ -859,6 +860,20 @@ public class JsComponentTest {
     }
 
     @Test
+    void initOfAComponentWithSharedConstants_readsThemFromTheUnit() {
+        var limits = new SharedConstant("app.Forms", "LIMITS", AT);
+        var component = new ComponentBlueprint("app.Counter", "Counter", "Counter.java", true, null, null,
+                List.of(new StateField("limits", TypeRef.declared("app", "Limits"), limits)), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(limits), null);
+        var unit = unit("app.Counter", bound(List.of(), List.of(), string("Add")));
+        var js = new JsWriter();
+
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).descriptor(js, component, UnitName.of("h77c1"), unit, true);
+
+        var printed = js.finish();
+        assertTrue(printed.contains("(z, u) => ({ limits: u.constant(\"app.Forms#LIMITS\"), ...z })"), printed);
+    }
+
+    @Test
     void descriptorOfAComponentWithoutState_orFromTheServer_hasNoInit() {
         var unit = unit("app.Counter", bound(List.of(), List.of(), variable("title", VariableKind.PROP)));
         var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of());
@@ -1005,7 +1020,7 @@ public class JsComponentTest {
 
     private static ComponentBlueprint component(String name, List<StateField> state, List<PropField> props, List<QueryField> queries) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, props, List.of(), List.of(), queries, List.of(), new ElementNode("p", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(), AT));
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, props, List.of(), List.of(), queries, List.of(), List.of(), new ElementNode("p", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(), AT));
     }
 
     private static UnitPlan unit(String owner, PlanNode root) {

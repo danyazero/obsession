@@ -3,6 +3,7 @@ package ua.danyazero.obsession.blueprint;
 import java.util.List;
 
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.SharedConstant;
 
 public record ComponentBlueprint(
     String qualifiedName,
@@ -17,6 +18,7 @@ public record ComponentBlueprint(
     List<Loader> loaders,
     List<QueryField> queries,
     List<CssRule> rules,
+    List<SharedConstant> constants,
     Expression view
 ) {
 

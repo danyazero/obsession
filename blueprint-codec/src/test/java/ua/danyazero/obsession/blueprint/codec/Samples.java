@@ -237,6 +237,7 @@ final class Samples {
                 List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1),
                         new CssRule("c2", new RuleScope.Pseudo(":hover", 1), "color", "blue", 1),
                         new CssRule("c3", new RuleScope.Grouped("CARD", "hover", 2), "color", "green", 1)),
+                List.of(new SharedConstant("app.Forms", "EMAIL", AT)),
                 view));
     }
 

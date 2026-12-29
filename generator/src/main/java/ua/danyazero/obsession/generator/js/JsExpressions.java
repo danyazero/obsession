@@ -72,6 +72,7 @@ public class JsExpressions {
             case VariableExpression variable -> js.write(variable(variable));
             case LiteralExpression literal -> js.write(literal(literal));
             case EnumConstantExpression constant -> js.write(JsWriter.string(constant.constant()));
+            case SharedConstant constant -> js.write("u.constant(" + JsWriter.string(constant.key()) + ")");
             case BinaryExpression binary -> binary(js, binary);
             case UnaryExpression unary -> unary(js, unary);
             case ConditionExpression condition -> condition(js, condition);
@@ -111,8 +112,6 @@ public class JsExpressions {
             case StatusExpression status -> status(js, status);
             case QueryData data -> js.write(JsNames.query(data.query()) + ".data()");
             case QueryRefetch refetch -> js.write(JsNames.query(refetch.query()) + ".refetch()");
-
-            case SharedConstant it -> throw new IllegalArgumentException("The JavaScript printer does not print a shared constant: " + it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);

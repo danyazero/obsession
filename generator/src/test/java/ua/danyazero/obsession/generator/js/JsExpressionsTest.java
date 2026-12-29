@@ -37,6 +37,9 @@ public class JsExpressionsTest {
             argumentSet("NaN", literal(Double.NaN, LiteralKind.DOUBLE), "NaN"),
             argumentSet("negative infinity", literal(Double.NEGATIVE_INFINITY, LiteralKind.DOUBLE), "-Infinity"),
             argumentSet("string", literal("Привіт \"x\"", LiteralKind.STRING), "\"Привіт \\\"x\\\"\""),
+            argumentSet("shared constant", new SharedConstant("app.Forms", "EMAIL", AT), "u.constant(\"app.Forms#EMAIL\")"),
+            argumentSet("field of a shared constant", new MemberExpression("title", new NonNull(new SharedConstant("app.Forms", "EMAIL", AT)), AT), "nonNull(u.constant(\"app.Forms#EMAIL\")).title"),
+            argumentSet("steps over a shared constant", new ListQuery(new SharedConstant("app.Forms", "FIELDS", AT), List.of(ListStage.REVERSED), AT), "query(u.constant(\"app.Forms#FIELDS\"), [reversed])"),
             argumentSet("enum constant as a string", new EnumConstantExpression("app.model.Status", "DONE", AT), "\"DONE\""),
 
             argumentSet("concatenation", binary(literal("n=", LiteralKind.STRING), BinaryOperator.ADD, variable("count", VariableKind.STATE)), "\"n=\" + $count()"),
@@ -325,8 +328,7 @@ public class JsExpressionsTest {
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
             argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), null, AT)),
-            argumentSet("return", new ReturnStatement(AT)),
-            argumentSet("shared constant", new SharedConstant("app.Forms", "EMAIL", AT))
+            argumentSet("return", new ReturnStatement(AT))
     );
 
     @ParameterizedTest

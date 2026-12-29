@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
+import ua.danyazero.obsession.blueprint.expression.SharedConstant;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.blueprint.type.PrimitiveKind;
@@ -34,7 +35,7 @@ public class GeneratorTest {
     private static final Component HOME = new Component(
             "k3f9a",
             new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("/", "Home", "en", List.of()), null,
-                    List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)), List.of(), List.of(), List.of(), List.of(), List.of(), null),
+                    List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null),
             new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(
                     new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
                             new BinaryExpression(new LiteralExpression("n=", LiteralKind.STRING, AT), BinaryOperator.ADD,
@@ -79,7 +80,7 @@ public class GeneratorTest {
     void page_namesTheStylesheetWithThePageHashAndTheContentHash_andLinksIt() {
         var rule = new CssRule("oa", RuleScope.PLAIN, "color", "red", 0);
         var badge = new ComponentBlueprint("app.Badge", "Badge", "Badge.java", false, null, null,
-                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(rule), null);
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(rule), List.of(), null);
 
         var output = Generator.page(new Page(null, HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint(), badge)));
 
@@ -87,6 +88,17 @@ public class GeneratorTest {
         assertEquals("k3f9a." + content + ".css", output.stylesheet().file());
         assertEquals(".oa{color:red}\n", output.stylesheet().content());
         assertTrue(output.source().contains("urls.assets() + \"" + output.stylesheet().file() + "\""), output.source());
+    }
+
+    @Test
+    void sharedConstantsOfAllComponentsOfThePage_areWrittenByTheShell() {
+        var badge = new ComponentBlueprint("app.Badge", "Badge", "Badge.java", false, null, null,
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(new SharedConstant("app.Forms", "EMAIL", AT)), null);
+
+        var output = Generator.page(new Page(null, HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint(), badge)));
+
+        assertTrue(output.source().contains("private static final Object C0 = Forms.EMAIL;\n"), output.source());
+        assertTrue(output.source().contains("ctx.constant(\"app.Forms#EMAIL\", C0);\n"), output.source());
     }
 
     @Test

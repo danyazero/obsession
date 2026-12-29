@@ -54,6 +54,9 @@ public final class Pages {
             var type = Class.forName(entry.shell(), true, loader);
 
             return (PageShell) type.getConstructor().newInstance();
+        } catch (ExceptionInInitializerError e) {
+            throw new IllegalStateException("The page " + entry.page() + " (from " + index + ") cannot start, because the initializer of a static field failed: "
+                                            + e.getCause(), e);
         } catch (ReflectiveOperationException | ClassCastException | LinkageError e) {
             throw new IllegalStateException("The page shell " + entry.shell() + " of the page " + entry.page()
                                             + " (from " + index + ") cannot be created. Build the module of this page again.", e);

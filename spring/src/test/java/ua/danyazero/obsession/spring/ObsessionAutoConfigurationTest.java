@@ -9,6 +9,9 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import ua.danyazero.obsession.runtime.ActionDispatcher;
 import ua.danyazero.obsession.runtime.PageIndex;
+import ua.danyazero.obsession.runtime.PageRender;
+import ua.danyazero.obsession.runtime.PageRequest;
+import ua.danyazero.obsession.runtime.PageShell;
 
 import java.io.IOException;
 import java.net.URL;
@@ -74,6 +77,19 @@ class ObsessionAutoConfigurationTest {
     }
 
     @Test
+    void sharedConstantWhoseInitializerFails_stopsTheApplication(@TempDir Path root) throws IOException {
+        var index = PageIndex.write(List.of(
+                new PageIndex.Entry("/charts", "app.Charts", ShellWithAConstant.class.getName(), "a.js", "r.js", null)));
+
+        web.withClassLoader(index(root, index)).run(context -> {
+            var failure = failure(context.getStartupFailure(), "The page app.Charts");
+
+            assertEquals("The page app.Charts (from " + root.resolve(PageIndex.FILE).toUri().toURL() + ") cannot start, "
+                         + "because the initializer of a static field failed: java.lang.IllegalArgumentException: The height is -1", failure.getMessage());
+        });
+    }
+
+    @Test
     void fileThatIsNotOnTheClasspath_stopsTheApplication(@TempDir Path root) throws IOException {
         web.withClassLoader(index(root, other("missing.js"))).run(context -> {
             var failure = failure(context.getStartupFailure(), "The file");
@@ -106,6 +122,23 @@ class ObsessionAutoConfigurationTest {
             assertEquals("The path of the action endpoint (obsession.actions.path) has one or more segments, "
                          + "each with a '/' before it, and no '/' at the end, but is '/calls/'", failure.getMessage());
         });
+    }
+
+    static final class Options {
+        static final Object SALES = height(-1);
+
+        private static Object height(int height) {
+            throw new IllegalArgumentException("The height is " + height);
+        }
+    }
+
+    public static final class ShellWithAConstant implements PageShell {
+        private static final Object C0 = Options.SALES;
+
+        @Override
+        public PageRender create(PageRequest request) {
+            throw new AssertionError("The page does not start");
+        }
     }
 
     private static String other(String bundle) {
