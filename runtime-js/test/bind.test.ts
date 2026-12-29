@@ -142,6 +142,54 @@ describe("binding of the page", () => {
         expect(seen).toEqual([NaN, "NaN", [-Infinity]]);
     });
 
+    test("gives each unit the same object for a shared constant", () => {
+        const seen: unknown[] = [];
+        const U_h77c1: UnitFunction = (u) => {
+            seen.push(u.constant("app.Forms#EMAIL"));
+        };
+        const U_k3f9a: UnitFunction = (u) => {
+            seen.push(u.constant("app.Forms#EMAIL"));
+            u.component(0, descriptor(0, ""), U_h77c1);
+        };
+
+        run(`<!--$k3f9a id=0--><!--$h77c1 id=0--><i></i><!--/--><!--/-->${block(`{"c":{"app.Forms#EMAIL":{"max":{"$double":"Infinity"}}}}`)}`,
+            descriptor(0, "c"), U_k3f9a);
+
+        expect(errors).toEqual([]);
+        expect(seen[0]).toEqual({max: Infinity});
+        expect(seen[1]).toBe(seen[0]);
+    });
+
+    test("gives a shared constant that is null, and rejects a constant that the page does not have", () => {
+        let hint: unknown;
+        let missing: (() => unknown) | undefined;
+        run(`<!--$k3f9a id=0--><!--/-->${block(`{"c":{"app.Forms#HINT":null}}`)}`, descriptor(0, ""), (u) => {
+            hint = u.constant("app.Forms#HINT");
+            missing = () => u.constant("app.Forms#EMAIL");
+        });
+
+        expect(hint).toBeNull();
+        expect(missing).toThrow("The state block has no constant 'app.Forms#EMAIL'");
+    });
+
+    test("rejects a shared constant when the page has no state block", () => {
+        run(`<!--$k3f9a id=0--><!--/-->`, descriptor(0, ""), (u) => {
+            u.constant("app.Forms#EMAIL");
+        });
+
+        expect(errors.flatMap(error => error.problems)).toEqual(["Error: The state block has no constant 'app.Forms#EMAIL'"]);
+    });
+
+    test("gives the shared constants to the init of a unit", () => {
+        let state: unknown;
+        const init = descriptor(0, "", undefined, (z, u) => ({limits: u.constant("app.Forms#LIMITS"), ...z}));
+        run(`<!--$k3f9a id=0--><!--/-->${block(`{"c":{"app.Forms#LIMITS":[1,2]}}`)}`, init, (_, __, s) => {
+            state = s;
+        });
+
+        expect(state).toEqual({limits: [1, 2]});
+    });
+
     test("keeps the effects of the units until the page is disposed", () => {
         const count = signal(0);
         let runs = 0;

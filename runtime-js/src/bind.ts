@@ -1,7 +1,7 @@
 import {check, type Descriptor, type State, where} from "./descriptor.ts";
 import type {BoundaryRecord} from "./index.ts";
 import {computed, type Dispose, effect, Scope, untracked} from "./scope.ts";
-import {getters, type Props, type SavedQuery} from "./state.ts";
+import {type Constants, getters, type Props, type SavedQuery} from "./state.ts";
 import {data, listen, textBetween} from "./dom.ts";
 import {type ListState, listState} from "./list-state.ts";
 import type {Page} from "./page.ts";
@@ -38,7 +38,7 @@ export interface Contents {
     textContent(id: number, value: () => unknown): Content;
 }
 
-export interface Unit {
+export interface Unit extends Constants {
     readonly el: readonly Element[];
 
     readonly row: Contents | null
@@ -88,7 +88,7 @@ export class Binder {
 
         let state: State;
         try {
-            state = descriptor.init?.(seeds?.() ?? {}) ?? {};
+            state = descriptor.init?.(seeds?.() ?? {}, page.state) ?? {};
         } catch (e) {
             page.report(`${unit} stays static, because its init failed`, [String(e)]);
             return;
@@ -116,6 +116,7 @@ export class Binder {
                 content: (id, descriptor, fn) => Object.freeze({from: row, id, descriptor, fn}),
                 textContent: (id, value) => Object.freeze({from: row, id, value}),
             },
+            constant: (key) => page.state.constant(key),
             listState,
             effect: (fn) => {
                 scope.add(effect(fn));

@@ -1,4 +1,5 @@
 import type { BoundaryRecord } from "./index.ts";
+import type { Constants } from "./state.ts";
 
 export type State = Record<string, any>;
 
@@ -8,10 +9,10 @@ export interface Descriptor {
     readonly elements: number;
     readonly children: string;
     readonly template?: () => Node | Node[];
-    readonly init?: (seeds: State) => State;
+    readonly init?: (seeds: State, constants: Constants) => State;
 }
 
-export function descriptor(elements: number, children: string, template?: () => Node | Node[], init?: (seeds: State) => State): Descriptor {
+export function descriptor(elements: number, children: string, template?: () => Node | Node[], init?: (seeds: State, constants: Constants) => State): Descriptor {
     return Object.freeze({ elements, children, template, init });
 }
 
