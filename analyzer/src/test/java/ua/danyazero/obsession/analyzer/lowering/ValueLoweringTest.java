@@ -128,6 +128,38 @@ public class ValueLoweringTest {
         assertEquals(LiteralKind.INT, literal.kind());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"LIMITS", "T.LIMITS", "Defaults.LIMITS"})
+    void staticFinalFieldOfACrossingType_isASharedConstant(String read) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("""
+                public class T {
+                    public record Limits(int max) { }
+                    public static class Defaults { public static final Limits LIMITS = new Limits(3); }
+                    public static final Limits LIMITS = new Limits(5);
+                    Limits b = %s;
+                }
+                """.formatted(read), "b", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var constant = assertInstanceOf(SharedConstant.class, result);
+        assertEquals(read.startsWith("Defaults") ? "T.Defaults#LIMITS" : "T#LIMITS", constant.key());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "public class T { static final Integer N = Integer.valueOf(1); Integer b = N; }",
+            "class T { public static final Integer N = Integer.valueOf(1); Integer b = N; }",
+            "public class T { static class D { public static final Integer N = Integer.valueOf(1); } Integer b = D.N; }"
+    })
+    void sharedConstantThatIsNotPublic_reportsError(String source) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        when(diagnostics.error(any(TreePath.class), eq(ErrorCode.VALUE_CONSTANT_NOT_PUBLIC), any(Object[].class)))
+                .thenReturn(Expression.ERROR);
+
+        assertSame(Expression.ERROR, lower(source, "b", diagnostics));
+    }
+
     @Test
     void identifier_ofStaticNonConstantField_reportsError() throws Exception {
         var diagnostics = mock(Diagnostics.class);

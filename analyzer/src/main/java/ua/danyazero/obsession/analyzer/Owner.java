@@ -4,6 +4,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.action.Action;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.SharedConstant;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 import javax.lang.model.element.VariableElement;
@@ -23,6 +24,7 @@ public class Owner {
     private final Set<VariableElement> derived = new HashSet<>();
     private final Map<String, Action> actions = new LinkedHashMap<>();
     private final Set<String> usedFields = new HashSet<>();
+    private final Map<String, SharedConstant> sharedConstants = new LinkedHashMap<>();
     private int synthetics;
 
     public Owner(String qualifiedName, boolean isReactive) {
@@ -40,6 +42,16 @@ public class Owner {
 
     public boolean usesField(String name) {
         return usedFields.contains(name);
+    }
+
+    public SharedConstant useConstant(SharedConstant constant) {
+        sharedConstants.putIfAbsent(constant.key(), constant);
+
+        return constant;
+    }
+
+    public List<SharedConstant> sharedConstants() {
+        return List.copyOf(sharedConstants.values());
     }
 
     public void declareConstant(VariableElement local, Expression value) {

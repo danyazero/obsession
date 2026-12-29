@@ -5,6 +5,7 @@ import com.sun.source.tree.Tree;
 import com.sun.source.tree.VariableTree;
 
 import ua.danyazero.obsession.analyzer.Constructors;
+import ua.danyazero.obsession.analyzer.CrossingValues;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.Bound;
@@ -14,6 +15,7 @@ import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.EnumConstantExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.SharedConstant;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 import java.util.Optional;
@@ -24,12 +26,14 @@ public class VariableLowering {
     private final Javac javac;
     private final LiteralLowering literals;
     private final Constructors constructors;
+    private final CrossingValues crossing;
     private final Diagnostics diagnostics;
 
     public VariableLowering(Javac javac, LiteralLowering literals, Constructors constructors, Diagnostics diagnostics) {
         this.javac = javac;
         this.literals = literals;
         this.constructors = constructors;
+        this.crossing = new CrossingValues(javac);
         this.diagnostics = diagnostics;
     }
 
@@ -56,10 +60,23 @@ public class VariableLowering {
             return literals.lower(variable.getConstantValue(), scope);
         }
         if (isStaticField(variable)) {
-            return diagnostics.error(scope.path(), ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT, variable.getSimpleName());
+            return sharedConstant(variable, scope);
         }
 
         return read(variable.getSimpleName().toString(), variableKind(variable), scope);
+    }
+
+    private Expression sharedConstant(VariableElement field, Scope scope) {
+        var owner = javac.typeOf(field.getEnclosingElement().asType()).orElseThrow();
+        if (!field.getModifiers().contains(Modifier.FINAL) || !crossing.contains(field.asType())) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT, field.getSimpleName());
+        }
+        if (!isPublic(field)) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_CONSTANT_NOT_PUBLIC, field.getSimpleName(), owner.getQualifiedName());
+        }
+
+        return scope.owner().useConstant(new SharedConstant(
+                owner.getQualifiedName().toString(), field.getSimpleName().toString(), javac.positionOf(scope.path())));
     }
 
     private VariableExpression read(String name, VariableKind kind, Scope scope) {
@@ -140,6 +157,12 @@ public class VariableLowering {
 
         return new EnumConstantExpression(type.getQualifiedName().toString(),
                 constant.getSimpleName().toString(), javac.positionOf(scope.path()));
+    }
+
+    private static boolean isPublic(Element element) {
+        if (!element.getModifiers().contains(Modifier.PUBLIC)) return false;
+
+        return !(element.getEnclosingElement() instanceof TypeElement owner) || isPublic(owner);
     }
 
     private boolean isEventParameter(VariableElement variable) {

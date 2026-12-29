@@ -47,8 +47,15 @@ public enum ErrorCode {
             + "the browser compare values of different types in different ways. Make the two values the same type."),
 
     VALUE_STATIC_FIELD_NOT_CONSTANT(
-            "Static field '%s' is not a compile-time constant, so it cannot be read here. A component's code is "
-            + "compiled, not executed, so it can only read @State fields, props, and constants such as a 'static final int' or 'static final String'."),
+            "Static field '%s' cannot be read here. A component's code is compiled, not executed, and the browser gets "
+            + "the value of a static field one time. So the field must be final, and its type must be a type that can go "
+            + "to the browser: a String, a primitive or its wrapper, an enum, a local date or time, an Instant, or a "
+            + "record or a list of these types."),
+
+    VALUE_CONSTANT_NOT_PUBLIC(
+            "Static field '%s' cannot be read here, because the field or its class %s is not public. The page reads "
+            + "the field when the application starts, and the page can be in a different package. Make the field and "
+            + "its class public."),
 
     VALUE_PROP_ASSIGNED(
             "Prop '%s' cannot be assigned: it belongs to the parent, and the component only reads it. To change "

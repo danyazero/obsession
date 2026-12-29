@@ -24,17 +24,27 @@ final class Compilation {
         return run(processor, List.of(), sources);
     }
 
+    static Compilation runAndCompile(Processor processor, Map<String, String> sources) {
+        return start(processor, List.of("-proc:full"), sources.entrySet().stream()
+                .map(it -> source(it.getKey(), it.getValue()))
+                .toList());
+    }
+
     static Compilation run(Processor processor, List<String> options, String... sources) {
+        var arguments = new ArrayList<>(List.of("-proc:only"));
+        arguments.addAll(options);
+
         var files = new ArrayList<JavaFileObject>();
         for (int i = 0; i < sources.length; i++) files.add(source("S" + i, sources[i]));
 
+        return start(processor, arguments, files);
+    }
+
+    private static Compilation start(Processor processor, List<String> arguments, List<JavaFileObject> files) {
         var compiler = ToolProvider.getSystemJavaCompiler();
         var collector = new DiagnosticCollector<JavaFileObject>();
         var outputs = new HashMap<String, Output>();
         var manager = new Capturing(compiler.getStandardFileManager(null, null, null), outputs);
-
-        var arguments = new ArrayList<>(List.of("-proc:only"));
-        arguments.addAll(options);
 
         var task = compiler.getTask(null, manager, collector, arguments, null, files);
         task.setProcessors(List.of(processor));

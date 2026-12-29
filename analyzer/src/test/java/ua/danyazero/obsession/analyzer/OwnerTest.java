@@ -7,6 +7,7 @@ import ua.danyazero.obsession.blueprint.action.ActionResult;
 import ua.danyazero.obsession.blueprint.action.ActionVariable;
 import ua.danyazero.obsession.blueprint.action.CodePart.Text;
 import ua.danyazero.obsession.blueprint.action.CodePart.Variable;
+import ua.danyazero.obsession.blueprint.expression.SharedConstant;
 import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
@@ -36,6 +37,18 @@ class OwnerTest {
 
         assertEquals("The actions at " + new Position(3, 5) + " and " + new Position(4, 5)
                 + " of app.Home are different, but both have the name add$k3f9a2", thrown.getMessage());
+    }
+
+    @Test
+    void sharedConstantThatIsReadTwice_isKeptOnce_butEachReadKeepsItsPosition() {
+        var owner = new Owner("app.Home", true);
+        var first = new SharedConstant("app.Forms", "EMAIL", new Position(3, 5));
+        var second = new SharedConstant("app.Forms", "EMAIL", new Position(4, 5));
+
+        assertSame(first, owner.useConstant(first));
+        assertSame(second, owner.useConstant(second));
+
+        assertEquals(List.of(first), owner.sharedConstants());
     }
 
     private static Action save(String name, Position position, String value) {

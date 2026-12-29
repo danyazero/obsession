@@ -105,7 +105,7 @@ public class ComponentLowering {
                 loaders.lower(type),
                 queries,
                 styles.rulesOf(unit.getQualifiedName()),
-                List.of(),
+                unit.sharedConstants(),
                 view
         );
     }

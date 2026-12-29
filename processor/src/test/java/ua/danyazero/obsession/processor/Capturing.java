@@ -20,6 +20,6 @@ final class Capturing extends ForwardingJavaFileManager<StandardJavaFileManager>
     @Override
     public JavaFileObject getJavaFileForOutput(JavaFileManager.Location location, String className,
                                                JavaFileObject.Kind kind, FileObject sibling) {
-        return outputs.computeIfAbsent(className + kind.extension, name -> new Output(name, kind));
+        return outputs.computeIfAbsent(className + kind.extension, name -> new Output(className.replace('.', '/') + kind.extension, kind));
     }
 }

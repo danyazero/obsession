@@ -355,6 +355,12 @@ public class Javac {
     	return isAssignable(type, "ua.danyazero.obsession.api.Text");
 	}
 
+    public boolean isList(TypeMirror type) {
+        var list = elements.getTypeElement("java.util.List").asType();
+
+        return types.isSameType(types.erasure(type), types.erasure(list));
+    }
+
     public boolean isReactiveList(TypeMirror type) {
         return isAssignable(type, "ua.danyazero.obsession.api.list.ReactiveList");
     }
@@ -431,10 +437,13 @@ public class Javac {
     }
 
     public boolean isSortable(TypeMirror type) {
-        return isPrimitiveOrString(type)
-               || isAssignable(type, "java.time.chrono.ChronoLocalDate")
-               || isAssignable(type, "java.time.chrono.ChronoLocalDateTime")
+        return isPrimitiveOrString(type) || isTime(type);
+    }
+
+    public boolean isTime(TypeMirror type) {
+        return isAssignable(type, "java.time.LocalDate")
                || isAssignable(type, "java.time.LocalTime")
+               || isAssignable(type, "java.time.LocalDateTime")
                || isAssignable(type, "java.time.Instant");
     }
 

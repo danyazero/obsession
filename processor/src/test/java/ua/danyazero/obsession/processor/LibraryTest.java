@@ -142,6 +142,19 @@ public class LibraryTest {
     }
 
     @Test
+    void sharedConstantOfALibraryComponent_isWrittenByTheShellOfThePage() throws IOException {
+        buildLibrary(true, "Badge", BADGE.replace("public String label;", "public static final String MARK = \"new\".strip();\n    public String label;")
+                .replace("Text.of(label)", "Text.of(label + MARK)"));
+
+        var result = Compilation.run(processor, classpath(), HOME);
+
+        assertEquals(List.of(), result.errors());
+        var shell = result.generatedSource("Home$$Page").orElseThrow();
+        assertTrue(shell.contains("private static final Object C0 = Badge.MARK;"), shell);
+        assertTrue(shell.contains("ctx.constant(\"lib.ui.Badge#MARK\", C0);"), shell);
+    }
+
+    @Test
     void propOfAComponentOfAnotherModule_isTheArgumentOfTheConstructor() throws IOException {
         buildLibrary(true, "Badge", BADGE);
 
