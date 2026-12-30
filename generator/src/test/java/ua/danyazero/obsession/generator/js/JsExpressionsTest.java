@@ -328,7 +328,9 @@ public class JsExpressionsTest {
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
             argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), null, AT)),
-            argumentSet("return", new ReturnStatement(AT))
+            argumentSet("return", new ReturnStatement(AT)),
+            argumentSet("call of a client function", new ClientCall(new JsExport("acme/charts.js", "draw"), List.of(), AT)),
+            argumentSet("call of an isomorphic function", new IsomorphicCall(new JsExport("acme/forms.js", "valid"), "app.Forms", "valid", List.of(), AT))
     );
 
     @ParameterizedTest

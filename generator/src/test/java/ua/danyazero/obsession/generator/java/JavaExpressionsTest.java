@@ -181,7 +181,9 @@ public class JavaExpressionsTest {
             argumentSet("if", new IfStatement(variable("open", VariableKind.STATE), new ReturnStatement(AT), null, AT)),
             argumentSet("server run", new ServerRun("app.Notes", "add", 0, 0, List.of(), List.of(), false, AT)),
             argumentSet("clear of an error", new ClearError(StatusOwner.handler("save"), AT)),
-            argumentSet("refetch of a query", new QueryRefetch("found", AT))
+            argumentSet("refetch of a query", new QueryRefetch("found", AT)),
+            argumentSet("call of a client function", new ClientCall(new JsExport("acme/charts.js", "draw"), List.of(), AT)),
+            argumentSet("call of an isomorphic function", new IsomorphicCall(new JsExport("acme/forms.js", "valid"), "app.Forms", "valid", List.of(), AT))
     );
 
     @ParameterizedTest

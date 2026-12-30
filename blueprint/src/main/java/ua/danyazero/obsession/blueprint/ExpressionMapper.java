@@ -46,6 +46,8 @@ public class ExpressionMapper {
             case RecordValue it -> recordValue(f, it);
             case ListValue it -> listValue(f, it);
             case StandardCall it -> standardCall(f, it);
+            case ClientCall it -> new ClientCall(it.function(), all(it.arguments(), Expression.class, f), it.position());
+            case IsomorphicCall it -> isomorphicCall(f, it);
             case ListAdd it -> listAdd(f, it);
             case ListClear it -> new ListClear(f.apply(it.list()), it.position());
             case ListRemoveIf it -> listRemoveIf(f, it);
@@ -113,6 +115,11 @@ public class ExpressionMapper {
 
     private static StandardCall standardCall(Function<Expression, Expression> f, StandardCall call) {
         return new StandardCall(call.function(), call.arguments().stream().map(f).toList(), call.position());
+    }
+
+    private static IsomorphicCall isomorphicCall(Function<Expression, Expression> f, IsomorphicCall call) {
+        return new IsomorphicCall(
+                call.function(), call.owner(), call.method(), all(call.arguments(), Expression.class, f), call.position());
     }
 
     private static Expression callbackCall(Function<Expression, Expression> f, CallbackCall call) {

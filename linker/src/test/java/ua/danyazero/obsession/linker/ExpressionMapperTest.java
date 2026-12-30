@@ -83,6 +83,17 @@ public class ExpressionMapperTest {
     }
 
     @Test
+    void callOfAJavaScriptFunction_keepsItsFunctionAndPosition_andMapsItsArguments() {
+        var function = new JsExport("acme/forms.js", "valid");
+        Function<Expression, Expression> replace = it -> it == ONE ? TWO : it;
+
+        assertEquals(new ClientCall(function, List.of(TWO, TWO), at(5)),
+                ExpressionMapper.map(new ClientCall(function, List.of(ONE, TWO), at(5)), replace));
+        assertEquals(new IsomorphicCall(function, "app.Forms", "isValid", List.of(TWO, TWO), at(5)),
+                ExpressionMapper.map(new IsomorphicCall(function, "app.Forms", "isValid", List.of(ONE, TWO), at(5)), replace));
+    }
+
+    @Test
     void itemPlace_keepsItsPathAndPosition_andMapsItsRef() {
         var place = new ItemPlace(ONE, List.of("meta", "note"), at(5));
 

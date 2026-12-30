@@ -173,7 +173,9 @@ final class Samples {
                 new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT),
                 new QueryData("found", AT),
                 new QueryRefetch("found", AT),
-                new SharedConstant("app.Forms", "EMAIL", AT)
+                new SharedConstant("app.Forms", "EMAIL", AT),
+                new ClientCall(new JsExport("acme-charts/charts.js", "draw"), List.of(COUNT, ONE), AT),
+                new IsomorphicCall(new JsExport("acme-forms/validators.js", "valid"), "app.Forms", "isValid", List.of(COUNT), AT)
         );
     }
 

@@ -74,6 +74,8 @@ public class JavaExpressions {
             case ClearError it -> throw handlerOnly(it);
             case QueryRefetch it -> throw handlerOnly(it);
 
+            case JsCall it -> throw new IllegalArgumentException("The Java printer does not print a call of a function of a module: " + it);
+
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
             case HeadNode it -> throw markup(it);

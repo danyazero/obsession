@@ -99,6 +99,17 @@ class BlueprintCodecTest {
     }
 
     @Test
+    void callOfAJavaScriptFunction_isWrittenWithItsModule_andOnlyAnIsomorphicOneWithItsJavaMethod() {
+        var function = new JsExport("acme-forms/validators.js", "valid");
+        var client = BlueprintCodec.dump(Samples.unitWith(new ClientCall(function, List.of(), Position.NONE)));
+        var isomorphic = BlueprintCodec.dump(Samples.unitWith(new IsomorphicCall(function, "app.Forms", "isValid", List.of(), Position.NONE)));
+
+        assertTrue(client.contains("\"view\":{\"t\":\"client\",\"function\":{\"module\":\"acme-forms/validators.js\",\"name\":\"valid\"},\"arguments\":[]"), client);
+        assertTrue(isomorphic.contains("\"view\":{\"t\":\"iso\",\"function\":{\"module\":\"acme-forms/validators.js\",\"name\":\"valid\"},"
+                + "\"owner\":\"app.Forms\",\"method\":\"isValid\",\"arguments\":[]"), isomorphic);
+    }
+
+    @Test
     void constructorTargets_areWrittenWithTheirKind() {
         var json = good();
 
@@ -269,7 +280,7 @@ class BlueprintCodecTest {
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":54,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":55,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],"queries":[],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
