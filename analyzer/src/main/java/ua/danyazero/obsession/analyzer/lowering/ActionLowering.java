@@ -115,6 +115,8 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
         var own = javac.variableOf(path);
         if (own.isPresent()) return read(path, own.get().getSimpleName().toString(), own.get().asType());
 
+        if (reportClientFunction(path)) return true;
+
         var changed = isBrowserChange(node) && error(path, ErrorCode.STMT_RUN_BROWSER_CHANGE, node.getMethodSelect().toString());
 
         return browserKey(path, node)
@@ -127,6 +129,11 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
                         super.visitMethodInvocation(node, unused)
                 ));
 
+    }
+
+    @Override
+    public Boolean visitMemberReference(MemberReferenceTree node, Void unused) {
+        return reportClientFunction(getCurrentPath()) || super.visitMemberReference(node, unused);
     }
 
     @Override
@@ -321,6 +328,13 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
 
     private static String qualified(TypeElement owner, Element member) {
         return owner.getQualifiedName() + "." + member.getSimpleName();
+    }
+
+    private boolean reportClientFunction(TreePath path) {
+        var element = javac.elementOf(path);
+
+        return JsCallLowering.isClientFunction(element)
+               && error(path, ErrorCode.STMT_RUN_CLIENT_FUNCTION, JsCallLowering.nameOf(element));
     }
 
     private boolean isBrowserChange(MethodInvocationTree invocation) {

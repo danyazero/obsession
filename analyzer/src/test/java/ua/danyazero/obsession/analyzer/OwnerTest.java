@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.analyzer;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.JsExport;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.action.Action;
 import ua.danyazero.obsession.blueprint.action.ActionResult;
@@ -49,6 +50,19 @@ class OwnerTest {
         assertSame(second, owner.useConstant(second));
 
         assertEquals(List.of(first), owner.sharedConstants());
+    }
+
+    @Test
+    void functionThatIsCalledTwoTimes_isKeptOnce_inTheOrderOfTheFirstUse() {
+        var owner = new Owner("app.Home", true);
+        var valid = new JsExport("acme/forms.js", "valid");
+        var draw = new JsExport("acme/charts.js", "draw");
+
+        owner.useFunction(valid);
+        owner.useFunction(draw);
+        assertSame(valid, owner.useFunction(valid));
+
+        assertEquals(List.of(valid, draw), owner.functions());
     }
 
     private static Action save(String name, Position position, String value) {

@@ -76,6 +76,17 @@ class AssetRouteTest {
     }
 
     @Test
+    void pageThatCallsAFunction_preloadsItsModule_andItsBundleImportsIt() throws Exception {
+        var page = new String(send("GET", "/draft").body(), StandardCharsets.UTF_8);
+        assertTrue(page.contains("<link rel=\"modulepreload\" href=\"/_obsession/" + version + "/js/acme-forms/validators.js\">"), page);
+
+        var script = Pattern.compile("<script type=\"module\" src=\"([^\"]+)\"").matcher(page);
+        assertTrue(script.find(), page);
+        var bundle = new String(send("GET", script.group(1)).body(), StandardCharsets.UTF_8);
+        assertTrue(bundle.contains("import { valid as _x0 } from \"./js/acme-forms/validators.js\";"), bundle);
+    }
+
+    @Test
     void fileOfADifferentVersion_isTheCurrentFile_thatTheBrowserDoesNotKeep() throws Exception {
         var different = version.equals("00000000") ? "11111111" : "00000000";
         for (var file : List.of("js/acme-forms/validators.js", files().getFirst())) {

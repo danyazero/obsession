@@ -221,6 +221,11 @@ public enum ErrorCode {
             + "and the browser does not see the change. Change the list in the browser with the value that the "
             + "server gives, for example tasks.add(repository.create(title))."),
 
+    STMT_RUN_CLIENT_FUNCTION(
+            "A statement that runs on the server uses the function '%s', which runs only in the browser. Call it in a "
+            + "statement before this one, and give its result to the server, for example var text = Editor.text(); "
+            + "and then repository.save(text)."),
+
     STMT_RUN_OUTER_ASSIGNMENT(
             "A statement that runs on the server assigns '%s' inside an expression. The server changes only a copy. "
             + "A statement that runs on the server writes a variable only as the whole statement, for example "
@@ -734,7 +739,17 @@ public enum ErrorCode {
     JS_FUNCTION_RESULT(
             "Function '%s' has the result type '%s', which cannot come from JavaScript. A result is void, a String, a "
             + "primitive or its wrapper, an enum, a local date or time, an Instant, or a record or a list of these "
-            + "types.");
+            + "types."),
+
+    JS_FUNCTION_INVALID(
+            "Function '%s' comes from a library, and its declaration is not correct: its class has no @JsModule with "
+            + "a path such as acme-charts/charts.js, or its last parameter has the form Type... . Compile the library "
+            + "with the obsession annotation processor to see the error."),
+
+    JS_FUNCTION_OUTSIDE_HANDLER(
+            "'%s' runs only in the browser, so it can only be called from an event handler. The server also computes "
+            + "the values of render() and the first values of the fields, and it cannot run this function. Call it "
+            + "from onClick(...) or another handler, and keep its result in a @State field.");
 
 
     ErrorCode(String template) {

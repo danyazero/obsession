@@ -35,7 +35,7 @@ public final class JsModuleChecks {
 
     public void report(TypeElement type) {
         var module = type.getAnnotation(JsModule.class);
-        if (module != null && !PATH.matcher(module.value()).matches()) {
+        if (module != null && !isPath(module.value())) {
             diagnostics.error(javac.pathOf(type), ErrorCode.JS_MODULE_PATH, module.value());
         }
 
@@ -51,10 +51,20 @@ public final class JsModuleChecks {
         }
     }
 
+    static String exportOf(ExecutableElement method) {
+        var name = method.getAnnotation(JsFunction.class).name();
+
+        return name.isEmpty() ? method.getSimpleName().toString() : name;
+    }
+
+    static boolean isPath(String module) {
+        return PATH.matcher(module).matches();
+    }
+
     private void reportFunction(ExecutableElement method, JsFunction function) {
         var at = javac.pathOf(method);
         var name = method.getSimpleName().toString();
-        var export = function.name().isEmpty() ? name : function.name();
+        var export = exportOf(method);
         if (!EXPORT.matcher(export).matches()) {
             diagnostics.error(at, ErrorCode.JS_FUNCTION_NAME, name, export);
         }

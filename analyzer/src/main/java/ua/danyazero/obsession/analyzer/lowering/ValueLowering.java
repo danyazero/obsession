@@ -34,6 +34,7 @@ public class ValueLowering {
     private final StatusLowering statuses;
     private final StandardLowering standards;
     private final QueryUseLowering queries;
+    private final JsCallLowering functions;
     private final NullChecks nulls;
     private final VariableLowering variables;
     private final LiteralLowering literals;
@@ -52,6 +53,7 @@ public class ValueLowering {
         this.runs = new RunLowering(javac, this, diagnostics);
         this.queries = new QueryUseLowering(javac, diagnostics);
         this.statuses = new StatusLowering(javac, queries, diagnostics);
+        this.functions = new JsCallLowering(javac, this, diagnostics);
         this.standards = new StandardLowering(javac, this, nulls, diagnostics);
     }
 
@@ -152,7 +154,7 @@ public class ValueLowering {
 
     boolean isBrowserCall(MethodInvocationTree invocation, Scope scope) {
         return switch (callOf(invocation, scope)) {
-            case HELPER, STATUS, LIST_CHANGE, EDIT_STEP, REF_ACTION, QUERY_REFETCH, CALLBACK -> true;
+            case HELPER, CLIENT_FUNCTION, STATUS, LIST_CHANGE, EDIT_STEP, REF_ACTION, QUERY_REFETCH, CALLBACK -> true;
             case LIST_OF, OWN_ACCESSOR, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, QUERY_DATA, RECORD_ACCESSOR, STANDARD, OTHER -> false;
         };
     }
@@ -163,6 +165,7 @@ public class ValueLowering {
         if (StatusLowering.isStatusFunction(method)) return Call.STATUS;
         if (javac.variableOf(scope).isPresent()) return Call.OWN_ACCESSOR;
         if (helpers.isHelperCall(invocation, scope)) return Call.HELPER;
+        if (JsCallLowering.isClientFunction(method)) return Call.CLIENT_FUNCTION;
         if (!(invocation.getMethodSelect() instanceof MemberSelectTree select)) return Call.OTHER;
 
         var receiver = scope.at(select).at(select.getExpression());
@@ -228,6 +231,7 @@ public class ValueLowering {
         return switch (call) {
             case LIST_OF -> listOf(invocation, scope);
             case HELPER -> helpers.lower(invocation, scope);
+            case CLIENT_FUNCTION -> functions.client(invocation, scope);
             case OWN_ACCESSOR -> ownField(invocation, scope);
             case STATUS -> statuses.lower(invocation, scope);
             case OTHER -> diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, invocation);
@@ -259,7 +263,7 @@ public class ValueLowering {
             case RECORD_ACCESSOR -> memberAccess(select, scope);
             case STANDARD -> standards.lower(invocation, select, scope);
             case CALLBACK -> callbackCall(invocation, select, scope);
-            case LIST_OF, HELPER, OWN_ACCESSOR, STATUS, OTHER -> throw new IllegalStateException("A call without a receiver is not a member call, but it is " + call);
+            case LIST_OF, HELPER, CLIENT_FUNCTION, OWN_ACCESSOR, STATUS, OTHER -> throw new IllegalStateException("A call without a receiver is not a member call, but it is " + call);
         };
     }
 

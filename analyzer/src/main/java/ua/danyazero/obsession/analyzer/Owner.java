@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.analyzer;
 
+import ua.danyazero.obsession.blueprint.JsExport;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.action.Action;
@@ -11,6 +12,7 @@ import javax.lang.model.element.VariableElement;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,6 +27,7 @@ public class Owner {
     private final Map<String, Action> actions = new LinkedHashMap<>();
     private final Set<String> usedFields = new HashSet<>();
     private final Map<String, SharedConstant> sharedConstants = new LinkedHashMap<>();
+    private final Set<JsExport> functions = new LinkedHashSet<>();
     private int synthetics;
 
     public Owner(String qualifiedName, boolean isReactive) {
@@ -52,6 +55,16 @@ public class Owner {
 
     public List<SharedConstant> sharedConstants() {
         return List.copyOf(sharedConstants.values());
+    }
+
+    public JsExport useFunction(JsExport function) {
+        functions.add(function);
+
+        return function;
+    }
+
+    public List<JsExport> functions() {
+        return List.copyOf(functions);
     }
 
     public void declareConstant(VariableElement local, Expression value) {
