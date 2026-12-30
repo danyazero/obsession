@@ -5,6 +5,7 @@ import javax.lang.model.element.RecordComponentElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.ExecutableType;
+import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.type.WildcardType;
 import java.util.HashSet;
@@ -23,6 +24,7 @@ public final class CrossingValues {
     }
 
     private boolean contains(TypeMirror type, Set<String> records) {
+        if (type.getKind() == TypeKind.ERROR) return true;
         if (type instanceof WildcardType wildcard) {
             return wildcard.getExtendsBound() != null && contains(wildcard.getExtendsBound(), records);
         }

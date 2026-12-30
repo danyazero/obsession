@@ -46,6 +46,12 @@ class CrossingValuesTest {
         assertFalse(contains(type));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"Missing", "List<Missing>"})
+    void unknownType_isLeftToJavac(String type) throws Exception {
+        assertTrue(contains(type));
+    }
+
     private static boolean contains(String type) throws Exception {
         var fx = JavacFixture.compile(TYPES + "class T { " + type + " field; }");
         var field = ElementFilter.fieldsIn(fx.elements.getTypeElement("T").getEnclosedElements()).getFirst();

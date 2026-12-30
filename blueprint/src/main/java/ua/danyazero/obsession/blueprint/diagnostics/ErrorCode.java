@@ -701,7 +701,40 @@ public enum ErrorCode {
 
     QUERY_ORDER(
             "Query '%1$s' reads the query '%2$s', which is not declared before it. The queries run in the order of their "
-            + "declaration, so '%2$s' has no value yet. A query can read only the queries that are declared above it.");
+            + "declaration, so '%2$s' has no value yet. A query can read only the queries that are declared above it."),
+
+    JS_MODULE_PATH(
+            "'%s' is not the path of a JavaScript module. The path is <group>/<file>, for example "
+            + "acme-charts/charts.js. The group has lower-case letters, digits and -. The file has letters, digits, "
+            + "., - and _, and it ends with .js. The file is in META-INF/obsession/js/<group>/<file>."),
+
+    JS_FUNCTION_WITHOUT_MODULE(
+            "Method '%s' has @JsFunction, but its class %s has no @JsModule. The browser imports the function from the "
+            + "module of its class. Write @JsModule(\"<group>/<file>\") on this class."),
+
+    JS_FUNCTION_NOT_STATIC(
+            "Method '%s' has @JsFunction, but it is not static. A function of a JavaScript module has no object. "
+            + "Make the method static."),
+
+    JS_FUNCTION_SIDE(
+            "The declaration of the method '%s' does not agree with its @JsFunction. A function that only the browser "
+            + "runs is a native method, and its annotation has no server. A function that the server also runs has a "
+            + "Java body and @JsFunction(server = Side.JAVA)."),
+
+    JS_FUNCTION_NAME(
+            "Method '%s' has the JavaScript name '%s', which a module cannot export. Write the name of the exported "
+            + "function: letters, digits, _ and $, without a digit at the start."),
+
+    JS_FUNCTION_PARAMETER(
+            "Parameter '%s' of the function '%s' has the type '%s', which cannot go to JavaScript. A parameter is a "
+            + "String, a primitive or its wrapper, an enum, a local date or time, an Instant, or a record or a list of "
+            + "these types. A native method can also have an element, such as HTMLElement, and a functional interface "
+            + "whose parameters and result have these types."),
+
+    JS_FUNCTION_RESULT(
+            "Function '%s' has the result type '%s', which cannot come from JavaScript. A result is void, a String, a "
+            + "primitive or its wrapper, an enum, a local date or time, an Instant, or a record or a list of these "
+            + "types.");
 
 
     ErrorCode(String template) {

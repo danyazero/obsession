@@ -387,6 +387,10 @@ public class Javac {
                 .isPresent();
     }
 
+    public boolean isDomElement(TypeMirror type) {
+        return isAssignable(type, "ua.danyazero.obsession.api.dom.HTMLElement");
+    }
+
     public boolean isEventTarget(VariableElement variable) {
         return variable.getKind() == ElementKind.FIELD
                && variable.getSimpleName().contentEquals("target")
