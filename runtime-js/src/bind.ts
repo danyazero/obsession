@@ -10,8 +10,9 @@ import {bindSlot} from "./regions/slot.ts";
 import {bindList} from "./regions/list.ts";
 import {Queue, queued, type Queued} from "./queue.ts";
 import {type Inputs, type QueryOptions, ServerQuery} from "./server-query.ts";
+import {bindWidget, type WidgetFunction, WidgetRef} from "./widget.ts";
 
-export type {HandlerError, HydrationError, PageError, QueryError} from "./page.ts";
+export type {HandlerError, HydrationError, PageError, QueryError, WidgetError} from "./page.ts";
 
 export type UnitFunction = (u: Unit, p: Props, s: State) => void;
 
@@ -54,6 +55,10 @@ export interface Unit extends Constants {
     query(name: string, hash: string, action: string, inputs: Inputs, options?: QueryOptions): ServerQuery;
 
     listState<T>(first: readonly T[] | null | undefined): ListState<T>;
+
+    widget(): WidgetRef;
+
+    mount(element: Element, fn: WidgetFunction, args: () => readonly unknown[], ref?: WidgetRef): void;
 
     list(id: number, descriptor: Descriptor, fn: UnitFunction,
          source: () => readonly unknown[], key: (item: any) => unknown, seeds?: (item: Item) => State, position?: boolean): void;
@@ -118,6 +123,8 @@ export class Binder {
             },
             constant: (key) => page.state.constant(key),
             listState,
+            widget: () => new WidgetRef(),
+            mount: (element, fn, args, ref = new WidgetRef()) => bindWidget(scope, page, element, fn, args, ref),
             effect: (fn) => {
                 scope.add(effect(fn));
             },

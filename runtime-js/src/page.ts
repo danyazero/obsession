@@ -19,7 +19,13 @@ export interface QueryError {
     readonly error: unknown;
 }
 
-export type PageError = HydrationError | HandlerError | QueryError;
+export interface WidgetError {
+    readonly kind: "widget";
+    readonly widget: string;
+    readonly error: unknown;
+}
+
+export type PageError = HydrationError | HandlerError | QueryError | WidgetError;
 
 export class Page {
     readonly state: StateBlock;
@@ -43,6 +49,11 @@ export class Page {
     failQuery(query: string, error: unknown): void {
         console.error(`The query ${query} failed`, error);
         this.send({ kind: "query", query, error });
+    }
+
+    failWidget(widget: string, error: unknown): void {
+        console.error(`The widget ${widget} failed`, error);
+        this.send({ kind: "widget", widget, error });
     }
 
     private send(error: PageError): void {
