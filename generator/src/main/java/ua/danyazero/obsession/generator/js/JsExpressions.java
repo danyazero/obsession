@@ -96,6 +96,10 @@ public class JsExpressions {
             case CallbackCall call -> callbackCall(js, call);
             case CallbackReference reference -> nonNull(js, new NonNull(reference.callback()));
             case StandardCall call -> standardCall(js, call);
+            case JsCall call -> {
+                call(js, call);
+                js.write(" ?? null");
+            }
 
             case AssignmentExpression assignment -> assignment(js, assignment);
             case RefAction action -> refAction(js, action);
@@ -112,8 +116,6 @@ public class JsExpressions {
             case StatusExpression status -> status(js, status);
             case QueryData data -> js.write(JsNames.query(data.query()) + ".data()");
             case QueryRefetch refetch -> js.write(JsNames.query(refetch.query()) + ".refetch()");
-
-            case JsCall it -> throw new IllegalArgumentException("The JavaScript printer does not print a call of a function of a module: " + it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -240,7 +242,7 @@ public class JsExpressions {
     private void callbackCall(JsWriter js, CallbackCall call) {
         if (is(call.callback(), VariableKind.PROP) || call.callback() instanceof CallbackReference || LiteralExpression.isNull(call.callback())) {
             js.write(value(call.callback()));
-            arguments(js, call);
+            arguments(js, call.arguments());
             return;
         }
         if (call.callback() instanceof HandlerExpression helper) {
@@ -257,7 +259,7 @@ public class JsExpressions {
             return;
         }
         statements.helper(js, helper);
-        arguments(js, call);
+        arguments(js, call.arguments());
     }
 
     private String variable(VariableExpression variable) {
@@ -296,7 +298,7 @@ public class JsExpressions {
     }
 
     private void operand(JsWriter js, Expression operand) {
-        if (!isBitwise(operand)) {
+        if (!needsParentheses(operand)) {
             value(js, operand);
             return;
         }
@@ -310,7 +312,7 @@ public class JsExpressions {
         switch (unary.operator()) {
             case NOT -> {
                 js.write("!");
-                value(js, unary.operand());
+                operand(js, unary.operand());
             }
             case NEGATE -> {
                 js.write(startsWithMinus(unary.operand()) ? "- " : "-");
@@ -464,7 +466,7 @@ public class JsExpressions {
             inner = argument(result.value());
         }
 
-        if (inner instanceof BinaryExpression || inner instanceof ConditionExpression || isBitwise(inner)) {
+        if (inner instanceof BinaryExpression || inner instanceof ConditionExpression || needsParentheses(inner)) {
             js.write("(");
             value(js, inner);
             js.write(")");
@@ -530,9 +532,9 @@ public class JsExpressions {
             case STRING_EQUALS_IGNORE_CASE -> helper(js, RuntimeName.EQUALS_IGNORE_CASE, arguments);
             case STRING_EQUALS, INTEGER_EQUALS, LONG_EQUALS, BOOLEAN_EQUALS, ENUM_EQUALS -> {
                 js.write("(");
-                value(js, arguments.getFirst().parenthesized());
+                operand(js, arguments.getFirst().parenthesized());
                 js.write(" === ");
-                value(js, arguments.get(1).parenthesized());
+                operand(js, arguments.get(1).parenthesized());
                 js.write(")");
             }
             case DOUBLE_EQUALS -> {
@@ -547,12 +549,8 @@ public class JsExpressions {
     }
 
     private void helper(JsWriter js, RuntimeName name, List<Expression> arguments) {
-        js.write(runtime(name) + "(");
-        for (int i = 0; i < arguments.size(); i++) {
-            if (i > 0) js.write(", ");
-            value(js, arguments.get(i));
-        }
-        js.write(")");
+        js.write(runtime(name));
+        arguments(js, arguments);
     }
 
     private void method(JsWriter js, String name, List<Expression> arguments) {
@@ -565,9 +563,18 @@ public class JsExpressions {
         js.write(")");
     }
 
+    void call(JsWriter js, JsCall call) {
+        js.write(imports.function(call.function()));
+        arguments(js, call.arguments());
+    }
+
     private void nonNull(JsWriter js, NonNull check) {
         js.write(runtime(RuntimeName.NON_NULL) + "(");
-        value(js, argument(check.value()));
+        if (argument(check.value()) instanceof JsCall call) {
+            call(js, call);
+        } else {
+            value(js, argument(check.value()));
+        }
         js.write(")");
     }
 
@@ -704,11 +711,11 @@ public class JsExpressions {
         throw notWritable(operand);
     }
 
-    private void arguments(JsWriter js, CallbackCall call) {
+    private void arguments(JsWriter js, List<Expression> arguments) {
         js.write("(");
-        for (int i = 0; i < call.arguments().size(); i++) {
+        for (int i = 0; i < arguments.size(); i++) {
             if (i > 0) js.write(", ");
-            value(js, call.arguments().get(i));
+            value(js, arguments.get(i));
         }
         js.write(")");
     }
@@ -747,14 +754,15 @@ public class JsExpressions {
         return !isProduct(result.value()) && !(result.value() instanceof UnaryExpression step && isStep(step.operator()));
     }
 
-    private static boolean isBitwise(Expression value) {
+    private static boolean needsParentheses(Expression value) {
         return switch (value) {
             case ArithmeticResult result when result.type() == NumericType.FLOAT -> false;
             case ArithmeticResult result when result.value() instanceof UnaryExpression step && isStep(step.operator()) ->
                     !isPrefix(step.operator()) && step.operand() instanceof VariableExpression variable && variable.kind() == VariableKind.LOCAL;
             case ArithmeticResult result -> result.type() != NumericType.INT || !isProduct(result.value());
+            case JsCall ignored -> true;
             case NumericCast cast -> switch (CastForm.of(cast)) {
-                case VALUE -> isBitwise(cast.value());
+                case VALUE -> needsParentheses(cast.value());
                 case TO_INT, TO_LONG, TO_FLOAT -> false;
                 case LOW_32_BITS, LOW_16_BITS, LOW_8_BITS -> true;
             };

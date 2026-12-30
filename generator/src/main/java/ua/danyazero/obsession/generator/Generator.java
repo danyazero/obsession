@@ -28,14 +28,15 @@ public final class Generator {
     }
 
     public static PageOutput page(Page input) {
-        var bundle = JsBundle.print(input.page(), input.closure(), input.manifest());
+        var functions = JsFunctions.of(input.blueprints());
+        var bundle = JsBundle.print(input.page(), input.closure(), functions, input.manifest());
         var bundleFile = filename(input.page().hash(), bundle, "js");
 
         var stylesheet = Stylesheet.print(input.blueprints());
         var stylesheetFile = stylesheet.isEmpty() ? null : filename(input.page().hash(), stylesheet, "css");
 
         var className = ClassName.page(input.page().blueprint().qualifiedName());
-        var pageFiles = new PageFiles(bundleFile, input.manifest().file(), stylesheetFile);
+        var pageFiles = new PageFiles(bundleFile, input.manifest().file(), JsFunctions.modulesOf(functions), stylesheetFile);
         var shell = JavaPageShell.print(input.head(), input.page().blueprint(), pageFiles, SharedConstants.of(input.blueprints()));
 
         return new PageOutput(

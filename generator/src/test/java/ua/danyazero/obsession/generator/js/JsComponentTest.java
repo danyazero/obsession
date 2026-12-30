@@ -33,7 +33,7 @@ public class JsComponentTest {
         var unit = unit("app.Counter", new BoundElement("button", TagKind.NORMAL, new Address(0),
                 List.of(), List.of(click(new AssignmentExpression(count, binary(count, BinaryOperator.ADD, integer(1)), AT))), List.of(), List.of(),
                 binary(string("n="), BinaryOperator.ADD, count)));
-        var imports = new Imports(RuntimeFixture.MANIFEST);
+        var imports = new Imports(RuntimeFixture.MANIFEST, List.of());
         var printer = new JsComponent(imports, Map.of(), Map.of());
         var name = UnitName.of("k3f9a");
         var js = new JsWriter();
@@ -83,7 +83,7 @@ public class JsComponentTest {
         var unit = unit("app.Notes", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                 button,
                 show(0, variable("open", VariableKind.STATE), branch(link), branch()))));
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Notes", "k3f9a"), Map.of());
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Notes", "k3f9a"), Map.of());
         var js = new JsWriter();
 
         printer.function(js, component, UnitName.of("k3f9a"), unit);
@@ -126,7 +126,7 @@ public class JsComponentTest {
         var unit = unit("app.Notes", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                 button,
                 new BoundaryText(new BoundaryId(0), new StatusRead(StatusOwner.handler("save"), StatusFacet.ERROR, AT)))));
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Notes", "k3f9a"), Map.of());
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Notes", "k3f9a"), Map.of());
         var js = new JsWriter();
 
         printer.function(js, component, UnitName.of("k3f9a"), unit);
@@ -154,7 +154,7 @@ public class JsComponentTest {
         var component = component("app.Notes", List.of());
         var unit = unit("app.Notes", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of(
                 new BoundaryText(new BoundaryId(0), new FailedWith(StatusOwner.handler("save"), "app.LimitException", AT)))));
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of());
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of());
         var js = new JsWriter();
 
         printer.function(js, component, UnitName.of("k3f9a"), unit);
@@ -178,7 +178,7 @@ public class JsComponentTest {
                 query("all")));
         var unit = unit("app.Search", bound(List.of(attribute("hidden", "hidden", new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT), AttributeKind.BOOLEAN)),
                 List.of(), new QueryData("total", AT)));
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Search", "k3f9a"), Map.of());
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Search", "k3f9a"), Map.of());
         var js = new JsWriter();
 
         printer.function(js, component, UnitName.of("k3f9a"), unit);
@@ -200,7 +200,7 @@ public class JsComponentTest {
 
     @Test
     void componentWithOnlyAQuery_hasAFunctionThatMakesIt() {
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Search", "k3f9a"), Map.of());
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Search", "k3f9a"), Map.of());
         var js = new JsWriter();
 
         printer.function(js, component("app.Search", List.of(), List.of(), List.of(query("all"))), UnitName.of("k3f9a"),
@@ -220,7 +220,7 @@ public class JsComponentTest {
         var child = component("app.Search", List.of(), List.of(shop, unread), List.of(query("all", new RunArgument("shop", variable("shop", VariableKind.REACTIVE_PROP)))));
         var unit = unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                 new ComponentPlan("app.Search", new BoundaryId(0), List.of()))));
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Search", "a1b2c"), Map.of("app.Search", child));
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Search", "a1b2c"), Map.of("app.Search", child));
         var js = new JsWriter();
 
         printer.function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit);
@@ -239,7 +239,7 @@ public class JsComponentTest {
         var component = component("app.Counter", List.of());
         var unit = unit("app.Counter", new BoundElement("button", TagKind.NORMAL, new Address(0),
                 List.of(), List.of(click(new CallbackCall(variable("onPress", VariableKind.PROP), List.of(), AT))), List.of(), List.of(), null));
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of());
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of());
         var js = new JsWriter();
 
         printer.function(js, component, UnitName.of("k3f9a"), unit);
@@ -280,7 +280,7 @@ public class JsComponentTest {
     @FieldSource("bindingArguments")
     void binding_isAnEffect_onlyWhenItIsReactive(BoundElement element, String bindings) {
         var js = new JsWriter();
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit("app.Home", element));
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit("app.Home", element));
 
         assertEquals("""
                 const U_k3f9a = (u, p, s) => {
@@ -295,7 +295,7 @@ public class JsComponentTest {
                 new BoundaryText(new BoundaryId(1), variable("title", VariableKind.PROP)),
                 bound(List.of(), List.of(), variable("title", VariableKind.PROP)),
                 new BoundaryText(new BoundaryId(0), binary(string("n="), BinaryOperator.ADD, variable("count", VariableKind.STATE))))));
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of());
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of());
         var name = UnitName.of("k3f9a");
         var js = new JsWriter();
 
@@ -326,7 +326,7 @@ public class JsComponentTest {
                 List.of(), List.of(inner), null);
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit("app.Home", outer));
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit("app.Home", outer));
 
         assertEquals("""
                 const U_k3f9a = (u, p, s) => {
@@ -347,7 +347,7 @@ public class JsComponentTest {
                 new StateField("draft", TypeRef.declared("java.lang", "String"), null)));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component, UnitName.of("k3f9a"),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component, UnitName.of("k3f9a"),
                 unit("app.Home", new PlainElement("main", TagKind.NORMAL, List.of(), List.of(), List.of())));
 
         assertEquals("""
@@ -361,7 +361,7 @@ public class JsComponentTest {
     @Test
     void componentWithoutStateAndElements_hasAnEmptyFunction() {
         var unit = unit("app.Logo", new PlainElement("img", TagKind.VOID, List.of(), List.of(), List.of()));
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of());
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of());
         var name = UnitName.of("a1b2c");
         var component = component("app.Logo", List.of());
         var js = new JsWriter();
@@ -382,7 +382,7 @@ public class JsComponentTest {
                 List.of(new EventAttribute("onclick", "click", true, variable("clear", VariableKind.PROP), AT),
                         new EventAttribute("onsubmit", "submit", false, variable("save", VariableKind.PROP), AT)),
                 List.of(), List.of(), null));
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of());
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of());
         var js = new JsWriter();
 
         printer.function(js, component, UnitName.of("a1b2c"), unit);
@@ -418,7 +418,7 @@ public class JsComponentTest {
     @ParameterizedTest
     @FieldSource("rejectArguments")
     void unitThatTheFunctionCannotPrint_isRejected(ComponentBlueprint component, UnitPlan unit) {
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of());
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of());
 
         assertThrows(IllegalArgumentException.class, () -> printer.function(new JsWriter(), component, UnitName.of("k3f9a"), unit));
     }
@@ -435,7 +435,7 @@ public class JsComponentTest {
                 new ViewArgument(TypeRef.declared("app", "View"), List.of())));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Counter", "h77c1"), Map.of())
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Counter", "h77c1"), Map.of())
                 .function(js, component("app.Home", List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null))), UnitName.of("k3f9a"),
                         unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(child))));
 
@@ -466,7 +466,7 @@ public class JsComponentTest {
                 new ValueArgument(variable("note", VariableKind.BOUND), List.of(new Target.Prop("label")))));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.TextField", "t3x7f"), Map.of())
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.TextField", "t3x7f"), Map.of())
                 .function(js, component("app.Profile", List.of(new StateField("name", TypeRef.declared("java.lang", "String"), null))), UnitName.of("k3f9a"),
                         unit("app.Profile", child));
 
@@ -489,7 +489,7 @@ public class JsComponentTest {
                         List.of(new Target.Bound("value")))));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.TextField", "t3x7f"), Map.of())
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.TextField", "t3x7f"), Map.of())
                 .function(js, component("app.TaskRow", List.of()), UnitName.of("k3f9a"), unit("app.TaskRow", child));
 
         assertEquals("""
@@ -507,7 +507,7 @@ public class JsComponentTest {
                 new ValueArgument(variable("name", VariableKind.STATE), List.of(new Target.Bound("value")))));
         var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of(),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Row", "r0w12"), Map.of());
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Row", "r0w12"), Map.of());
 
         assertThrows(IllegalArgumentException.class, () -> printer.function(new JsWriter(), component("app.Home", List.of()), UnitName.of("k3f9a"),
                 unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list)))));
@@ -528,7 +528,7 @@ public class JsComponentTest {
     void childComponent_leavesOutWhatItDoesNotGet(List<ArgumentPlan> arguments, String call) {
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Counter", "h77c1"), Map.of())
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Counter", "h77c1"), Map.of())
                 .function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
                         unit("app.Home", new ComponentPlan("app.Counter", new BoundaryId(0), arguments)));
 
@@ -543,7 +543,7 @@ public class JsComponentTest {
                 new BoundaryText(new BoundaryId(0), variable("title", VariableKind.STATE)),
                 new ComponentPlan("app.Counter", new BoundaryId(2), List.of()))));
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Counter", "h77c1"), Map.of())
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Counter", "h77c1"), Map.of())
                 .function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit);
 
         assertEquals("""
@@ -562,7 +562,7 @@ public class JsComponentTest {
                 List.of(), List.of(), variable("title", VariableKind.REACTIVE_PROP)));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of(new StateField("open", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), null))), UnitName.of("k3f9a"),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of(new StateField("open", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), null))), UnitName.of("k3f9a"),
                 unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(show(0, open, whenTrue, branch())))));
 
         assertEquals("""
@@ -591,7 +591,7 @@ public class JsComponentTest {
         var elseIf = show(0, variable("other", VariableKind.PROP), branch(plain), branch());
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
                 unit("app.Home", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(show(0, variable("first", VariableKind.PROP), branch(plain), branch(elseIf))))));
 
         assertEquals("""
@@ -618,7 +618,7 @@ public class JsComponentTest {
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(li)));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of(new StateField("theme", TypeRef.declared("java.lang", "String"), null))),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of(new StateField("theme", TypeRef.declared("java.lang", "String"), null))),
                 UnitName.of("k3f9a"), unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
 
         assertEquals("""
@@ -646,7 +646,7 @@ public class JsComponentTest {
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(li)));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
                 unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
 
         assertEquals("""
@@ -666,7 +666,7 @@ public class JsComponentTest {
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(new PlainElement("li", TagKind.NORMAL, List.of(), List.of(), List.of()))));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
                 unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
 
         assertEquals("""
@@ -685,7 +685,7 @@ public class JsComponentTest {
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Row", "r0w12"), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Row", "r0w12"), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
                 unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
 
         assertEquals("""
@@ -708,7 +708,7 @@ public class JsComponentTest {
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Row", "r0w12"), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Row", "r0w12"), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
                 unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
 
         assertEquals("""
@@ -734,7 +734,7 @@ public class JsComponentTest {
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(row)));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Row", "r0w12"), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Row", "r0w12"), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
                 unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
 
         assertEquals("""
@@ -759,7 +759,7 @@ public class JsComponentTest {
     void rowWithoutBindings_hasAnEmptyClosure() {
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
                 unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list(0)))));
 
         assertEquals("""
@@ -782,7 +782,7 @@ public class JsComponentTest {
                 new ViewArgument(TypeRef.declared("app", "View"), List.of(body))));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of("app.Panel", "h77c1"), Map.of())
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of("app.Panel", "h77c1"), Map.of())
                 .function(js, component("app.Home", List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null))), UnitName.of("k3f9a"), unit("app.Home", panel));
 
         assertEquals("""
@@ -808,7 +808,7 @@ public class JsComponentTest {
                 new SlotPlan("header", 0), show(0, variable("open", VariableKind.STATE), whenTrue, branch()))));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of())
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of())
                 .function(js, component("app.Panel", List.of(new StateField("open", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), null))), UnitName.of("h77c1"), unit);
 
         assertEquals("""
@@ -825,7 +825,7 @@ public class JsComponentTest {
 
     @Test
     void descriptorOfAUnitThatTheBrowserCreates_hasItsTemplate() {
-        var imports = new Imports(RuntimeFixture.MANIFEST);
+        var imports = new Imports(RuntimeFixture.MANIFEST, List.of());
         var printer = new JsComponent(imports, Map.of(), Map.of());
         var js = new JsWriter();
 
@@ -851,7 +851,7 @@ public class JsComponentTest {
         var unit = unit("app.Counter", bound(List.of(), List.of(), variable("label", VariableKind.STATE)));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).descriptor(js, component, UnitName.of("h77c1"), unit, true);
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).descriptor(js, component, UnitName.of("h77c1"), unit, true);
 
         assertEquals("""
                 const T_h77c1 = template("<span o:id=\\"0\\"></span>");
@@ -863,11 +863,11 @@ public class JsComponentTest {
     void initOfAComponentWithSharedConstants_readsThemFromTheUnit() {
         var limits = new SharedConstant("app.Forms", "LIMITS", AT);
         var component = new ComponentBlueprint("app.Counter", "Counter", "Counter.java", true, null, null,
-                List.of(new StateField("limits", TypeRef.declared("app", "Limits"), limits)), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(limits), null);
+                List.of(new StateField("limits", TypeRef.declared("app", "Limits"), limits)), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(limits), List.of(), null);
         var unit = unit("app.Counter", bound(List.of(), List.of(), string("Add")));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).descriptor(js, component, UnitName.of("h77c1"), unit, true);
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).descriptor(js, component, UnitName.of("h77c1"), unit, true);
 
         var printed = js.finish();
         assertTrue(printed.contains("(z, u) => ({ limits: u.constant(\"app.Forms#LIMITS\"), ...z })"), printed);
@@ -876,7 +876,7 @@ public class JsComponentTest {
     @Test
     void descriptorOfAComponentWithoutState_orFromTheServer_hasNoInit() {
         var unit = unit("app.Counter", bound(List.of(), List.of(), variable("title", VariableKind.PROP)));
-        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of());
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of());
         var js = new JsWriter();
 
         printer.descriptor(js, component("app.Counter", List.of()), UnitName.of("h77c1"), unit, true);
@@ -906,7 +906,7 @@ public class JsComponentTest {
                         new EachNode(variable("open", VariableKind.DERIVED), task, TypeRef.declared("app", "Task"), row, new ListKey.Field("id"), AT)), AT), AT);
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of(new StateField("tasks", TASKS, null))),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of(new StateField("tasks", TASKS, null))),
                 UnitName.of("k3f9a"), PlanBuilder.componentPlan("app.Home", view));
 
         assertEquals("""
@@ -935,7 +935,7 @@ public class JsComponentTest {
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(new LocalPlan("done", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), done)), List.of(li)));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"),
                 unit("app.Home", new PlainElement("ul", TagKind.NORMAL, List.of(), List.of(), List.of(list))));
 
         assertEquals("""
@@ -961,7 +961,7 @@ public class JsComponentTest {
                 List.of(span));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit);
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit);
 
         assertEquals("""
                 const U_k3f9a = (u, p, s) => {
@@ -982,7 +982,7 @@ public class JsComponentTest {
                 List.of(new LocalPlan("q$0", TASKS, variable("tasks", VariableKind.STATE))), List.of(span));
         var js = new JsWriter();
 
-        new JsComponent(new Imports(RuntimeFixture.MANIFEST), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit);
+        new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit);
 
         assertEquals("""
                 const U_k3f9a = (u, p, s) => {
@@ -1020,7 +1020,7 @@ public class JsComponentTest {
 
     private static ComponentBlueprint component(String name, List<StateField> state, List<PropField> props, List<QueryField> queries) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, props, List.of(), List.of(), queries, List.of(), List.of(), new ElementNode("p", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(), AT));
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, props, List.of(), List.of(), queries, List.of(), List.of(), List.of(), new ElementNode("p", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(), AT));
     }
 
     private static UnitPlan unit(String owner, PlanNode root) {

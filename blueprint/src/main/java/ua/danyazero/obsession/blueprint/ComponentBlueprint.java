@@ -19,6 +19,7 @@ public record ComponentBlueprint(
     List<QueryField> queries,
     List<CssRule> rules,
     List<SharedConstant> constants,
+    List<JsExport> functions,
     Expression view
 ) {
 

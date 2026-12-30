@@ -18,7 +18,11 @@ public class JsExpressionsTest {
 
     private static final Position AT = Position.NONE;
 
-    private final JsExpressions expressions = new JsExpressions(new Imports(RuntimeFixture.MANIFEST));
+    private static final List<JsExport> FUNCTIONS = List.of(
+            new JsExport("acme/charts.js", "draw"), new JsExport("acme/charts.js", "read"),
+            new JsExport("acme/forms.js", "ready"), new JsExport("acme/forms.js", "valid"));
+
+    private final JsExpressions expressions = new JsExpressions(new Imports(RuntimeFixture.MANIFEST, FUNCTIONS));
 
     static List<Arguments> valueArguments = List.of(
             argumentSet("state", variable("count", VariableKind.STATE), "$count()"),
@@ -40,6 +44,22 @@ public class JsExpressionsTest {
             argumentSet("shared constant", new SharedConstant("app.Forms", "EMAIL", AT), "u.constant(\"app.Forms#EMAIL\")"),
             argumentSet("field of a shared constant", new MemberExpression("title", new NonNull(new SharedConstant("app.Forms", "EMAIL", AT)), AT), "nonNull(u.constant(\"app.Forms#EMAIL\")).title"),
             argumentSet("steps over a shared constant", new ListQuery(new SharedConstant("app.Forms", "FIELDS", AT), List.of(ListStage.REVERSED), AT), "query(u.constant(\"app.Forms#FIELDS\"), [reversed])"),
+            argumentSet("call of a client function", client("draw", variable("points", VariableKind.STATE), literal(2, LiteralKind.INT)), "_x0($points(), 2) ?? null"),
+            argumentSet("call of an isomorphic function", isomorphic("valid", new SharedConstant("app.Forms", "EMAIL", AT), variable("email", VariableKind.STATE)),
+                    "_x3(u.constant(\"app.Forms#EMAIL\"), $email()) ?? null"),
+            argumentSet("call in a call", client("draw", client("read")), "_x0(_x1() ?? null) ?? null"),
+            argumentSet("result of a function compared with null", binary(client("read"), BinaryOperator.EQUAL, literal(null, LiteralKind.NULL)), "(_x1() ?? null) === null"),
+            argumentSet("result of a function in a concatenation", binary(literal("n=", LiteralKind.STRING), BinaryOperator.ADD, client("read")), "\"n=\" + (_x1() ?? null)"),
+            argumentSet("results of two functions joined with and", binary(isomorphic("valid"), BinaryOperator.AND, isomorphic("ready")), "(_x3() ?? null) && (_x2() ?? null)"),
+            argumentSet("negated result of a function", new UnaryExpression(UnaryOperator.NOT, isomorphic("valid"), AT), "!(_x3() ?? null)"),
+            argumentSet("negative result of a function", new UnaryExpression(UnaryOperator.NEGATE, client("read"), AT), "-(_x1() ?? null)"),
+            argumentSet("int sum with the result of a function", int32(binary(client("read"), BinaryOperator.ADD, literal(1, LiteralKind.INT))), "((_x1() ?? null) + 1) | 0"),
+            argumentSet("cast of the result of a function", binary(cast(NumericType.INT, NumericType.LONG, client("read")), BinaryOperator.ADD, literal(1L, LiteralKind.LONG)), "(_x1() ?? null) + 1"),
+            argumentSet("equals with the result of a function", standard(StandardFunction.STRING_EQUALS, literal("a", LiteralKind.STRING), client("read")), "(\"a\" === (_x1() ?? null))"),
+            argumentSet("field of the result of a function", new MemberExpression("title", new NonNull(client("read")), AT), "nonNull(_x1()).title"),
+            argumentSet("result of a function in a condition", new ConditionExpression(isomorphic("valid"), client("read"), literal("", LiteralKind.STRING), AT), "_x3() ?? null ? _x1() ?? null : \"\""),
+            argumentSet("equals with a cast to int", standard(StandardFunction.INTEGER_EQUALS, new NonNull(variable("size", VariableKind.STATE)), cast(NumericType.LONG, NumericType.INT, variable("total", VariableKind.STATE))),
+                    "(nonNull($size()) === ($total() | 0))"),
             argumentSet("enum constant as a string", new EnumConstantExpression("app.model.Status", "DONE", AT), "\"DONE\""),
 
             argumentSet("concatenation", binary(literal("n=", LiteralKind.STRING), BinaryOperator.ADD, variable("count", VariableKind.STATE)), "\"n=\" + $count()"),
@@ -328,9 +348,7 @@ public class JsExpressionsTest {
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
             argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), null, AT)),
-            argumentSet("return", new ReturnStatement(AT)),
-            argumentSet("call of a client function", new ClientCall(new JsExport("acme/charts.js", "draw"), List.of(), AT)),
-            argumentSet("call of an isomorphic function", new IsomorphicCall(new JsExport("acme/forms.js", "valid"), "app.Forms", "valid", List.of(), AT))
+            argumentSet("return", new ReturnStatement(AT))
     );
 
     @ParameterizedTest
@@ -342,6 +360,8 @@ public class JsExpressionsTest {
     static List<Arguments> statementArguments = List.of(
             argumentSet("assignment of state", assign(variable("count", VariableKind.STATE), literal(0, LiteralKind.INT)), "$count(0);"),
             argumentSet("assignment of a local", assign(variable("total", VariableKind.LOCAL), variable("count", VariableKind.STATE)), "total$ = $count();"),
+            argumentSet("call of a function whose result is not used", client("draw", variable("points", VariableKind.STATE)), "_x0($points());"),
+            argumentSet("assignment of the result of a function", assign(variable("error", VariableKind.STATE), client("read")), "$error(_x1() ?? null);"),
             argumentSet("increment of state", step(UnaryOperator.POSTFIX_INCREMENT, variable("count", VariableKind.STATE)), "$count($count() + 1);"),
             argumentSet("prefix decrement of state", step(UnaryOperator.PREFIX_DECREMENT, variable("count", VariableKind.STATE)), "$count($count() - 1);"),
             argumentSet("assignment of a bound field", assign(variable("value", VariableKind.BOUND), literal("", LiteralKind.STRING)), "p.value(\"\");"),
@@ -631,6 +651,14 @@ public class JsExpressionsTest {
                   }
                 },
                 """, js.finish());
+    }
+
+    private static ClientCall client(String name, Expression... arguments) {
+        return new ClientCall(new JsExport("acme/charts.js", name), List.of(arguments), AT);
+    }
+
+    private static IsomorphicCall isomorphic(String name, Expression... arguments) {
+        return new IsomorphicCall(new JsExport("acme/forms.js", name), "app.Forms", name, List.of(arguments), AT);
     }
 
     private static BlockExpression block(Expression... statements) {

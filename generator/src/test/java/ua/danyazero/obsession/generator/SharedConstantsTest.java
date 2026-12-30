@@ -33,6 +33,6 @@ class SharedConstantsTest {
 
     private static ComponentBlueprint component(SharedConstant... constants) {
         return new ComponentBlueprint("app.Home", "Home", "Home.java", false, null, null,
-                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(constants), null);
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(constants), List.of(), null);
     }
 }

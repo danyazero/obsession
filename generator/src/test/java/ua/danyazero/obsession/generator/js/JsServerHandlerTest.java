@@ -21,7 +21,7 @@ public class JsServerHandlerTest {
 
     private static final Map<String, String> HASHES = Map.of("app.Notes", "k3f9a");
 
-    private final JsExpressions expressions = new JsExpressions(new Imports(RuntimeFixture.MANIFEST));
+    private final JsExpressions expressions = new JsExpressions(new Imports(RuntimeFixture.MANIFEST, List.of()));
 
     @Test
     void joinedRuns_areOneCall_andEachRunTakesItsResultInTheOrderOfTheSource_andALocalThatARunWritesIsDeclared() {

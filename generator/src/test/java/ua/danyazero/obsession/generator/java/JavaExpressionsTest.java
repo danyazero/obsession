@@ -142,6 +142,9 @@ public class JavaExpressionsTest {
                     new MemberExpression("size", new DetailsOf(StatusOwner.handler("save"), "app.Notes$Invalid", TypeRef.declared("java.util", "List", TypeRef.declared("java.lang", "String")), AT), AT),
                     "((List<String>) null).size()"),
             argumentSet("shared constant", new SharedConstant("app.Forms", "EMAIL", AT), "Forms.EMAIL"),
+            argumentSet("call of an isomorphic function",
+                    new IsomorphicCall(new JsExport("acme/forms.js", "valid"), "app.Forms", "isValid", List.of(new SharedConstant("app.Forms", "EMAIL", AT), literal("a", LiteralKind.STRING)), AT),
+                    "Forms.isValid(Forms.EMAIL, \"a\")"),
             argumentSet("shared constant of a nested class", new SharedConstant("app.Forms.Rules", "EMAIL", AT), "Rules.EMAIL"),
             argumentSet("value of a query", new MemberExpression("size", new QueryData("found", AT), AT), "self.found.data().size()"),
             argumentSet("pending query on the server", new StatusRead(StatusOwner.query("found"), StatusFacet.PENDING, AT), "false"),
@@ -182,8 +185,7 @@ public class JavaExpressionsTest {
             argumentSet("server run", new ServerRun("app.Notes", "add", 0, 0, List.of(), List.of(), false, AT)),
             argumentSet("clear of an error", new ClearError(StatusOwner.handler("save"), AT)),
             argumentSet("refetch of a query", new QueryRefetch("found", AT)),
-            argumentSet("call of a client function", new ClientCall(new JsExport("acme/charts.js", "draw"), List.of(), AT)),
-            argumentSet("call of an isomorphic function", new IsomorphicCall(new JsExport("acme/forms.js", "valid"), "app.Forms", "valid", List.of(), AT))
+            argumentSet("call of a client function", new ClientCall(new JsExport("acme/charts.js", "draw"), List.of(), AT))
     );
 
     @ParameterizedTest

@@ -41,6 +41,7 @@ public class JavaExpressions {
             case ArithmeticResult result -> print(result.value());
             case MemberExpression member -> member(member);
             case StandardCall call -> standardCall(call);
+            case IsomorphicCall call -> isomorphicCall(call);
             case ListSize size -> listSize(size);
             case ListQuery query -> listQuery(query);
             case ListSum sum -> listSum(sum);
@@ -73,8 +74,7 @@ public class JavaExpressions {
             case ServerRun it -> throw handlerOnly(it);
             case ClearError it -> throw handlerOnly(it);
             case QueryRefetch it -> throw handlerOnly(it);
-
-            case JsCall it -> throw new IllegalArgumentException("The Java printer does not print a call of a function of a module: " + it);
+            case ClientCall it -> throw handlerOnly(it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -209,6 +209,12 @@ public class JavaExpressions {
 
     private String javaDouble(JavaDouble value) {
         return print(value.value());
+    }
+
+    private String isomorphicCall(IsomorphicCall call) {
+        return java.type(call.owner()) + "." + call.method() + call.arguments().stream()
+                .map(this::print)
+                .collect(Collectors.joining(", ", "(", ")"));
     }
 
     private String standardCall(StandardCall call) {

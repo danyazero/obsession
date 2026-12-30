@@ -1,10 +1,12 @@
 package ua.danyazero.obsession.generator.names;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 public record PageFiles(
         String bundle,
         String runtime,
+        List<String> modules,
         String stylesheet
 ) {
 
@@ -13,6 +15,7 @@ public record PageFiles(
     public PageFiles {
         require("bundle", bundle);
         require("runtime", runtime);
+        modules = List.copyOf(modules);
         if (stylesheet != null) require("stylesheet", stylesheet);
     }
 

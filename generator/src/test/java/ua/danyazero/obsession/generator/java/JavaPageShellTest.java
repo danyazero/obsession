@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class JavaPageShellTest {
 
-    private static final PageFiles FILES = new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", null);
+    private static final PageFiles FILES = new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", List.of(), null);
 
     @Test
     void shell_makesThePage_andWritesTheHead_theRoot_theStateBlock_andTheScript_orTheFailureInPlaceOfTheRootAndTheBlock() {
@@ -215,7 +215,7 @@ public class JavaPageShellTest {
         var head = new HeadNode(List.of(element("title", TagKind.NORMAL, List.of(), new TextNode(new QueryData("title", Position.NONE), Position.NONE))), Position.NONE);
         var query = new QueryField("title", TypeRef.declared("java.lang", "String"), "title$k3f9a", List.of("app.service.ProductService"), List.of(), 0, null);
         var page = new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("/", "", "en", List.of()), null,
-                List.of(), List.of(), List.of(), List.of(), List.of(query), List.of(), List.of(), null);
+                List.of(), List.of(), List.of(), List.of(), List.of(query), List.of(), List.of(), List.of(), null);
 
         var printed = JavaPageShell.print(head, page, FILES, List.of());
 
@@ -230,7 +230,7 @@ public class JavaPageShellTest {
 
     @Test
     void stylesheet_isLinkedAfterThePreloads() {
-        var files = new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", "k3f9a.9e8d7c6b.css");
+        var files = new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", List.of(), "k3f9a.9e8d7c6b.css");
 
         var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en", List.of())), files, List.of());
 
@@ -242,6 +242,24 @@ public class JavaPageShellTest {
                     }
                 """), printed);
         assertTrue(printed.contains("C3 = Html.bytes(\"><link rel=\\\"stylesheet\\\"\");"), printed);
+    }
+
+    @Test
+    void modulesOfThePage_arePreloadedAfterTheRuntime() {
+        var files = new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", List.of("acme-charts/charts.js", "acme-forms/validators.js"), null);
+
+        var printed = JavaPageShell.print(null, page("app.Home", new PageConfig("/", "Home", "en", List.of())), files, List.of());
+
+        assertTrue(printed.contains("""
+                        ctx.attribute("href", urls.assets() + "runtime.4f2a9c1e.js");
+                        ctx.write(C2);
+                        ctx.attribute("href", urls.assets() + "js/acme-charts/charts.js");
+                        ctx.write(C2);
+                        ctx.attribute("href", urls.assets() + "js/acme-forms/validators.js");
+                        ctx.write(C3);
+                    }
+                """), printed);
+        assertTrue(printed.contains("C2 = Html.bytes(\"><link rel=\\\"modulepreload\\\"\");"), printed);
     }
 
     @Test
@@ -364,6 +382,6 @@ public class JavaPageShellTest {
 
     private static ComponentBlueprint page(String name, PageConfig config, List<Loader> loaders) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", true, config, null, List.of(), List.of(), List.of(), loaders, List.of(), List.of(), List.of(), null);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", true, config, null, List.of(), List.of(), List.of(), loaders, List.of(), List.of(), List.of(), List.of(), null);
     }
 }

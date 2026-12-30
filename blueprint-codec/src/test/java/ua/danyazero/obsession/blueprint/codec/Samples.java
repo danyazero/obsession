@@ -240,6 +240,7 @@ final class Samples {
                         new CssRule("c2", new RuleScope.Pseudo(":hover", 1), "color", "blue", 1),
                         new CssRule("c3", new RuleScope.Grouped("CARD", "hover", 2), "color", "green", 1)),
                 List.of(new SharedConstant("app.Forms", "EMAIL", AT)),
+                List.of(new JsExport("acme/forms.js", "valid")),
                 view));
     }
 

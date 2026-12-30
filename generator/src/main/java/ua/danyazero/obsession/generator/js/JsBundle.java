@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.generator.js;
 
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
+import ua.danyazero.obsession.blueprint.JsExport;
 import ua.danyazero.obsession.generator.Component;
 import ua.danyazero.obsession.generator.names.UnitName;
 import ua.danyazero.obsession.generator.names.UnitNames;
@@ -17,9 +18,9 @@ public class JsBundle {
 
     private JsBundle() { }
 
-    public static String print(Component root, List<Component> components, RuntimeManifest manifest) {
+    public static String print(Component root, List<Component> components, List<JsExport> functions, RuntimeManifest manifest) {
         var body = new JsWriter();
-        var imports = new Imports(manifest);
+        var imports = new Imports(manifest, functions);
         var printer = new JsComponent(imports, hashesOf(components), blueprintsOf(components));
         var created = CreatedComponents.of(plansOf(components));
 

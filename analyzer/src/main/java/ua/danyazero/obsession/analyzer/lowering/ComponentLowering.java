@@ -106,6 +106,7 @@ public class ComponentLowering {
                 queries,
                 styles.rulesOf(unit.getQualifiedName()),
                 unit.sharedConstants(),
+                List.of(),
                 view
         );
     }

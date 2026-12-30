@@ -3,6 +3,7 @@ package ua.danyazero.obsession.generator;
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.*;
 import ua.danyazero.obsession.blueprint.expression.BinaryExpression;
+import ua.danyazero.obsession.blueprint.expression.IsomorphicCall;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.SharedConstant;
 import ua.danyazero.obsession.blueprint.expression.TagKind;
@@ -32,10 +33,12 @@ public class GeneratorTest {
             Arrays.stream(RuntimeName.values()).map(RuntimeName::export).toList()
     );
 
+    private static final JsExport VALID = new JsExport("acme/forms.js", "valid");
+
     private static final Component HOME = new Component(
             "k3f9a",
             new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("/", "Home", "en", List.of()), null,
-                    List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null),
+                    List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null),
             new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(
                     new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
                             new BinaryExpression(new LiteralExpression("n=", LiteralKind.STRING, AT), BinaryOperator.ADD,
@@ -80,7 +83,7 @@ public class GeneratorTest {
     void page_namesTheStylesheetWithThePageHashAndTheContentHash_andLinksIt() {
         var rule = new CssRule("oa", RuleScope.PLAIN, "color", "red", 0);
         var badge = new ComponentBlueprint("app.Badge", "Badge", "Badge.java", false, null, null,
-                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(rule), List.of(), null);
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(rule), List.of(), List.of(), null);
 
         var output = Generator.page(new Page(null, HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint(), badge)));
 
@@ -93,12 +96,30 @@ public class GeneratorTest {
     @Test
     void sharedConstantsOfAllComponentsOfThePage_areWrittenByTheShell() {
         var badge = new ComponentBlueprint("app.Badge", "Badge", "Badge.java", false, null, null,
-                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(new SharedConstant("app.Forms", "EMAIL", AT)), null);
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(new SharedConstant("app.Forms", "EMAIL", AT)), List.of(), null);
 
         var output = Generator.page(new Page(null, HOME, RUNTIME, List.of(HOME), List.of(HOME.blueprint(), badge)));
 
         assertTrue(output.source().contains("private static final Object C0 = Forms.EMAIL;\n"), output.source());
         assertTrue(output.source().contains("ctx.constant(\"app.Forms#EMAIL\", C0);\n"), output.source());
+    }
+
+    @Test
+    void functionsOfAllComponentsOfThePage_areImportedByTheBundle_andTheirModulesArePreloaded() {
+        var valid = new IsomorphicCall(VALID, "app.Forms", "valid", List.of(new VariableExpression("count", VariableKind.STATE, AT)), AT);
+        var home = new Component(HOME.hash(), HOME.blueprint(), new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(
+                new BoundElement("p", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(), valid))));
+
+        var badge = new ComponentBlueprint("app.Badge", "Badge", "Badge.java", false, null, null,
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(VALID, new JsExport("acme/charts.js", "draw"), VALID), null);
+
+        var output = Generator.page(new Page(null, home, RUNTIME, List.of(home), List.of(home.blueprint(), badge)));
+
+        assertTrue(output.bundle().content().contains("} from \"./runtime.4f2a9c1e.js\";\nimport { draw as _x0 } from \"./js/acme/charts.js\";\nimport { valid as _x1 } from \"./js/acme/forms.js\";\n\n"), output.bundle().content());
+        assertTrue(output.bundle().content().contains("u.effect(() => text(e0, _x1($count()) ?? null));"), output.bundle().content());
+        assertTrue(output.source().contains("urls.assets() + \"js/acme/charts.js\""), output.source());
+        assertTrue(output.source().contains("urls.assets() + \"js/acme/forms.js\""), output.source());
+        assertTrue(Generator.component(home, FieldAccess.DIRECT).source().contains("Forms.valid(self.count)"));
     }
 
     @Test

@@ -91,7 +91,7 @@ public class JsTemplateTest {
     @Test
     void oneRootElement_isPrintedWithTemplate_andOtherShapesWithFragment() {
         var p = new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of());
-        var imports = new Imports(RuntimeFixture.MANIFEST);
+        var imports = new Imports(RuntimeFixture.MANIFEST, List.of());
 
         assertEquals("template(\"<p></p>\")", JsTemplate.print(unit(p), Map.of(), imports));
         assertEquals("fragment(\"<p></p><p></p>\")", JsTemplate.print(new UnitPlan("app.Row", UnitKind.SLOT, List.of(p, p)), Map.of(), imports));

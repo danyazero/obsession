@@ -1,14 +1,20 @@
 package ua.danyazero.obsession.generator.js;
 
+import ua.danyazero.obsession.blueprint.JsExport;
+import ua.danyazero.obsession.generator.JsFunctions;
+
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class Imports {
 
     private final RuntimeManifest manifest;
+    private final List<JsExport> functions;
     private final Set<String> used = new TreeSet<>();
 
-    public Imports(RuntimeManifest manifest) {
+    public Imports(RuntimeManifest manifest, List<JsExport> functions) {
         this.manifest = manifest;
+        this.functions = List.copyOf(functions);
     }
 
     public String runtime(RuntimeName name) {
@@ -20,7 +26,27 @@ public class Imports {
         return name.export();
     }
 
+    public String function(JsExport function) {
+        var index = functions.indexOf(function);
+        if (index < 0) {
+            throw new IllegalArgumentException("The generator prints a call of " + function + ", but no component of the page has it in its functions");
+        }
+
+        return "_x" + index;
+    }
+
     public void print(JsWriter js) {
+        printRuntime(js);
+        for (var module : JsFunctions.modulesOf(functions)) {
+            var names = functions.stream()
+                    .filter(it -> it.module().equals(module))
+                    .map(it -> it.name() + " as " + function(it))
+                    .collect(Collectors.joining(", ", "{ ", " }"));
+            js.line("import " + names + " from " + JsWriter.string("./js/" + module) + ";");
+        }
+    }
+
+    private void printRuntime(JsWriter js) {
         if (used.isEmpty()) return;
 
         var names = List.copyOf(used);

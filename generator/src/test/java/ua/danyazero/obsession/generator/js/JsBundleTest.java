@@ -67,12 +67,12 @@ public class JsBundleTest {
 
                 delegateEvents(["click", "input"]);
                 start(D_k3f9a, U_k3f9a);
-                """, JsBundle.print(HOME, List.of(HOME, FIELD), RuntimeFixture.MANIFEST));
+                """, JsBundle.print(HOME, List.of(HOME, FIELD), List.of(), RuntimeFixture.MANIFEST));
     }
 
     @Test
     void componentsAreInTheOrderOfThePlans_andTheStartIsThePage() {
-        var bundle = JsBundle.print(HOME, List.of(FIELD, HOME), RuntimeFixture.MANIFEST);
+        var bundle = JsBundle.print(HOME, List.of(FIELD, HOME), List.of(), RuntimeFixture.MANIFEST);
 
         assertTrue(bundle.indexOf("const U_h77c1") < bundle.indexOf("const U_k3f9a"));
         assertTrue(bundle.endsWith("start(D_k3f9a, U_k3f9a);\n"));
@@ -91,7 +91,7 @@ public class JsBundleTest {
                 const U_a1b2c = (u, p, s) => {};
 
                 start(D_a1b2c, U_a1b2c);
-                """, JsBundle.print(LOGO, List.of(LOGO), RuntimeFixture.MANIFEST));
+                """, JsBundle.print(LOGO, List.of(LOGO), List.of(), RuntimeFixture.MANIFEST));
     }
 
     @Test
@@ -124,7 +124,7 @@ public class JsBundleTest {
                 };
 
                 start(D_p0n31, U_p0n31);
-                """, JsBundle.print(panel, List.of(panel), RuntimeFixture.MANIFEST));
+                """, JsBundle.print(panel, List.of(panel), List.of(), RuntimeFixture.MANIFEST));
     }
 
     @Test
@@ -141,7 +141,7 @@ public class JsBundleTest {
                 component("app.Counter", List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), new LiteralExpression(1, LiteralKind.INT, AT)))),
                 unit("app.Counter", new PlainElement("b", TagKind.NORMAL, List.of(), List.of(), List.of())));
 
-        var bundle = JsBundle.print(home, List.of(home, counter), RuntimeFixture.MANIFEST);
+        var bundle = JsBundle.print(home, List.of(home, counter), List.of(), RuntimeFixture.MANIFEST);
 
         assertTrue(bundle.contains("""
                 const D_k3f9a = descriptor(0, "s");
@@ -154,21 +154,21 @@ public class JsBundleTest {
 
     @Test
     void closureThatHasAHashMoreThanOneTime_isRejected() {
-        var error = assertThrows(IllegalArgumentException.class, () -> JsBundle.print(HOME,  List.of(HOME, new Component("k3f9a", LOGO.blueprint(), LOGO.plan())), RuntimeFixture.MANIFEST));
+        var error = assertThrows(IllegalArgumentException.class, () -> JsBundle.print(HOME,  List.of(HOME, new Component("k3f9a", LOGO.blueprint(), LOGO.plan())), List.of(), RuntimeFixture.MANIFEST));
 
         assertEquals("The closure has the hash k3f9a more than one time", error.getMessage());
     }
 
     @Test
     void closureThatHasAComponentMoreThanOneTime_isRejected() {
-        var error = assertThrows(IllegalArgumentException.class, () -> JsBundle.print(HOME,  List.of(HOME, new Component("b4d2e", HOME.blueprint(), HOME.plan())), RuntimeFixture.MANIFEST));
+        var error = assertThrows(IllegalArgumentException.class, () -> JsBundle.print(HOME,  List.of(HOME, new Component("b4d2e", HOME.blueprint(), HOME.plan())), List.of(), RuntimeFixture.MANIFEST));
 
         assertEquals("The closure has the component app.Home more than one time", error.getMessage());
     }
 
     private static ComponentBlueprint component(String name, List<StateField> state) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
                 new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(), AT));
     }
 

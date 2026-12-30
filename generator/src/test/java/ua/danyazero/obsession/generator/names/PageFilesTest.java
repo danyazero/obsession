@@ -14,8 +14,8 @@ public class PageFilesTest {
 
     @Test
     void stylesheet_isOptional() {
-        assertFalse(new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", null).hasStylesheet());
-        assertTrue(new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", "k3f9a.9e8d7c6b.css").hasStylesheet());
+        assertFalse(new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", List.of(), null).hasStylesheet());
+        assertTrue(new PageFiles("k3f9a.1a2b3c4d.js", "runtime.4f2a9c1e.js", List.of(), "k3f9a.9e8d7c6b.css").hasStylesheet());
     }
 
     static List<Arguments> rejectArguments = List.of(
@@ -29,6 +29,6 @@ public class PageFilesTest {
     @ParameterizedTest
     @FieldSource("rejectArguments")
     void fileThatIsNotAPlainName_isRejected(String bundle, String runtime, String stylesheet) {
-        assertThrows(IllegalArgumentException.class, () -> new PageFiles(bundle, runtime, stylesheet));
+        assertThrows(IllegalArgumentException.class, () -> new PageFiles(bundle, runtime, List.of(), stylesheet));
     }
 }

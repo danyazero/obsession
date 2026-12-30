@@ -183,6 +183,10 @@ public class JavaPageShell {
         url("href", files.bundle());
         markup.append("><link rel=\"modulepreload\"");
         url("href", files.runtime());
+        for (var module : files.modules()) {
+            markup.append("><link rel=\"modulepreload\"");
+            url("href", "js/" + module);
+        }
         if (files.hasStylesheet()) {
             markup.append("><link rel=\"stylesheet\"");
             url("href", files.stylesheet());
