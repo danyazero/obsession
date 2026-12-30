@@ -23,6 +23,9 @@ import static org.springframework.web.servlet.function.RequestPredicates.path;
 @EnableConfigurationProperties(ObsessionProperties.class)
 public class ObsessionAutoConfiguration {
 
+    private static final String ASSETS = "/_obsession/";
+    private static final String ASSET = ASSETS + "{version:[0-9a-f]{8}}/{*file}";
+
     @Bean
     @ConditionalOnMissingBean
     Pages obsessionPages(ResourceLoader resources) throws IOException {
@@ -45,17 +48,19 @@ public class ObsessionAutoConfiguration {
     ) throws IOException {
         if (pages.all().isEmpty()) return request -> Optional.empty();
 
+        var modules = ModuleFiles.load(resources.getClassLoader());
+        var assets = ASSETS + modules.version() + "/";
         var codec = new JacksonStateCodec();
         Dependencies dependencies = beans::getBean;
         var routes = RouterFunctions.route();
         for (var page : pages.all()) {
-            routes.GET(page.entry().path(), new PageHandler(page.shell(), codec, dependencies, properties.actions().path()));
+            routes.GET(page.entry().path(), new PageHandler(page.shell(), codec, dependencies, assets, properties.actions().path()));
             routes.route(path(page.entry().path()), PageHandler::notAllowed);
         }
         var endpoint = properties.actions().path() + "/{hash}";
-        routes.GET(PageHandler.ASSETS + "{file}", AssetHandler.load(resources.getClassLoader(), pages.all()));
+        routes.GET(ASSET, AssetHandler.load(resources.getClassLoader(), pages.all(), modules));
         routes.POST(endpoint, new ActionHandler(codec, actions, dependencies));
-        routes.route(path(PageHandler.ASSETS + "{file}"), PageHandler::notAllowed);
+        routes.route(path(ASSET), PageHandler::notAllowed);
         routes.route(path(endpoint), ActionHandler::notAllowed);
 
         return routes.build();

@@ -25,19 +25,19 @@ import java.util.List;
 
 final class PageHandler implements HandlerFunction<ServerResponse> {
 
-    static final String ASSETS = "/_obsession/";
-
     private static final MediaType HTML = new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8);
 
     private final PageShell shell;
     private final StateCodec codec;
     private final Dependencies dependencies;
+    private final String assets;
     private final String actions;
 
-    PageHandler(PageShell shell, StateCodec codec, Dependencies dependencies, String actions) {
+    PageHandler(PageShell shell, StateCodec codec, Dependencies dependencies, String assets, String actions) {
         this.shell = shell;
         this.codec = codec;
         this.dependencies = dependencies;
+        this.assets = assets;
         this.actions = actions;
     }
 
@@ -45,7 +45,7 @@ final class PageHandler implements HandlerFunction<ServerResponse> {
     public ServerResponse handle(ServerRequest request) {
         var page = create(request);
         var contextPath = request.requestPath().contextPath().value();
-        var urls = new PageUrls(contextPath + ASSETS, contextPath + actions);
+        var urls = new PageUrls(contextPath + assets, contextPath + actions);
 
         return ServerResponse.ok()
                 .contentType(HTML)

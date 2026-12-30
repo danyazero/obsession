@@ -117,6 +117,7 @@ public class GeneratorTest {
 
         assertTrue(output.bundle().content().contains("} from \"./runtime.4f2a9c1e.js\";\nimport { draw as _x0 } from \"./js/acme/charts.js\";\nimport { valid as _x1 } from \"./js/acme/forms.js\";\n\n"), output.bundle().content());
         assertTrue(output.bundle().content().contains("u.effect(() => text(e0, _x1($count()) ?? null));"), output.bundle().content());
+        assertEquals(List.of("acme/charts.js", "acme/forms.js"), output.modules());
         assertTrue(output.source().contains("urls.assets() + \"js/acme/charts.js\""), output.source());
         assertTrue(output.source().contains("urls.assets() + \"js/acme/forms.js\""), output.source());
         assertTrue(Generator.component(home, FieldAccess.DIRECT).source().contains("Forms.valid(self.count)"));

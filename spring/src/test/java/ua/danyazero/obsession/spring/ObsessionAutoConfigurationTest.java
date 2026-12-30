@@ -8,6 +8,7 @@ import org.springframework.boot.context.annotation.ImportCandidates;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import ua.danyazero.obsession.runtime.ActionDispatcher;
+import ua.danyazero.obsession.runtime.PageEntry;
 import ua.danyazero.obsession.runtime.PageIndex;
 import ua.danyazero.obsession.runtime.PageRender;
 import ua.danyazero.obsession.runtime.PageRequest;
@@ -64,7 +65,7 @@ class ObsessionAutoConfigurationTest {
     @Test
     void shellThatIsNotOnTheClasspath_stopsTheApplication(@TempDir Path root) throws IOException {
         var index = PageIndex.write(List.of(
-                new PageIndex.Entry("/missing", "app.Missing", "app.Missing$$Page", "a.js", "r.js", null)));
+                new PageEntry("/missing", "app.Missing", "app.Missing$$Page", "a.js", "r.js", List.of(), null)));
 
         web.withClassLoader(index(root, index)).run(context -> {
             var failure = failure(context.getStartupFailure(), "The page shell");
@@ -79,7 +80,7 @@ class ObsessionAutoConfigurationTest {
     @Test
     void sharedConstantWhoseInitializerFails_stopsTheApplication(@TempDir Path root) throws IOException {
         var index = PageIndex.write(List.of(
-                new PageIndex.Entry("/charts", "app.Charts", ShellWithAConstant.class.getName(), "a.js", "r.js", null)));
+                new PageEntry("/charts", "app.Charts", ShellWithAConstant.class.getName(), "a.js", "r.js", List.of(), null)));
 
         web.withClassLoader(index(root, index)).run(context -> {
             var failure = failure(context.getStartupFailure(), "The page app.Charts");
@@ -96,6 +97,19 @@ class ObsessionAutoConfigurationTest {
 
             assertEquals("The file 'missing.js' of the page 'app.Other' is not in META-INF/obsession/. "
                          + "Build the module of the page again.", failure.getMessage());
+        });
+    }
+
+    @Test
+    void moduleThatIsNotOnTheClasspath_stopsTheApplication(@TempDir Path root) throws IOException {
+        var index = PageIndex.write(List.of(new PageEntry("/charts", "app.Charts", "ua.danyazero.obsession.spring.pages.Counter$$Page",
+                "a.js", "r.js", List.of("acme-forms/validators.js", "acme-charts/charts.js"), null)));
+
+        web.withClassLoader(index(root, index)).run(context -> {
+            var failure = failure(context.getStartupFailure(), "The JavaScript module");
+
+            assertEquals("The JavaScript module 'acme-charts/charts.js' of the page 'app.Charts' is not in META-INF/obsession/js/. "
+                         + "Add the file to the resources of the application, or add the library that has it.", failure.getMessage());
         });
     }
 
@@ -142,8 +156,8 @@ class ObsessionAutoConfigurationTest {
     }
 
     private static String other(String bundle) {
-        return PageIndex.write(List.of(new PageIndex.Entry(
-                "/other", "app.Other", "ua.danyazero.obsession.spring.pages.Counter$$Page", bundle, "r.js", null)));
+        return PageIndex.write(List.of(new PageEntry(
+                "/other", "app.Other", "ua.danyazero.obsession.spring.pages.Counter$$Page", bundle, "r.js", List.of(), null)));
     }
 
     private ClassLoader index(Path root, String text) throws IOException {

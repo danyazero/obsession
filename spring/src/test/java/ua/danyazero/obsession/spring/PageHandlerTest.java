@@ -58,7 +58,7 @@ class PageHandlerTest {
     }
 
     private static PageHandler handler(PageShell shell) {
-        return new PageHandler(shell, null, null, "/_obsession/actions");
+        return new PageHandler(shell, null, null, "/_obsession/e3b0c442/", "/_obsession/actions");
     }
 
     private static ServerRequest request(String id, Map<String, String> query) {

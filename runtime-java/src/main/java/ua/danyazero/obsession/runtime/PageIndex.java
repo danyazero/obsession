@@ -1,58 +1,37 @@
 package ua.danyazero.obsession.runtime;
 
 import java.util.*;
-import java.util.regex.Pattern;
 
 public final class PageIndex {
 
     public static final String FILE = "META-INF/obsession/pages";
 
     private static final String NONE = "-";
-    private static final Pattern PATH = Pattern.compile("/[A-Za-z0-9._~/{}-]*");
-    private static final Pattern CLASS = Pattern.compile("[\\p{L}_$][\\p{L}\\p{N}_$]*(\\.[\\p{L}_$][\\p{L}\\p{N}_$]*)*");
-    private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]*");
+    private static final String DELIMITER = ", ";
 
     private PageIndex() { }
 
-    public record Entry(
-            String path,
-            String page,
-            String shell,
-            String bundle,
-            String runtime,
-            String stylesheet
-    ) {
-
-        public Entry {
-            require("path", path, PATH);
-            require("page", page, CLASS);
-            require("shell", shell, CLASS);
-            require("bundle", bundle, FILE_NAME);
-            require("runtime", runtime, FILE_NAME);
-            if (stylesheet != null) require("stylesheet", stylesheet, FILE_NAME);
-        }
-
-        private void entry(StringBuilder out) {
-            out.append("- path: ").append(path).append('\n');
-            out.append("  page: ").append(page).append('\n');
-            out.append("  shell: ").append(shell).append('\n');
-            out.append("  bundle: ").append(bundle).append('\n');
-            out.append("  runtime: ").append(runtime).append('\n');
-            out.append("  stylesheet: ").append(stylesheet == null ? NONE : stylesheet).append('\n');
-        }
-    }
-
-    public static String write(List<Entry> entries) {
+    public static String write(List<PageEntry> entries) {
         var out = new StringBuilder();
         entries.stream()
-                .sorted(Comparator.comparing(Entry::path))
-                .forEach(entry -> entry.entry(out));
+                .sorted(Comparator.comparing(PageEntry::path))
+                .forEach(entry -> print(out, entry));
 
         return out.toString();
     }
 
-    public static List<Entry> read(String source, String content) {
-        var entries = new ArrayList<Entry>();
+    private static void print(StringBuilder out, PageEntry entry) {
+        out.append("- path: ").append(entry.path()).append('\n');
+        out.append("  page: ").append(entry.page()).append('\n');
+        out.append("  shell: ").append(entry.shell()).append('\n');
+        out.append("  bundle: ").append(entry.bundle()).append('\n');
+        out.append("  runtime: ").append(entry.runtime()).append('\n');
+        out.append("  modules: ").append(entry.modules().isEmpty() ? NONE : String.join(DELIMITER, entry.modules())).append('\n');
+        out.append("  stylesheet: ").append(entry.stylesheet() == null ? NONE : entry.stylesheet()).append('\n');
+    }
+
+    public static List<PageEntry> read(String source, String content) {
+        var entries = new ArrayList<PageEntry>();
         var fields = new HashMap<String, String>();
 
         var lines = content.split("\n");
@@ -83,16 +62,18 @@ public final class PageIndex {
         return List.copyOf(entries);
     }
 
-    private static Entry entry(String source, Map<String, String> fields) {
-        for (var field : List.of("path", "page", "shell", "bundle", "runtime", "stylesheet")) {
+    private static PageEntry entry(String source, Map<String, String> fields) {
+        for (var field : List.of("path", "page", "shell", "bundle", "runtime", "modules", "stylesheet")) {
             if (!fields.containsKey(field)) throw invalid(source, "the item has no field '" + field + "'");
         }
 
+        var modules = fields.get("modules");
         var stylesheet = fields.get("stylesheet");
         try {
-            return new Entry(
+            return new PageEntry(
                     fields.get("path"), fields.get("page"), fields.get("shell"),
                     fields.get("bundle"), fields.get("runtime"),
+                    modules.equals(NONE) ? List.of() : List.of(modules.split(DELIMITER)),
                     stylesheet.equals(NONE) ? null : stylesheet);
         } catch (IllegalArgumentException e) {
             throw invalid(source, e.getMessage());
@@ -101,11 +82,5 @@ public final class PageIndex {
 
     private static IllegalArgumentException invalid(String source, String message) {
         return new IllegalArgumentException("The page index '" + source + "' has an invalid item: " + message);
-    }
-
-    private static void require(String field, String value, Pattern pattern) {
-        if (value == null || !pattern.matcher(value).matches()) {
-            throw new IllegalArgumentException("the " + field + " '" + value + "' is not valid");
-        }
     }
 }

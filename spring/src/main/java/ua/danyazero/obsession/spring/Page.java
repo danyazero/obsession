@@ -1,10 +1,10 @@
 package ua.danyazero.obsession.spring;
 
-import ua.danyazero.obsession.runtime.PageIndex;
+import ua.danyazero.obsession.runtime.PageEntry;
 import ua.danyazero.obsession.runtime.PageShell;
 
 public record Page(
         String index,
-        PageIndex.Entry entry,
+        PageEntry entry,
         PageShell shell
 ) { }

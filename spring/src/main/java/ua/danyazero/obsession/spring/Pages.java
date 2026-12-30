@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.spring;
 
+import ua.danyazero.obsession.runtime.PageEntry;
 import ua.danyazero.obsession.runtime.PageIndex;
 import ua.danyazero.obsession.runtime.PageShell;
 
@@ -41,7 +42,7 @@ public final class Pages {
         }
     }
 
-    private static List<PageIndex.Entry> entries(String index, String content) {
+    private static List<PageEntry> entries(String index, String content) {
         try {
             return PageIndex.read(index, content);
         } catch (IllegalArgumentException e) {
@@ -49,7 +50,7 @@ public final class Pages {
         }
     }
 
-    private static PageShell shell(ClassLoader loader, PageIndex.Entry entry, String index) {
+    private static PageShell shell(ClassLoader loader, PageEntry entry, String index) {
         try {
             var type = Class.forName(entry.shell(), true, loader);
 

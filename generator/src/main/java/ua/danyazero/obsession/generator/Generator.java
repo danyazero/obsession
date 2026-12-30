@@ -30,18 +30,20 @@ public final class Generator {
     public static PageOutput page(Page input) {
         var functions = JsFunctions.of(input.blueprints());
         var bundle = JsBundle.print(input.page(), input.closure(), functions, input.manifest());
+        var modules = JsFunctions.modulesOf(functions);
         var bundleFile = filename(input.page().hash(), bundle, "js");
 
         var stylesheet = Stylesheet.print(input.blueprints());
         var stylesheetFile = stylesheet.isEmpty() ? null : filename(input.page().hash(), stylesheet, "css");
 
         var className = ClassName.page(input.page().blueprint().qualifiedName());
-        var pageFiles = new PageFiles(bundleFile, input.manifest().file(), JsFunctions.modulesOf(functions), stylesheetFile);
+        var pageFiles = new PageFiles(bundleFile, input.manifest().file(), modules, stylesheetFile);
         var shell = JavaPageShell.print(input.head(), input.page().blueprint(), pageFiles, SharedConstants.of(input.blueprints()));
 
         return new PageOutput(
                 className, shell,
                 new Source(bundleFile, bundle),
+                modules,
                 stylesheetFile == null ? null : new Source(stylesheetFile, stylesheet)
         );
     }

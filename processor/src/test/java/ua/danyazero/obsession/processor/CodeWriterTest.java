@@ -1985,6 +1985,7 @@ public class CodeWriterTest {
         assertEquals("/", home.path());
         assertEquals("Home", home.page());
         assertEquals("Home$$Page", home.shell());
+        assertEquals(List.of(), home.modules());
         assertEquals(null, home.stylesheet());
         assertTrue(result.files().contains("META-INF/obsession/" + home.bundle()), result.files().toString());
 

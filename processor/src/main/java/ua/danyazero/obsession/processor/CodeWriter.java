@@ -9,6 +9,7 @@ import ua.danyazero.obsession.generator.js.RuntimeManifest;
 import ua.danyazero.obsession.generator.names.ClassName;
 import ua.danyazero.obsession.linker.LinkResult;
 import ua.danyazero.obsession.runtime.ActionIndex;
+import ua.danyazero.obsession.runtime.PageEntry;
 import ua.danyazero.obsession.runtime.PageIndex;
 
 import javax.annotation.processing.Filer;
@@ -35,7 +36,7 @@ public class CodeWriter {
     private final Elements elements;
     private final RuntimeManifest manifest;
     private final Set<String> rendered = new HashSet<>();
-    private final List<PageIndex.Entry> index = new ArrayList<>();
+    private final List<PageEntry> index = new ArrayList<>();
     private final List<ActionIndex.Entry> actionIndex = new ArrayList<>();
 
     CodeWriter(Filer filer, Elements elements, Messager messager, RuntimeManifest manifest) {
@@ -87,12 +88,13 @@ public class CodeWriter {
             if (output.hasStylesheet()) {
                 resource(DIRECTORY + output.stylesheet().file(), output.stylesheet().content(), page);
             }
-            index.add(new PageIndex.Entry(
+            index.add(new PageEntry(
                     root.blueprint().page().path(),
                     root.blueprint().qualifiedName(),
                     output.shell().qualifiedName(),
                     output.bundle().file(),
                     manifest.file(),
+                    output.modules(),
                     output.hasStylesheet() ? output.stylesheet().file() : null
             ));
         } catch (IOException e) {
