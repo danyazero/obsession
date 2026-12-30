@@ -1,8 +1,6 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
 import com.sun.source.tree.MemberReferenceTree;
-import com.sun.source.tree.MethodInvocationTree;
-import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import ua.danyazero.obsession.analyzer.Javac;
 
@@ -35,7 +33,7 @@ final class HandlerUses extends TreePathScanner<Void, Void> {
         if (
                 Javac.isThis(tree.getQualifierExpression())
                 && javac.elementOf(path) instanceof ExecutableElement method
-                && !isStatusArgument(path)
+                && !StatusLowering.isStatusArgument(javac, path)
         ) {
             var type = javac.expressionTypeOf(path);
             if (javac.isAssignable(type, HANDLER)) {
@@ -44,14 +42,6 @@ final class HandlerUses extends TreePathScanner<Void, Void> {
         }
 
         return super.visitMemberReference(tree, ignored);
-    }
-
-    private boolean isStatusArgument(TreePath path) {
-        var parent = path.getParentPath();
-
-        return parent.getLeaf() instanceof MethodInvocationTree
-               && javac.elementOf(parent) instanceof ExecutableElement function
-               && StatusLowering.isStatusFunction(function);
     }
 
     private boolean hasRun(ExecutableElement method, TypeMirror type) {

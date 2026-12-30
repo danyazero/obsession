@@ -4,6 +4,7 @@ import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
+import com.sun.source.util.TreePath;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
@@ -58,6 +59,14 @@ class StatusLowering {
     static boolean isStatusFunction(ExecutableElement method) {
         return method.getEnclosingElement() instanceof TypeElement owner
                && owner.getQualifiedName().contentEquals(HANDLER_STATUS);
+    }
+
+    static boolean isStatusArgument(Javac javac, TreePath argument) {
+        var call = argument.getParentPath();
+
+        return call.getLeaf() instanceof MethodInvocationTree
+               && javac.elementOf(call) instanceof ExecutableElement function
+               && isStatusFunction(function);
     }
 
     private Optional<StatusOwner> ownerOf(ExpressionTree argument, Scope scope) {

@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.analyzer.lowering;
 
+import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.MethodInvocationTree;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
@@ -16,6 +17,7 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
 import java.util.ArrayList;
 import java.util.Optional;
 
@@ -23,12 +25,14 @@ class JsCallLowering {
 
     private final Javac javac;
     private final ValueLowering values;
+    private final HandlerLowering handlers;
     private final Diagnostics diagnostics;
 
-    JsCallLowering(Javac javac, ValueLowering values, Diagnostics diagnostics) {
+    JsCallLowering(Javac javac, ValueLowering values, VariableLowering variables, Diagnostics diagnostics) {
         this.javac = javac;
         this.values = values;
         this.diagnostics = diagnostics;
+        this.handlers = new HandlerLowering(javac, values, variables, new StatementLowering(javac, values, diagnostics), diagnostics);
     }
 
     Expression lower(MethodInvocationTree invocation, Scope scope) {
@@ -43,7 +47,7 @@ class JsCallLowering {
 
         var arguments = new ArrayList<Expression>();
         for (int i = 0; i < invocation.getArguments().size(); i++) {
-            var value = values.lowerAssigned(invocation.getArguments().get(i), method.getParameters().get(i).asType(), scope);
+            var value = argument(invocation.getArguments().get(i), method.getParameters().get(i), scope);
             if (value.isError()) return Expression.ERROR;
 
             arguments.add(value);
@@ -55,6 +59,21 @@ class JsCallLowering {
         return isClient
                 ? new ClientCall(export, arguments, position)
                 : new IsomorphicCall(export, ownerOf(method), method.getSimpleName().toString(), arguments, position);
+    }
+
+    private Expression argument(ExpressionTree tree, VariableElement parameter, Scope scope) {
+        var type = parameter.asType();
+        if (javac.typeOf(type).flatMap(javac::singleAbstractMethod).isEmpty()) {
+            return values.lowerAssigned(tree, type, scope);
+        }
+
+        var at = scope.advance(tree);
+        if (Uses.any(javac, scope.dependencies(), at)) {
+            return diagnostics.error(at, ErrorCode.JS_FUNCTION_CALLBACK_DEPENDENCY,
+                    parameter.getSimpleName(), nameOf(parameter.getEnclosingElement()));
+        }
+
+        return handlers.lowerEvent(tree, type, scope);
     }
 
     static boolean isFunction(Element element) {

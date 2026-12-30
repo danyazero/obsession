@@ -83,7 +83,7 @@ class AssetRouteTest {
         var script = Pattern.compile("<script type=\"module\" src=\"([^\"]+)\"").matcher(page);
         assertTrue(script.find(), page);
         var bundle = new String(send("GET", script.group(1)).body(), StandardCharsets.UTF_8);
-        assertTrue(bundle.contains("import { ready as _x0, valid as _x1 } from \"./js/acme-forms/validators.js\";"), bundle);
+        assertTrue(bundle.contains("import { check as _x0, ready as _x1, valid as _x2 } from \"./js/acme-forms/validators.js\";"), bundle);
     }
 
     @Test

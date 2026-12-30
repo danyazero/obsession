@@ -103,7 +103,7 @@ public final class JsModuleChecks {
     }
 
     private boolean isCallback(TypeMirror type) {
-        return javac.typeOf(type)
+        return !HandlerLowering.isServerHandler(javac, type) && javac.typeOf(type)
                 .flatMap(javac::singleAbstractMethod)
                 .map(it -> javac.memberTypeOf(type, it))
                 .filter(it -> it instanceof ExecutableType method

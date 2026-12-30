@@ -5,9 +5,7 @@ import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.HashSet;
 import java.util.Set;
 import javax.lang.model.element.ExecutableElement;
@@ -30,7 +28,6 @@ class HelperLowering {
     private final ValueLowering values;
     private final StatementLowering statements;
     private final Diagnostics diagnostics;
-    private final Deque<ExecutableElement> inside = new ArrayDeque<>();
 
     HelperLowering(Javac javac, ValueLowering values, Diagnostics diagnostics) {
         this.javac = javac;
@@ -49,7 +46,7 @@ class HelperLowering {
         if (!scope.inHandler()) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_HELPER_CALL_OUTSIDE_HANDLER, name);
         }
-        if (inside.contains(method)) {
+        if (MethodCycle.has(javac, method)) {
             return diagnostics.error(scope.path(), ErrorCode.STMT_HELPER_RECURSION, name);
         }
 
@@ -100,9 +97,7 @@ class HelperLowering {
             parameters.add(variable);
         }
 
-        inside.push(method);
         var body = statements.lower(javac.bodyOf(declaration), at);
-        inside.pop();
         if (body.isError()) return Expression.ERROR;
 
         return new HandlerExpression(null, parameters, body, javac.positionOf(declaration));

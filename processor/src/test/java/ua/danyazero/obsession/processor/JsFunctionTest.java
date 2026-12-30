@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
@@ -28,6 +29,47 @@ public class JsFunctionTest {
                 @JsFunction static native void focus(HTMLElement el);
                 @JsFunction(name = "textOf") static native String text();
                 @JsFunction static native void show(String text);
+            }
+            """;
+
+    private static final String CHART = """
+            package app;
+            import static ua.danyazero.obsession.api.elements.ReactiveElements.*;
+            import java.util.function.*;
+            import ua.danyazero.obsession.api.*;
+            import ua.danyazero.obsession.api.component.*;
+            import ua.danyazero.obsession.api.js.*;
+            import ua.danyazero.obsession.api.list.*;
+            import ua.danyazero.obsession.api.view.*;
+            @JsModule("acme-charts/charts.js")
+            class Charts {
+                record Point(String label, int value) { }
+                @JsFunction static native void watch(String name, IntConsumer onSelect);
+                @JsFunction static native void points(Consumer<Point> onPoint, String name);
+                @JsFunction static native String pick(Predicate<Point> filter);
+            }
+            interface Sales { String save(String text); int limit(); }
+            class Chart implements ReactiveComponent {
+                final String name;
+                final IntConsumer onSelect;
+                Chart(String name, IntConsumer onSelect) { this.name = name; this.onSelect = onSelect; }
+                public ReactiveView render() {
+                    return div(
+                            button(it -> it.onClick(() -> Charts.watch(name, onSelect)), Text.of("Watch")),
+                            button(it -> it.onClick(() -> Charts.watch(name, index -> onSelect.accept(index))), Text.of("Watch")));
+                }
+            }
+            @Page(path = "/")
+            class Home implements ReactiveComponent {
+                @State String text = "";
+                @State int selected;
+                @State ReactiveList<String> names = ReactiveList.of("a");
+                public ReactiveView render() {
+                    return div(new Chart(text, index -> selected = index), button(it -> it.onClick(%s), Text.of(text + selected)));
+                }
+                void put(Sales sales, String value) { text = sales.save(value); }
+                ReactiveList<String> own() { return names; }
+                String compute() { var now = text; return now; }
             }
             """;
 
@@ -77,6 +119,82 @@ public class JsFunctionTest {
         var bundle = bundleOf(result);
         assertTrue(bundle.contains(expected), bundle);
         assertTrue(bundle.contains("_x0("), bundle);
+    }
+
+    static final List<Arguments> CALLBACKS = List.of(
+            argumentSet("lambda", "() -> Charts.watch(text, index -> selected = index)", """
+                    _x0($text(), (index$) => {
+                            startBatch();
+                            try {
+                              $selected(index$);
+                            } finally {
+                              endBatch();
+                            }
+                          });
+                    """),
+            argumentSet("argument after a lambda", "() -> Charts.points(point -> { var label = point.label(); text = label; }, text)", """
+                    _x0((point$) => {
+                            startBatch();
+                            try {
+                              let label$ = nonNull(point$).label;
+                              $text(label$);
+                            } finally {
+                              endBatch();
+                            }
+                          }, $text());
+                    """),
+            argumentSet("lambda with a result", "() -> text = Charts.pick(point -> point.value() > selected)", "return nonNull(point$).value > $selected();"),
+            argumentSet("server value before the call", "(Sales sales) -> { var limit = sales.limit(); Charts.watch(text, index -> selected = limit); }", "$selected(limit$);"),
+            argumentSet("argument of a method that waits for the server", "(Sales sales) -> put(sales, Charts.pick(point -> true))", "})(_x0((point$) => {")
+    );
+
+    @ParameterizedTest
+    @FieldSource("CALLBACKS")
+    void functionArgument_isPrintedAsAHandler(String handler, String expected) {
+        var result = Compilation.runAndCompile(new ObsessionProcessor(), Map.of("app/Home", CHART.formatted(handler)));
+
+        assertEquals(List.of(), result.errors());
+        var bundle = bundleOf(result);
+        assertTrue(bundle.contains(expected.strip()), bundle);
+    }
+
+    @Test
+    void callbackOfAChild_isTheHandlerOfItsParent() {
+        var result = Compilation.runAndCompile(new ObsessionProcessor(), Map.of("app/Home", CHART.formatted("() -> text = \"\"")));
+
+        assertEquals(List.of(), result.errors());
+        var bundle = bundleOf(result);
+        assertTrue(bundle.contains("_x0($text(), (index$) => {"), bundle);
+        assertTrue(bundle.contains("((index$) => {"), bundle);
+    }
+
+    static final List<Arguments> MANY_LINES = List.of(
+            argumentSet("argument of a method that waits for the server", "(Sales sales) -> put(sales, compute())"),
+            argumentSet("list of a method", "() -> selected = own().size()"),
+            argumentSet("method in a filter", "() -> selected = names.where(name -> name.equals(compute())).size()")
+    );
+
+    @ParameterizedTest
+    @FieldSource("MANY_LINES")
+    void methodOfTheComponent_isPrintedInEachValue(String handler) {
+        var result = Compilation.run(new ObsessionProcessor(), CHART.formatted(handler));
+
+        assertEquals(List.of(), result.errors());
+    }
+
+    static final List<Arguments> DEPENDENCIES = List.of(
+            argumentSet("statement", "(Sales sales) -> Charts.watch(text, index -> text = sales.save(text))"),
+            argumentSet("argument of a method", "(Sales sales) -> Charts.watch(text, index -> put(sales, text))"),
+            argumentSet("reference", "(Sales sales) -> Charts.points(point -> { if (sales.limit() > 0) text = \"\"; }, text)")
+    );
+
+    @ParameterizedTest
+    @FieldSource("DEPENDENCIES")
+    void functionArgumentWithADependency_isAnError(String handler) {
+        var result = Compilation.run(new ObsessionProcessor(), CHART.formatted(handler));
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-JS-FUNCTION-CALLBACK-DEPENDENCY: The argument 'on"), result.errors().getFirst());
     }
 
     @Test

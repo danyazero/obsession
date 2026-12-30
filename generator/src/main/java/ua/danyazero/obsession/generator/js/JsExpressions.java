@@ -47,6 +47,13 @@ public class JsExpressions {
         return body.startsWith("{") ? "(" + body + ")" : body;
     }
 
+    void arrowBody(JsWriter js, Expression expression) {
+        var isObject = value(expression).startsWith("{");
+        if (isObject) js.write("(");
+        value(js, expression);
+        if (isObject) js.write(")");
+    }
+
     void write(JsWriter js, Expression over, Expression value) {
         if (over instanceof ItemPlace place) {
             writeItemPlace(js, place, value);
@@ -106,7 +113,7 @@ public class JsExpressions {
             case ListAdd listAdd -> listAdd(js, listAdd);
             case ListClear clear -> js.write(stateList(clear.list()) + ".clear()");
             case ListRemoveIf remove -> listRemoveIf(js, remove);
-            case HandlerExpression it -> throw lines(it);
+            case HandlerExpression handler -> statements.function(js, handler);
             case BlockExpression it -> throw lines(it);
             case LocalDeclaration it -> throw statementOnly(it);
             case IfStatement it -> throw statementOnly(it);
@@ -711,7 +718,7 @@ public class JsExpressions {
         throw notWritable(operand);
     }
 
-    private void arguments(JsWriter js, List<Expression> arguments) {
+    void arguments(JsWriter js, List<Expression> arguments) {
         js.write("(");
         for (int i = 0; i < arguments.size(); i++) {
             if (i > 0) js.write(", ");

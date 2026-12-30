@@ -17,10 +17,16 @@ final class JsStatements {
     }
 
     void handler(JsWriter js, String before, HandlerExpression handler, String after) {
-        var head = before + JsExpressions.parameters(handler) + " => {";
+        js.write(before);
+        function(js, handler);
+        js.line(after);
+    }
+
+    void function(JsWriter js, HandlerExpression handler) {
+        var head = JsExpressions.parameters(handler) + " => {";
         var statements = statements(handler.body());
         if (statements.isEmpty()) {
-            js.line(head + "}" + after);
+            js.write(head + "}");
             return;
         }
 
@@ -33,7 +39,7 @@ final class JsStatements {
         js.next("} finally {");
         js.line(expressions.runtime(RuntimeName.END_BATCH) + "();");
         js.close("}");
-        js.close("}" + after);
+        js.dedent().write("}");
     }
 
     void helper(JsWriter js, HandlerExpression helper) {

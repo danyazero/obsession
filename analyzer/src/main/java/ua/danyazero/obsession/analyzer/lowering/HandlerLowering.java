@@ -120,13 +120,14 @@ public class HandlerLowering {
         if (names.reportUnresolved(declaration)) return Expression.ERROR;
 
         var declarationScope = scope.at(declaration).insideHandler(dependenciesOf(javac, method.getParameters(), isServerHandler(javac, attribute)));
-        var body = javac.bodyOf(declaration);
-        
+        var body = statements.lower(javac.bodyOf(declaration), declarationScope);
+        if (body.isError()) return Expression.ERROR;
+
         return new HandlerExpression(
             method.getSimpleName().toString(),
             javac.typeRefOf(javac.typeOf(refScope)),
             parametersOf(declaration, declarationScope),
-            RunJoining.join(statements.lower(body, declarationScope)),
+            RunJoining.join(body),
             javac.positionOf(declarationScope.path())
         );
     }
@@ -258,6 +259,11 @@ public class HandlerLowering {
 
         if (isOverloaded(method)) {
             diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_METHOD_OVERLOADED, method.getSimpleName());
+            return false;
+        }
+
+        if (MethodCycle.has(javac, method)) {
+            diagnostics.error(scope.path(), ErrorCode.STMT_HELPER_RECURSION, method.getSimpleName());
             return false;
         }
 

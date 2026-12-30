@@ -738,7 +738,7 @@ public enum ErrorCode {
             "Parameter '%s' of the function '%s' has the type '%s', which cannot go to JavaScript. A parameter is a "
             + "String, a primitive or its wrapper, an enum, a local date or time, an Instant, or a record or a list of "
             + "these types. A native method can also have an element, such as HTMLElement, and a functional interface "
-            + "whose parameters and result have these types."),
+            + "whose parameters and result have these types, but not a handler of the server, such as ServerHandler."),
 
     JS_FUNCTION_RESULT(
             "Function '%s' has the result type '%s', which cannot come from JavaScript. A result is void, a String, a "
@@ -754,7 +754,12 @@ public enum ErrorCode {
             "'%s' runs only in the browser, so it can only be called from an event handler. The server also computes "
             + "the values of render() and the first values of the fields, and it cannot run this function. Call it "
             + "from onClick(...) or another handler, and keep its result in a @State field. If the server can compute the "
-            + "same value, give the method a Java body and @JsFunction(server = Side.JAVA).");
+            + "same value, give the method a Java body and @JsFunction(server = Side.JAVA)."),
+
+    JS_FUNCTION_CALLBACK_DEPENDENCY(
+            "The argument '%s' of the function '%s' uses a dependency of the handler. JavaScript calls this argument in "
+            + "the browser, also after the handler ends, so the server cannot run its code. Get the value before the "
+            + "call, for example var limit = repository.limit(); and use limit in the lambda.");
 
 
     ErrorCode(String template) {

@@ -2,6 +2,9 @@ package ua.danyazero.obsession.analyzer.lowering;
 
 import com.sun.source.tree.MethodInvocationTree;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Owner;
 import ua.danyazero.obsession.analyzer.Scope;
@@ -10,16 +13,19 @@ import ua.danyazero.obsession.blueprint.JsExport;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
+import ua.danyazero.obsession.blueprint.type.TypeRef;
 
 import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 public class JsCallLoweringTest {
 
     private static final String HEADER = """
+            import java.util.function.*;
             import ua.danyazero.obsession.api.*;
             import ua.danyazero.obsession.api.action.*;
             import ua.danyazero.obsession.api.dom.*;
@@ -31,6 +37,9 @@ public class JsCallLoweringTest {
                 @JsFunction static native Integer height();
                 @JsFunction static native void scale(float factor);
                 static native void other();
+                @JsFunction static native void watch(String name, IntConsumer onSelect);
+                @JsFunction static native int pick(IntPredicate filter);
+                @JsFunction static native void later(Runnable task);
                 @JsFunction(server = Side.JAVA) public static boolean valid(String text, int limit) { return true; }
             }
             @JsModule("charts.js")
@@ -44,6 +53,13 @@ public class JsCallLoweringTest {
                 @State int count;
                 @State Integer size;
                 @State String text;
+                IntConsumer onSelect;
+                T(IntConsumer onSelect) { this.onSelect = onSelect; }
+
+                void select(int index) { count = index; }
+                void tick() { Charts.later(this::tick); }
+                void first() { Charts.later(() -> second()); }
+                void second() { Charts.later(this::first); }
             """;
 
     private final Diagnostics diagnostics = mock(Diagnostics.class);
@@ -82,6 +98,49 @@ public class JsCallLoweringTest {
         var same = assertInstanceOf(AssignmentExpression.class, bodyOf("e -> size = Charts.height()"));
         assertInstanceOf(ClientCall.class, same.expression());
         verifyNoInteractions(diagnostics);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "index -> count = index", "(index -> { count = index; })", "this::select" })
+    void functionArgument_isAHandler(String argument) throws Exception {
+        var call = assertInstanceOf(ClientCall.class, bodyOf("e -> Charts.watch(text, " + argument + ")"));
+
+        var handler = assertInstanceOf(HandlerExpression.class, call.arguments().getLast());
+        assertEquals(List.of("index"), handler.parameters().stream().map(VariableExpression::name).toList());
+        assertEquals(VariableKind.LOCAL, handler.parameters().getFirst().kind());
+        assertEquals("java.util.function.IntConsumer", assertInstanceOf(TypeRef.Declared.class, handler.type()).qualifiedName());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void callbackProp_andAReferenceToIt_andNull_areArguments() throws Exception {
+        var call = assertInstanceOf(ClientCall.class, bodyOf("e -> Charts.watch(text, onSelect)"));
+        assertEquals(VariableKind.PROP, assertInstanceOf(VariableExpression.class, call.arguments().getLast()).kind());
+
+        var reference = assertInstanceOf(ClientCall.class, bodyOf("e -> Charts.watch(text, onSelect::accept)"));
+        assertInstanceOf(CallbackReference.class, reference.arguments().getLast());
+
+        var none = assertInstanceOf(ClientCall.class, bodyOf("e -> Charts.watch(text, count > 0 ? onSelect : null)"));
+        assertInstanceOf(ConditionExpression.class, none.arguments().getLast());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
+    void functionArgumentThatGivesAValue_returnsIt() throws Exception {
+        var assignment = assertInstanceOf(AssignmentExpression.class, bodyOf("e -> count = Charts.pick(index -> index > count)"));
+        var call = assertInstanceOf(ClientCall.class, assignment.expression());
+
+        assertInstanceOf(ReturnStatement.class, assertInstanceOf(HandlerExpression.class, call.arguments().getFirst()).body());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "this::tick, tick", "() -> tick(), tick", "this::first, first", "() -> second(), second" })
+    void methodThatGivesItselfToAFunction_isACycle(String argument, String method) throws Exception {
+        stubErrors();
+
+        assertTrue(lower("e -> Charts.later(" + argument + ")").isError());
+        verify(diagnostics).error(any(), eq(ErrorCode.STMT_HELPER_RECURSION), argThat((Object name) -> name.toString().equals(method)));
     }
 
     @Test

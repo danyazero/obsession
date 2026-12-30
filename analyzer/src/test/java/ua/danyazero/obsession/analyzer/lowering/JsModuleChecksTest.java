@@ -76,7 +76,7 @@ class JsModuleChecksTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "Object", "Map<String, String>", "int[]", "String...", "Two", "ServerHandler<Two>", "ReactiveComponent",
+            "Object", "Map<String, String>", "int[]", "String...", "Two", "ServerHandler<Two>", "ServerHandler<String>", "ua.danyazero.obsession.api.action.UnaryHandler<String>", "ReactiveComponent",
             "Consumer<Object>", "Consumer<HTMLElement>", "Supplier<Object>", "Consumer", "List<HTMLElement>", "List<Runnable>"
     })
     void parameterOfAClientFunction_thatCannotGoToJavaScript_isAnError(String type) throws Exception {

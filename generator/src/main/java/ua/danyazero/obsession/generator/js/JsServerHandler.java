@@ -118,10 +118,9 @@ final class JsServerHandler {
             js.line("let " + String.join(", ", names) + ";");
         }
         block(js, helper.body());
-        var arguments = call.arguments().stream()
-                .map(expressions::value)
-                .collect(Collectors.joining(", ", "(", ")"));
-        js.dedent().line("})" + arguments + ";");
+        js.dedent().write("})");
+        expressions.arguments(js, call.arguments());
+        js.line(";");
     }
 
     private void await(JsWriter js, ServerRun run, boolean keep, List<Consumer<JsWriter>> batch) {

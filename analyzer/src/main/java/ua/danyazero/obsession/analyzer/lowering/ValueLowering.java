@@ -53,7 +53,7 @@ public class ValueLowering {
         this.runs = new RunLowering(javac, this, diagnostics);
         this.queries = new QueryUseLowering(javac, diagnostics);
         this.statuses = new StatusLowering(javac, queries, diagnostics);
-        this.functions = new JsCallLowering(javac, this, diagnostics);
+        this.functions = new JsCallLowering(javac, this, variables, diagnostics);
         this.standards = new StandardLowering(javac, this, nulls, diagnostics);
     }
 

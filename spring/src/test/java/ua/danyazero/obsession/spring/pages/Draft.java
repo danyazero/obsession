@@ -13,6 +13,8 @@ public class Draft implements ReactiveComponent {
 
     @State boolean valid;
     @State String text = "";
+    @State String result = "none";
+    @State int results;
 
     @Override
     public ReactiveView render() {
@@ -20,8 +22,13 @@ public class Draft implements ReactiveComponent {
                 input(it -> it.onKeyUp(e -> {
                     text = e.target.value;
                     valid = Validators.valid(text);
+                    Validators.check(text, length -> length > 1, message -> {
+                        result = message;
+                        results++;
+                    });
                 })),
                 button(it -> it.disabled(!Validators.ready(text)), Text.of("Save")),
-                p(Text.of("Valid: " + valid)));
+                p(Text.of("Valid: " + valid)),
+                p(Text.of("Result " + results + ": " + result)));
     }
 }

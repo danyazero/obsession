@@ -18,16 +18,26 @@ final class JsLists {
     }
 
     String source(Expression list) {
+        var js = new JsWriter();
+        source(js, list);
+
+        return js.text();
+    }
+
+    private void source(JsWriter js, Expression list) {
         if (list instanceof NonNull(var checked)) {
-            return expressions.runtime(RuntimeName.NON_NULL) + "(" + source(checked) + ")";
+            js.write(expressions.runtime(RuntimeName.NON_NULL) + "(");
+            source(js, checked);
+            js.write(")");
+            return;
         }
 
-        return field(list).orElseGet(() -> expressions.value(list));
+        field(list).ifPresentOrElse(js::write, () -> expressions.value(js, list));
     }
 
     void query(JsWriter js, ListQuery query) {
         js.write(expressions.runtime(RuntimeName.QUERY) + "(");
-        js.write(source(query.root()));
+        source(js, query.root());
         js.write(", [");
         for (int i = 0; i < query.stages().size(); i++) {
             if (i > 0) js.write(", ");
@@ -43,21 +53,22 @@ final class JsLists {
             case BYTE, SHORT, LONG, FLOAT -> throw notASum(sum);
         };
         js.write(expressions.runtime(helper) + "(");
-        js.write(source(sum.list()));
+        source(js, sum.list());
         js.write(", (" + JsNames.local(sum.item().name()) + ") => ");
-        js.write(expressions.arrowBody(sum.value()));
+        expressions.arrowBody(js, sum.value());
         js.write(")");
     }
 
     void size(JsWriter js, ListSize size) {
-        js.write(source(size.list()) + ".length");
+        source(js, size.list());
+        js.write(".length");
     }
 
     private void stage(JsWriter js, ListStage listStage) {
         switch (listStage) {
             case ListStage.Where where -> {
                 js.write(expressions.runtime(RuntimeName.WHERE) + "((" + JsNames.local(where.item().name()) + ") => ");
-                js.write(expressions.arrowBody(where.predicate()));
+                expressions.arrowBody(js, where.predicate());
                 js.write(")");
             }
             case ListStage.SortedBy sorted -> js.write(expressions.runtime(RuntimeName.SORTED_BY) + "(" + JsWriter.string(sorted.field()) + ")");
