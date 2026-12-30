@@ -71,7 +71,7 @@ public class VariableLowering {
         if (!field.getModifiers().contains(Modifier.FINAL) || !crossing.contains(field.asType())) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_STATIC_FIELD_NOT_CONSTANT, field.getSimpleName());
         }
-        if (!isPublic(field)) {
+        if (!Javac.isPublic(field)) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_CONSTANT_NOT_PUBLIC, field.getSimpleName(), owner.getQualifiedName());
         }
 
@@ -157,12 +157,6 @@ public class VariableLowering {
 
         return new EnumConstantExpression(type.getQualifiedName().toString(),
                 constant.getSimpleName().toString(), javac.positionOf(scope.path()));
-    }
-
-    private static boolean isPublic(Element element) {
-        if (!element.getModifiers().contains(Modifier.PUBLIC)) return false;
-
-        return !(element.getEnclosingElement() instanceof TypeElement owner) || isPublic(owner);
     }
 
     private boolean isEventParameter(VariableElement variable) {

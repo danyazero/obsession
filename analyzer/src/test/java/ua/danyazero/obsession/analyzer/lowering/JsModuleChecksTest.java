@@ -43,7 +43,7 @@ class JsModuleChecksTest {
             "@JsFunction static native void later(Runnable run);",
             "@JsFunction static native void onPick(IntConsumer index, Consumer<Point> point, Pick pick);",
             "@JsFunction static native void format(Label label, Function<Point, String> text);",
-            "@JsFunction(server = Side.JAVA) static boolean valid(String value) { return true; }",
+            "@JsFunction(server = Side.JAVA) public static boolean valid(String value) { return true; }",
             "@JsFunction(name = \"$first_1\") static native void first();",
             "@JsFunction(name = \"default\") static native void main();",
             "@JsFunction static native void line(String a); @JsFunction static native void line(String a, int b);",
@@ -51,7 +51,7 @@ class JsModuleChecksTest {
             "native void unrelated(Object value);"
     })
     void correctDeclaration_hasNoErrors(String member) throws Exception {
-        check("@JsModule(\"acme/charts.js\") class T { " + member + " }");
+        check("@JsModule(\"acme/charts.js\") public class T { " + member + " }");
 
         verifyNoMoreInteractions(diagnostics);
     }
@@ -68,7 +68,7 @@ class JsModuleChecksTest {
             "@JsFunction(name = \"a b\") static native void f();           | JS_FUNCTION_NAME       | 'f,a b'"
     })
     void declarationThatBreaksARule_isAnError(String member, ErrorCode code, String arguments) throws Exception {
-        check("@JsModule(\"acme/charts.js\") class T { " + member + " }");
+        check("@JsModule(\"acme/charts.js\") public class T { " + member + " }");
 
         verify(diagnostics).error(any(), eq(code), eq((Object[]) arguments.split(",")));
         verifyNoMoreInteractions(diagnostics);
@@ -89,7 +89,7 @@ class JsModuleChecksTest {
     @ParameterizedTest
     @ValueSource(strings = { "HTMLElement", "Runnable", "Consumer<String>", "Object" })
     void parameterOfAnIsomorphicFunction_isOnlyAValue(String type) throws Exception {
-        check("@JsModule(\"acme/charts.js\") class T { @JsFunction(server = Side.JAVA) static void f(" + type + " a) { } }");
+        check("@JsModule(\"acme/charts.js\") public class T { @JsFunction(server = Side.JAVA) public static void f(" + type + " a) { } }");
 
         verify(diagnostics).error(any(), eq(ErrorCode.JS_FUNCTION_PARAMETER), any(Object[].class));
         verifyNoMoreInteractions(diagnostics);
@@ -101,6 +101,19 @@ class JsModuleChecksTest {
         check("@JsModule(\"acme/charts.js\") class T { @JsFunction static native " + type + " f(); }");
 
         verify(diagnostics).error(any(), eq(ErrorCode.JS_FUNCTION_RESULT), any(Object[].class));
+        verifyNoMoreInteractions(diagnostics);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "public class T { @JsFunction(server = Side.JAVA) static void f() { } }",
+            "class T { @JsFunction(server = Side.JAVA) public static void f() { } }",
+            "public class T { @JsFunction(server = Side.JAVA) private static void f() { } }"
+    })
+    void isomorphicFunctionThatIsNotPublic_isAnError(String type) throws Exception {
+        check("@JsModule(\"acme/charts.js\") " + type);
+
+        verify(diagnostics).error(any(), eq(ErrorCode.JS_FUNCTION_NOT_PUBLIC), eq("f"), eq("T"));
         verifyNoMoreInteractions(diagnostics);
     }
 

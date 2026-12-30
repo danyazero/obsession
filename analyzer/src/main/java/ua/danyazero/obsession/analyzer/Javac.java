@@ -347,6 +347,12 @@ public class Javac {
                 .anyMatch(it -> it.getSimpleName().contentEquals(name));
     }
 
+    public static boolean isPublic(Element element) {
+        if (!element.getModifiers().contains(Modifier.PUBLIC)) return false;
+
+        return !(element.getEnclosingElement() instanceof TypeElement owner) || isPublic(owner);
+    }
+
     public static boolean isThis(Tree tree) {
         return tree instanceof IdentifierTree identifier && identifier.getName().contentEquals("this");
     }

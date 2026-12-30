@@ -726,6 +726,10 @@ public enum ErrorCode {
             + "runs is a native method, and its annotation has no server. A function that the server also runs has a "
             + "Java body and @JsFunction(server = Side.JAVA)."),
 
+    JS_FUNCTION_NOT_PUBLIC(
+            "Method '%s' has @JsFunction(server = Side.JAVA), but the method or its class %s is not public. The page can "
+            + "be in a different package, and its generated Java code calls this method. Make both public."),
+
     JS_FUNCTION_NAME(
             "Method '%s' has the JavaScript name '%s', which a module cannot export. Write the name of the exported "
             + "function: letters, digits, _ and $, without a digit at the start."),
@@ -743,13 +747,14 @@ public enum ErrorCode {
 
     JS_FUNCTION_INVALID(
             "Function '%s' comes from a library, and its declaration is not correct: its class has no @JsModule with "
-            + "a path such as acme-charts/charts.js, or its last parameter has the form Type... . Compile the library "
-            + "with the obsession annotation processor to see the error."),
+            + "a path such as acme-charts/charts.js, or the function is not static, or its last parameter has the form "
+            + "Type... . Compile the library with the obsession annotation processor to see the error."),
 
     JS_FUNCTION_OUTSIDE_HANDLER(
             "'%s' runs only in the browser, so it can only be called from an event handler. The server also computes "
             + "the values of render() and the first values of the fields, and it cannot run this function. Call it "
-            + "from onClick(...) or another handler, and keep its result in a @State field.");
+            + "from onClick(...) or another handler, and keep its result in a @State field. If the server can compute the "
+            + "same value, give the method a Java body and @JsFunction(server = Side.JAVA).");
 
 
     ErrorCode(String template) {

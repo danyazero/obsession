@@ -40,6 +40,13 @@ public class PageRouteTest {
     }
 
     @Test
+    void valueOfAFunctionWithAJavaBody_isInTheHtml() throws Exception {
+        var body = send(HttpRequest.newBuilder(uri("/draft")).GET()).body();
+
+        assertTrue(body.matches("(?s).*<button o:id=\"\\d\" disabled(=\"\")?>Save</button>.*"), body);
+    }
+
+    @Test
     void listStateWithoutAValue_isNull() throws Exception {
         var response = send(HttpRequest.newBuilder(uri("/tasks")).GET());
         var body = response.body();

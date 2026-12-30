@@ -79,6 +79,10 @@ public final class JsModuleChecks {
             return;
         }
 
+        if (!isClient && !Javac.isPublic(method)) {
+            diagnostics.error(at, ErrorCode.JS_FUNCTION_NOT_PUBLIC, name, method.getEnclosingElement().toString());
+        }
+
         for (var parameter : method.getParameters()) {
             if (!isParameter(parameter.asType(), isClient)) {
                 diagnostics.error(javac.pathOf(parameter), ErrorCode.JS_FUNCTION_PARAMETER,

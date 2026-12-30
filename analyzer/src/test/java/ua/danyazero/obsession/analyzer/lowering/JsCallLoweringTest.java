@@ -12,6 +12,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.*;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -30,6 +31,7 @@ public class JsCallLoweringTest {
                 @JsFunction static native Integer height();
                 @JsFunction static native void scale(float factor);
                 static native void other();
+                @JsFunction(server = Side.JAVA) public static boolean valid(String text, int limit) { return true; }
             }
             @JsModule("charts.js")
             class Wrong {
@@ -105,6 +107,24 @@ public class JsCallLoweringTest {
         assertSame(Expression.ERROR, values(fx).lower(scope.path().getLeaf(), scope));
         verify(diagnostics).error(any(), eq(ErrorCode.JS_FUNCTION_OUTSIDE_HANDLER), eq("Charts.title"));
         assertEquals(List.of(), owner.functions());
+    }
+
+    @Test
+    void isomorphicFunction_isAValueInAndOutsideAHandler() throws Exception {
+        var inside = assertInstanceOf(ClientCall.class, bodyOf("e -> Charts.draw(e.target, Charts.valid(text, 3) ? text : \"\", 1)"));
+        assertInstanceOf(IsomorphicCall.class, assertInstanceOf(ConditionExpression.class, inside.arguments().get(1)).condition());
+
+        var fx = JavacFixture.compile(HEADER + "    boolean x = Charts.valid(text, size);\n}\n");
+        var scope = new Scope(owner, fx.scopeOfInitializer("x").path());
+        var call = assertInstanceOf(IsomorphicCall.class, values(fx).lower(scope.path().getLeaf(), scope));
+
+        assertEquals(new JsExport("acme/charts.js", "valid"), call.function());
+        assertEquals("Charts", call.owner());
+        assertEquals("valid", call.method());
+        assertInstanceOf(NonNull.class, call.arguments().getLast());
+        assertEquals(Set.of("state:text", "state:size"), call.reactiveRefs());
+        assertEquals(List.of(new JsExport("acme/charts.js", "valid"), new JsExport("acme/charts.js", "draw")), owner.functions());
+        verifyNoInteractions(diagnostics);
     }
 
     @Test

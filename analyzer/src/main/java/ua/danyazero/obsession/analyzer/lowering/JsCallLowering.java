@@ -10,10 +10,12 @@ import ua.danyazero.obsession.blueprint.JsExport;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ClientCall;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.IsomorphicCall;
 
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
+import javax.lang.model.element.TypeElement;
 import java.util.ArrayList;
 import java.util.Optional;
 
@@ -29,9 +31,10 @@ class JsCallLowering {
         this.diagnostics = diagnostics;
     }
 
-    Expression client(MethodInvocationTree invocation, Scope scope) {
+    Expression lower(MethodInvocationTree invocation, Scope scope) {
         var method = javac.methodOf(scope);
-        if (!scope.inHandler()) {
+        var isClient = isClientFunction(method);
+        if (isClient && !scope.inHandler()) {
             return diagnostics.error(scope.path(), ErrorCode.JS_FUNCTION_OUTSIDE_HANDLER, nameOf(method));
         }
 
@@ -46,22 +49,34 @@ class JsCallLowering {
             arguments.add(value);
         }
 
-        return new ClientCall(scope.owner().useFunction(function.get()), arguments, javac.positionOf(scope.path()));
+        var export = scope.owner().useFunction(function.get());
+        var position = javac.positionOf(scope.path());
+
+        return isClient
+                ? new ClientCall(export, arguments, position)
+                : new IsomorphicCall(export, ownerOf(method), method.getSimpleName().toString(), arguments, position);
+    }
+
+    static boolean isFunction(Element element) {
+        return element instanceof ExecutableElement method && method.getAnnotation(JsFunction.class) != null;
     }
 
     static boolean isClientFunction(Element element) {
-        return element instanceof ExecutableElement method
-               && method.getModifiers().contains(Modifier.NATIVE)
-               && method.getAnnotation(JsFunction.class) != null;
+        return isFunction(element) && element.getModifiers().contains(Modifier.NATIVE);
     }
 
     static String nameOf(Element function) {
         return function.getEnclosingElement().getSimpleName() + "." + function.getSimpleName();
     }
 
+    private static String ownerOf(ExecutableElement method) {
+        return ((TypeElement) method.getEnclosingElement()).getQualifiedName().toString();
+    }
+
     private Optional<JsExport> functionOf(ExecutableElement method, Scope scope) {
         var module = method.getEnclosingElement().getAnnotation(JsModule.class);
-        if (module != null && JsModuleChecks.isPath(module.value()) && !method.isVarArgs()) {
+        var isStatic = method.getModifiers().contains(Modifier.STATIC);
+        if (module != null && JsModuleChecks.isPath(module.value()) && isStatic && !method.isVarArgs()) {
             return Optional.of(new JsExport(module.value(), JsModuleChecks.exportOf(method)));
         }
         if (javac.pathOf(method) == null) {

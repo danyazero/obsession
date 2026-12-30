@@ -12,11 +12,16 @@ import static ua.danyazero.obsession.api.elements.ReactiveElements.*;
 public class Draft implements ReactiveComponent {
 
     @State boolean valid;
+    @State String text = "";
 
     @Override
     public ReactiveView render() {
         return div(
-                input(it -> it.onKeyUp(e -> valid = Validators.valid(e.target.value))),
+                input(it -> it.onKeyUp(e -> {
+                    text = e.target.value;
+                    valid = Validators.valid(text);
+                })),
+                button(it -> it.disabled(!Validators.ready(text)), Text.of("Save")),
                 p(Text.of("Valid: " + valid)));
     }
 }
