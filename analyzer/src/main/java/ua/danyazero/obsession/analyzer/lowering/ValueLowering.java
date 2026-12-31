@@ -156,7 +156,7 @@ public class ValueLowering {
 
     boolean isBrowserCall(MethodInvocationTree invocation, Scope scope) {
         return switch (callOf(invocation, scope)) {
-            case HELPER, CLIENT_FUNCTION, STATUS, LIST_CHANGE, EDIT_STEP, REF_ACTION, QUERY_REFETCH, WIDGET_READ, WIDGET_CALL, CALLBACK -> true;
+            case HELPER, CLIENT_FUNCTION, STATUS, LIST_CHANGE, EDIT_STEP, REF_ACTION, QUERY_REFETCH, WIDGET_READ, WIDGET_CALL, ELEMENT_CALL, CALLBACK -> true;
             case LIST_OF, ISOMORPHIC_FUNCTION, OWN_ACCESSOR, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, QUERY_DATA, RECORD_ACCESSOR, STANDARD, OTHER -> false;
         };
     }
@@ -185,6 +185,7 @@ public class ValueLowering {
         if (Marker.QUERY_USE.isOn(method, QueryUseKind.REFETCH)) return Call.QUERY_REFETCH;
         if (javac.isWidgetRead(method)) return Call.WIDGET_READ;
         if (isWidgetMethod(method) && widgets.isRead(select.getExpression(), scope.at(select))) return Call.WIDGET_CALL;
+        if (javac.isElementMethod(method)) return Call.ELEMENT_CALL;
         if (javac.isRecordAccessor(method)) return Call.RECORD_ACCESSOR;
         if (standards.isStandard(method)) return Call.STANDARD;
         if (isCallbackMethod(method, receiver)) return Call.CALLBACK;
@@ -270,6 +271,7 @@ public class ValueLowering {
             case QUERY_REFETCH -> queries.refetch(receiver, scope);
             case WIDGET_READ -> diagnostics.error(scope.path(), ErrorCode.JS_WIDGET_REF_READ, invocation);
             case WIDGET_CALL -> widgetCall(invocation, select, scope);
+            case ELEMENT_CALL -> elementCall(select, scope);
             case RECORD_ACCESSOR -> memberAccess(select, scope);
             case STANDARD -> standards.lower(invocation, select, scope);
             case CALLBACK -> callbackCall(invocation, select, scope);
@@ -332,6 +334,13 @@ public class ValueLowering {
         if (widget.isError()) return Expression.ERROR;
 
         return functions.lowerWidgetCall(invocation, new NonNull(widget), javac.typeOf(receiver.at(select.getExpression())), scope);
+    }
+
+    private Expression elementCall(MemberSelectTree select, Scope scope) {
+        var element = lowerChecked(select.getExpression(), scope.at(select));
+        if (element.isError()) return Expression.ERROR;
+
+        return new WidgetCall(element, select.getIdentifier().toString(), List.of(), javac.positionOf(scope.path()));
     }
 
     private Expression lowerParenthesized(ParenthesizedTree parenthesized, Scope scope) {

@@ -137,6 +137,60 @@ public class CodeWriterTest {
     }
 
     @Test
+    void methodOfAnElement_isCalledOnTheTargetOfTheEvent() throws IOException {
+        var result = Compilation.run(processor, "import static ua.danyazero.obsession.api.elements.ReactiveElements.*;\n" + HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State String code = "A-1";
+                    public ReactiveView render() {
+                        return div(input(it -> it.value(code).onFocus(e -> e.target.select())),
+                                input(it -> it.onChange(e -> { code = e.target.value; e.target.focus(); })));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("e$.target.select();"), bundle);
+        assertTrue(bundle.contains("$code(e$.target.value);\n      e$.target.focus();"), bundle);
+    }
+
+    @Test
+    void target_hasTheFieldsOfItsElement() throws IOException {
+        var result = Compilation.run(processor, "import static ua.danyazero.obsession.api.elements.ReactiveElements.*;\n" + HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State double price;
+                    @State int index;
+                    @State boolean needed;
+                    public ReactiveView render() {
+                        return div(input(it -> it.type("number").onInput(e -> price = e.target.valueAsNumber)),
+                                input(it -> it.onBlur(e -> needed = e.target.required)),
+                                select(it -> it.onChange(e -> index = e.target.selectedIndex)));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$price(e$.target.valueAsNumber);"), bundle);
+        assertTrue(bundle.contains("$index(e$.target.selectedIndex);"), bundle);
+        assertTrue(bundle.contains("$needed(e$.target.required);"), bundle);
+    }
+
+    @Test
+    void valueOfAnElementWithoutAValue_isAnError() {
+        var result = Compilation.run(processor, "import static ua.danyazero.obsession.api.elements.ReactiveElements.*;\n" + HEADER + """
+                class Home implements ReactiveComponent {
+                    @State String text;
+                    public ReactiveView render() { return div(it -> it.onClick(e -> text = e.target.value)); }
+                }
+                """);
+
+        assertFalse(result.errors().isEmpty());
+    }
+
+    @Test
     void page_getsItsRenderer_itsShell_andItsBundle() throws IOException {
         var result = Compilation.run(processor, HEADER + COUNTER);
 

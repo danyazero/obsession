@@ -5,12 +5,14 @@ import type {Dispose} from "./scope.ts";
 
 export { delegateEvents, template } from "dom-expressions/src/client.js";
 
-export function listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean): Dispose {
+export type ElementEvent = { key: string | undefined; target: Element };
+
+export function listen(element: Element, name: string, handler: (event: ElementEvent) => void, delegated: boolean): Dispose {
     const node = element as unknown as Record<string, unknown>;
     const key = `$$${name}`;
     const listener = (event: Event) => {
         if (name === "submit") event.preventDefault();
-        during(isChoice(event), () => handler(event));
+        during(isChoice(event), () => handler({ key: (event as KeyboardEvent).key, target: element }));
     };
     let disposed = false;
     addEventListener(element, name, listener, delegated);

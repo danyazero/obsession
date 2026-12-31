@@ -24,6 +24,7 @@ import javax.tools.Diagnostic;
 
 public class Javac {
     private static final String REF = "ua.danyazero.obsession.api.list.Ref";
+    private static final String HTML_ELEMENT = "ua.danyazero.obsession.api.dom.HTMLElement";
     private static final String WIDGET_REF = "ua.danyazero.obsession.api.js.WidgetRef";
 
     private final Trees trees;
@@ -431,6 +432,10 @@ public class Javac {
                && method.getSimpleName().contentEquals("get")
                && method.getEnclosingElement() instanceof TypeElement owner
                && owner.getQualifiedName().contentEquals(WIDGET_REF);
+    }
+
+    public boolean isElementMethod(ExecutableElement method) {
+        return isAssignable(method.getEnclosingElement().asType(), HTML_ELEMENT);
     }
 
     public boolean isEventTarget(VariableElement variable) {

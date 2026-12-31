@@ -2,7 +2,7 @@ import {check, type Descriptor, type State, where} from "./descriptor.ts";
 import type {BoundaryRecord} from "./index.ts";
 import {computed, type Dispose, effect, Scope, untracked} from "./scope.ts";
 import {type Constants, getters, type Props, type SavedQuery} from "./state.ts";
-import {data, listen, textBetween} from "./dom.ts";
+import {data, type ElementEvent, listen, textBetween} from "./dom.ts";
 import {type ListState, listState} from "./list-state.ts";
 import type {Page} from "./page.ts";
 import {bindShow} from "./regions/show.ts";
@@ -48,7 +48,7 @@ export interface Unit extends Constants {
 
     computed<T>(fn: () => T): () => T;
 
-    listen(element: Element, name: string, handler: (event: Event) => void, delegated: boolean): void;
+    listen(element: Element, name: string, handler: (event: ElementEvent) => void, delegated: boolean): void;
 
     queue(): Queued;
 

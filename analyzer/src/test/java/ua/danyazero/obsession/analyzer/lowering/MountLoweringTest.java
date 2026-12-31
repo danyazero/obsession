@@ -150,7 +150,7 @@ class MountLoweringTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "el -> Charts.label(el, el.value)                       | JS_WIDGET_ELEMENT",
+            "el -> Charts.label(el, el.textContent)                       | JS_WIDGET_ELEMENT",
             "el -> Charts.pick(el, index -> Charts.focus(el))       | JS_WIDGET_ELEMENT",
             "el -> Charts.label(el, text = \"a\")                 | VALUE_WRITE_OUTSIDE_HANDLER",
             "el -> Charts.line(el, Kind.LINE, points, count++)      | VALUE_WRITE_OUTSIDE_HANDLER",

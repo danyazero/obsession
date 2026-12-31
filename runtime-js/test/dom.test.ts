@@ -42,18 +42,30 @@ describe("events", () => {
         button.querySelector("span")!.click();
 
         expect(handler).toHaveBeenCalledOnce();
-        expect(handler.mock.calls[0][0]).toBeInstanceOf(Event);
+        expect(handler.mock.calls[0][0].target).toBe(button);
     });
 
-    test("stops the walk when a nested handler stops the propagation", () => {
-        const div = element<HTMLDivElement>(`<div><button></button></div>`);
-        const outer = vi.fn();
+    test("gives each handler its own element as the target", () => {
+        const div = element<HTMLDivElement>(`<div><button><span></span></button></div>`);
+        const button = div.firstElementChild!;
+        const targets: Element[] = [];
 
-        listen(div, "click", outer, true);
-        listen(div.firstElementChild!, "click", (event) => event.stopPropagation(), true);
-        (div.firstElementChild as HTMLButtonElement).click();
+        listen(div, "click", event => targets.push(event.target), true);
+        listen(button, "click", event => targets.push(event.target), true);
+        button.querySelector("span")!.click();
 
-        expect(outer).not.toHaveBeenCalled();
+        expect(targets).toEqual([button, div]);
+    });
+
+    test("gives the key of a keyboard event", () => {
+        const input = element<HTMLInputElement>(`<input>`);
+        const handler = vi.fn();
+        delegateEvents(["keyup"]);
+
+        listen(input, "keyup", handler, true);
+        input.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true }));
+
+        expect(handler).toHaveBeenCalledWith({ key: "Enter", target: input });
     });
 
     test("attaches an event that is not delegated to the element", () => {

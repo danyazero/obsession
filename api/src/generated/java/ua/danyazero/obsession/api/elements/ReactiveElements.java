@@ -896,12 +896,12 @@ public class ReactiveElements {
 	}
 
 	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
-	public static ReactiveView fieldset(Consumer<ReactiveFieldsetAttributes<HTMLElement>> attribute) {
+	public static ReactiveView fieldset(Consumer<ReactiveFieldsetAttributes<HTMLFieldSetElement>> attribute) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
 	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
-	public static ReactiveView fieldset(Consumer<ReactiveFieldsetAttributes<HTMLElement>> attribute, ReactiveChild... children) {
+	public static ReactiveView fieldset(Consumer<ReactiveFieldsetAttributes<HTMLFieldSetElement>> attribute, ReactiveChild... children) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
@@ -911,7 +911,7 @@ public class ReactiveElements {
 	}
 
 	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
-	public static <T extends ReactiveChild> ReactiveView fieldset(Consumer<ReactiveFieldsetAttributes<HTMLElement>> attribute, List<T> children) {
+	public static <T extends ReactiveChild> ReactiveView fieldset(Consumer<ReactiveFieldsetAttributes<HTMLFieldSetElement>> attribute, List<T> children) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
@@ -986,12 +986,12 @@ public class ReactiveElements {
 	}
 
 	@ElementFactory(value = "option", kind = TagKind.NORMAL)
-	public static ReactiveView option(Consumer<ReactiveOptionAttributes<HTMLElement>> attribute) {
+	public static ReactiveView option(Consumer<ReactiveOptionAttributes<HTMLOptionElement>> attribute) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
 	@ElementFactory(value = "option", kind = TagKind.NORMAL)
-	public static ReactiveView option(Consumer<ReactiveOptionAttributes<HTMLElement>> attribute, ReactiveChild... children) {
+	public static ReactiveView option(Consumer<ReactiveOptionAttributes<HTMLOptionElement>> attribute, ReactiveChild... children) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
@@ -1001,7 +1001,7 @@ public class ReactiveElements {
 	}
 
 	@ElementFactory(value = "option", kind = TagKind.NORMAL)
-	public static <T extends ReactiveChild> ReactiveView option(Consumer<ReactiveOptionAttributes<HTMLElement>> attribute, List<T> children) {
+	public static <T extends ReactiveChild> ReactiveView option(Consumer<ReactiveOptionAttributes<HTMLOptionElement>> attribute, List<T> children) {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
