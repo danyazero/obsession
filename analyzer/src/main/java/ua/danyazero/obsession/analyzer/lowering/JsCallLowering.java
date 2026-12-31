@@ -12,6 +12,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.ClientCall;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.IsomorphicCall;
+import ua.danyazero.obsession.blueprint.expression.WidgetMount;
 
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
@@ -19,6 +20,7 @@ import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 class JsCallLowering {
@@ -37,6 +39,10 @@ class JsCallLowering {
 
     Expression lower(MethodInvocationTree invocation, Scope scope) {
         var method = javac.methodOf(scope);
+        if (isWidgetFunction(method)) {
+            return diagnostics.error(scope.path(), ErrorCode.JS_WIDGET_OUTSIDE_MOUNT, nameOf(method));
+        }
+
         var isClient = isClientFunction(method);
         if (isClient && !scope.inHandler()) {
             return diagnostics.error(scope.path(), ErrorCode.JS_FUNCTION_OUTSIDE_HANDLER, nameOf(method));
@@ -45,20 +51,42 @@ class JsCallLowering {
         var function = functionOf(method, scope);
         if (function.isEmpty()) return Expression.ERROR;
 
-        var arguments = new ArrayList<Expression>();
-        for (int i = 0; i < invocation.getArguments().size(); i++) {
-            var value = argument(invocation.getArguments().get(i), method.getParameters().get(i), scope);
-            if (value.isError()) return Expression.ERROR;
-
-            arguments.add(value);
-        }
+        var arguments = arguments(invocation, method, 0, scope);
+        if (arguments.isEmpty()) return Expression.ERROR;
 
         var export = scope.owner().useFunction(function.get());
         var position = javac.positionOf(scope.path());
 
         return isClient
-                ? new ClientCall(export, arguments, position)
-                : new IsomorphicCall(export, ownerOf(method), method.getSimpleName().toString(), arguments, position);
+                ? new ClientCall(export, arguments.get(), position)
+                : new IsomorphicCall(export, ownerOf(method), method.getSimpleName().toString(), arguments.get(), position);
+    }
+
+    Expression lowerWidget(MethodInvocationTree invocation, Scope scope) {
+        var method = javac.methodOf(scope);
+        var function = functionOf(method, scope);
+        if (function.isEmpty()) return Expression.ERROR;
+
+        var arguments = arguments(invocation, method, 1, scope);
+        if (arguments.isEmpty()) return Expression.ERROR;
+
+        return new WidgetMount(scope.owner().useFunction(function.get()), arguments.get(), null, javac.positionOf(scope.path()));
+    }
+
+    boolean isWidgetFunction(Element element) {
+        return isClientFunction(element) && javac.isWidget(((ExecutableElement) element).getReturnType());
+    }
+
+    private Optional<List<Expression>> arguments(MethodInvocationTree invocation, ExecutableElement method, int from, Scope scope) {
+        var arguments = new ArrayList<Expression>();
+        for (int i = from; i < invocation.getArguments().size(); i++) {
+            var value = argument(invocation.getArguments().get(i), method.getParameters().get(i), scope);
+            if (value.isError()) return Optional.empty();
+
+            arguments.add(value);
+        }
+
+        return Optional.of(arguments);
     }
 
     private Expression argument(ExpressionTree tree, VariableElement parameter, Scope scope) {

@@ -18,6 +18,7 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 public class AttributeLowering {
     private final Javac javac;
     private final ValueLowering values;
+    private final MountLowering mounts;
     private final HandlerLowering handlers;
     private final Diagnostics diagnostics;
 
@@ -25,11 +26,13 @@ public class AttributeLowering {
         Javac javac,
         ValueLowering values,
         HandlerLowering handlers,
+        MountLowering mounts,
         Diagnostics diagnostics
     ) {
         this.javac = javac;
         this.values = values;
         this.handlers = handlers;
+        this.mounts = mounts;
         this.diagnostics = diagnostics;
     }
 
@@ -48,6 +51,7 @@ public class AttributeLowering {
         return switch (details.type()) {
             case EVENT -> event(details, argument, method, scope);
             case STATIC, EFFECT -> attribute(details, argument, scope);
+            case WIDGET -> invocation.getArguments().size() == 1 ? mounts.lower(argument, scope) : unsupported(invocation, scope);
             default -> unsupported(invocation, scope);
         };
     }

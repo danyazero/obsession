@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
+import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.api.elements.ElementFactory;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.Position;
@@ -120,7 +121,7 @@ class ElementLoweringTest {
     }
 
     private ElementLowering elementLowering(Javac javac) {
-        return new ElementLowering(javac, views, chain);
+        return new ElementLowering(javac, views, chain, mock(Diagnostics.class));
     }
 
     private static ElementFactory factory() {

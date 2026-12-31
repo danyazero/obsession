@@ -397,6 +397,11 @@ public class Javac {
         return isAssignable(type, "ua.danyazero.obsession.api.dom.HTMLElement");
     }
 
+    public boolean isWidget(TypeMirror type) {
+        return typeOf(type).filter(it -> it.getKind() == ElementKind.INTERFACE).isPresent()
+               && isAssignable(type, "ua.danyazero.obsession.api.js.Widget");
+    }
+
     public boolean isEventTarget(VariableElement variable) {
         return variable.getKind() == ElementKind.FIELD
                && variable.getSimpleName().contentEquals("target")

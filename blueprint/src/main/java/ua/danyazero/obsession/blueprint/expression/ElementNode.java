@@ -50,6 +50,7 @@ public record ElementNode(
         private final List<EventAttribute> events = new ArrayList<>();
         private final List<StyleVariable> styles = new ArrayList<>();
         private final List<Expression> children = new ArrayList<>();
+        private WidgetMount mount;
 
         private Builder(String tag, TagKind kind, Position position) {
             this.tag = tag;
@@ -77,8 +78,13 @@ public record ElementNode(
             return this;
         }
 
+        public Builder mount(WidgetMount mount) {
+            this.mount = mount;
+            return this;
+        }
+
         public ElementNode build() {
-            return new ElementNode(tag, kind, attributes, events, styles, null, children, position);
+            return new ElementNode(tag, kind, attributes, events, styles, mount, children, position);
         }
     }
 

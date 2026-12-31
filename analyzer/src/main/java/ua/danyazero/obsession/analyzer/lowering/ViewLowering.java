@@ -53,7 +53,7 @@ public class ViewLowering {
         this.values = values;
         this.diagnostics = diagnostics;
         this.constructors = constructors;
-        this.elements = new ElementLowering(javac, this, attributes);
+        this.elements = new ElementLowering(javac, this, attributes, diagnostics);
         this.components = new ComponentRefLowering(javac, this, values, handlers, constructors, diagnostics);
         this.lists = new EachLowering(javac, this, values, diagnostics);
     }

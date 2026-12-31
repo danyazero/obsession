@@ -743,7 +743,7 @@ public enum ErrorCode {
     JS_FUNCTION_RESULT(
             "Function '%s' has the result type '%s', which cannot come from JavaScript. A result is void, a String, a "
             + "primitive or its wrapper, an enum, a local date or time, an Instant, or a record or a list of these "
-            + "types."),
+            + "types. A native method can also give Widget or an interface that extends it."),
 
     JS_FUNCTION_INVALID(
             "Function '%s' comes from a library, and its declaration is not correct: its class has no @JsModule with "
@@ -759,7 +759,34 @@ public enum ErrorCode {
     JS_FUNCTION_CALLBACK_DEPENDENCY(
             "The argument '%s' of the function '%s' uses a dependency of the handler. JavaScript calls this argument in "
             + "the browser, also after the handler ends, so the server cannot run its code. Get the value before the "
-            + "call, for example var limit = repository.limit(); and use limit in the lambda.");
+            + "call, for example var limit = repository.limit(); and use limit in the lambda."),
+
+    JS_WIDGET_PARAMETER(
+            "Function '%s' gives a widget, but its first parameter is not an element. The browser makes a widget in an "
+            + "element of the page. Make the first parameter an element, for example HTMLElement el."),
+
+    JS_WIDGET_CALL(
+            "'%s' is not the call of a widget function. mount has one lambda, and its body is one call of a native "
+            + "method with @JsFunction that gives a Widget. The first argument is the parameter of the lambda, for "
+            + "example mount(el -> Charts.line(el, points))."),
+
+    JS_WIDGET_ELEMENT(
+            "The argument '%s' uses the element '%s'. Only the first argument of a widget function is the element, and "
+            + "the module of the function has it. Give the other arguments values, or a lambda that does not use the "
+            + "element."),
+
+    JS_WIDGET_OUTSIDE_MOUNT(
+            "'%s' makes a widget, so it can only be called in the lambda of mount, for example "
+            + "div(it -> it.mount(el -> Charts.line(el, points))). The framework then updates the widget and destroys it."),
+
+    JS_WIDGET_REPEATED(
+            "The element has more than one mount. The widget owns the content of its element, so an element has one "
+            + "widget. Put each widget in an element of its own."),
+
+    JS_WIDGET_CHILD(
+            "The element has mount, so its content belongs to the widget, and the browser cannot change this child: %s. "
+            + "Only constant children are possible here, for example the text \"Loading\". Put the child next to the "
+            + "element.");
 
 
     ErrorCode(String template) {

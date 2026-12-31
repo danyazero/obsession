@@ -13,6 +13,7 @@ import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Attribute;
 import ua.danyazero.obsession.blueprint.expression.EventAttribute;
 import ua.danyazero.obsession.blueprint.expression.StyleVariable;
+import ua.danyazero.obsession.blueprint.expression.WidgetMount;
 
 public class AttributesLowering {
 
@@ -43,6 +44,7 @@ public class AttributesLowering {
         var attributes = new ArrayList<Attribute>();
         var events = new ArrayList<EventAttribute>();
         var variables = new ArrayList<StyleVariable>();
+        var mounts = new ArrayList<WidgetMount>();
         var session = styles.session();
 
         new CallChainWalker(body, scope) {
@@ -60,13 +62,15 @@ public class AttributesLowering {
                     case Attribute v -> attributes.add(v);
                     case EventAttribute v -> events.add(v);
                     case StyleVariable v -> variables.add(v);
+                    case WidgetMount ignored when !mounts.isEmpty() -> diagnostics.error(scope.path(), ErrorCode.JS_WIDGET_REPEATED);
+                    case WidgetMount v -> mounts.add(v);
                     default -> diagnostics.error(scope.path(), ErrorCode.VIEW_ATTRIBUTE_UNSUPPORTED, tree.getMethodSelect());
                 }
             }
         }.walk();
 
         return session.apply(
-            new ElementAttributes(attributes, events, variables),
+            new ElementAttributes(attributes, events, variables, mounts.isEmpty() ? null : mounts.getFirst()),
             scope.owner().getQualifiedName()
         );
     }

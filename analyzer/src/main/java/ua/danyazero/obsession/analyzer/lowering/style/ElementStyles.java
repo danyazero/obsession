@@ -44,7 +44,8 @@ final class ElementStyles {
 		return new ElementAttributes(
 		    withClasses(attributes.attributes(), classesOf(fixed, toggled)),
 			attributes.events(),
-			variables
+			variables,
+			attributes.mount()
 		);
 	}
 

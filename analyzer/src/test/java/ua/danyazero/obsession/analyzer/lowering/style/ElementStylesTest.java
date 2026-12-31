@@ -37,7 +37,7 @@ class ElementStylesTest {
 
     @Test
     void apply_noDeclarations_leavesAttributesUntouched() {
-        var attributes = new ElementAttributes(List.of(classAttribute("card")), List.of(), List.of());
+        var attributes = new ElementAttributes(List.of(classAttribute("card")), List.of(), List.of(), null);
 
         assertEquals(attributes, apply(attributes));
     }
@@ -93,7 +93,7 @@ class ElementStylesTest {
     @Test
     void apply_existingClass_isKeptBeforeStyleClasses() {
         declarations.set(COLOR, literal("red"), List.of());
-        var attributes = new ElementAttributes(List.of(classAttribute("card")), List.of(), List.of());
+        var attributes = new ElementAttributes(List.of(classAttribute("card")), List.of(), List.of(), null);
 
         var result = apply(attributes);
 
@@ -105,7 +105,7 @@ class ElementStylesTest {
         declarations.set(COLOR, literal("red"), List.of());
         var id = new Attribute("id", "id", literal("a"), AttributeKind.VALUE, Position.NONE);
         var title = new Attribute("title", "title", literal("b"), AttributeKind.VALUE, Position.NONE);
-        var attributes = new ElementAttributes(List.of(id, classAttribute("card"), title), List.of(), List.of());
+        var attributes = new ElementAttributes(List.of(id, classAttribute("card"), title), List.of(), List.of(), null);
 
         var result = apply(attributes);
 
@@ -117,7 +117,7 @@ class ElementStylesTest {
     void apply_attributeOfClassKind_isMergedWhateverItIsNamed() {
         declarations.set(COLOR, literal("red"), List.of());
         var classes = new Attribute("klass", "klass", literal("card"), AttributeKind.CLASS, Position.NONE);
-        var attributes = new ElementAttributes(List.of(classes), List.of(), List.of());
+        var attributes = new ElementAttributes(List.of(classes), List.of(), List.of(), null);
 
         var result = apply(attributes).attributes();
 
@@ -130,7 +130,7 @@ class ElementStylesTest {
     void apply_attributeNamedClassOfOtherKind_isNotMerged() {
         declarations.set(COLOR, literal("red"), List.of());
         var plain = new Attribute("class", "className", literal("card"), AttributeKind.VALUE, Position.NONE);
-        var attributes = new ElementAttributes(List.of(plain), List.of(), List.of());
+        var attributes = new ElementAttributes(List.of(plain), List.of(), List.of(), null);
 
         var result = apply(attributes).attributes();
 
@@ -153,7 +153,7 @@ class ElementStylesTest {
     void apply_dynamicValue_keepsStyleVariablesAlreadyOnTheElement() {
         declarations.set(MARGIN, WIDTH, List.of());
         var existing = new StyleVariable("--oOther", LOADING);
-        var attributes = new ElementAttributes(List.of(), List.of(), List.of(existing));
+        var attributes = new ElementAttributes(List.of(), List.of(), List.of(existing), null);
 
         var result = apply(attributes);
 

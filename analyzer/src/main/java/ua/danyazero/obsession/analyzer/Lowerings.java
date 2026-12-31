@@ -6,6 +6,7 @@ import ua.danyazero.obsession.analyzer.lowering.ComponentLowering;
 import ua.danyazero.obsession.analyzer.lowering.ComponentRefLowering;
 import ua.danyazero.obsession.analyzer.lowering.HandlerLowering;
 import ua.danyazero.obsession.analyzer.lowering.LiteralLowering;
+import ua.danyazero.obsession.analyzer.lowering.MountLowering;
 import ua.danyazero.obsession.analyzer.lowering.StatementLowering;
 import ua.danyazero.obsession.analyzer.lowering.ValueLowering;
 import ua.danyazero.obsession.analyzer.lowering.VariableLowering;
@@ -29,8 +30,9 @@ public final class Lowerings {
         var values = new ValueLowering(javac, variables, literals, diagnostics);
         var statements = new StatementLowering(javac, values, diagnostics);
         var handlers = new HandlerLowering(javac, values, variables, statements, diagnostics);
+        var mounts = new MountLowering(javac, values, variables, diagnostics);
         var styles = new Styles(javac, values, diagnostics);
-        var attributes = new AttributesLowering(new AttributeLowering(javac, values, handlers, diagnostics), styles, diagnostics);
+        var attributes = new AttributesLowering(new AttributeLowering(javac, values, handlers, mounts, diagnostics), styles, diagnostics);
         var views = new ViewLowering(javac, values, attributes, handlers, constructors, diagnostics);
         new ComponentRefLowering(javac, views, values, handlers, constructors, diagnostics);
 

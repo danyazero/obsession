@@ -89,13 +89,25 @@ public final class JsModuleChecks {
                         parameter.getSimpleName().toString(), name, javac.printedName(parameter.asType()));
             }
         }
-        if (!isResult(method.getReturnType())) {
+        var isWidget = isClient && javac.isWidget(method.getReturnType());
+        if (isWidget && !takesAnElement(method)) {
+            diagnostics.error(at, ErrorCode.JS_WIDGET_PARAMETER, name);
+        }
+        if (!isWidget && !isResult(method.getReturnType())) {
             diagnostics.error(at, ErrorCode.JS_FUNCTION_RESULT, name, javac.printedName(method.getReturnType()));
         }
     }
 
     private boolean isParameter(TypeMirror type, boolean isClient) {
         return crossing.contains(type) || isClient && (javac.isDomElement(type) || isCallback(type));
+    }
+
+    private boolean takesAnElement(ExecutableElement method) {
+        if (method.getParameters().isEmpty()) return false;
+
+        var first = method.getParameters().getFirst().asType();
+
+        return first.getKind() == TypeKind.ERROR || javac.isDomElement(first);
     }
 
     private boolean isResult(TypeMirror type) {

@@ -28,6 +28,8 @@ class JsModuleChecksTest {
             interface Pick { void pick(int index, Point point); }
             interface Label { String of(Point point); }
             interface Two { void a(); void b(); }
+            interface Chart extends Widget { String imageUri(); }
+            class Gauge implements Widget { }
             """;
 
     private final Diagnostics diagnostics = mock(Diagnostics.class);
@@ -40,6 +42,8 @@ class JsModuleChecksTest {
             "@JsFunction static native void at(Instant time, LocalDate day);",
             "@JsFunction static native void draw(HTMLElement el, List<Point> points, Kind kind);",
             "@JsFunction static native void focus(HTMLInputElement el);",
+            "@JsFunction static native Widget draw(HTMLElement el);",
+            "@JsFunction static native Chart draw(HTMLCanvasElement el, List<Point> points, IntConsumer onSelect);",
             "@JsFunction static native void later(Runnable run);",
             "@JsFunction static native void onPick(IntConsumer index, Consumer<Point> point, Pick pick);",
             "@JsFunction static native void format(Label label, Function<Point, String> text);",
@@ -96,9 +100,26 @@ class JsModuleChecksTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "Object", "HTMLElement", "Runnable", "Map<String, String>", "java.util.concurrent.CompletableFuture<String>" })
+    @ValueSource(strings = { "Object", "HTMLElement", "Runnable", "Map<String, String>", "java.util.concurrent.CompletableFuture<String>", "Gauge", "List<Widget>" })
     void result_thatCannotComeFromJavaScript_isAnError(String type) throws Exception {
         check("@JsModule(\"acme/charts.js\") class T { @JsFunction static native " + type + " f(); }");
+
+        verify(diagnostics).error(any(), eq(ErrorCode.JS_FUNCTION_RESULT), any(Object[].class));
+        verifyNoMoreInteractions(diagnostics);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "", "String title", "String title, HTMLElement el" })
+    void widgetFunctionWithoutAnElementFirst_isAnError(String parameters) throws Exception {
+        check("@JsModule(\"acme/charts.js\") class T { @JsFunction static native Widget f(" + parameters + "); }");
+
+        verify(diagnostics).error(any(), eq(ErrorCode.JS_WIDGET_PARAMETER), eq("f"));
+        verifyNoMoreInteractions(diagnostics);
+    }
+
+    @Test
+    void isomorphicFunction_cannotGiveAWidget() throws Exception {
+        check("@JsModule(\"acme/charts.js\") public class T { @JsFunction(server = Side.JAVA) public static Widget f(String a) { return null; } }");
 
         verify(diagnostics).error(any(), eq(ErrorCode.JS_FUNCTION_RESULT), any(Object[].class));
         verifyNoMoreInteractions(diagnostics);
@@ -147,7 +168,7 @@ class JsModuleChecksTest {
 
     @Test
     void unknownType_isLeftToJavac() throws Exception {
-        check("@JsModule(\"acme/charts.js\") class T { @JsFunction static native Missing f(Missing a, List<Missing> b, Consumer<Missing> c); }");
+        check("@JsModule(\"acme/charts.js\") class T { @JsFunction static native Missing f(Missing a, List<Missing> b, Consumer<Missing> c); @JsFunction static native Widget g(Missing a); }");
 
         verifyNoMoreInteractions(diagnostics);
     }
