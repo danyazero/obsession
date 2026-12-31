@@ -226,6 +226,11 @@ public enum ErrorCode {
             + "statement before this one, and give its result to the server, for example var text = Editor.text(); "
             + "and then repository.save(text)."),
 
+    STMT_RUN_WIDGET(
+            "A statement that runs on the server uses the widget of '%s', which exists only in the browser. Call its method "
+            + "in a statement before this one, and give the result to the server, for example "
+            + "var image = %1$s.get().imageUri(); and then repository.save(image)."),
+
     STMT_RUN_OUTER_ASSIGNMENT(
             "A statement that runs on the server assigns '%s' inside an expression. The server changes only a copy. "
             + "A statement that runs on the server writes a variable only as the whole statement, for example "
@@ -809,7 +814,42 @@ public enum ErrorCode {
 
     JS_WIDGET_METHOD_OVERLOADED(
             "Widget '%s' has more than one method '%s'. The widget is a JavaScript object, which has one function for "
-            + "each name. Give each method a name of its own.");
+            + "each name. Give each method a name of its own."),
+
+    JS_WIDGET_METHOD_INVALID(
+            "Method '%s' comes from a library, and its declaration is not correct: it has the name update or destroy, or "
+            + "it is a default method, or its last parameter has the form Type... . Compile the library with the "
+            + "obsession annotation processor to see the error."),
+
+    JS_WIDGET_REF_FIELD(
+            "WidgetRef '%s' is not declared correctly. A component owns its references, so a reference cannot be a prop "
+            + "or state. Write final WidgetRef<...> %1$s = new WidgetRef<>(); without static, @State and @Bound."),
+
+    JS_WIDGET_REF_NOT_MOUNTED(
+            "No mount uses the WidgetRef '%s', so %1$s.get() is always null. Give the field to the mount of the widget in "
+            + "render(), for example mount(%1$s, el -> Charts.line(el, points)), or remove the field."),
+
+    JS_WIDGET_REF_REPEATED(
+            "More than one mount uses the WidgetRef '%s'. A field holds one widget. Declare a WidgetRef for each mount, also "
+            + "if the elements are in different branches of a condition."),
+
+    JS_WIDGET_REF_IN_LIST(
+            "The mount of the WidgetRef '%s' is in a row of a list. Each row makes a widget, and one field cannot hold all "
+            + "of them. Make the row a component, and declare the WidgetRef in it."),
+
+    JS_WIDGET_REF_AS_VALUE(
+            "'%s' is not possible here. A WidgetRef belongs to the component that declares it: only mount and get() use "
+            + "the field, and it cannot be a prop, a parameter or a local variable. To let a child use the widget, give "
+            + "the child a handler, for example () -> chart.get().reset()."),
+
+    JS_WIDGET_REF_READ(
+            "'%s' gives a widget, and a widget is not a value. Call its method directly, for example "
+            + "chart.get().imageUri(), or compare it with null."),
+
+    JS_WIDGET_REF_OUTSIDE_HANDLER(
+            "'%s' is possible only in the code of an event handler. The server also runs render(), the first values of the "
+            + "fields and the loaders, and the widget exists only in the browser. Call it from onClick(...) or another "
+            + "handler, and keep the result in a @State field.");
 
 
     ErrorCode(String template) {

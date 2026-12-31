@@ -24,6 +24,7 @@ import javax.tools.Diagnostic;
 
 public class Javac {
     private static final String REF = "ua.danyazero.obsession.api.list.Ref";
+    private static final String WIDGET_REF = "ua.danyazero.obsession.api.js.WidgetRef";
 
     private final Trees trees;
     private final Types types;
@@ -419,6 +420,17 @@ public class Javac {
     public boolean isWidget(TypeMirror type) {
         return typeOf(type).filter(it -> it.getKind() == ElementKind.INTERFACE).isPresent()
                && isAssignable(type, "ua.danyazero.obsession.api.js.Widget");
+    }
+
+    public boolean isWidgetRef(TypeMirror type) {
+        return isAssignable(type, WIDGET_REF);
+    }
+
+    public boolean isWidgetRead(Element element) {
+        return element instanceof ExecutableElement method
+               && method.getSimpleName().contentEquals("get")
+               && method.getEnclosingElement() instanceof TypeElement owner
+               && owner.getQualifiedName().contentEquals(WIDGET_REF);
     }
 
     public boolean isEventTarget(VariableElement variable) {

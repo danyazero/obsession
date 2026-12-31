@@ -35,6 +35,7 @@ public class ValueLowering {
     private final StandardLowering standards;
     private final QueryUseLowering queries;
     private final JsCallLowering functions;
+    private final WidgetRefLowering widgets;
     private final NullChecks nulls;
     private final VariableLowering variables;
     private final LiteralLowering literals;
@@ -54,6 +55,7 @@ public class ValueLowering {
         this.queries = new QueryUseLowering(javac, diagnostics);
         this.statuses = new StatusLowering(javac, queries, diagnostics);
         this.functions = new JsCallLowering(javac, this, variables, diagnostics);
+        this.widgets = new WidgetRefLowering(javac, diagnostics);
         this.standards = new StandardLowering(javac, this, nulls, diagnostics);
     }
 
@@ -154,7 +156,7 @@ public class ValueLowering {
 
     boolean isBrowserCall(MethodInvocationTree invocation, Scope scope) {
         return switch (callOf(invocation, scope)) {
-            case HELPER, CLIENT_FUNCTION, STATUS, LIST_CHANGE, EDIT_STEP, REF_ACTION, QUERY_REFETCH, CALLBACK -> true;
+            case HELPER, CLIENT_FUNCTION, STATUS, LIST_CHANGE, EDIT_STEP, REF_ACTION, QUERY_REFETCH, WIDGET_READ, WIDGET_CALL, CALLBACK -> true;
             case LIST_OF, ISOMORPHIC_FUNCTION, OWN_ACCESSOR, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, QUERY_DATA, RECORD_ACCESSOR, STANDARD, OTHER -> false;
         };
     }
@@ -181,6 +183,8 @@ public class ValueLowering {
         if (Marker.REF_ACTION.isOn(method)) return Call.REF_ACTION;
         if (Marker.QUERY_USE.isOn(method, QueryUseKind.DATA)) return Call.QUERY_DATA;
         if (Marker.QUERY_USE.isOn(method, QueryUseKind.REFETCH)) return Call.QUERY_REFETCH;
+        if (javac.isWidgetRead(method)) return Call.WIDGET_READ;
+        if (isWidgetMethod(method) && widgets.isRead(select.getExpression(), scope.at(select))) return Call.WIDGET_CALL;
         if (javac.isRecordAccessor(method)) return Call.RECORD_ACCESSOR;
         if (standards.isStandard(method)) return Call.STANDARD;
         if (isCallbackMethod(method, receiver)) return Call.CALLBACK;
@@ -219,6 +223,9 @@ public class ValueLowering {
 
         if (queries.isQuery(scope)) {
             return diagnostics.error(scope.path(), ErrorCode.QUERY_AS_VALUE, javac.nameOf(scope).toString());
+        }
+        if (widgets.isRef(scope)) {
+            return diagnostics.error(scope.path(), ErrorCode.JS_WIDGET_REF_AS_VALUE, identifier);
         }
 
         return refs.isRef(scope)
@@ -261,6 +268,8 @@ public class ValueLowering {
             case REF_ACTION -> refs.action(invocation, select, Marker.REF_ACTION.of(method).orElseThrow(), scope);
             case QUERY_DATA -> queries.data(receiver, scope);
             case QUERY_REFETCH -> queries.refetch(receiver, scope);
+            case WIDGET_READ -> diagnostics.error(scope.path(), ErrorCode.JS_WIDGET_REF_READ, invocation);
+            case WIDGET_CALL -> widgetCall(invocation, select, scope);
             case RECORD_ACCESSOR -> memberAccess(select, scope);
             case STANDARD -> standards.lower(invocation, select, scope);
             case CALLBACK -> callbackCall(invocation, select, scope);
@@ -317,6 +326,14 @@ public class ValueLowering {
         return new CallbackCall(callback, arguments, javac.positionOf(scope.path()));
     }
 
+    private Expression widgetCall(MethodInvocationTree invocation, MemberSelectTree select, Scope scope) {
+        var receiver = scope.at(select);
+        var widget = widgets.read(select.getExpression(), receiver);
+        if (widget.isError()) return Expression.ERROR;
+
+        return functions.lowerWidgetCall(invocation, new NonNull(widget), javac.typeOf(receiver.at(select.getExpression())), scope);
+    }
+
     private Expression lowerParenthesized(ParenthesizedTree parenthesized, Scope scope) {
         var expression = lower(parenthesized.getExpression(), scope.at(parenthesized.getExpression()));
         if (expression.isError()) return Expression.ERROR;
@@ -328,6 +345,9 @@ public class ValueLowering {
         if (refs.isRef(scope)) return diagnostics.error(scope.path(), ErrorCode.VALUE_REF_BARE, javac.nameOf(scope));
         if (queries.isQuery(scope)) {
             return diagnostics.error(scope.path(), ErrorCode.QUERY_AS_VALUE, javac.nameOf(scope).toString());
+        }
+        if (widgets.isRef(scope)) {
+            return diagnostics.error(scope.path(), ErrorCode.JS_WIDGET_REF_AS_VALUE, tree);
         }
 
         return switch (javac.elementOf(scope)) {
@@ -454,8 +474,8 @@ public class ValueLowering {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_OPERATOR_UNSUPPORTED, tree.getKind());
 
         var isText = isTextConcat(operatorKind.get(), scope);
-        var left = isText ? lowerText(tree.getLeftOperand(), scope) : lower(tree.getLeftOperand(), scope);
-        var right = isText ? lowerText(tree.getRightOperand(), scope) : lower(tree.getRightOperand(), scope);
+        var left = isText ? lowerText(tree.getLeftOperand(), scope) : lowerOperand(tree.getLeftOperand(), tree.getRightOperand(), tree, scope);
+        var right = isText ? lowerText(tree.getRightOperand(), scope) : lowerOperand(tree.getRightOperand(), tree.getLeftOperand(), tree, scope);
 
         if (isEquality(operatorKind.get()) && !left.isError() && !right.isError()) {
             var leftType = javac.typeOf(scope.at(tree.getLeftOperand()));
@@ -481,6 +501,13 @@ public class ValueLowering {
                 operand(right, tree.getRightOperand(), type, scope),
                 scope
         );
+    }
+
+    private Expression lowerOperand(ExpressionTree operand, ExpressionTree other, BinaryTree tree, Scope scope) {
+        var isNullCheck = (tree.getKind() == Tree.Kind.EQUAL_TO || tree.getKind() == Tree.Kind.NOT_EQUAL_TO)
+                          && other.getKind() == Tree.Kind.NULL_LITERAL;
+
+        return isNullCheck && widgets.isRead(operand, scope) ? widgets.read(operand, scope) : lower(operand, scope);
     }
 
     private Expression castTo(Expression operation, TypeMirror type, Scope scope) {
@@ -678,6 +705,10 @@ public class ValueLowering {
     private boolean isCallbackMethod(ExecutableElement method, Scope receiver) {
         return method.getModifiers().contains(Modifier.ABSTRACT)
                 && (method.getReturnType().getKind() == TypeKind.VOID || isFunctionOfAField(method, receiver));
+    }
+
+    private static boolean isWidgetMethod(ExecutableElement method) {
+        return method.getEnclosingElement().getKind() == ElementKind.INTERFACE && !method.getModifiers().contains(Modifier.STATIC);
     }
 
     private boolean isFunctionOfAField(ExecutableElement method, Scope receiver) {

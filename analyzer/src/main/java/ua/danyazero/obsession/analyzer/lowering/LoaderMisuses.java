@@ -44,6 +44,9 @@ class LoaderMisuses extends TreePathScanner<Void, Void> {
     @Override
     public Void visitMethodInvocation(MethodInvocationTree tree, Void ignored) {
         reportLoaderUse();
+        if (javac.isWidgetRead(javac.elementOf(getCurrentPath()))) {
+            diagnostics.error(getCurrentPath(), ErrorCode.JS_WIDGET_REF_OUTSIDE_HANDLER, tree);
+        }
 
         return super.visitMethodInvocation(tree, ignored);
     }

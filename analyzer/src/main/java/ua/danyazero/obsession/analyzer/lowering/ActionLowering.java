@@ -249,6 +249,8 @@ public final class ActionLowering extends TreePathScanner<Boolean, Void> {
             case VariableElement variable when declared.contains(variable) -> false;
             case VariableElement variable when dependencies.contains(variable) ->
                     replace(path, dependencyVariables, variable.getSimpleName().toString(), variable.asType());
+            case VariableElement variable when javac.isWidgetRef(variable.asType()) ->
+                    error(path, ErrorCode.STMT_RUN_WIDGET, variable.getSimpleName().toString());
             case VariableElement variable when isStatic(variable) && variable.getEnclosingElement() instanceof TypeElement owner ->
                     replace(path, variable, qualified(owner, variable));
             case VariableElement variable when isBrowserValue(variable) ->

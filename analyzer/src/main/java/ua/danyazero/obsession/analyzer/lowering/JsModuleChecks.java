@@ -67,6 +67,10 @@ public final class JsModuleChecks {
         return PATH.matcher(module).matches();
     }
 
+    static boolean isWidgetMethod(ExecutableElement method) {
+        return !RESERVED.contains(method.getSimpleName().toString()) && !method.isDefault() && !method.isVarArgs();
+    }
+
     private void reportFunction(ExecutableElement method, JsFunction function) {
         var at = javac.pathOf(method);
         var name = method.getSimpleName().toString();

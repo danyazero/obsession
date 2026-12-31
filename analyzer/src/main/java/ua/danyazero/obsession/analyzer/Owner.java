@@ -28,6 +28,7 @@ public class Owner {
     private final Set<String> usedFields = new HashSet<>();
     private final Map<String, SharedConstant> sharedConstants = new LinkedHashMap<>();
     private final Set<JsExport> functions = new LinkedHashSet<>();
+    private final Set<String> mountedWidgets = new HashSet<>();
     private int synthetics;
 
     public Owner(String qualifiedName, boolean isReactive) {
@@ -61,6 +62,14 @@ public class Owner {
         functions.add(function);
 
         return function;
+    }
+
+    public boolean mountWidget(String name) {
+        return mountedWidgets.add(name);
+    }
+
+    public boolean mountsWidget(String name) {
+        return mountedWidgets.contains(name);
     }
 
     public List<JsExport> functions() {

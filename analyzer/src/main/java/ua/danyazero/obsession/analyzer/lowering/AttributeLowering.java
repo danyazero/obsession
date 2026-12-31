@@ -51,7 +51,9 @@ public class AttributeLowering {
         return switch (details.type()) {
             case EVENT -> event(details, argument, method, scope);
             case STATIC, EFFECT -> attribute(details, argument, scope);
-            case WIDGET -> invocation.getArguments().size() == 1 ? mounts.lower(argument, scope) : unsupported(invocation, scope);
+            case WIDGET -> invocation.getArguments().size() == 1
+                    ? mounts.lower(argument, scope)
+                    : mounts.lower(argument, invocation.getArguments().getLast(), scope);
             default -> unsupported(invocation, scope);
         };
     }

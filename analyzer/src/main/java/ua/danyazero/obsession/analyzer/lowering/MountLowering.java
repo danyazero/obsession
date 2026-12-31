@@ -16,15 +16,36 @@ public class MountLowering {
 
     private final Javac javac;
     private final JsCallLowering functions;
+    private final WidgetRefLowering refs;
     private final Diagnostics diagnostics;
 
     public MountLowering(Javac javac, ValueLowering values, VariableLowering variables, Diagnostics diagnostics) {
         this.javac = javac;
         this.functions = new JsCallLowering(javac, values, variables, diagnostics);
+        this.refs = new WidgetRefLowering(javac, diagnostics);
         this.diagnostics = diagnostics;
     }
 
     Expression lower(ExpressionTree widget, Scope scope) {
+        return mount(null, widget, scope);
+    }
+
+    Expression lower(ExpressionTree ref, ExpressionTree widget, Scope scope) {
+        var name = refs.nameOf(ref, scope);
+        if (name.isEmpty()) return Expression.ERROR;
+
+        var isFirst = scope.owner().mountWidget(name.get());
+        if (scope.inList()) {
+            return diagnostics.error(scope.advance(ref), ErrorCode.JS_WIDGET_REF_IN_LIST, name.get());
+        }
+        if (!isFirst) {
+            return diagnostics.error(scope.advance(ref), ErrorCode.JS_WIDGET_REF_REPEATED, name.get());
+        }
+
+        return mount(name.get(), widget, scope);
+    }
+
+    private Expression mount(String ref, ExpressionTree widget, Scope scope) {
         var at = scope.at(widget);
         if (!(widget instanceof LambdaExpressionTree lambda && lambda.getBody() instanceof MethodInvocationTree call)) {
             return diagnostics.error(at.path(), ErrorCode.JS_WIDGET_CALL, widget);
@@ -43,7 +64,7 @@ public class MountLowering {
             }
         }
 
-        return functions.lowerWidget(call, callScope);
+        return functions.lowerWidget(call, ref, callScope);
     }
 
     private boolean takes(Element element, MethodInvocationTree call, Scope scope) {

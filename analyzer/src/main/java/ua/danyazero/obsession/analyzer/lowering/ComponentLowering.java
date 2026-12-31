@@ -37,6 +37,7 @@ public class ComponentLowering {
     private final LocalLowering locals;
     private final LoaderLowering loaders;
     private final QueryLowering queries;
+    private final WidgetRefLowering widgets;
     private final ComponentChecks checks;
     private final PageLowering pages;
     private final Styles styles;
@@ -61,6 +62,7 @@ public class ComponentLowering {
         this.locals = new LocalLowering(javac, values, diagnostics);
         this.loaders = new LoaderLowering(javac, constructors, diagnostics);
         this.queries = new QueryLowering(javac, names, values, constructors, diagnostics);
+        this.widgets = new WidgetRefLowering(javac, diagnostics);
         this.checks = new ComponentChecks(javac, constructors, diagnostics);
         this.pages = new PageLowering(javac, diagnostics);
     }
@@ -89,6 +91,7 @@ public class ComponentLowering {
         var view = viewOf(type, unit);
 
         var queries = this.queries.lower(type, unit);
+        var widgets = this.widgets.fields(type, unit, view);
 
         checks.reportComponent(type);
 
@@ -107,7 +110,7 @@ public class ComponentLowering {
                 styles.rulesOf(unit.getQualifiedName()),
                 unit.sharedConstants(),
                 unit.functions(),
-                List.of(),
+                widgets,
                 view
         );
     }
@@ -117,6 +120,7 @@ public class ComponentLowering {
         var view = viewOf(type, unit);
 
         queries.lower(type, unit);
+        widgets.fields(type, unit, view);
         checks.reportHead(type);
 
         return new HeadBlueprint(
@@ -165,7 +169,7 @@ public class ComponentLowering {
 
     private List<StateField> stateOf(TypeElement type, Owner unit) {
         return ElementFilter.fieldsIn(type.getEnclosedElements()).stream()
-                .filter(it -> it.getAnnotation(State.class) != null && !javac.isQuery(it.asType()))
+                .filter(it -> it.getAnnotation(State.class) != null && !javac.isQuery(it.asType()) && !javac.isWidgetRef(it.asType()))
                 .map(it -> state(type, it, unit))
                 .filter(it -> unit.usesField(it.name()))
                 .toList();

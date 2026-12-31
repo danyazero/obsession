@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class WidgetTest {
@@ -32,8 +33,11 @@ public class WidgetTest {
                 enum Kind { LINE, PIE }
                 @JsFunction static native Widget draw(HTMLElement el, Kind kind, List<Point> data, IntConsumer onSelect);
                 @JsFunction static native Widget clock(HTMLElement el);
+                @JsFunction static native Line line(HTMLElement el, List<Point> data);
             }
             """;
+
+    private static final String LINE = IMPORTS + "public interface Line extends Widget { String imageUri(); void reset(); }\n";
 
     private static final String PIE_CHART = IMPORTS + """
             public class PieChart implements ReactiveComponent {
@@ -102,6 +106,64 @@ public class WidgetTest {
     }
 
     @Test
+    void exportOfAChart_callsTheWidget_andGivesTheResultToTheServer() {
+        var result = compile("""
+                @Page(path = "/")
+                public class Home implements ReactiveComponent {
+                    @State List<Point> sales;
+                    @State String image = "";
+                    @State boolean open;
+                    final WidgetRef<Line> chart = new WidgetRef<>();
+                    public ReactiveView render() {
+                        return div(
+                                open ? div(it -> it.mount(chart, el -> Charts.line(el, sales))) : null,
+                                button(it -> it.onClick(this::export), Text.of("Export")),
+                                button(it -> it.onClick(() -> { if (chart.get() != null) { chart.get().reset(); } }), Text.of("Reset")));
+                    }
+                    void export(Images images) {
+                        image = chart.get().imageUri();
+                        images.save(image);
+                    }
+                }
+                interface Images { void save(String uri); }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var bundle = bundleOf(result);
+        assertTrue(bundle.contains("  const widget$chart = u.widget();\n"), bundle);
+        assertTrue(bundle.contains("u.mount(e0, _x0, () => [$sales()], widget$chart);"), bundle);
+        assertTrue(bundle.contains("$image(nonNull(widget$chart.get()).imageUri() ?? null);"), bundle);
+        assertTrue(bundle.contains("if (widget$chart.get() !== null) {"), bundle);
+        assertTrue(bundle.contains("nonNull(widget$chart.get()).reset();"), bundle);
+        assertFalse(result.generatedSource("app.Home$$Renderer").orElseThrow().contains("chart"));
+    }
+
+    @Test
+    void componentWithAWidgetRef_hasItsOwnReferenceInEachRow() {
+        var result = compile("""
+                @Page(path = "/")
+                public class Home implements ReactiveComponent {
+                    @State ReactiveList<Point> sales;
+                    public ReactiveView render() { return ul(sales.each(Point::label, it -> new Row(it.get().label()))); }
+                }
+                class Row implements ReactiveComponent {
+                    @State String image = "";
+                    final WidgetRef<Line> chart = new WidgetRef<>();
+                    final String label;
+                    Row(String label) { this.label = label; }
+                    public ReactiveView render() {
+                        return li(it -> it.id(label), div(it -> it.mount(chart, el -> Charts.line(el, null))),
+                                button(it -> it.onClick(() -> image = chart.get().imageUri()), Text.of(image)));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(1, bundleOf(result).split("const widget\\$chart = u\\.widget\\(\\);", -1).length - 1, bundleOf(result));
+    }
+
+    @Test
     void dynamicChildOfAnElementWithAWidget_isAnError_atTheChild() {
         var result = compile("""
                 @Page(path = "/")
@@ -128,7 +190,7 @@ public class WidgetTest {
 
     private static Compilation compile(String home) {
         return Compilation.runAndCompile(new ObsessionProcessor(), Map.of(
-                "app/Point", POINT, "app/Charts", CHARTS, "app/PieChart", PIE_CHART, "app/Home", IMPORTS + home));
+                "app/Point", POINT, "app/Charts", CHARTS, "app/Line", LINE, "app/PieChart", PIE_CHART, "app/Home", IMPORTS + home));
     }
 
     private static String bundleOf(Compilation result) {
