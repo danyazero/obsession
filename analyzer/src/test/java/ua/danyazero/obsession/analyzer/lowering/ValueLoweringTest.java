@@ -1056,6 +1056,34 @@ public class ValueLoweringTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
+            "int r = Math.abs(n);        | MATH_ABS_INT      | 0 | 0",
+            "long r = Math.abs(l);       | MATH_ABS_LONG     | 0 | 0",
+            "float r = Math.abs(p);      | MATH_ABS_FLOAT    | 0 | 0",
+            "double r = Math.abs(d);     | MATH_ABS_DOUBLE   | 0 | 0",
+            "int r = Math.max(n, 0);     | MATH_MAX_INT      | 0 | 0",
+            "long r = Math.min(n, l);    | MATH_MIN_LONG     | 0 | 0",
+            "float r = Math.min(n, p);   | MATH_MIN_FLOAT    | 0 | 1",
+            "double r = Math.max(n, d);  | MATH_MAX_DOUBLE   | 0 | 0",
+            "int r = Math.max(i, n);     | MATH_MAX_INT      | 1 | 0",
+            "int r = Math.round(p);      | MATH_ROUND_FLOAT  | 0 | 0",
+            "long r = Math.round(d);     | MATH_ROUND_DOUBLE | 0 | 0",
+            "double r = Math.ceil(n);    | MATH_CEIL         | 0 | 0",
+            "double r = Math.exp(i);     | MATH_EXP          | 1 | 0",
+            "double r = Math.pow(d, 2);  | MATH_POW          | 0 | 0",
+    })
+    void mathCall_isTheOverloadThatJavaChooses(String member, StandardFunction function, int checks, int conversions) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var source = "class T { int n = 1; long l = 1; float p = 1; double d = 1; Integer i = 1; " + member + " }";
+        var result = lower(source, "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        assertEquals(function, assertInstanceOf(StandardCall.class, result).function());
+        assertEquals(checks, result.toString().split("NonNull\\[", -1).length - 1);
+        assertEquals(conversions, result.toString().split("NumericCast\\[", -1).length - 1);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
             "int r = s.length();                   | true",
             "String r = i.name();                  | true",
             "int r = i.name().length();            | true",

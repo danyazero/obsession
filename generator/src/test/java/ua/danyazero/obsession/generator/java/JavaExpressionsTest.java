@@ -104,6 +104,8 @@ public class JavaExpressionsTest {
             argumentSet("an int from a text", standard(StandardFunction.INTEGER_PARSE_INT, variable("name", VariableKind.STATE)), "Integer.parseInt(self.name)"),
             argumentSet("a Long from a text", standard(StandardFunction.LONG_VALUE_OF, variable("name", VariableKind.STATE)), "Long.valueOf(self.name)"),
             argumentSet("a double from a text", standard(StandardFunction.DOUBLE_PARSE_DOUBLE, variable("name", VariableKind.STATE)), "Double.parseDouble(self.name)"),
+            argumentSet("max", standard(StandardFunction.MATH_MAX_INT, variable("a", VariableKind.STATE), variable("b", VariableKind.STATE)), "Math.max(self.a, self.b)"),
+            argumentSet("signum", standard(StandardFunction.MATH_SIGNUM_DOUBLE, variable("n", VariableKind.STATE)), "Math.signum(self.n)"),
             argumentSet("name of an enum", standard(StandardFunction.ENUM_NAME, variable("mood", VariableKind.STATE)), "self.mood.name()"),
             argumentSet("member", new MemberExpression("title", variable("task", VariableKind.LOOP_ITEM), AT), "task$.title()"),
             argumentSet("member of a condition",

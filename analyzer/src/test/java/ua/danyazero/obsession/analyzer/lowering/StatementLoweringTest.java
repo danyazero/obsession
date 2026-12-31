@@ -80,7 +80,7 @@ class StatementLoweringTest {
     void expressionBodyThatFails_isError() throws Exception {
         stubErrors();
 
-        var result = lower("() -> Math.abs(count)");
+        var result = lower("() -> java.util.Objects.hash(count)");
 
         assertTrue(result.isError());
     }
@@ -131,7 +131,7 @@ class StatementLoweringTest {
     void localWithAValueThatFails_isError() throws Exception {
         stubErrors();
 
-        var result = lower("() -> { int step = Math.abs(count); }");
+        var result = lower("() -> { int step = java.util.Objects.hash(count); }");
 
         assertTrue(result.isError());
     }
@@ -202,7 +202,7 @@ class StatementLoweringTest {
 
         assertTrue(lower("() -> { if (count > 1) { count = 0; } else { while (count > 0) { } } }").isError());
         assertTrue(lower("() -> { if (count > 1) { while (count > 0) { } } }").isError());
-        assertTrue(lower("() -> { if (Math.abs(count) > 1) count = 0; }").isError());
+        assertTrue(lower("() -> { if (java.util.Objects.hash(count) > 1) count = 0; }").isError());
     }
 
     @Test

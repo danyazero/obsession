@@ -165,7 +165,7 @@ class HandlerLoweringTest {
     void lambda_expressionBodyThatFails_isError() throws Exception {
         stubErrors();
 
-        var result = lower("() -> Math.abs(count)");
+        var result = lower("() -> java.util.Objects.hash(count)");
 
         assertTrue(result.isError());
     }

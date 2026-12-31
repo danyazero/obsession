@@ -79,6 +79,29 @@ public class CodeWriterTest {
     }
 
     @Test
+    void mathCall_isTheSameOnTheServerAndInTheBrowser() throws IOException {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State int count;
+                    @State double rate = 1.5;
+                    public ReactiveView render() {
+                        return div(it -> it.onClick(() -> count = Math.max(count - 1, 0)),
+                                Text.of("" + Math.round(Math.exp(rate))), Text.of("" + Math.ceil(rate)));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("Math.round(Math.exp(self.rate))"), renderer);
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$count(Math.max(($count() - 1) | 0, 0))"), bundle);
+        assertTrue(bundle.contains("toLong(Math.round(Math.exp($rate())))"), bundle);
+        assertTrue(bundle.contains("formatDouble(Math.ceil($rate()))"), bundle);
+    }
+
+    @Test
     void page_getsItsRenderer_itsShell_andItsBundle() throws IOException {
         var result = Compilation.run(processor, HEADER + COUNTER);
 

@@ -638,7 +638,7 @@ class ViewLoweringTest {
 
         assertTrue(lowerChild(HEADER + """
                 class T {
-                    Object x = f(new Card("hi", Math.floorMod(1, 2)));
+                    Object x = f(new Card("hi", java.util.Objects.hash(1, 2)));
                     static Object f(Object... children) { return null; }
                 }
                 """).isError());

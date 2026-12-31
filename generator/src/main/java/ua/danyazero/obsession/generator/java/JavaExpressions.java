@@ -251,10 +251,7 @@ public class JavaExpressions {
             case STRING_EQUALS, INTEGER_EQUALS, LONG_EQUALS, DOUBLE_EQUALS, BOOLEAN_EQUALS, ENUM_EQUALS ->
                     receiver + ".equals(" + arguments + ")";
             case ENUM_NAME -> receiver + ".name()";
-            case BYTE_PARSE_BYTE, BYTE_VALUE_OF, SHORT_PARSE_SHORT, SHORT_VALUE_OF,
-                 INTEGER_PARSE_INT, INTEGER_VALUE_OF, LONG_PARSE_LONG, LONG_VALUE_OF,
-                 FLOAT_PARSE_FLOAT, FLOAT_VALUE_OF, DOUBLE_PARSE_DOUBLE, DOUBLE_VALUE_OF ->
-                    throw new IllegalArgumentException("A static method has no receiver, but the call is " + call);
+            default -> throw new IllegalArgumentException("A static method has no receiver, but the call is " + call);
         };
     }
 

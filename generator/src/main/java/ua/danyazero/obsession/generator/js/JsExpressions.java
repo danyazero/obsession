@@ -550,6 +550,19 @@ public class JsExpressions {
             case LONG_PARSE_LONG, LONG_VALUE_OF -> helper(js, RuntimeName.PARSE_LONG, arguments);
             case FLOAT_PARSE_FLOAT, FLOAT_VALUE_OF -> helper(js, RuntimeName.PARSE_FLOAT, arguments);
             case DOUBLE_PARSE_DOUBLE, DOUBLE_VALUE_OF -> helper(js, RuntimeName.PARSE_DOUBLE, arguments);
+            case MATH_ABS_INT -> {
+                js.write("(");
+                math(js, "abs", arguments);
+                js.write(" | 0)");
+            }
+            case MATH_ROUND_FLOAT -> rounded(js, RuntimeName.TO_INT, arguments);
+            case MATH_ROUND_DOUBLE -> rounded(js, RuntimeName.TO_LONG, arguments);
+            case MATH_SIGNUM_FLOAT, MATH_SIGNUM_DOUBLE -> math(js, "sign", arguments);
+            case MATH_ABS_LONG, MATH_ABS_FLOAT, MATH_ABS_DOUBLE,
+                 MATH_MIN_INT, MATH_MIN_LONG, MATH_MIN_FLOAT, MATH_MIN_DOUBLE,
+                 MATH_MAX_INT, MATH_MAX_LONG, MATH_MAX_FLOAT, MATH_MAX_DOUBLE,
+                 MATH_FLOOR, MATH_CEIL, MATH_SQRT, MATH_EXP, MATH_LOG, MATH_LOG10, MATH_POW ->
+                    math(js, call.function().method(), arguments);
             case STRING_EQUALS, INTEGER_EQUALS, LONG_EQUALS, BOOLEAN_EQUALS, ENUM_EQUALS -> {
                 js.write("(");
                 operand(js, arguments.getFirst().parenthesized());
@@ -566,6 +579,17 @@ public class JsExpressions {
             }
             case ENUM_NAME -> value(js, arguments.getFirst().parenthesized());
         }
+    }
+
+    private void math(JsWriter js, String name, List<Expression> arguments) {
+        js.write("Math." + name);
+        arguments(js, arguments);
+    }
+
+    private void rounded(JsWriter js, RuntimeName type, List<Expression> arguments) {
+        js.write(runtime(type) + "(");
+        math(js, "round", arguments);
+        js.write(")");
     }
 
     private void helper(JsWriter js, RuntimeName name, List<Expression> arguments) {
