@@ -40,7 +40,7 @@ public class GeneratorTest {
             new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("/", "Home", "en", List.of()), null,
                     List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null),
             new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(
-                    new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
+                    new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), null, List.of(),
                             new BinaryExpression(new LiteralExpression("n=", LiteralKind.STRING, AT), BinaryOperator.ADD,
                                     new VariableExpression("count", VariableKind.STATE, AT), AT)))));
 
@@ -108,7 +108,7 @@ public class GeneratorTest {
     void functionsOfAllComponentsOfThePage_areImportedByTheBundle_andTheirModulesArePreloaded() {
         var valid = new IsomorphicCall(VALID, "app.Forms", "valid", List.of(new VariableExpression("count", VariableKind.STATE, AT)), AT);
         var home = new Component(HOME.hash(), HOME.blueprint(), new UnitPlan("app.Home", UnitKind.COMPONENT, List.of(
-                new BoundElement("p", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(), valid))));
+                new BoundElement("p", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), null, List.of(), valid))));
 
         var badge = new ComponentBlueprint("app.Badge", "Badge", "Badge.java", false, null, null,
                 List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(VALID, new JsExport("acme/charts.js", "draw"), VALID), List.of(), null);

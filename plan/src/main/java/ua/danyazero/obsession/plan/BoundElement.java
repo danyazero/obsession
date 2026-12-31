@@ -11,6 +11,7 @@ public record BoundElement(
         List<Attribute> attributes,
         List<EventAttribute> events,
         List<StyleVariable> styles,
+        WidgetMount mount,
         List<PlanNode> children,
         Expression text
 ) implements ElementPlan {
@@ -26,6 +27,7 @@ public record BoundElement(
         if (
                 Constant.all(attributes, styles)
                 && events.isEmpty()
+                && mount == null
                 && text == null
         ) {
             throw new IllegalArgumentException("<" + tag + "> has an address, but nothing to bind");

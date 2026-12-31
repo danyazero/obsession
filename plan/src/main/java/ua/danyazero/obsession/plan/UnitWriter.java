@@ -81,6 +81,7 @@ public class UnitWriter {
         if (
                 text.isEmpty()
                 && element.events().isEmpty()
+                && element.mount() == null
                 && Constant.all(element.attributes(), element.styles())
         ) {
             return new PlainElement(
@@ -96,7 +97,7 @@ public class UnitWriter {
 
         return new BoundElement(
                 element.tag(), element.kind(), address, element.attributes(),
-                element.events(), element.styles(), children, text.orElse(null)
+                element.events(), element.styles(), element.mount(), children, text.orElse(null)
         );
     }
 

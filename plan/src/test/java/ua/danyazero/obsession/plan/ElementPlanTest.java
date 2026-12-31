@@ -26,14 +26,14 @@ public class ElementPlanTest {
 
     @Test
     void boundVoidElement_cannotHaveChildrenOrABoundText() {
-        assertThrows(IllegalArgumentException.class, () -> new BoundElement("input", TagKind.VOID, new Address(0), List.of(), List.of(click()), List.of(), List.of(new StaticText(lit("a"))), null));
-        assertThrows(IllegalArgumentException.class, () -> new BoundElement("input", TagKind.VOID, new Address(0), List.of(), List.of(), List.of(), List.of(), state("count")));
+        assertThrows(IllegalArgumentException.class, () -> new BoundElement("input", TagKind.VOID, new Address(0), List.of(), List.of(click()), List.of(), null, List.of(new StaticText(lit("a"))), null));
+        assertThrows(IllegalArgumentException.class, () -> new BoundElement("input", TagKind.VOID, new Address(0), List.of(), List.of(), List.of(), null, List.of(), state("count")));
     }
 
     @Test
     void voidElement_withAttributesOnly_isPermitted() {
         assertDoesNotThrow(() -> new BoundElement("input", TagKind.VOID, new Address(0),
-                List.of(attribute("value", state("text"))), List.of(), List.of(), List.of(), null));
+                List.of(attribute("value", state("text"))), List.of(), List.of(), null, List.of(), null));
     }
 
     @Test
@@ -44,7 +44,7 @@ public class ElementPlanTest {
         assertDoesNotThrow(() -> new PlainElement("div", TagKind.NORMAL,
                 List.of(new Attribute("hidden", "hidden", flag(false), AttributeKind.BOOLEAN, AT)), List.of(), List.of()));
         assertDoesNotThrow(() -> new BoundElement("div", TagKind.NORMAL, new Address(0),
-                List.of(new Attribute("hidden", "hidden", state("hidden"), AttributeKind.BOOLEAN, AT)), List.of(), List.of(), List.of(), null));
+                List.of(new Attribute("hidden", "hidden", state("hidden"), AttributeKind.BOOLEAN, AT)), List.of(), List.of(), null, List.of(), null));
     }
 
     @Test

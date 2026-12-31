@@ -25,7 +25,7 @@ public class JsTemplateTest {
         var unit = unit(new BoundElement("li", TagKind.NORMAL, new Address(0),
                 List.of(attribute("class", string("big"), AttributeKind.CLASS), attribute("title", variable("hint"), AttributeKind.VALUE)),
                 List.of(),
-                List.of(new StyleVariable("--size", variable("size"))),
+                List.of(new StyleVariable("--size", variable("size"))), null,
                 List.of(),
                 variable("title")));
 

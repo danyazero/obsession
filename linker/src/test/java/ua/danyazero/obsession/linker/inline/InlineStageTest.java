@@ -217,6 +217,17 @@ public class InlineStageTest {
     }
 
     @Test
+    void componentWithAWidgetRef_staysAReference_soEachPlaceHasAWidgetOfItsOwn() {
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Chart", 1), ref("app.Chart", 2)),
+                withWidget("app.Chart", "chart"));
+
+        assertEquals(List.of("app.Home", "app.Chart"), List.copyOf(inlined.views().keySet()));
+        assertEquals(div(ref("app.Chart", 1), ref("app.Chart", 2)), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    @Test
     void valueOfABoundaryProp_isSubstitutedWhenTheParentIsPlaced() {
         var inlined = inline("app.Home",
                 component("app.Home", ref("app.Card", 1, arg("title", lit("t")))),

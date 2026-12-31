@@ -1,7 +1,9 @@
 package ua.danyazero.obsession.plan;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.expression.ElementNode;
 import ua.danyazero.obsession.blueprint.expression.EnumConstantExpression;
+import ua.danyazero.obsession.blueprint.expression.TagKind;
 
 import java.util.List;
 
@@ -67,6 +69,25 @@ public class AddressesTest {
         var unit = plan(element("button", List.of(attribute("type", constant)), List.of(), List.of()));
 
         assertInstanceOf(PlainElement.class, root(unit));
+    }
+
+    @Test
+    void mountOfAWidget_makesAnElementBound_alsoWhenItsArgumentsAreConstants() {
+        var mount = mount(lit("line"));
+
+        var chart = bound(root(plan(mounted(mount, text(lit("Loading"))))));
+
+        assertEquals(new Address(0), chart.address());
+        assertEquals(mount, chart.mount());
+        assertEquals(List.of(new StaticText(lit("Loading"))), chart.children());
+    }
+
+    @Test
+    void mountOfAWidget_staysOnAnElementThatIsBoundForAnotherReason() {
+        var mount = mount(state("points"));
+        var element = new ElementNode("div", TagKind.NORMAL, List.of(), List.of(click()), List.of(), mount, List.of(), AT);
+
+        assertEquals(mount, bound(root(plan(element))).mount());
     }
 
     @Test

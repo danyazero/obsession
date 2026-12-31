@@ -81,7 +81,7 @@ public class BoundElementTest {
     @Test
     void voidElement_withABoundAttribute_hasNoClosingTag() {
         var element = new BoundElement("input", TagKind.VOID, new Address(2),
-                List.of(dynamic("value", TITLE, AttributeKind.VALUE)), List.of(), List.of(), List.of(), null);
+                List.of(dynamic("value", TITLE, AttributeKind.VALUE)), List.of(), List.of(), null, List.of(), null);
 
         assertEquals(List.of(new Static("<input o:id=\"2\""), new Attribute("value", TITLE, AttributeKind.VALUE), new Static(">")), build(element));
     }
@@ -100,7 +100,7 @@ public class BoundElementTest {
 
     private static BoundElement bound(String tag, int address, List<ua.danyazero.obsession.blueprint.expression.Attribute> attributes,
                                       List<StyleVariable> styles, List<EventAttribute> events, Expression text, PlanNode... children) {
-        return new BoundElement(tag, TagKind.NORMAL, new Address(address), attributes, events, styles, List.of(children), text);
+        return new BoundElement(tag, TagKind.NORMAL, new Address(address), attributes, events, styles, null, List.of(children), text);
     }
 
     private static EventAttribute click() {

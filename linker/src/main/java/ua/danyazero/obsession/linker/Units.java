@@ -50,7 +50,12 @@ public class Units {
     }
 
     public static boolean isBoundary(Unit unit) {
-        return hasState(unit) || hasLoaders(unit) || hasQueries(unit) || hasServerRun(unit) || hasStatus(unit);
+        return hasState(unit)
+                || hasLoaders(unit)
+                || hasQueries(unit)
+                || hasWidgets(unit)
+                || hasServerRun(unit)
+                || hasStatus(unit);
     }
 
     public static boolean hasState(Unit unit) {
@@ -70,6 +75,13 @@ public class Units {
     public static boolean hasQueries(Unit unit) {
         return switch (unit) {
             case ComponentUnit component -> !component.blueprint().queries().isEmpty();
+            case HeadUnit ignored -> false;
+        };
+    }
+
+    public static boolean hasWidgets(Unit unit) {
+        return switch (unit) {
+            case ComponentUnit component -> !component.blueprint().widgets().isEmpty();
             case HeadUnit ignored -> false;
         };
     }

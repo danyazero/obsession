@@ -20,7 +20,7 @@ public class JsBundleTest {
             "k3f9a",
             component("app.Home", List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null))),
             unit("app.Home", new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(),
-                    List.of(event("click", true)), List.of(), List.of(),
+                    List.of(event("click", true)), List.of(), null, List.of(),
                     new BinaryExpression(string("n="), BinaryOperator.ADD, variable("count", VariableKind.STATE), AT))));
 
     private static final Component FIELD = new Component(
@@ -28,7 +28,7 @@ public class JsBundleTest {
             component("app.Field", List.of()),
             unit("app.Field", new BoundElement("input", TagKind.VOID, new Address(0),
                     List.of(new Attribute("value", "value", variable("label", VariableKind.REACTIVE_PROP), AttributeKind.VALUE, AT)),
-                    List.of(event("input", true), event("click", true), event("focus", false)), List.of(), List.of(), null)));
+                    List.of(event("input", true), event("click", true), event("focus", false)), List.of(), null, List.of(), null)));
 
     private static final Component LOGO = new Component(
             "a1b2c",

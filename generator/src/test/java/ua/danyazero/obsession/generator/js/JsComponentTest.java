@@ -31,7 +31,7 @@ public class JsComponentTest {
         var component = component("app.Counter", List.of(new StateField("count", new TypeRef.Primitive(PrimitiveKind.INT), null)));
         var count = variable("count", VariableKind.STATE);
         var unit = unit("app.Counter", new BoundElement("button", TagKind.NORMAL, new Address(0),
-                List.of(), List.of(click(new AssignmentExpression(count, binary(count, BinaryOperator.ADD, integer(1)), AT))), List.of(), List.of(),
+                List.of(), List.of(click(new AssignmentExpression(count, binary(count, BinaryOperator.ADD, integer(1)), AT))), List.of(), null, List.of(),
                 binary(string("n="), BinaryOperator.ADD, count)));
         var imports = new Imports(RuntimeFixture.MANIFEST, List.of());
         var printer = new JsComponent(imports, Map.of(), Map.of());
@@ -77,9 +77,9 @@ public class JsComponentTest {
         var save = new ServerRun("app.Notes", "save", 0, 0, List.of(), List.of(), false, AT);
         var clear = new ServerRun("app.Notes", "save.2", 0, 0, List.of(), List.of(), false, AT);
         var button = new BoundElement("button", TagKind.NORMAL, new Address(0),
-                List.of(), List.of(click(save)), List.of(), List.of(), null);
+                List.of(), List.of(click(save)), List.of(), null, List.of(), null);
         var link = new BoundElement("a", TagKind.NORMAL, new Address(0),
-                List.of(), List.of(click(clear)), List.of(), List.of(), null);
+                List.of(), List.of(click(clear)), List.of(), null, List.of(), null);
         var unit = unit("app.Notes", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                 button,
                 show(0, variable("open", VariableKind.STATE), branch(link), branch()))));
@@ -122,7 +122,7 @@ public class JsComponentTest {
         var button = new BoundElement("button", TagKind.NORMAL, new Address(0),
                 List.of(attribute("disabled", "disabled", new StatusRead(StatusOwner.handler("save"), StatusFacet.PENDING, AT), AttributeKind.BOOLEAN)),
                 List.of(new EventAttribute("onclick", "click", true, new HandlerExpression("save", List.of(), save, AT), AT)),
-                List.of(), List.of(), null);
+                List.of(), null, List.of(), null);
         var unit = unit("app.Notes", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
                 button,
                 new BoundaryText(new BoundaryId(0), new StatusRead(StatusOwner.handler("save"), StatusFacet.ERROR, AT)))));
@@ -238,7 +238,7 @@ public class JsComponentTest {
     void componentWithoutAServerHandler_hasNoQueue() {
         var component = component("app.Counter", List.of());
         var unit = unit("app.Counter", new BoundElement("button", TagKind.NORMAL, new Address(0),
-                List.of(), List.of(click(new CallbackCall(variable("onPress", VariableKind.PROP), List.of(), AT))), List.of(), List.of(), null));
+                List.of(), List.of(click(new CallbackCall(variable("onPress", VariableKind.PROP), List.of(), AT))), List.of(), null, List.of(), null));
         var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of());
         var js = new JsWriter();
 
@@ -319,11 +319,11 @@ public class JsComponentTest {
         var inner = new BoundElement("input", TagKind.VOID, new Address(0),
                 List.of(attribute("value", "value", variable("draft", VariableKind.STATE), AttributeKind.VALUE)),
                 List.of(new EventAttribute("oninput", "input", true, new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), AT)),
-                List.of(), List.of(), null);
+                List.of(), null, List.of(), null);
         var outer = new BoundElement("form", TagKind.NORMAL, new Address(1),
                 List.of(attribute("title", "title", variable("hint", VariableKind.PROP), AttributeKind.VALUE)),
                 List.of(new EventAttribute("onsubmit", "submit", false, new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), AT)),
-                List.of(), List.of(inner), null);
+                List.of(), null, List.of(inner), null);
         var js = new JsWriter();
 
         new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of()), UnitName.of("k3f9a"), unit("app.Home", outer));
@@ -381,7 +381,7 @@ public class JsComponentTest {
         var unit = unit("app.Child", new BoundElement("form", TagKind.NORMAL, new Address(0), List.of(),
                 List.of(new EventAttribute("onclick", "click", true, variable("clear", VariableKind.PROP), AT),
                         new EventAttribute("onsubmit", "submit", false, variable("save", VariableKind.PROP), AT)),
-                List.of(), List.of(), null));
+                List.of(), null, List.of(), null));
         var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of());
         var js = new JsWriter();
 
@@ -412,7 +412,7 @@ public class JsComponentTest {
             argumentSet("event without a handler expression", component("app.Home", List.of()),
                     unit("app.Home", new BoundElement("button", TagKind.NORMAL, new Address(0), List.of(),
                             List.of(new EventAttribute("onclick", "click", true, variable("save", VariableKind.STATE), AT)),
-                            List.of(), List.of(), null)))
+                            List.of(), null, List.of(), null)))
     );
 
     @ParameterizedTest
@@ -559,7 +559,7 @@ public class JsComponentTest {
     void condition_printsItsBranchesAsClosures_beforeTheCallOfShow() {
         var open = variable("open", VariableKind.STATE);
         var whenTrue = branch(new BoundElement("p", TagKind.NORMAL, new Address(0), List.of(), List.of(click(new AssignmentExpression(open, new LiteralExpression(false, LiteralKind.BOOLEAN, AT), AT))),
-                List.of(), List.of(), variable("title", VariableKind.REACTIVE_PROP)));
+                List.of(), null, List.of(), variable("title", VariableKind.REACTIVE_PROP)));
         var js = new JsWriter();
 
         new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of()), Map.of(), Map.of()).function(js, component("app.Home", List.of(new StateField("open", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), null))), UnitName.of("k3f9a"),
@@ -613,7 +613,7 @@ public class JsComponentTest {
         var li = new BoundElement("li", TagKind.NORMAL, new Address(0),
                 List.of(attribute("title", "title", new MemberExpression("note", value, AT), AttributeKind.VALUE),
                         attribute("class", "className", variable("theme", VariableKind.STATE), AttributeKind.CLASS)),
-                List.of(), List.of(), List.of(), new MemberExpression("title", value, AT));
+                List.of(), List.of(), null, List.of(), new MemberExpression("title", value, AT));
         var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of("value"),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(li)));
         var js = new JsWriter();
@@ -640,7 +640,7 @@ public class JsComponentTest {
     @Test
     void listThatTracksThePosition_tellsTheRuntime_andARowWithOnePatchHasAShortEffect() {
         var task = variable("task", VariableKind.LOOP_ITEM);
-        var li = new BoundElement("li", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
+        var li = new BoundElement("li", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), null, List.of(),
                 new RefRead(task, RefFacet.INDEX, AT));
         var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.PROP), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of("position"),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(li)));
@@ -725,7 +725,7 @@ public class JsComponentTest {
     void contentOfARowThatIsAComponent_comesFromTheRow_andAFragmentIsAClosureInTheRow() {
         var task = variable("task", VariableKind.LOOP_ITEM);
         var body = new FragmentContent("body", new BoundaryId(2), new UnitPlan("app.Home", UnitKind.SLOT, List.of(
-                new BoundElement("b", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(), new MemberExpression("title", task, AT)))));
+                new BoundElement("b", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), null, List.of(), new MemberExpression("title", task, AT)))));
         var row = new RowComponent("app.Row", List.of(
                 new ValueArgument(task, List.of(new Target.Prop("task"))),
                 new ViewArgument(TypeRef.declared("app", "View"), List.of(new TextContent("header", new BoundaryId(1), string("x")))),
@@ -775,7 +775,7 @@ public class JsComponentTest {
         var count = variable("count", VariableKind.STATE);
         var header = new TextContent("header", new BoundaryId(1), binary(string("n="), BinaryOperator.ADD, count));
         var body = new FragmentContent("body", new BoundaryId(2), new UnitPlan("app.Home", UnitKind.SLOT, List.of(
-                new BoundElement("b", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(), count))));
+                new BoundElement("b", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), null, List.of(), count))));
         var panel = new ComponentPlan("app.Panel", new BoundaryId(0), List.of(
                 new ValueArgument(string("Hi"), List.of(new Target.Prop("title"))),
                 new ViewArgument(TypeRef.declared("app", "View"), List.of(header)),
@@ -930,7 +930,7 @@ public class JsComponentTest {
         var done = new MemberExpression("done", new RefRead(task, RefFacet.VALUE, AT), AT);
         var li = new BoundElement("li", TagKind.NORMAL, new Address(0),
                 List.of(attribute("class", "className", variable("done", VariableKind.DERIVED), AttributeKind.CLASS)),
-                List.of(), List.of(), List.of(), null);
+                List.of(), List.of(), null, List.of(), null);
         var list = new ListPlan(new BoundaryId(0), variable("tasks", VariableKind.STATE), "task", TypeRef.declared("app", "Task"), new ListKey.Field("id"), Set.of("value"),
                 new UnitPlan("app.Home", UnitKind.ITEM, List.of(new LocalPlan("done", new TypeRef.Primitive(PrimitiveKind.BOOLEAN), done)), List.of(li)));
         var js = new JsWriter();
@@ -954,7 +954,7 @@ public class JsComponentTest {
     void localList_keepsTheNullOfAProp_andALocalThatReadsNoReactiveValueIsADirectBinding() {
         var span = new BoundElement("span", TagKind.NORMAL, new Address(0),
                 List.of(attribute("title", "title", variable("label", VariableKind.DERIVED), AttributeKind.VALUE)),
-                List.of(), List.of(), List.of(), new ListSize(new NonNull(variable("items", VariableKind.DERIVED)), AT));
+                List.of(), List.of(), null, List.of(), new ListSize(new NonNull(variable("items", VariableKind.DERIVED)), AT));
         var unit = new UnitPlan("app.Home", UnitKind.COMPONENT,
                 List.of(new LocalPlan("items", TASKS, variable("tasks", VariableKind.REACTIVE_PROP)),
                         new LocalPlan("label", TypeRef.declared("java.lang", "String"), variable("title", VariableKind.PROP))),
@@ -976,7 +976,7 @@ public class JsComponentTest {
 
     @Test
     void syntheticLocal_keepsItsName() {
-        var span = new BoundElement("span", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
+        var span = new BoundElement("span", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), null, List.of(),
                 new ListSize(variable("q$0", VariableKind.DERIVED), AT));
         var unit = new UnitPlan("app.Home", UnitKind.COMPONENT,
                 List.of(new LocalPlan("q$0", TASKS, variable("tasks", VariableKind.STATE))), List.of(span));
@@ -1028,7 +1028,7 @@ public class JsComponentTest {
     }
 
     private static BoundElement bound(List<Attribute> attributes, List<StyleVariable> styles, Expression text) {
-        return new BoundElement("span", TagKind.NORMAL, new Address(0), attributes, List.of(), styles, List.of(), text);
+        return new BoundElement("span", TagKind.NORMAL, new Address(0), attributes, List.of(), styles, null, List.of(), text);
     }
 
     private static EventAttribute click(Expression statement) {

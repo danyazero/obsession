@@ -56,6 +56,14 @@ public class Views {
         return element("div", List.of(), List.of(), List.of(), children);
     }
 
+    static WidgetMount mount(Expression... arguments) {
+        return new WidgetMount(new JsExport("acme/charts.js", "chart"), List.of(arguments), null, AT);
+    }
+
+    static ElementNode mounted(WidgetMount mount, Expression... children) {
+        return new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), mount, List.of(children), AT);
+    }
+
     static ElementNode clickable(String tag, Expression... children) {
         return element(tag, List.of(), List.of(click()), List.of(), children);
     }

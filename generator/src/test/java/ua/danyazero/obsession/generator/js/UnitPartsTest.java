@@ -90,7 +90,7 @@ public class UnitPartsTest {
     }
 
     private static BoundElement bound(int address) {
-        return new BoundElement("span", TagKind.NORMAL, new Address(address), List.of(), List.of(), List.of(), List.of(), state("title"));
+        return new BoundElement("span", TagKind.NORMAL, new Address(address), List.of(), List.of(), List.of(), null, List.of(), state("title"));
     }
 
     private static ListPlan list(int id) {

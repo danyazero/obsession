@@ -29,7 +29,7 @@ public class JavaRendererTest {
         var component = component("app.Counter", null, List.of(state("count")), List.of());
         var plan = unit("app.Counter", new BoundElement("button", TagKind.NORMAL, new Address(0),
                 List.of(attribute("class", string("big"), AttributeKind.CLASS)),
-                List.of(), List.of(), List.of(),
+                List.of(), List.of(), null, List.of(),
                 binary(string("n="), BinaryOperator.ADD, variable("count", VariableKind.STATE))));
 
         assertEquals("""
@@ -232,7 +232,7 @@ public class JavaRendererTest {
     @ParameterizedTest
     @FieldSource("bindingArguments")
     void dynamicAttribute_isACallOfTheContext(Attribute attribute, String call) {
-        var plan = unit("app.Home", new BoundElement("input", TagKind.VOID, new Address(0), List.of(attribute), List.of(), List.of(), List.of(), null));
+        var plan = unit("app.Home", new BoundElement("input", TagKind.VOID, new Address(0), List.of(attribute), List.of(), List.of(), null, List.of(), null));
 
         assertEquals("""
                         ctx.write(C0);
@@ -244,7 +244,7 @@ public class JavaRendererTest {
     @Test
     void styles_writeTheConstantDeclarationsFirst_thenTheDynamicOnes() {
         var plan = unit("app.Home", new BoundElement("div", TagKind.NORMAL, new Address(0), List.of(), List.of(),
-                List.of(new StyleVariable("--width", variable("width", VariableKind.STATE)), new StyleVariable("--color", string("red"))),
+                List.of(new StyleVariable("--width", variable("width", VariableKind.STATE)), new StyleVariable("--color", string("red"))), null,
                 List.of(), null));
         var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
 
@@ -259,7 +259,7 @@ public class JavaRendererTest {
 
     @Test
     void enumConstant_inAValue_importsItsType() {
-        var plan = unit("app.Home", new BoundElement("p", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(),
+        var plan = unit("app.Home", new BoundElement("p", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), null, List.of(),
                 new EnumConstantExpression("app.model.Status", "DONE", AT)));
 
         var printed = JavaRenderer.print("k3f9a", home(), plan, FieldAccess.DIRECT);
@@ -662,7 +662,7 @@ public class JavaRendererTest {
     }
 
     private static BoundElement li(Expression text) {
-        return new BoundElement("li", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), List.of(), text);
+        return new BoundElement("li", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), null, List.of(), text);
     }
 
     private static RefRead read(Expression ref, RefFacet facet) {
