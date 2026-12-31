@@ -2,6 +2,10 @@ package ua.danyazero.obsession.api.attributes;
 
 import ua.danyazero.obsession.api.action.*;
 import ua.danyazero.obsession.api.dom.HTMLElement;
+import ua.danyazero.obsession.api.js.Widget;
+import ua.danyazero.obsession.api.js.WidgetRef;
+
+import java.util.function.Function;
 
 public class ReactiveElementAttributes<T extends HTMLElement, S extends ReactiveElementAttributes<T, S>> extends Attributes<S> {
 
@@ -40,5 +44,11 @@ public class ReactiveElementAttributes<T extends HTMLElement, S extends Reactive
 
 	@AttributeDetails(value = "onkeyup", jsValue = "keyup", type = AttributeType.EVENT, delegated = true)
 	public <A, B, C> S onKeyUp(TriServerHandler<A, B, C> handler) { return self(); }
+
+	@AttributeDetails(value = "mount", jsValue = "mount", type = AttributeType.WIDGET)
+	public S mount(Function<T, Widget> widget) { return self(); }
+
+	@AttributeDetails(value = "mount", jsValue = "mount", type = AttributeType.WIDGET)
+	public <W extends Widget> S mount(WidgetRef<W> ref, Function<T, W> widget) { return self(); }
 
 }

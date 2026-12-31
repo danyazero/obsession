@@ -4,5 +4,6 @@ public enum AttributeType {
     STATIC,
     EFFECT,
     EVENT,
-    STYLE
+    STYLE,
+    WIDGET
 }

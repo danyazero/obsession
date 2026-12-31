@@ -32,7 +32,22 @@ class EventsCodegen {
             declared.add(triServerHandlerTemplate(event));
         }
 
+        declared.add(mountTemplate());
+        declared.add(mountWithRefTemplate());
+
         return declared;
+    }
+
+    private static String mountTemplate() {
+        return mountAnnotation() + "\tpublic S mount(Function<T, Widget> widget) { return self(); }\n\n";
+    }
+
+    private static String mountWithRefTemplate() {
+        return mountAnnotation() + "\tpublic <W extends Widget> S mount(WidgetRef<W> ref, Function<T, W> widget) { return self(); }\n\n";
+    }
+
+    private static String mountAnnotation() {
+        return "\t@AttributeDetails(value = \"mount\", jsValue = \"mount\", type = AttributeType.WIDGET)\n";
     }
 
     private static String handlerTemplate(EventsReader.Event event) {
@@ -71,6 +86,9 @@ class EventsCodegen {
         out
                 .append("package ").append(AttributesCodegen.PACKAGE).append(";\n\n")
                 .append("import ua.danyazero.obsession.api.action.*;\n")
-                .append("import ua.danyazero.obsession.api.dom.HTMLElement;\n\n");
+                .append("import ua.danyazero.obsession.api.dom.HTMLElement;\n")
+                .append("import ua.danyazero.obsession.api.js.Widget;\n")
+                .append("import ua.danyazero.obsession.api.js.WidgetRef;\n\n")
+                .append("import java.util.function.Function;\n\n");
     }
 }

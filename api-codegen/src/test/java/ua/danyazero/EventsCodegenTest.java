@@ -16,7 +16,7 @@ public class EventsCodegenTest {
         var source = generated(new EventsReader.Event("onClick", "onclick", "click", true));
 
         var annotation = "@AttributeDetails(value = \"onclick\", jsValue = \"click\", type = AttributeType.EVENT, delegated = true)";
-        assertEquals(6, source.split("@AttributeDetails", -1).length - 1);
+        assertEquals(6, source.split("public [^\n]*S onClick\\(", -1).length - 1);
         assertEquals(6, source.split(Pattern.quote(annotation), -1).length - 1);
     }
 
@@ -35,6 +35,17 @@ public class EventsCodegenTest {
         assertFalse(source.contains("delegated"));
         assertTrue(source.contains("jsValue = \"focus\", type = AttributeType.EVENT)"));
         assertFalse(problems.hasErrors());
+    }
+
+    @Test
+    void mount_isDeclaredOneTimeForAllEvents() {
+        var source = generated(
+                new EventsReader.Event("onClick", "onclick", "click", true),
+                new EventsReader.Event("onFocus", "onfocus", "focus", false));
+
+        assertEquals(2, source.split("type = AttributeType.WIDGET", -1).length - 1);
+        assertTrue(source.contains("public S mount(Function<T, Widget> widget) { return self(); }"), source);
+        assertTrue(source.contains("public <W extends Widget> S mount(WidgetRef<W> ref, Function<T, W> widget) { return self(); }"), source);
     }
 
     @Test
