@@ -7,6 +7,7 @@ import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
+import ua.danyazero.obsession.blueprint.expression.WidgetMount;
 import ua.danyazero.obsession.generator.names.JsNames;
 import ua.danyazero.obsession.generator.names.UnitName;
 import ua.danyazero.obsession.plan.*;
@@ -78,6 +79,9 @@ public class JsComponent {
         for (var query : component.queries()) {
             query(js, component, query);
         }
+        for (var widget : component.widgets()) {
+            js.line("const " + JsNames.widget(widget) + " = u.widget();");
+        }
         locals(js, unit);
         elements(js, parts, null, locals);
         boundaries(js, name, parts, locals);
@@ -106,6 +110,17 @@ public class JsComponent {
             }
         }
         patch(js, patch);
+        for (var element : parts.elements()) {
+            if (element.mount() != null) {
+                mount(js, element, element.mount());
+            }
+        }
+    }
+
+    private void mount(JsWriter js, BoundElement element, WidgetMount mount) {
+        js.write("u.mount(" + element(element) + ", " + imports.function(mount.function()) + ", () => ");
+        expressions.array(js, mount.arguments());
+        js.line((mount.widget() == null ? "" : ", " + JsNames.widget(mount.widget())) + ");");
     }
 
     private void boundaries(JsWriter js, UnitName name, UnitParts parts, Locals locals) {

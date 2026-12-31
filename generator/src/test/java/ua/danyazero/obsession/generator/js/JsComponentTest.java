@@ -24,6 +24,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 public class JsComponentTest {
 
     private static final Position AT = Position.NONE;
+    private static final JsExport LINE = new JsExport("acme/charts.js", "line");
     private static final TypeRef TASKS = TypeRef.reactiveList(TypeRef.declared("app", "Task"));
 
     @Test
@@ -69,6 +70,86 @@ public class JsComponentTest {
                   text
                 } from "./runtime.4f2a9c1e.js";
                 """, header.finish());
+    }
+
+    @Test
+    void widget_isMountedAfterTheBindingsOfItsElement_withTheReferenceOfTheComponent() {
+        var points = variable("points", VariableKind.REACTIVE_PROP);
+        var select = new HandlerExpression(null, List.of(variable("index", VariableKind.LOCAL)),
+                new CallbackCall(variable("onSelect", VariableKind.PROP), List.of(variable("index", VariableKind.LOCAL)), AT), AT);
+        var chart = new BoundElement("div", TagKind.NORMAL, new Address(0),
+                List.of(), List.of(click(new WidgetCall(new NonNull(new WidgetRead("chart", AT)), "reset", List.of(), AT))),
+                List.of(new StyleVariable("--height", variable("height", VariableKind.REACTIVE_PROP))),
+                mount("chart", points, select), List.of(), null);
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of(LINE)), Map.of(), Map.of());
+        var js = new JsWriter();
+
+        printer.function(js, withWidget("app.Chart", "chart"), UnitName.of("k3f9a"), unit("app.Chart", chart));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const widget$chart = u.widget();
+                  const e0 = u.el[0];
+                  u.listen(e0, "click", () => {
+                    startBatch();
+                    try {
+                      nonNull(widget$chart.get()).reset();
+                    } finally {
+                      endBatch();
+                    }
+                  }, true);
+                  u.effect(() => styleValue(e0, "--height", p.height()));
+                  u.mount(e0, _x0, () => [p.points(), (index$) => {
+                    startBatch();
+                    try {
+                      p.onSelect(index$);
+                    } finally {
+                      endBatch();
+                    }
+                  }], widget$chart);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void widgetOfABranch_usesTheReferenceOfTheComponent() {
+        var chart = new BoundElement("div", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), mount("chart"), List.of(), null);
+        var unit = unit("app.Chart", new PlainElement("div", TagKind.NORMAL, List.of(), List.of(), List.of(
+                show(0, variable("open", VariableKind.REACTIVE_PROP), branch(chart), branch()))));
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of(LINE)), Map.of(), Map.of());
+        var js = new JsWriter();
+
+        printer.function(js, withWidget("app.Chart", "chart"), UnitName.of("k3f9a"), unit);
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const widget$chart = u.widget();
+                  const U_k3f9a_t0 = (u) => {
+                    const e0 = u.el[0];
+                    u.mount(e0, _x0, () => [], widget$chart);
+                  };
+                  u.show(0, () => p.open(), D_k3f9a_t0, U_k3f9a_t0, null, null);
+                };
+                """, js.finish());
+    }
+
+    @Test
+    void argumentOfAWidget_thatReadsTheStatusOfAHandler_declaresTheStatus() {
+        var pending = new StatusRead(StatusOwner.handler("save"), StatusFacet.PENDING, AT);
+        var chart = new BoundElement("div", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), mount(null, pending), List.of(), null);
+        var printer = new JsComponent(new Imports(RuntimeFixture.MANIFEST, List.of(LINE)), Map.of(), Map.of());
+        var js = new JsWriter();
+
+        printer.function(js, component("app.Chart", List.of()), UnitName.of("k3f9a"), unit("app.Chart", chart));
+
+        assertEquals("""
+                const U_k3f9a = (u, p, s) => {
+                  const queue = u.queue();
+                  const status$save = queue.status("save");
+                  const e0 = u.el[0];
+                  u.mount(e0, _x0, () => [status$save.pending()]);
+                };
+                """, js.finish());
     }
 
     @Test
@@ -991,6 +1072,17 @@ public class JsComponentTest {
                   u.effect(() => text(e0, q$0().length));
                 };
                 """, js.finish());
+    }
+
+    private static WidgetMount mount(String widget, Expression... arguments) {
+        return new WidgetMount(LINE, List.of(arguments), widget, AT);
+    }
+
+    private static ComponentBlueprint withWidget(String name, String widget) {
+        var simpleName = name.substring(name.lastIndexOf('.') + 1);
+
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", false, null, null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(LINE), List.of(widget),
+                new ElementNode("p", TagKind.NORMAL, List.of(), List.of(), List.of(), null, List.of(), AT));
     }
 
     private static LocalBinding local(String name, TypeRef type, Expression value) {

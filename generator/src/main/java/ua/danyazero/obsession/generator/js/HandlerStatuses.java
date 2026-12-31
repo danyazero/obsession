@@ -37,6 +37,7 @@ final class HandlerStatuses {
                 element.attributes().forEach(it -> expression(it, names));
                 element.styles().forEach(it -> expression(it, names));
                 element.events().forEach(it -> expression(it, names));
+                expression(element.mount(), names);
                 expression(element.text(), names);
                 element.children().forEach(it -> node(it, names));
             }

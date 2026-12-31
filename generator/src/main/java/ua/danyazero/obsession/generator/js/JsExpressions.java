@@ -93,7 +93,7 @@ public class JsExpressions {
             case ArithmeticResult result -> arithmeticResult(js, result);
             case MemberExpression member -> member(js, member);
             case RecordValue record -> record(js, record);
-            case ListValue list -> listValue(js, list);
+            case ListValue list -> array(js, list.items());
             case RecordPatch patch -> recordPatch(js, patch);
             case RefRead read -> refRead(js, read);
             case ItemPlace place -> value(js, place.read());
@@ -104,6 +104,11 @@ public class JsExpressions {
             case CallbackReference reference -> nonNull(js, new NonNull(reference.callback()));
             case StandardCall call -> standardCall(js, call);
             case JsCall call -> {
+                call(js, call);
+                js.write(" ?? null");
+            }
+            case WidgetRead read -> js.write(JsNames.widget(read.widget()) + ".get()");
+            case WidgetCall call -> {
                 call(js, call);
                 js.write(" ?? null");
             }
@@ -123,9 +128,6 @@ public class JsExpressions {
             case StatusExpression status -> status(js, status);
             case QueryData data -> js.write(JsNames.query(data.query()) + ".data()");
             case QueryRefetch refetch -> js.write(JsNames.query(refetch.query()) + ".refetch()");
-
-            case WidgetRead it -> throw new IllegalArgumentException("The JavaScript printer does not print a widget: " + it);
-            case WidgetCall it -> throw new IllegalArgumentException("The JavaScript printer does not print a widget: " + it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -241,11 +243,11 @@ public class JsExpressions {
         return runtime(RuntimeName.ITEM_PLACE) + "(" + arguments + ")";
     }
 
-    private void listValue(JsWriter js, ListValue list) {
+    void array(JsWriter js, List<Expression> items) {
         js.write("[");
-        for (int i = 0; i < list.items().size(); i++) {
+        for (int i = 0; i < items.size(); i++) {
             if (i > 0) js.write(", ");
-            value(js, list.items().get(i));
+            value(js, items.get(i));
         }
         js.write("]");
     }
@@ -579,12 +581,18 @@ public class JsExpressions {
         arguments(js, call.arguments());
     }
 
+    void call(JsWriter js, WidgetCall call) {
+        value(js, call.widget());
+        js.write("." + call.method());
+        arguments(js, call.arguments());
+    }
+
     private void nonNull(JsWriter js, NonNull check) {
         js.write(runtime(RuntimeName.NON_NULL) + "(");
-        if (argument(check.value()) instanceof JsCall call) {
-            call(js, call);
-        } else {
-            value(js, argument(check.value()));
+        switch (argument(check.value())) {
+            case JsCall call -> call(js, call);
+            case WidgetCall call -> call(js, call);
+            case Expression value -> value(js, value);
         }
         js.write(")");
     }
@@ -772,6 +780,7 @@ public class JsExpressions {
                     !isPrefix(step.operator()) && step.operand() instanceof VariableExpression variable && variable.kind() == VariableKind.LOCAL;
             case ArithmeticResult result -> result.type() != NumericType.INT || !isProduct(result.value());
             case JsCall ignored -> true;
+            case WidgetCall ignored -> true;
             case NumericCast cast -> switch (CastForm.of(cast)) {
                 case VALUE -> needsParentheses(cast.value());
                 case TO_INT, TO_LONG, TO_FLOAT -> false;

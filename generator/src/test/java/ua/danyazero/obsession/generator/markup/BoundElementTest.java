@@ -2,6 +2,7 @@ package ua.danyazero.obsession.generator.markup;
 
 import org.junit.jupiter.api.Test;
 import ua.danyazero.obsession.blueprint.AttributeKind;
+import ua.danyazero.obsession.blueprint.JsExport;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -68,6 +69,14 @@ public class BoundElementTest {
     @Test
     void events_haveNoOperation() {
         assertEquals(List.of(new Static("<button o:id=\"0\"></button>")), build(bound("button", 0, List.of(), List.of(), List.of(click()), null)));
+    }
+
+    @Test
+    void mountOfAWidget_hasNoOperation_andTheElementKeepsItsConstantChildren() {
+        var mount = new WidgetMount(new JsExport("acme/charts.js", "line"), List.of(COUNT), "chart", Position.NONE);
+        var element = new BoundElement("div", TagKind.NORMAL, new Address(0), List.of(), List.of(), List.of(), mount, List.of(text("Loading")), null);
+
+        assertEquals(List.of(new Static("<div o:id=\"0\">Loading</div>")), build(element));
     }
 
     @Test

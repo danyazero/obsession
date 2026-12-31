@@ -64,6 +64,7 @@ final class JsStatements {
             case ArithmeticResult result when result.value() instanceof UnaryExpression unary && JsExpressions.isStep(unary.operator()) ->
                     expressions.write(js, unary.operand().unchecked(), new ArithmeticResult(result.type(), JsExpressions.stepped(unary)));
             case JsCall call -> expressions.call(js, call);
+            case WidgetCall call -> expressions.call(js, call);
             default -> expressions.value(js, expression);
         }
         js.write(";");

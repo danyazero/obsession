@@ -28,6 +28,10 @@ public final class JsNames {
         return "query$" + requireJava(field);
     }
 
+    public static String widget(String field) {
+        return "widget$" + requireJava(field);
+    }
+
     public static String element(Address address) {
         return "e" + address.value();
     }

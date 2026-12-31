@@ -41,6 +41,15 @@ public class JsExpressionsTest {
             argumentSet("NaN", literal(Double.NaN, LiteralKind.DOUBLE), "NaN"),
             argumentSet("negative infinity", literal(Double.NEGATIVE_INFINITY, LiteralKind.DOUBLE), "-Infinity"),
             argumentSet("string", literal("Привіт \"x\"", LiteralKind.STRING), "\"Привіт \\\"x\\\"\""),
+            argumentSet("read of a widget", new WidgetRead("chart", AT), "widget$chart.get()"),
+            argumentSet("comparison of a widget with null",
+                    new BinaryExpression(new WidgetRead("chart", AT), BinaryOperator.NOT_EQUAL, literal(null, LiteralKind.NULL), AT), "widget$chart.get() !== null"),
+            argumentSet("call of a widget", widget("zoom", variable("count", VariableKind.STATE), literal(2, LiteralKind.INT)),
+                    "nonNull(widget$chart.get()).zoom($count(), 2) ?? null"),
+            argumentSet("call of a widget in an operand",
+                    new BinaryExpression(literal("a", LiteralKind.STRING), BinaryOperator.ADD, widget("title"), AT), "\"a\" + (nonNull(widget$chart.get()).title() ?? null)"),
+            argumentSet("field of the result of a widget", new MemberExpression("title", new NonNull(widget("point")), AT),
+                    "nonNull(nonNull(widget$chart.get()).point()).title"),
             argumentSet("shared constant", new SharedConstant("app.Forms", "EMAIL", AT), "u.constant(\"app.Forms#EMAIL\")"),
             argumentSet("field of a shared constant", new MemberExpression("title", new NonNull(new SharedConstant("app.Forms", "EMAIL", AT)), AT), "nonNull(u.constant(\"app.Forms#EMAIL\")).title"),
             argumentSet("steps over a shared constant", new ListQuery(new SharedConstant("app.Forms", "FIELDS", AT), List.of(ListStage.REVERSED), AT), "query(u.constant(\"app.Forms#FIELDS\"), [reversed])"),
@@ -348,8 +357,6 @@ public class JsExpressionsTest {
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
             argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), null, AT)),
             argumentSet("return", new ReturnStatement(AT)),
-            argumentSet("read of a widget", new WidgetRead("chart", AT)),
-            argumentSet("call of a widget", new WidgetCall(new WidgetRead("chart", AT), "zoom", List.of(), AT)),
             argumentSet("mount of a widget", new WidgetMount(new JsExport("acme/charts.js", "line"), List.of(), null, AT))
     );
 
@@ -363,6 +370,9 @@ public class JsExpressionsTest {
             argumentSet("assignment of state", assign(variable("count", VariableKind.STATE), literal(0, LiteralKind.INT)), "$count(0);"),
             argumentSet("assignment of a local", assign(variable("total", VariableKind.LOCAL), variable("count", VariableKind.STATE)), "total$ = $count();"),
             argumentSet("call of a function whose result is not used", client("draw", variable("points", VariableKind.STATE)), "_x0($points());"),
+            argumentSet("call of a widget whose result is not used", widget("zoom", literal(2, LiteralKind.INT)), "nonNull(widget$chart.get()).zoom(2);"),
+            argumentSet("assignment of the result of a widget", assign(variable("image", VariableKind.STATE), widget("imageUri")),
+                    "$image(nonNull(widget$chart.get()).imageUri() ?? null);"),
             argumentSet("function in an argument", client("draw", new HandlerExpression(null, List.of(variable("i", VariableKind.LOCAL)), new BlockExpression(List.of(), AT), AT), literal(1, LiteralKind.INT)), "_x0((i$) => {}, 1);"),
             argumentSet("assignment of the result of a function", assign(variable("error", VariableKind.STATE), client("read")), "$error(_x1() ?? null);"),
             argumentSet("increment of state", step(UnaryOperator.POSTFIX_INCREMENT, variable("count", VariableKind.STATE)), "$count($count() + 1);"),
@@ -658,6 +668,10 @@ public class JsExpressionsTest {
 
     private static ClientCall client(String name, Expression... arguments) {
         return new ClientCall(new JsExport("acme/charts.js", name), List.of(arguments), AT);
+    }
+
+    private static WidgetCall widget(String method, Expression... arguments) {
+        return new WidgetCall(new NonNull(new WidgetRead("chart", AT)), method, List.of(arguments), AT);
     }
 
     private static IsomorphicCall isomorphic(String name, Expression... arguments) {

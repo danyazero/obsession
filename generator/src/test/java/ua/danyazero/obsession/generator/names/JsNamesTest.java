@@ -12,6 +12,7 @@ public class JsNamesTest {
     void eachKindOfName_hasItsOwnMark() {
         assertEquals("$count", JsNames.state("count"));
         assertEquals("task$", JsNames.local("task"));
+        assertEquals("widget$chart", JsNames.widget("chart"));
         assertEquals("e3", JsNames.element(new Address(3)));
     }
 
