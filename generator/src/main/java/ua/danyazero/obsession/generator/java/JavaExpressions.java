@@ -43,6 +43,7 @@ public class JavaExpressions {
             case StandardCall call -> standardCall(call);
             case IsomorphicCall call -> isomorphicCall(call);
             case ListSize size -> listSize(size);
+            case ListSnapshot snapshot -> listSnapshot(snapshot);
             case ListQuery query -> listQuery(query);
             case ListSum sum -> listSum(sum);
             case RefRead read -> refRead(read);
@@ -255,6 +256,10 @@ public class JavaExpressions {
 
     private String listSize(ListSize size) {
         return print(size.list()) + ".size()";
+    }
+
+    private String listSnapshot(ListSnapshot snapshot) {
+        return print(snapshot.list()) + ".toList()";
     }
 
     private String listSum(ListSum sum) {

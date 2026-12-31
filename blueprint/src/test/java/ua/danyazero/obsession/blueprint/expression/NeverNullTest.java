@@ -42,6 +42,7 @@ class NeverNullTest {
             argumentSet("an int result", new ArithmeticResult(NumericType.INT, new BinaryExpression(NAME, BinaryOperator.ADD, NAME, AT)), true),
             argumentSet("a numeric cast", new NumericCast(NumericType.DOUBLE, NumericType.INT, NAME, AT), true),
             argumentSet("a state in parentheses", new ParenthesisExpression(NAME), false),
+            argumentSet("a list as a List", new ListSnapshot(NAME, AT), true),
             argumentSet("a checked value", new NonNull(NAME), true)
     );
 

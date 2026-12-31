@@ -75,6 +75,7 @@ public class ListLowering {
                     .orElse(Expression.ERROR);
             case SUM_OF_INT -> sum(invocation, source, NumericType.INT, scope);
             case SUM_OF_DOUBLE -> sum(invocation, source, NumericType.DOUBLE, scope);
+            case TO_LIST -> new ListSnapshot(source, position);
         };
     }
 

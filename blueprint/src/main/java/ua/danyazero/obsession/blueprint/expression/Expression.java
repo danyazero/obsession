@@ -7,7 +7,7 @@ import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
 
 public sealed interface Expression
-        permits ArithmeticResult, AssignmentExpression, Attribute, BinaryExpression, BlockExpression, CallbackCall, CallbackReference, ComponentReference, ConditionExpression, EachNode, ElementNode, EnumConstantExpression, ErrorExpression, EventAttribute, HandlerExpression, HeadNode, IfStatement, IntegralRemainder, ItemPlace, JavaDouble, JavaFloat, JsCall, LetExpression, StandardCall, ListChange, ListQuery, ListSize, ListSum, ListValue, LiteralExpression, LocalDeclaration, MemberExpression, NonNull, NumericCast, ParenthesisExpression, QueryExpression, RecordPatch, RecordValue, RefAction, RefRead, ReturnStatement, ServerRun, SharedConstant, SlotExpression, StatusExpression, StyleVariable, TextNode, TruncatingDivide, TryStatement, UnaryExpression, VariableExpression, WidgetCall, WidgetMount, WidgetRead {
+        permits ArithmeticResult, AssignmentExpression, Attribute, BinaryExpression, BlockExpression, CallbackCall, CallbackReference, ComponentReference, ConditionExpression, EachNode, ElementNode, EnumConstantExpression, ErrorExpression, EventAttribute, HandlerExpression, HeadNode, IfStatement, IntegralRemainder, ItemPlace, JavaDouble, JavaFloat, JsCall, LetExpression, StandardCall, ListChange, ListQuery, ListSize, ListSnapshot, ListSum, ListValue, LiteralExpression, LocalDeclaration, MemberExpression, NonNull, NumericCast, ParenthesisExpression, QueryExpression, RecordPatch, RecordValue, RefAction, RefRead, ReturnStatement, ServerRun, SharedConstant, SlotExpression, StatusExpression, StyleVariable, TextNode, TruncatingDivide, TryStatement, UnaryExpression, VariableExpression, WidgetCall, WidgetMount, WidgetRead {
 
     ErrorExpression ERROR = new ErrorExpression();
 
@@ -60,6 +60,7 @@ public sealed interface Expression
             case ListValue ignored -> true;
             case ListQuery ignored -> true;
             case ListSize ignored -> true;
+            case ListSnapshot ignored -> true;
             case ListSum ignored -> true;
             case RefRead ignored -> true;
             case ItemPlace place -> place.read().isNeverNull();

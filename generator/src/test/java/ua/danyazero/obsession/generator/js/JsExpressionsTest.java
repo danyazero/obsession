@@ -239,6 +239,9 @@ public class JsExpressionsTest {
             argumentSet("component of an item as a place", place(variable("task", VariableKind.LOOP_ITEM), "meta", "note"), "nonNull(task$.value().meta).note"),
 
             argumentSet("size", new ListSize(variable("tasks", VariableKind.STATE), AT), "$tasks().length"),
+            argumentSet("list state as a List", new ListSnapshot(new NonNull(variable("tasks", VariableKind.STATE)), AT), "nonNull($tasks())"),
+            argumentSet("list in a field of a state record as a List", new ListSnapshot(new NonNull(new MemberExpression("tasks", new NonNull(variable("project", VariableKind.STATE)), AT)), AT),
+                    "nonNull(nonNull($project()).tasks)"),
             argumentSet("size of a prop that can be null", new ListSize(new NonNull(variable("tasks", VariableKind.PROP)), AT), "nonNull(p.tasks).length"),
             argumentSet("size of a reactive prop that can be null", new ListSize(new NonNull(variable("tasks", VariableKind.REACTIVE_PROP)), AT), "nonNull(p.tasks()).length"),
             argumentSet("query of a prop that can be null", new ListQuery(new NonNull(variable("tasks", VariableKind.PROP)), List.of(ListStage.REVERSED), AT),

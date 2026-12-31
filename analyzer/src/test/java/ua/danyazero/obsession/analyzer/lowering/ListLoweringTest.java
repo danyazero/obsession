@@ -163,6 +163,16 @@ public class ListLoweringTest {
     }
 
     @Test
+    void toList_becomesASnapshotOfTheList_andDependsOnIt() throws Exception {
+        var snapshot = assertInstanceOf(ListSnapshot.class, lower("tasks.where(t -> t.data().equals(filter)).toList()"));
+
+        assertInstanceOf(NonNull.class, assertInstanceOf(ListQuery.class, snapshot.list()).root());
+        assertEquals(Set.of("state:tasks", "state:filter"), snapshot.reactiveRefs());
+        assertTrue(snapshot.isNeverNull());
+        verifyNoInteractions(diagnostics);
+    }
+
+    @Test
     void isEmpty_comparesTheSizeWithZero() throws Exception {
         var empty = assertInstanceOf(BinaryExpression.class, lower("tasks.isEmpty()"));
 

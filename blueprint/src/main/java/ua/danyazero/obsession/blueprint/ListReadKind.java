@@ -5,5 +5,6 @@ public enum ListReadKind {
     EMPTY,
     COUNT,
     SUM_OF_INT,
-    SUM_OF_DOUBLE
+    SUM_OF_DOUBLE,
+    TO_LIST
 }

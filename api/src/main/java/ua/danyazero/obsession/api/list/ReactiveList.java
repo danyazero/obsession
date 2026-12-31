@@ -61,5 +61,6 @@ public interface ReactiveList<T> extends Iterable<T> {
 
     ReactiveEach<T> each(Function<? super Ref<T>, ? extends Element> factory);
 
+    @ListReads(ListReadKind.TO_LIST)
     List<T> toList();
 }

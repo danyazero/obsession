@@ -98,6 +98,28 @@ public class JsServerHandlerTest {
     }
 
     @Test
+    void valueThatIsReadAsAList_isTakenBeforeItsStatement() {
+        var find = run("find", 0, 0, List.of(), List.of(), true);
+        var handler = handler(assign(STATS, new ListSnapshot(find, AT)));
+
+        assertEquals("""
+                onClick: async () => {
+                  let r$0;
+                  r$0 = await call(null, "k3f9a", [
+                    { action: "find", args: () => ({}) }
+                  ]);
+                  const v$0_0 = await run(r$0, 0);
+                  startBatch();
+                  try {
+                    $stats(v$0_0.value);
+                  } finally {
+                    endBatch();
+                  }
+                },
+                """, print(handler));
+    }
+
+    @Test
     void conditionThatJoinsTheRunBefore_takesItsResultFromTheSameCall() {
         var handler = handler(
                 run("save", 0, 0, List.of(), List.of(), false),

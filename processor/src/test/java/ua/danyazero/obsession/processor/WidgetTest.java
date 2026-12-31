@@ -164,6 +164,37 @@ public class WidgetTest {
     }
 
     @Test
+    void reactiveList_isGivenAsAListToTheLibrary_toTheServer_andToAState() {
+        var result = compile("""
+                @Page(path = "/")
+                public class Home implements ReactiveComponent {
+                    record Group(String name, ReactiveList<Point> points) { }
+                    @State ReactiveList<Point> sales = ReactiveList.of(new Point("May", 3));
+                    @State ReactiveList<Group> groups;
+                    @State List<Point> kept;
+                    public ReactiveView render() {
+                        return div(
+                                section(it -> it.mount(el -> Charts.line(el, sales.where(p -> p.value() > 1).toList()))),
+                                ul(groups.each(Group::name, group -> li(it -> it.mount(el -> Charts.line(el, group.get().points().toList()))))),
+                                new PieChart(sales.toList(), index -> kept = sales.toList()),
+                                button(it -> it.onClick((Reports reports) -> reports.save(sales.toList())), Text.of("Save")));
+                    }
+                }
+                interface Reports { void save(List<Point> points); }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertEquals(List.of(), result.warnings());
+        var bundle = bundleOf(result);
+        assertTrue(bundle.contains("u.mount(e0, _x1, () => [query(nonNull($sales()), [where((p$) => p$.value > 1)])]);"), bundle);
+        assertTrue(bundle.contains("u.mount(e0, _x1, () => [nonNull(group$.value().points)]);"), bundle);
+        assertTrue(bundle.contains("u.mount(e1, _x0, () => [\"PIE\", nonNull($sales()), (index1$) => {"), bundle);
+        assertTrue(bundle.contains("$kept(nonNull($sales()));"), bundle);
+        var actions = result.generatedSource("app.Home$$Actions").orElseThrow();
+        assertTrue(actions.contains("reports$.save(sales$.toList())"), actions);
+    }
+
+    @Test
     void dynamicChildOfAnElementWithAWidget_isAnError_atTheChild() {
         var result = compile("""
                 @Page(path = "/")

@@ -99,6 +99,7 @@ public class JsExpressions {
             case ItemPlace place -> value(js, place.read());
             case ListQuery query -> lists.query(js, query);
             case ListSize size -> lists.size(js, size);
+            case ListSnapshot snapshot -> value(js, snapshot.list());
             case ListSum sum -> lists.sum(js, sum);
             case CallbackCall call -> callbackCall(js, call);
             case CallbackReference reference -> nonNull(js, new NonNull(reference.callback()));

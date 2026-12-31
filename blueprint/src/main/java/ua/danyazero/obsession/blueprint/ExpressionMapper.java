@@ -42,6 +42,7 @@ public class ExpressionMapper {
             case RecordPatch it -> recordPatch(f, it);
             case ListQuery it -> listQuery(f, it);
             case ListSize it -> listSize(f, it);
+            case ListSnapshot it -> listSnapshot(f, it);
             case ListSum it -> listSum(f, it);
             case RecordValue it -> recordValue(f, it);
             case ListValue it -> listValue(f, it);
@@ -143,6 +144,10 @@ public class ExpressionMapper {
 
     private static ListSize listSize(Function<Expression, Expression> f, ListSize listSize) {
         return new ListSize(f.apply(listSize.list()), listSize.position());
+    }
+
+    private static ListSnapshot listSnapshot(Function<Expression, Expression> f, ListSnapshot snapshot) {
+        return new ListSnapshot(f.apply(snapshot.list()), snapshot.position());
     }
 
     private static ListQuery listQuery(Function<Expression, Expression> f, ListQuery listQuery) {

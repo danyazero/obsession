@@ -168,6 +168,11 @@ public class ExpressionMapperTest {
     }
 
     @Test
+    void listSnapshot_mapsItsList() {
+        assertEquals(new ListSnapshot(TWO, at(5)), ExpressionMapper.map(new ListSnapshot(ONE, at(5)), it -> it == ONE ? TWO : it));
+    }
+
+    @Test
     void listClear_mapsItsList() {
         assertEquals(new ListClear(TWO, at(5)), ExpressionMapper.map(new ListClear(ONE, at(5)), it -> it == ONE ? TWO : it));
     }

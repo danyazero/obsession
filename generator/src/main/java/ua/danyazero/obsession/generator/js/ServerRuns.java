@@ -101,6 +101,7 @@ final class ServerRuns {
                 }
             }
             case ListSize size -> collect(size.list(), parts, helpers);
+            case ListSnapshot snapshot -> collect(snapshot.list(), parts, helpers);
             case RefRead read -> collect(read.ref(), parts, helpers);
             case ItemPlace place -> collect(place.ref(), parts, helpers);
             case StandardCall call -> call.arguments().forEach(it -> collect(it, parts, helpers));
