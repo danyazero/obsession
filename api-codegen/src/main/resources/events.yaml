@@ -6,3 +6,23 @@
     html: "onkeyup"
     js: "keyup"
     delegated: true
+  - method: "onInput"
+    html: "oninput"
+    js: "input"
+    delegated: true
+  - method: "onChange"
+    html: "onchange"
+    js: "change"
+    delegated: true
+  - method: "onSubmit"
+    html: "onsubmit"
+    js: "submit"
+    delegated: true
+  - method: "onFocus"
+    html: "onfocus"
+    js: "focus"
+    delegated: false
+  - method: "onBlur"
+    html: "onblur"
+    js: "blur"
+    delegated: false

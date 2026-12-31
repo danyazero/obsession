@@ -860,4 +860,154 @@ public class ReactiveElements {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
+	@ElementFactory(value = "form", kind = TagKind.NORMAL)
+	public static ReactiveView form() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "form", kind = TagKind.NORMAL)
+	public static ReactiveView form(Consumer<ReactiveFormAttributes<HTMLFormElement>> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "form", kind = TagKind.NORMAL)
+	public static ReactiveView form(Consumer<ReactiveFormAttributes<HTMLFormElement>> attribute, ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "form", kind = TagKind.NORMAL)
+	public static ReactiveView form(ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "form", kind = TagKind.NORMAL)
+	public static <T extends ReactiveChild> ReactiveView form(Consumer<ReactiveFormAttributes<HTMLFormElement>> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "form", kind = TagKind.NORMAL)
+	public static <T extends ReactiveChild> ReactiveView form(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
+	public static ReactiveView fieldset() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
+	public static ReactiveView fieldset(Consumer<ReactiveFieldsetAttributes<HTMLElement>> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
+	public static ReactiveView fieldset(Consumer<ReactiveFieldsetAttributes<HTMLElement>> attribute, ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
+	public static ReactiveView fieldset(ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
+	public static <T extends ReactiveChild> ReactiveView fieldset(Consumer<ReactiveFieldsetAttributes<HTMLElement>> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
+	public static <T extends ReactiveChild> ReactiveView fieldset(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "legend", kind = TagKind.NORMAL)
+	public static ReactiveView legend() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "legend", kind = TagKind.NORMAL)
+	public static ReactiveView legend(Consumer<ReactiveAttributes<HTMLElement>> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "legend", kind = TagKind.NORMAL)
+	public static ReactiveView legend(Consumer<ReactiveAttributes<HTMLElement>> attribute, ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "legend", kind = TagKind.NORMAL)
+	public static ReactiveView legend(ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "legend", kind = TagKind.NORMAL)
+	public static <T extends ReactiveChild> ReactiveView legend(Consumer<ReactiveAttributes<HTMLElement>> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "legend", kind = TagKind.NORMAL)
+	public static <T extends ReactiveChild> ReactiveView legend(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "select", kind = TagKind.NORMAL)
+	public static ReactiveView select() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "select", kind = TagKind.NORMAL)
+	public static ReactiveView select(Consumer<ReactiveSelectAttributes<HTMLSelectElement>> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "select", kind = TagKind.NORMAL)
+	public static ReactiveView select(Consumer<ReactiveSelectAttributes<HTMLSelectElement>> attribute, ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "select", kind = TagKind.NORMAL)
+	public static ReactiveView select(ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "select", kind = TagKind.NORMAL)
+	public static <T extends ReactiveChild> ReactiveView select(Consumer<ReactiveSelectAttributes<HTMLSelectElement>> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "select", kind = TagKind.NORMAL)
+	public static <T extends ReactiveChild> ReactiveView select(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "option", kind = TagKind.NORMAL)
+	public static ReactiveView option() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "option", kind = TagKind.NORMAL)
+	public static ReactiveView option(Consumer<ReactiveOptionAttributes<HTMLElement>> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "option", kind = TagKind.NORMAL)
+	public static ReactiveView option(Consumer<ReactiveOptionAttributes<HTMLElement>> attribute, ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "option", kind = TagKind.NORMAL)
+	public static ReactiveView option(ReactiveChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "option", kind = TagKind.NORMAL)
+	public static <T extends ReactiveChild> ReactiveView option(Consumer<ReactiveOptionAttributes<HTMLElement>> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "option", kind = TagKind.NORMAL)
+	public static <T extends ReactiveChild> ReactiveView option(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
 }

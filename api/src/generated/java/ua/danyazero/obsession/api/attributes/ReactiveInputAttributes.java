@@ -61,4 +61,9 @@ public class ReactiveInputAttributes<T extends HTMLElement>
 		return self();
 	}
 
+	@AttributeDetails(value = "autocomplete", jsValue = "autocomplete")
+	public ReactiveInputAttributes<T> autocomplete(String autocomplete) {
+		return self();
+	}
+
 }

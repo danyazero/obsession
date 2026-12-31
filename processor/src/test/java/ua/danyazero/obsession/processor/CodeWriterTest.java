@@ -102,6 +102,41 @@ public class CodeWriterTest {
     }
 
     @Test
+    void form_getsItsElementsAndItsEvents() throws IOException {
+        var result = Compilation.run(processor, "import static ua.danyazero.obsession.api.elements.ReactiveElements.*;\n" + HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State String size = "m";
+                    @State String name = "";
+                    @State boolean gift;
+                    @State boolean active;
+                    @State boolean sent;
+                    public ReactiveView render() {
+                        return form(it -> it.noValidate(true).onSubmit(() -> sent = true),
+                                fieldset(it -> it.disabled(sent),
+                                        legend(Text.of("Order")),
+                                        input(it -> it.autocomplete("name").onInput(e -> name = e.target.value)
+                                                .onFocus(() -> active = true).onBlur(() -> active = false)),
+                                        input(it -> it.type("checkbox").checked(gift).onChange(e -> gift = e.target.checked)),
+                                        select(it -> it.name("size").onChange(e -> size = e.target.value),
+                                                option(it -> it.value("s").selected(size.equals("s")), Text.of("Small")),
+                                                option(it -> it.value("m").selected(size.equals("m")), Text.of("Medium")))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("booleanAttribute(\"selected\", self.size.equals(\"m\")"), renderer);
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("delegateEvents([\"change\", \"input\", \"submit\"]);"), bundle);
+        assertTrue(bundle.contains("$name(e$.target.value);"), bundle);
+        assertTrue(bundle.contains("$gift(e$.target.checked);"), bundle);
+        assertTrue(bundle.contains("$size(e$.target.value);"), bundle);
+        assertTrue(bundle.contains("\"selected\", (nonNull($size()) === \"m\")"), bundle);
+    }
+
+    @Test
     void page_getsItsRenderer_itsShell_andItsBundle() throws IOException {
         var result = Compilation.run(processor, HEADER + COUNTER);
 

@@ -56,6 +56,13 @@ public class EventsCodegenTest {
         assertTrue(events.stream().filter(it -> it.method().equals("onClick")).findFirst().orElseThrow().delegated());
     }
 
+    @Test
+    void eventThatDoesNotBubble_isNotDelegated() {
+        var direct = EventsReader.read().stream().filter(it -> !it.delegated()).map(EventsReader.Event::method).toList();
+
+        assertEquals(List.of("onFocus", "onBlur"), direct);
+    }
+
     private String generated(EventsReader.Event... events) {
         return EventsCodegen.generate(List.of(events), problems).render();
     }

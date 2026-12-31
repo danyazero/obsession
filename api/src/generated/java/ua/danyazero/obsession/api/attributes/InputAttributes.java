@@ -60,4 +60,9 @@ public class InputAttributes extends Attributes<InputAttributes> {
 		return self();
 	}
 
+	@AttributeDetails(value = "autocomplete", jsValue = "autocomplete")
+	public InputAttributes autocomplete(String autocomplete) {
+		return self();
+	}
+
 }

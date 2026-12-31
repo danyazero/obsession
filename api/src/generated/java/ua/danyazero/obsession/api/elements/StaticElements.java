@@ -860,4 +860,154 @@ public class StaticElements {
 		throw new AssertException("Element factories are compiled, never executed");
 	}
 
+	@ElementFactory(value = "form", kind = TagKind.NORMAL)
+	public static StaticView form() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "form", kind = TagKind.NORMAL)
+	public static StaticView form(Consumer<FormAttributes> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "form", kind = TagKind.NORMAL)
+	public static StaticView form(Consumer<FormAttributes> attribute, StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "form", kind = TagKind.NORMAL)
+	public static StaticView form(StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "form", kind = TagKind.NORMAL)
+	public static <T extends StaticChild> StaticView form(Consumer<FormAttributes> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "form", kind = TagKind.NORMAL)
+	public static <T extends StaticChild> StaticView form(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
+	public static StaticView fieldset() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
+	public static StaticView fieldset(Consumer<FieldsetAttributes> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
+	public static StaticView fieldset(Consumer<FieldsetAttributes> attribute, StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
+	public static StaticView fieldset(StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
+	public static <T extends StaticChild> StaticView fieldset(Consumer<FieldsetAttributes> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "fieldset", kind = TagKind.NORMAL)
+	public static <T extends StaticChild> StaticView fieldset(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "legend", kind = TagKind.NORMAL)
+	public static StaticView legend() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "legend", kind = TagKind.NORMAL)
+	public static StaticView legend(Consumer<StaticAttributes> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "legend", kind = TagKind.NORMAL)
+	public static StaticView legend(Consumer<StaticAttributes> attribute, StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "legend", kind = TagKind.NORMAL)
+	public static StaticView legend(StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "legend", kind = TagKind.NORMAL)
+	public static <T extends StaticChild> StaticView legend(Consumer<StaticAttributes> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "legend", kind = TagKind.NORMAL)
+	public static <T extends StaticChild> StaticView legend(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "select", kind = TagKind.NORMAL)
+	public static StaticView select() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "select", kind = TagKind.NORMAL)
+	public static StaticView select(Consumer<SelectAttributes> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "select", kind = TagKind.NORMAL)
+	public static StaticView select(Consumer<SelectAttributes> attribute, StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "select", kind = TagKind.NORMAL)
+	public static StaticView select(StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "select", kind = TagKind.NORMAL)
+	public static <T extends StaticChild> StaticView select(Consumer<SelectAttributes> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "select", kind = TagKind.NORMAL)
+	public static <T extends StaticChild> StaticView select(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "option", kind = TagKind.NORMAL)
+	public static StaticView option() {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "option", kind = TagKind.NORMAL)
+	public static StaticView option(Consumer<OptionAttributes> attribute) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "option", kind = TagKind.NORMAL)
+	public static StaticView option(Consumer<OptionAttributes> attribute, StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "option", kind = TagKind.NORMAL)
+	public static StaticView option(StaticChild... children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "option", kind = TagKind.NORMAL)
+	public static <T extends StaticChild> StaticView option(Consumer<OptionAttributes> attribute, List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
+	@ElementFactory(value = "option", kind = TagKind.NORMAL)
+	public static <T extends StaticChild> StaticView option(List<T> children) {
+		throw new AssertException("Element factories are compiled, never executed");
+	}
+
 }

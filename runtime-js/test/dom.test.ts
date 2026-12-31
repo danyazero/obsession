@@ -66,6 +66,29 @@ describe("events", () => {
         expect(handler).toHaveBeenCalledOnce();
     });
 
+    test("keeps the page when a form has a handler of submit", () => {
+        const form = element<HTMLFormElement>(`<form></form>`);
+        const handler = vi.fn();
+        delegateEvents(["submit"]);
+
+        listen(form, "submit", handler, true);
+        const submit = new Event("submit", { bubbles: true, cancelable: true });
+        form.dispatchEvent(submit);
+
+        expect(handler).toHaveBeenCalledOnce();
+        expect(submit.defaultPrevented).toBe(true);
+    });
+
+    test("keeps the default action of another event", () => {
+        const input = element<HTMLInputElement>(`<input type="checkbox">`);
+        delegateEvents(["click"]);
+
+        listen(input, "click", () => {}, true);
+        input.click();
+
+        expect(input.checked).toBe(true);
+    });
+
     test("removes the handlers of a scope when the scope stops", () => {
         const div = element<HTMLDivElement>(`<div><input></div>`);
         const click = vi.fn();

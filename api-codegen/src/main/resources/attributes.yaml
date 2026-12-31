@@ -50,12 +50,12 @@
   html: "name"
   js: "name"
   type: "String"
-  on: ["Input", "Button", "Meta"]
+  on: ["Input", "Button", "Meta", "Form", "Fieldset", "Select"]
 - method: "value"
   html: "value"
   js: "value"
   type: "String"
-  on: ["Input", "Button"]
+  on: ["Input", "Button", "Option"]
 - method: "checked"
   html: "checked"
   js: "checked"
@@ -67,7 +67,7 @@
   js: "required"
   type: "boolean"
   kind: "BOOLEAN"
-  on: ["Input"]
+  on: ["Input", "Select"]
 - method: "contentEditable"
   html: "contenteditable"
   js: "contentEditable"
@@ -188,3 +188,36 @@
   js: "httpEquiv"
   type: "String"
   on: ["Meta"]
+- method: "selected"
+  html: "selected"
+  js: "selected"
+  type: "boolean"
+  kind: "BOOLEAN"
+  on: ["Option"]
+- method: "label"
+  html: "label"
+  js: "label"
+  type: "String"
+  on: ["Option"]
+- method: "action"
+  html: "action"
+  js: "action"
+  type: "String"
+  kind: "URL"
+  on: ["Form"]
+- method: "method"
+  html: "method"
+  js: "method"
+  type: "String"
+  on: ["Form"]
+- method: "noValidate"
+  html: "novalidate"
+  js: "noValidate"
+  type: "boolean"
+  kind: "BOOLEAN"
+  on: ["Form"]
+- method: "autocomplete"
+  html: "autocomplete"
+  js: "autocomplete"
+  type: "String"
+  on: ["Form", "Input", "Select"]
