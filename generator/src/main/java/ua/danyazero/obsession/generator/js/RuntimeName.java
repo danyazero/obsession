@@ -17,6 +17,8 @@ public enum RuntimeName {
     PARSE_SHORT("parseShort"),
     PARSE_INT("parseInt"),
     PARSE_LONG("parseLong"),
+    PARSE_FLOAT("parseFloat"),
+    PARSE_DOUBLE("parseDouble"),
     SUBSTRING("substring"),
     TRIM("trim"),
     STRIP("strip"),

@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { JavaException, caught } from "../src/errors.ts";
-import { parseByte, parseInt, parseLong, parseShort } from "../src/parse.ts";
+import { parseByte, parseDouble, parseFloat, parseInt, parseLong, parseShort } from "../src/parse.ts";
 
 type Whole = {
     name: string; text: string;
     asByte: number | null; asShort: number | null; asInt: number | null; asLong: number | null;
 };
+
+type Floating = { name: string; text: string; asDouble: string | null; asFloat: string | null };
 
 function fixture<T>(file: string): T[] {
     const url = new URL(`../../generator/src/test/resources/conformance/${file}`, import.meta.url);
@@ -51,5 +53,17 @@ describe("a whole number from a text", () => {
 
     test("the exception is also an IllegalArgumentException", () => {
         expect(caught(thrownBy(() => parseInt("a")), ["java.lang.IllegalArgumentException"])).toBe(true);
+    });
+});
+
+describe("a floating number from a text", () => {
+    test.each(fixture<Floating>("parse-floating.json"))("$name", ({ text, asDouble, asFloat }) => {
+        expectParsed(asDouble === null ? null : Number(asDouble), () => parseDouble(text));
+        expectParsed(asFloat === null ? null : Math.fround(Number(asFloat)), () => parseFloat(text));
+    });
+
+    test("the message is the message of Java", () => {
+        expect(thrownBy(() => parseDouble("1,5")).message).toBe('For input string: "1,5"');
+        expect(thrownBy(() => parseFloat(" ")).message).toBe("empty String");
     });
 });

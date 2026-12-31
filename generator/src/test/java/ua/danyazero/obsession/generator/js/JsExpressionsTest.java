@@ -224,6 +224,8 @@ public class JsExpressionsTest {
             argumentSet("an int from a text", standard(StandardFunction.INTEGER_PARSE_INT, variable("name", VariableKind.STATE)), "parseInt($name())"),
             argumentSet("an Integer from a text", standard(StandardFunction.INTEGER_VALUE_OF, variable("name", VariableKind.STATE)), "parseInt($name())"),
             argumentSet("a long from a text", standard(StandardFunction.LONG_PARSE_LONG, variable("name", VariableKind.STATE)), "parseLong($name())"),
+            argumentSet("a double from a text", standard(StandardFunction.DOUBLE_PARSE_DOUBLE, new NonNull(variable("name", VariableKind.STATE))), "parseDouble(nonNull($name()))"),
+            argumentSet("a Float from a text", standard(StandardFunction.FLOAT_VALUE_OF, new NonNull(variable("name", VariableKind.STATE))), "parseFloat(nonNull($name()))"),
             argumentSet("name of an enum", standard(StandardFunction.ENUM_NAME, variable("mood", VariableKind.STATE)), "$mood()"),
             argumentSet("member", new MemberExpression("title", variable("task", VariableKind.LOOP_ITEM), AT), "task$.title"),
             argumentSet("member of a condition",

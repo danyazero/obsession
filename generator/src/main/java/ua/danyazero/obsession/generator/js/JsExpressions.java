@@ -548,6 +548,8 @@ public class JsExpressions {
             case SHORT_PARSE_SHORT, SHORT_VALUE_OF -> helper(js, RuntimeName.PARSE_SHORT, arguments);
             case INTEGER_PARSE_INT, INTEGER_VALUE_OF -> helper(js, RuntimeName.PARSE_INT, arguments);
             case LONG_PARSE_LONG, LONG_VALUE_OF -> helper(js, RuntimeName.PARSE_LONG, arguments);
+            case FLOAT_PARSE_FLOAT, FLOAT_VALUE_OF -> helper(js, RuntimeName.PARSE_FLOAT, arguments);
+            case DOUBLE_PARSE_DOUBLE, DOUBLE_VALUE_OF -> helper(js, RuntimeName.PARSE_DOUBLE, arguments);
             case STRING_EQUALS, INTEGER_EQUALS, LONG_EQUALS, BOOLEAN_EQUALS, ENUM_EQUALS -> {
                 js.write("(");
                 operand(js, arguments.getFirst().parenthesized());

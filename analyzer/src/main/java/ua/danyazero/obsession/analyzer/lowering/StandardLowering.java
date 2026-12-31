@@ -36,7 +36,9 @@ class StandardLowering {
             .collect(Collectors.toUnmodifiableMap(StandardLowering::methodOf, Function.identity()));
 
     private static final Set<StandardFunction> NON_NULL_ARGUMENT = EnumSet.of(
-            StandardFunction.STRING_CONTAINS, StandardFunction.STRING_STARTS_WITH, StandardFunction.STRING_ENDS_WITH);
+            StandardFunction.STRING_CONTAINS, StandardFunction.STRING_STARTS_WITH, StandardFunction.STRING_ENDS_WITH,
+            StandardFunction.FLOAT_PARSE_FLOAT, StandardFunction.FLOAT_VALUE_OF,
+            StandardFunction.DOUBLE_PARSE_DOUBLE, StandardFunction.DOUBLE_VALUE_OF);
 
     private final Javac javac;
     private final ValueLowering values;

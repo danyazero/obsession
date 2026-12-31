@@ -1037,6 +1037,10 @@ public class ValueLoweringTest {
             "Integer r = Integer.valueOf(s);      | INTEGER_VALUE_OF  | false",
             "long r = Long.parseLong(s);          | LONG_PARSE_LONG   | false",
             "Long r = Long.valueOf(s);            | LONG_VALUE_OF     | false",
+            "float r = Float.parseFloat(s);       | FLOAT_PARSE_FLOAT | true",
+            "Float r = Float.valueOf(s);          | FLOAT_VALUE_OF    | true",
+            "double r = Double.parseDouble(s);    | DOUBLE_PARSE_DOUBLE | true",
+            "Double r = Double.valueOf(s);        | DOUBLE_VALUE_OF   | true",
     })
     void parseOfAText_isAStandardCall_withoutAReceiver(String member, StandardFunction function, boolean isChecked) throws Exception {
         var diagnostics = mock(Diagnostics.class);
