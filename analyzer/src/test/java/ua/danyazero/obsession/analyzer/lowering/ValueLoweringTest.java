@@ -1028,6 +1028,30 @@ public class ValueLoweringTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
+            "byte r = Byte.parseByte(s);          | BYTE_PARSE_BYTE   | false",
+            "Byte r = Byte.valueOf(s);            | BYTE_VALUE_OF     | false",
+            "short r = Short.parseShort(s);       | SHORT_PARSE_SHORT | false",
+            "Short r = Short.valueOf(s);          | SHORT_VALUE_OF    | false",
+            "int r = Integer.parseInt(s);         | INTEGER_PARSE_INT | false",
+            "int r = java.lang.Integer.parseInt(s); | INTEGER_PARSE_INT | false",
+            "Integer r = Integer.valueOf(s);      | INTEGER_VALUE_OF  | false",
+            "long r = Long.parseLong(s);          | LONG_PARSE_LONG   | false",
+            "Long r = Long.valueOf(s);            | LONG_VALUE_OF     | false",
+    })
+    void parseOfAText_isAStandardCall_withoutAReceiver(String member, StandardFunction function, boolean isChecked) throws Exception {
+        var diagnostics = mock(Diagnostics.class);
+        var result = lower("class T { String s = \"1\"; " + member + " }", "r", diagnostics);
+
+        verifyNoInteractions(diagnostics);
+        var call = assertInstanceOf(StandardCall.class, result);
+        assertEquals(function, call.function());
+        assertEquals(1, call.arguments().size());
+        assertEquals(isChecked, call.arguments().getFirst() instanceof NonNull);
+        assertEquals("s", assertInstanceOf(VariableExpression.class, call.arguments().getFirst().unchecked()).name());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
             "int r = s.length();                   | true",
             "String r = i.name();                  | true",
             "int r = i.name().length();            | true",
@@ -1291,7 +1315,7 @@ public class ValueLoweringTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "int r = m.ordinal();               | ordinal()       | java.lang.Enum    | equals(Object), name()",
-            "int r = Integer.parseInt(\"1\");   | parseInt(String) | java.lang.Integer | equals(Object)",
+            "int r = Integer.parseInt(\"1\", 16); | parseInt(String, int) | java.lang.Integer | parseInt(String), valueOf(String), equals(Object)",
     })
     void otherMethodOfAWrapperOrAnEnum_reportsError_withTheSupportedMethods(String member, String signature, String owner,
                                                                                   String supported) throws Exception {

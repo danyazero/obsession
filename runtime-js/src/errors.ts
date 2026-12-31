@@ -33,6 +33,14 @@ export const STRING_INDEX_OUT_OF_BOUNDS = Object.freeze([
     "java.lang.Throwable",
 ]);
 
+export const NUMBER_FORMAT = Object.freeze([
+    "java.lang.NumberFormatException",
+    "java.lang.IllegalArgumentException",
+    "java.lang.RuntimeException",
+    "java.lang.Exception",
+    "java.lang.Throwable",
+]);
+
 export function nonNull<T>(value: T | null | undefined): T {
     if (value === null || value === undefined) throw new JavaException("The value is null", NULL_POINTER);
     return value;

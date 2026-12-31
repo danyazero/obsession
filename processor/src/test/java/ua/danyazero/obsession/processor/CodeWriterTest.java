@@ -54,6 +54,31 @@ public class CodeWriterTest {
     private final ObsessionProcessor processor = new ObsessionProcessor();
 
     @Test
+    void parseOfAText_isReadInTheBrowser_andItsExceptionIsCaught() throws IOException {
+        var result = Compilation.run(processor, HEADER + """
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State String text = "1";
+                    @State int count;
+                    void read() {
+                        try {
+                            count = Integer.parseInt(text);
+                        } catch (NumberFormatException e) {
+                            text = e.getMessage();
+                        }
+                    }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> read()), Text.of(count), Text.of(Integer.parseInt("7"))); }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+        assertTrue(result.generatedSource("Home$$Renderer").orElseThrow().contains("Integer.parseInt(\"7\")"));
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("$count(parseInt($text()));"), bundle);
+        assertTrue(bundle.contains("caught(e$, [\"java.lang.NumberFormatException\"])"), bundle);
+    }
+
+    @Test
     void page_getsItsRenderer_itsShell_andItsBundle() throws IOException {
         var result = Compilation.run(processor, HEADER + COUNTER);
 

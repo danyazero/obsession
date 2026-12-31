@@ -63,7 +63,9 @@ class StandardLowering {
 
         var receiver = scope.at(select).at(select.getExpression());
         var arguments = new ArrayList<Expression>();
-        arguments.add(nulls.checked(values.lower(select.getExpression(), scope.at(select)), receiver));
+        if (!function.isStatic()) {
+            arguments.add(nulls.checked(values.lower(select.getExpression(), scope.at(select)), receiver));
+        }
         for (int i = 0; i < invocation.getArguments().size(); i++) {
             var argument = invocation.getArguments().get(i);
             var value = values.lowerAssigned(argument, method.getParameters().get(i).asType(), scope);

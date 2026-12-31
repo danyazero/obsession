@@ -7,5 +7,6 @@ export { query, where, sortedBy, reversed, sumOfInt, sumOfDouble } from './query
 export { field, itemPlace, stateOwner } from './list-state.ts';
 export { caught, nonNull } from './errors.ts';
 export { formatDouble, formatFloat, intDivide, intRemainder, toInt, toLong } from './number.ts';
+export { parseByte, parseInt, parseLong, parseShort } from './parse.ts';
 export { equalsIgnoreCase, isBlank, strip, substring, trim } from './strings.ts';
 export { call, run } from "./call.ts";

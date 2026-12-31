@@ -222,6 +222,16 @@ public class JavaExpressions {
     }
 
     private String standardCall(StandardCall call) {
+        return call.function().isStatic() ? staticCall(call) : instanceCall(call);
+    }
+
+    private String staticCall(StandardCall call) {
+        return call.arguments().stream()
+                .map(this::print)
+                .collect(Collectors.joining(", ", java.type(call.function().owner().getName()) + "." + call.function().method() + "(", ")"));
+    }
+
+    private String instanceCall(StandardCall call) {
         var receiver = print(call.arguments().getFirst().parenthesized());
         var arguments = call.arguments().stream().skip(1).map(this::print).collect(Collectors.joining(", "));
 
@@ -241,6 +251,9 @@ public class JavaExpressions {
             case STRING_EQUALS, INTEGER_EQUALS, LONG_EQUALS, DOUBLE_EQUALS, BOOLEAN_EQUALS, ENUM_EQUALS ->
                     receiver + ".equals(" + arguments + ")";
             case ENUM_NAME -> receiver + ".name()";
+            case BYTE_PARSE_BYTE, BYTE_VALUE_OF, SHORT_PARSE_SHORT, SHORT_VALUE_OF,
+                 INTEGER_PARSE_INT, INTEGER_VALUE_OF, LONG_PARSE_LONG, LONG_VALUE_OF ->
+                    throw new IllegalArgumentException("A static method has no receiver, but the call is " + call);
         };
     }
 

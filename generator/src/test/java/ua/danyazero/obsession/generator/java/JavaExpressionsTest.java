@@ -101,6 +101,8 @@ public class JavaExpressionsTest {
             argumentSet("equals of a condition",
                     standard(StandardFunction.ENUM_EQUALS, new ConditionExpression(variable("open", VariableKind.STATE), variable("a", VariableKind.STATE), variable("b", VariableKind.STATE), AT), variable("c", VariableKind.STATE)),
                     "(self.open ? self.a : self.b).equals(self.c)"),
+            argumentSet("an int from a text", standard(StandardFunction.INTEGER_PARSE_INT, variable("name", VariableKind.STATE)), "Integer.parseInt(self.name)"),
+            argumentSet("a Long from a text", standard(StandardFunction.LONG_VALUE_OF, variable("name", VariableKind.STATE)), "Long.valueOf(self.name)"),
             argumentSet("name of an enum", standard(StandardFunction.ENUM_NAME, variable("mood", VariableKind.STATE)), "self.mood.name()"),
             argumentSet("member", new MemberExpression("title", variable("task", VariableKind.LOOP_ITEM), AT), "task$.title()"),
             argumentSet("member of a condition",

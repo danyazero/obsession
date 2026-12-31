@@ -544,6 +544,10 @@ public class JsExpressions {
             case STRING_STRIP -> helper(js, RuntimeName.STRIP, arguments);
             case STRING_IS_BLANK -> helper(js, RuntimeName.IS_BLANK, arguments);
             case STRING_EQUALS_IGNORE_CASE -> helper(js, RuntimeName.EQUALS_IGNORE_CASE, arguments);
+            case BYTE_PARSE_BYTE, BYTE_VALUE_OF -> helper(js, RuntimeName.PARSE_BYTE, arguments);
+            case SHORT_PARSE_SHORT, SHORT_VALUE_OF -> helper(js, RuntimeName.PARSE_SHORT, arguments);
+            case INTEGER_PARSE_INT, INTEGER_VALUE_OF -> helper(js, RuntimeName.PARSE_INT, arguments);
+            case LONG_PARSE_LONG, LONG_VALUE_OF -> helper(js, RuntimeName.PARSE_LONG, arguments);
             case STRING_EQUALS, INTEGER_EQUALS, LONG_EQUALS, BOOLEAN_EQUALS, ENUM_EQUALS -> {
                 js.write("(");
                 operand(js, arguments.getFirst().parenthesized());

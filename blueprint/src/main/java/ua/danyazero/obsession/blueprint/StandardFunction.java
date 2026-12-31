@@ -19,6 +19,14 @@ public enum StandardFunction {
     STRING_TO_LOWER_CASE(String.class, "toLowerCase"),
     STRING_EQUALS_IGNORE_CASE(String.class, "equalsIgnoreCase", String.class),
     STRING_EQUALS(String.class, "equals", Object.class),
+    BYTE_PARSE_BYTE(Byte.class, "parseByte", String.class),
+    BYTE_VALUE_OF(Byte.class, "valueOf", String.class),
+    SHORT_PARSE_SHORT(Short.class, "parseShort", String.class),
+    SHORT_VALUE_OF(Short.class, "valueOf", String.class),
+    INTEGER_PARSE_INT(Integer.class, "parseInt", String.class),
+    INTEGER_VALUE_OF(Integer.class, "valueOf", String.class),
+    LONG_PARSE_LONG(Long.class, "parseLong", String.class),
+    LONG_VALUE_OF(Long.class, "valueOf", String.class),
     INTEGER_EQUALS(Integer.class, "equals", Object.class),
     LONG_EQUALS(Long.class, "equals", Object.class),
     DOUBLE_EQUALS(Double.class, "equals", Object.class),
@@ -52,6 +60,10 @@ public enum StandardFunction {
 
     public List<Class<?>> parameters() {
         return parameters;
+    }
+
+    public boolean isStatic() {
+        return isStatic;
     }
 
     public int arity() {
