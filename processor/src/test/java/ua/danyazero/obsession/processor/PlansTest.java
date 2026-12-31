@@ -304,7 +304,7 @@ public class PlansTest {
     }
 
     @Test
-    void listWithARowComponentWithState_leavesTheReadsToTheComponent() {
+    void listWithARowComponentWithState_tracksAllThatTheComponentCanRead() {
         var result = Compilation.run(processor, HEADER + """
                 import ua.danyazero.obsession.api.list.*;
                 record TaskData(int id, String data) { }
@@ -330,7 +330,7 @@ public class PlansTest {
                 assertInstanceOf(ElementPlan.class, links.planOf("Home").roots().getFirst()).children().getFirst());
         var row = assertInstanceOf(BoundElement.class, links.planOf("Task").roots().getFirst());
 
-        assertEquals(Set.of(), list.itemReads());
+        assertEquals(Set.of("value", "position"), list.itemReads());
         assertEquals(Set.of("prop:task#position", "state:clicks"), row.text().reactiveRefs());
     }
 

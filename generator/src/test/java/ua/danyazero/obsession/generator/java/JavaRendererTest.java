@@ -434,10 +434,10 @@ public class JavaRendererTest {
 
         assertTrue(printed.contains("""
                         var items$0 = self.tasks;
-                        var index$0 = 0;
+                        var next$0 = 0;
                         for (Task task$ : items$0) {
+                            var index$0 = next$0++;
                             Card$$Renderer.render(new Card(ctx.ref(task$, index$0, items$0.size())), ctx, Boundary.key(keys$0.next(task$.id())));
-                            index$0++;
                         }
                 """), printed);
     }
@@ -453,12 +453,12 @@ public class JavaRendererTest {
                         ctx.push(C1);
                         var keys$0 = ctx.keys();
                         var items$0 = self.tasks;
-                        var index$0 = 0;
+                        var next$0 = 0;
                         for (Task task$ : items$0) {
+                            var index$0 = next$0++;
                             ctx.write(C2);
                             ctx.text((index$0 == 0) ? "first" : (index$0 == items$0.size() - 1) ? "last" : index$0);
                             ctx.write(C3);
-                            index$0++;
                         }
                         ctx.pop();
                         ctx.write(C1);

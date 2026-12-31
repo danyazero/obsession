@@ -165,21 +165,24 @@ public class JavaRenderer {
         var component = list.row().roots().getFirst() instanceof RowComponent row ? row : null;
         java.line("var " + keys + " = ctx.keys();");
         var index = "index$" + number;
+        var next = "next$" + number;
         var items = "items$" + number;
         if (list.tracksPosition() || component != null) {
             java.line("var " + items + " = " + source + ";");
-            java.line("var " + index + " = 0;");
+            java.line("var " + next + " = 0;");
             expressions.count(item, index, items);
             source = items;
         }
         java.open("for (" + java.type(list.itemType()) + " " + expressions.print(item) + " : " + source + ") {");
+        if (list.tracksPosition() || component != null) {
+            java.line("var " + index + " = " + next + "++;");
+        }
         var boundary = java.type(RUNTIME + "Boundary") + ".key(" + keys + ".next(" + expressions.print(key) + "))";
         if (component != null) {
             if (!list.row().locals().isEmpty()) {
                 throw new IllegalArgumentException("A row that is a component cannot declare local variables, but the row of " + list.row().owner() + " declares " + list.row().locals());
             }
-            var ref = "ctx.ref(" + expressions.print(item) + ", " + index + ", " + items + ".size())";
-            rowComponent(component, item, ref, boundary);
+            rowComponent(component, boundary);
         } else {
             java.line("ctx.open(" + boundary + ");");
             ops(list.row());
@@ -187,7 +190,6 @@ public class JavaRenderer {
         }
 
         if (list.tracksPosition() || component != null) {
-            java.line(index + "++;");
             expressions.stopCounting(item);
         }
         java.close("}");
@@ -232,10 +234,10 @@ public class JavaRenderer {
         java.line(renderer + ".render(new " + java.type(child.qualifiedName()) + "(" + arguments + "), ctx, " + java.type(RUNTIME + "Boundary") + ".id(" + child.id().value() + "));");
     }
 
-    private void rowComponent(RowComponent row, VariableExpression item, String ref, String boundary) {
+    private void rowComponent(RowComponent row, String boundary) {
         var renderer = java.type(ClassName.renderer(row.qualifiedName()).qualifiedName());
         var arguments = row.arguments().stream()
-                .map(it -> isItem(it, item) ? ref : argument(it))
+                .map(this::argument)
                 .collect(Collectors.joining(", "));
 
         java.line(renderer + ".render(new " + java.type(row.qualifiedName()) + "(" + arguments + "), ctx, " + boundary + ");");
@@ -244,7 +246,7 @@ public class JavaRenderer {
 
     private String argument(ArgumentPlan argument) {
         return switch (argument) {
-            case ValueArgument value -> expressions.print(value.value());
+            case ValueArgument value -> expressions.argument(value.value());
             case ViewArgument view -> "(" + java.type(view.type()) + ") " + viewOf(view);
         };
     }
@@ -296,12 +298,5 @@ public class JavaRenderer {
         return component.props().stream()
                 .filter(it -> !it.isCallback())
                 .toList();
-    }
-
-    private boolean isItem(ArgumentPlan argument, VariableExpression item) {
-        return argument instanceof ValueArgument value
-               && value.value() instanceof VariableExpression variable
-               && variable.kind() == VariableKind.LOOP_ITEM
-               && variable.name().equals(item.name());
     }
 }

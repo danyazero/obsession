@@ -115,6 +115,12 @@ public class JavaExpressions {
         };
     }
 
+    String argument(Expression value) {
+        return value instanceof VariableExpression item && item.kind() == VariableKind.LOOP_ITEM
+                ? "ctx.ref(" + variable(item) + ", " + counter(item).index() + ", " + counter(item).items() + ".size())"
+                : print(value);
+    }
+
     String checked(CallbackReference reference) {
         return java.type("java.util.Objects") + ".requireNonNull(" + print(reference.callback()) + ")";
     }

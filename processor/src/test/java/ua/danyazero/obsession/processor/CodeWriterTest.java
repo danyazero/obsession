@@ -1709,6 +1709,128 @@ public class CodeWriterTest {
     }
 
     @Test
+    void rowComponentThatGivesItsRefToAChild_givesTheChildARef() {
+        var result = Compilation.run(processor, HEADER + """
+                record TaskData(int id, String title) { }
+                class Badge implements ReactiveComponent {
+                    @State int clicks;
+                    Ref<TaskData> task;
+                    Badge(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() { return div(Text.of(task.get().title() + task.index() + clicks)); }
+                }
+                class Row implements ReactiveComponent {
+                    Ref<TaskData> task;
+                    Row(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() { return div(new Badge(task)); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    @State boolean open;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> new Row(task)));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("new Badge(ctx.ref(task$, index$0, items$0.size()))"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("(task$) => task$.id, undefined, true);"), bundle);
+    }
+
+    @Test
+    void refInsideARow_isARefForTheChild_alsoInACondition() {
+        var result = Compilation.run(processor, HEADER + """
+                record TaskData(int id, String title) { }
+                class Badge implements ReactiveComponent {
+                    @State int clicks;
+                    Ref<TaskData> task;
+                    Badge(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() { return div(Text.of(task.get().title() + task.index() + clicks)); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    @State boolean open;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> div(open ? new Badge(task) : null)));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("new Badge(ctx.ref(task$, index$0, items$0.size()))"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(bundle.contains("(task$) => task$.id, undefined, true);"), bundle);
+    }
+
+    @Test
+    void refOfAnOuterRow_isARefForTheChildOfAnInnerRow() {
+        var result = Compilation.run(processor, HEADER + """
+                record TaskData(int id, String title) { }
+                class Badge implements ReactiveComponent {
+                    @State int clicks;
+                    Ref<TaskData> task;
+                    Badge(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() { return div(Text.of(task.get().title() + task.index() + clicks)); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    @State boolean open;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> div(tasks.each(TaskData::id, inner -> div(new Badge(task), new Badge(inner))))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+
+        var renderer = result.generatedSource("Home$$Renderer").orElseThrow();
+        assertTrue(renderer.contains("new Badge(ctx.ref(task$, index$0, items$0.size()))"), renderer);
+
+        var bundle = result.resource(bundles(result).getFirst()).orElseThrow();
+        assertTrue(renderer.contains("new Badge(ctx.ref(inner$, index$1, items$1.size()))"), renderer);
+        assertTrue(bundle.contains("(task$) => task$.id, undefined, true);"), bundle);
+    }
+
+    @Test
+    void contentOfASlotInARow_canGiveTheRefToAChild_andReadThePosition() {
+        var result = Compilation.run(processor, HEADER + """
+                record TaskData(int id, String title) { }
+                class Badge implements ReactiveComponent {
+                    @State int clicks;
+                    Ref<TaskData> task;
+                    Badge(Ref<TaskData> task) { this.task = task; }
+                    public ReactiveView render() { return div(Text.of(task.get().title() + task.index() + clicks)); }
+                }
+                class Card implements ReactiveComponent {
+                    @State boolean shown;
+                    ReactiveChild body;
+                    Card(ReactiveChild body) { this.body = body; }
+                    public ReactiveView render() { return div(it -> it.onClick(() -> shown = !shown), shown ? body : null); }
+                }
+                @ua.danyazero.obsession.api.Page(path = "/")
+                class Home implements ReactiveComponent {
+                    @State ReactiveList<TaskData> tasks;
+                    @State boolean open;
+                    public ReactiveView render() {
+                        return div(tasks.each(TaskData::id, task -> div(new Card(div(new Badge(task), div(Text.of(task.index())))))));
+                    }
+                }
+                """);
+
+        assertEquals(List.of(), result.errors());
+    }
+
+    @Test
     void listWithARowComponentThatGetsASeed_givesTheSeedOnTheServer_andAFunctionOfTheItemInTheBrowser() {
         var result = Compilation.run(processor, HEADER + """
                 record TaskData(int id, String title) { }
