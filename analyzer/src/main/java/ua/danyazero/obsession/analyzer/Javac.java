@@ -109,6 +109,25 @@ public class Javac {
                 .toList();
     }
 
+    public List<ExecutableElement> objectMethodsOf(TypeElement type) {
+        return ElementFilter.methodsIn(elements.getAllMembers(type)).stream()
+                .filter(it -> it.getEnclosingElement().getKind() == ElementKind.INTERFACE)
+                .filter(it -> !it.getModifiers().contains(Modifier.STATIC) && !it.getModifiers().contains(Modifier.PRIVATE))
+                .toList();
+    }
+
+    public boolean isOverload(TypeElement type, ExecutableElement method, ExecutableElement other) {
+        if (!method.getSimpleName().equals(other.getSimpleName())) return false;
+        if (!(
+                memberTypeOf(type.asType(), method) instanceof ExecutableType signature
+                && memberTypeOf(type.asType(), other) instanceof ExecutableType otherSignature
+        )) {
+            return false;
+        }
+
+        return !types.isSubsignature(signature, otherSignature) && !types.isSubsignature(otherSignature, signature);
+    }
+
     public ExecutableElement methodOf(Scope scope) {
         if (elementOf(scope) instanceof ExecutableElement method) return method;
 

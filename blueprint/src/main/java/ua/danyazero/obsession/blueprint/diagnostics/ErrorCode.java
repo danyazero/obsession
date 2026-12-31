@@ -786,7 +786,30 @@ public enum ErrorCode {
     JS_WIDGET_CHILD(
             "The element has mount, so its content belongs to the widget, and the browser cannot change this child: %s. "
             + "Only constant children are possible here, for example the text \"Loading\". Put the child next to the "
-            + "element.");
+            + "element."),
+
+    JS_WIDGET_METHOD_PARAMETER(
+            "Parameter '%s' of the method '%s' of the widget '%s' has the type '%s', which cannot go to JavaScript. A "
+            + "parameter is a String, a primitive or its wrapper, an enum, a local date or time, an Instant, a record or "
+            + "a list of these types, or a functional interface whose parameters and result have these types, but not a "
+            + "handler of the server, such as ServerHandler."),
+
+    JS_WIDGET_METHOD_RESULT(
+            "Method '%s' of the widget '%s' has the result type '%s', which cannot come from JavaScript. A result is "
+            + "void, a String, a primitive or its wrapper, an enum, a local date or time, an Instant, or a record or a "
+            + "list of these types."),
+
+    JS_WIDGET_METHOD_RESERVED(
+            "The name '%s' is not possible for a method of the widget '%s'. The framework calls update and destroy of "
+            + "each widget. Give the method a different name in Java and in the JavaScript module."),
+
+    JS_WIDGET_METHOD_DEFAULT(
+            "Method '%s' of the widget '%s' is a default method. The widget is a JavaScript object, so it does not have "
+            + "the Java body. Remove the body and write the function in the JavaScript module, or make the method static."),
+
+    JS_WIDGET_METHOD_OVERLOADED(
+            "Widget '%s' has more than one method '%s'. The widget is a JavaScript object, which has one function for "
+            + "each name. Give each method a name of its own.");
 
 
     ErrorCode(String template) {

@@ -118,6 +118,14 @@ public class WidgetTest {
         assertTrue(result.errors().getFirst().contains("this child: Text.of(text)."), result.errors().getFirst());
     }
 
+    @Test
+    void wrongMethodOfAWidget_isAnError_withoutAPageThatUsesIt() {
+        var result = Compilation.run(new ObsessionProcessor(), IMPORTS + "interface Chart extends Widget { Object data(); }");
+
+        assertEquals(1, result.errors().size(), result.errors().toString());
+        assertTrue(result.errors().getFirst().startsWith("OBS-JS-WIDGET-METHOD-RESULT: Method 'data' of the widget 'Chart'"), result.errors().getFirst());
+    }
+
     private static Compilation compile(String home) {
         return Compilation.runAndCompile(new ObsessionProcessor(), Map.of(
                 "app/Point", POINT, "app/Charts", CHARTS, "app/PieChart", PIE_CHART, "app/Home", IMPORTS + home));

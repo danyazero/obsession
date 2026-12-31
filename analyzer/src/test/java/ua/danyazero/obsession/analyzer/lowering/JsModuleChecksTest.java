@@ -29,6 +29,7 @@ class JsModuleChecksTest {
             interface Label { String of(Point point); }
             interface Two { void a(); void b(); }
             interface Chart extends Widget { String imageUri(); }
+            interface Titled<V> { V title(); }
             class Gauge implements Widget { }
             """;
 
@@ -143,6 +144,46 @@ class JsModuleChecksTest {
         check("class T { @JsFunction static native void f(); }");
 
         verify(diagnostics).error(any(), eq(ErrorCode.JS_FUNCTION_WITHOUT_MODULE), eq("f"), eq("T"));
+        verifyNoMoreInteractions(diagnostics);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "interface T extends Widget { }",
+            "interface T extends Widget { String imageUri(); void zoom(double factor); List<Point> read(Kind kind, LocalDate day); }",
+            "interface T extends Widget { void onPick(IntConsumer index, Function<Point, String> text, Pick pick); }",
+            "interface T extends Chart { void reset(); String imageUri(); }",
+            "interface T extends Chart, Titled<String> { }",
+            "interface Named { String imageUri(); } interface T extends Chart, Named { }",
+            "interface T extends Widget { static Object of(Object value) { return value; } static void of() { } }",
+            "interface T { Object any(Object value); default void update() { } void a(int a); void a(String a); }",
+            "interface T extends Widget { Missing read(Missing value); }"
+    })
+    void correctInterfaceOfAWidget_hasNoErrors(String type) throws Exception {
+        check(type);
+
+        verifyNoMoreInteractions(diagnostics);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "interface T extends Widget { void f(int a, Object b); }          | JS_WIDGET_METHOD_PARAMETER  | b,f,T,java.lang.Object",
+            "interface T extends Widget { void f(HTMLElement el); }           | JS_WIDGET_METHOD_PARAMETER  | el,f,T,ua.danyazero.obsession.api.dom.HTMLElement",
+            "interface T extends Widget { void f(Two two); }                  | JS_WIDGET_METHOD_PARAMETER  | two,f,T,Two",
+            "interface T extends Widget { void f(ServerHandler<String> a); }  | JS_WIDGET_METHOD_PARAMETER  | a,f,T,ua.danyazero.obsession.api.action.ServerHandler<java.lang.String>",
+            "interface T extends Widget { Object f(); }                       | JS_WIDGET_METHOD_RESULT     | f,T,java.lang.Object",
+            "interface T extends Widget { Chart f(); }                        | JS_WIDGET_METHOD_RESULT     | f,T,Chart",
+            "interface T extends Chart, Titled<Object> { }                    | JS_WIDGET_METHOD_RESULT     | title,T,java.lang.Object",
+            "interface T extends Widget { void update(String a); }            | JS_WIDGET_METHOD_RESERVED   | update,T",
+            "interface T extends Widget { default void destroy() { } }        | JS_WIDGET_METHOD_RESERVED   | destroy,T",
+            "interface T extends Widget { default int f() { return 1; } }     | JS_WIDGET_METHOD_DEFAULT    | f,T",
+            "interface T extends Widget { void f(int a); void f(String a); void f(); } | JS_WIDGET_METHOD_OVERLOADED | T,f",
+            "interface T extends Chart { String imageUri(int size); }         | JS_WIDGET_METHOD_OVERLOADED | T,imageUri"
+    })
+    void interfaceOfAWidget_thatBreaksARule_isAnError(String type, ErrorCode code, String arguments) throws Exception {
+        check(type);
+
+        verify(diagnostics).error(any(), eq(code), eq((Object[]) arguments.split(",")));
         verifyNoMoreInteractions(diagnostics);
     }
 

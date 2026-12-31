@@ -16,12 +16,14 @@ import ua.danyazero.obsession.api.js.JsModule;
 import ua.danyazero.obsession.api.js.Side;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public final class JsModuleChecks {
 
     private static final Pattern PATH = Pattern.compile("[a-z0-9-]+/[A-Za-z0-9_-][A-Za-z0-9._-]*\\.js");
     private static final Pattern EXPORT = Pattern.compile("[\\p{javaUnicodeIdentifierStart}$_][\\p{javaUnicodeIdentifierPart}$]*");
+    private static final Set<String> RESERVED = Set.of("update", "destroy");
 
     private final Javac javac;
     private final CrossingValues crossing;
@@ -48,6 +50,10 @@ public final class JsModuleChecks {
                         method.getSimpleName().toString(), type.getQualifiedName().toString());
             }
             reportFunction(method, function);
+        }
+
+        if (javac.isWidget(type.asType())) {
+            reportWidget(type);
         }
     }
 
@@ -95,6 +101,45 @@ public final class JsModuleChecks {
         }
         if (!isWidget && !isResult(method.getReturnType())) {
             diagnostics.error(at, ErrorCode.JS_FUNCTION_RESULT, name, javac.printedName(method.getReturnType()));
+        }
+    }
+
+    private void reportWidget(TypeElement type) {
+        var methods = javac.objectMethodsOf(type);
+        for (var method : methods) {
+            reportWidgetMethod(type, method);
+        }
+
+        methods.stream()
+                .filter(it -> methods.stream().anyMatch(other -> javac.isOverload(type, it, other)))
+                .map(it -> it.getSimpleName().toString())
+                .distinct()
+                .forEach(it -> diagnostics.error(javac.pathOf(type), ErrorCode.JS_WIDGET_METHOD_OVERLOADED, type.getSimpleName().toString(), it));
+    }
+
+    private void reportWidgetMethod(TypeElement type, ExecutableElement method) {
+        var at = javac.pathOf(method.getEnclosingElement().equals(type) ? method : type);
+        var name = method.getSimpleName().toString();
+        var widget = type.getSimpleName().toString();
+        if (RESERVED.contains(name)) {
+            diagnostics.error(at, ErrorCode.JS_WIDGET_METHOD_RESERVED, name, widget);
+            return;
+        }
+        if (method.isDefault()) {
+            diagnostics.error(at, ErrorCode.JS_WIDGET_METHOD_DEFAULT, name, widget);
+            return;
+        }
+
+        var signature = (ExecutableType) javac.memberTypeOf(type.asType(), method);
+        for (int i = 0; i < method.getParameters().size(); i++) {
+            var parameter = signature.getParameterTypes().get(i);
+            if (!crossing.contains(parameter) && !isCallback(parameter)) {
+                diagnostics.error(at, ErrorCode.JS_WIDGET_METHOD_PARAMETER,
+                        method.getParameters().get(i).getSimpleName().toString(), name, widget, javac.printedName(parameter));
+            }
+        }
+        if (!isResult(signature.getReturnType())) {
+            diagnostics.error(at, ErrorCode.JS_WIDGET_METHOD_RESULT, name, widget, javac.printedName(signature.getReturnType()));
         }
     }
 

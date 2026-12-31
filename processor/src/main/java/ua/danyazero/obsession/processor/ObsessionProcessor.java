@@ -73,7 +73,7 @@ public final class ObsessionProcessor extends AbstractProcessor {
         var pages = new ArrayList<TypeElement>();
         var boundaries = new ArrayList<TypeElement>();
         for (var type : typesIn(roundEnv.getRootElements())) {
-            analyzer.checkFunctions(type);
+            analyzer.checkJavaScript(type);
             if (!(analyzer.isComponent(type) && lower(type))) continue;
 
             if (isPage(type)) {

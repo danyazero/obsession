@@ -33,7 +33,7 @@ public final class Analyzer {
 	           && (lowerings.components().isComponent(type) || lowerings.components().isHeadComponent(type));
 	}
 
-	public void checkFunctions(TypeElement type) {
+	public void checkJavaScript(TypeElement type) {
 	    modules.report(type);
 	}
 
