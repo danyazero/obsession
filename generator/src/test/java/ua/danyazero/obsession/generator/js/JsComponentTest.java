@@ -863,7 +863,7 @@ public class JsComponentTest {
     void initOfAComponentWithSharedConstants_readsThemFromTheUnit() {
         var limits = new SharedConstant("app.Forms", "LIMITS", AT);
         var component = new ComponentBlueprint("app.Counter", "Counter", "Counter.java", true, null, null,
-                List.of(new StateField("limits", TypeRef.declared("app", "Limits"), limits)), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(limits), List.of(), null);
+                List.of(new StateField("limits", TypeRef.declared("app", "Limits"), limits)), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(limits), List.of(), List.of(), null);
         var unit = unit("app.Counter", bound(List.of(), List.of(), string("Add")));
         var js = new JsWriter();
 
@@ -898,10 +898,10 @@ public class JsComponentTest {
                 new ListStage.SortedBy("title")), AT);
         var count = new ListSize(variable("open", VariableKind.DERIVED), AT);
         var task = variable("task", VariableKind.LOOP_ITEM);
-        var row = new ElementNode("li", TagKind.NORMAL, List.of(), List.of(), List.of(),
+        var row = new ElementNode("li", TagKind.NORMAL, List.of(), List.of(), List.of(), null,
                 List.of(new TextNode(new MemberExpression("title", new RefRead(task, RefFacet.VALUE, AT), AT), AT)), AT);
         var view = new LetExpression(List.of(local("open", TASKS, open), local("count", new TypeRef.Primitive(PrimitiveKind.INT), count)),
-                new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(
+                new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), null, List.of(
                         new TextNode(binary(variable("count", VariableKind.DERIVED), BinaryOperator.ADD, string(" open")), AT),
                         new EachNode(variable("open", VariableKind.DERIVED), task, TypeRef.declared("app", "Task"), row, new ListKey.Field("id"), AT)), AT), AT);
         var js = new JsWriter();
@@ -1020,7 +1020,7 @@ public class JsComponentTest {
 
     private static ComponentBlueprint component(String name, List<StateField> state, List<PropField> props, List<QueryField> queries) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, props, List.of(), List.of(), queries, List.of(), List.of(), List.of(), new ElementNode("p", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(), AT));
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), null, null, state, props, List.of(), List.of(), queries, List.of(), List.of(), List.of(), List.of(), new ElementNode("p", TagKind.NORMAL, List.of(), List.of(), List.of(), null, List.of(), AT));
     }
 
     private static UnitPlan unit(String owner, PlanNode root) {

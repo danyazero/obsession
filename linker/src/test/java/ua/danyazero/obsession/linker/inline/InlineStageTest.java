@@ -9,6 +9,7 @@ import ua.danyazero.obsession.blueprint.PropField;
 import ua.danyazero.obsession.blueprint.ComponentUnit;
 import ua.danyazero.obsession.blueprint.ComponentBlueprint;
 import ua.danyazero.obsession.blueprint.BinaryOperator;
+import ua.danyazero.obsession.blueprint.JsExport;
 import ua.danyazero.obsession.blueprint.ListKey;
 import ua.danyazero.obsession.blueprint.ListStage;
 import ua.danyazero.obsession.blueprint.NumericType;
@@ -522,9 +523,25 @@ public class InlineStageTest {
         assertEquals(div(expected), inlined.viewOf("app.Home"));
     }
 
+    @Test
+    void mountOfAPlacedComponent_isKept_withTheValuesThatTheParentPassed() {
+        var inlined = inline("app.Home",
+                component("app.Home", ref("app.Chart", 5, arg("points", TITLE))),
+                withView("app.Chart", mounted(prop("points"))));
+
+        assertEquals(div(mounted(TITLE)), inlined.viewOf("app.Home"));
+        assertEquals(List.of(), diagnostics.problems());
+    }
+
+    private static ElementNode mounted(Expression argument) {
+        var mount = new WidgetMount(new JsExport("acme/charts.js", "line"), List.of(argument), null, at(2));
+
+        return new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), mount, List.of(), at(1));
+    }
+
     private static ComponentUnit withProp(String name, PropField prop, Expression... children) {
         return new ComponentUnit(new ComponentBlueprint(name, name, "Half.java", false, null, null,
-                List.of(), List.of(prop), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), div(children)));
+                List.of(), List.of(prop), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), div(children)));
     }
 
     @Test

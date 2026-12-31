@@ -110,6 +110,25 @@ class BlueprintCodecTest {
     }
 
     @Test
+    void mount_isWrittenInItsElement_withTheFunctionAndTheNameOfTheReference() {
+        var mount = new WidgetMount(new JsExport("acme/charts.js", "line"), List.of(), "chart", Position.NONE);
+        var element = new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), mount, List.of(), Position.NONE);
+
+        var json = BlueprintCodec.dump(Samples.unitWith(element));
+
+        assertTrue(json.contains("\"styles\":[],\"mount\":{\"t\":\"mount\",\"function\":{\"module\":\"acme/charts.js\",\"name\":\"line\"},"
+                + "\"arguments\":[],\"widget\":\"chart\""), json);
+    }
+
+    @Test
+    void callOfAWidget_isWrittenWithItsReceiver() {
+        var json = BlueprintCodec.dump(Samples.unitWith(new WidgetCall(new WidgetRead("chart", Position.NONE), "imageUri", List.of(), Position.NONE)));
+
+        assertTrue(json.contains("\"view\":{\"t\":\"wcall\",\"widget\":{\"t\":\"widget\",\"widget\":\"chart\""), json);
+        assertTrue(json.contains("\"method\":\"imageUri\",\"arguments\":[]"), json);
+    }
+
+    @Test
     void constructorTargets_areWrittenWithTheirKind() {
         var json = good();
 
@@ -278,15 +297,17 @@ class BlueprintCodecTest {
                 List.of(new CssRule("c1", RuleScope.PLAIN, "color", "red", 1)),
                 List.of(new SharedConstant("app.Forms", "EMAIL", position)),
                 List.of(new JsExport("acme/forms.js", "valid")),
+                List.of("chart"),
                 new TextNode(new LiteralExpression("hi", LiteralKind.STRING, position), position)));
 
         var expected = """
-                {"format":56,"version":"%s","unit":{"t":"component","blueprint":{\
+                {"format":57,"version":"%s","unit":{"t":"component","blueprint":{\
                 "qualifiedName":"app.Hello","simpleName":"Hello","sourceFile":"Hello.java","isReactive":false,"page":null,\
                 "head":null,"state":[],"props":[],"constructors":[],"loaders":[{"name":"load","dependencies":["app.TaskService"]}],"queries":[],\
                 "rules":[{"className":"c1","scope":{"t":"plain"},"property":"color","value":"red","coverage":1}],\
                 "constants":[{"t":"const","owner":"app.Forms","field":"EMAIL","position":{"line":3,"column":7}}],\
                 "functions":[{"module":"acme/forms.js","name":"valid"}],\
+                "widgets":["chart"],\
                 "view":{"t":"text","value":{"t":"lit","value":"hi","kind":"STRING","position":{"line":3,"column":7}},\
                 "position":{"line":3,"column":7}}}}}
                 """.formatted(Framework.VERSION);
@@ -299,7 +320,7 @@ class BlueprintCodecTest {
         var was = Samples.counter().blueprint();
         var head = new HeadNode(List.of(Samples.element()), Samples.AT);
         var unit = new ComponentUnit(new ComponentBlueprint(was.qualifiedName(), was.simpleName(), was.sourceFile(),
-                was.isReactive(), was.page(), head, was.state(), was.props(), was.constructors(), was.loaders(), was.queries(), was.rules(), was.constants(), was.functions(),
+                was.isReactive(), was.page(), head, was.state(), was.props(), was.constructors(), was.loaders(), was.queries(), was.rules(), was.constants(), was.functions(), was.widgets(),
                 was.view()));
 
         assertEquals(unit, roundTrip(unit));

@@ -124,12 +124,16 @@ public class JsExpressions {
             case QueryData data -> js.write(JsNames.query(data.query()) + ".data()");
             case QueryRefetch refetch -> js.write(JsNames.query(refetch.query()) + ".refetch()");
 
+            case WidgetRead it -> throw new IllegalArgumentException("The JavaScript printer does not print a widget: " + it);
+            case WidgetCall it -> throw new IllegalArgumentException("The JavaScript printer does not print a widget: " + it);
+
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
             case HeadNode it -> throw markup(it);
             case Attribute it -> throw markup(it);
             case StyleVariable it -> throw markup(it);
             case EventAttribute it -> throw markup(it);
+            case WidgetMount it -> throw markup(it);
             case EachNode it -> throw markup(it);
             case LetExpression it -> throw markup(it);
             case ComponentReference it -> throw markup(it);

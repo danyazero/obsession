@@ -215,7 +215,7 @@ public class JavaPageShellTest {
         var head = new HeadNode(List.of(element("title", TagKind.NORMAL, List.of(), new TextNode(new QueryData("title", Position.NONE), Position.NONE))), Position.NONE);
         var query = new QueryField("title", TypeRef.declared("java.lang", "String"), "title$k3f9a", List.of("app.service.ProductService"), List.of(), 0, null);
         var page = new ComponentBlueprint("app.Home", "Home", "Home.java", true, new PageConfig("/", "", "en", List.of()), null,
-                List.of(), List.of(), List.of(), List.of(), List.of(query), List.of(), List.of(), List.of(), null);
+                List.of(), List.of(), List.of(), List.of(), List.of(query), List.of(), List.of(), List.of(), List.of(), null);
 
         var printed = JavaPageShell.print(head, page, FILES, List.of());
 
@@ -361,7 +361,7 @@ public class JavaPageShellTest {
     }
 
     private static ElementNode element(String tag, TagKind kind, List<Attribute> attributes, Expression... children) {
-        return new ElementNode(tag, kind, attributes, List.of(), List.of(), List.of(children), Position.NONE);
+        return new ElementNode(tag, kind, attributes, List.of(), List.of(), null, List.of(children), Position.NONE);
     }
 
     private static Attribute attribute(String name, Expression value) {
@@ -382,6 +382,6 @@ public class JavaPageShellTest {
 
     private static ComponentBlueprint page(String name, PageConfig config, List<Loader> loaders) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", true, config, null, List.of(), List.of(), List.of(), loaders, List.of(), List.of(), List.of(), List.of(), null);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", true, config, null, List.of(), List.of(), List.of(), loaders, List.of(), List.of(), List.of(), List.of(), List.of(), null);
     }
 }

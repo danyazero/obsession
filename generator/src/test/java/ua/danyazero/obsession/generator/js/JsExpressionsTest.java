@@ -347,7 +347,10 @@ public class JsExpressionsTest {
             argumentSet("error", Expression.ERROR),
             argumentSet("call of a reactive prop", new CallbackCall(variable("title", VariableKind.REACTIVE_PROP), List.of(), AT)),
             argumentSet("declaration of a local", new LocalDeclaration(variable("saved", VariableKind.LOCAL), null, AT)),
-            argumentSet("return", new ReturnStatement(AT))
+            argumentSet("return", new ReturnStatement(AT)),
+            argumentSet("read of a widget", new WidgetRead("chart", AT)),
+            argumentSet("call of a widget", new WidgetCall(new WidgetRead("chart", AT), "zoom", List.of(), AT)),
+            argumentSet("mount of a widget", new WidgetMount(new JsExport("acme/charts.js", "line"), List.of(), null, AT))
     );
 
     @ParameterizedTest

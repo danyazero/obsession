@@ -219,7 +219,7 @@ public class LibraryTest {
         var was = unit.blueprint();
         Files.write(file, BlueprintCodec.encode(new ComponentUnit(new ComponentBlueprint(was.qualifiedName(),
                 was.simpleName(), was.sourceFile(), was.isReactive(), was.page(), was.head(), was.state(), was.props(), List.of(),
-                was.loaders(), was.queries(), was.rules(), was.constants(), was.functions(), was.view()))));
+                was.loaders(), was.queries(), was.rules(), was.constants(), was.functions(), was.widgets(), was.view()))));
 
         var result = Compilation.run(processor, classpath(), HOME);
 
@@ -251,7 +251,7 @@ public class LibraryTest {
         var was = unit.blueprint();
         Files.write(file, BlueprintCodec.encode(new ComponentUnit(new ComponentBlueprint(was.qualifiedName(),
                 was.simpleName(), was.sourceFile(), was.isReactive(), was.page(), was.head(),
-                List.of(new StateField("n$", new TypeRef.Primitive(PrimitiveKind.INT), null)), was.props(), was.constructors(), was.loaders(), was.queries(), was.rules(), was.constants(), was.functions(),
+                List.of(new StateField("n$", new TypeRef.Primitive(PrimitiveKind.INT), null)), was.props(), was.constructors(), was.loaders(), was.queries(), was.rules(), was.constants(), was.functions(), was.widgets(),
                 was.view()))));
 
         var result = Compilation.run(processor, classpath(), HOME_WITH_COUNTER);

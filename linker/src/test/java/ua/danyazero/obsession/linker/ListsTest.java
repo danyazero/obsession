@@ -96,6 +96,6 @@ public class ListsTest {
     private static ElementNode li(Expression title) {
         var attribute = new Attribute("title", "title", title, AttributeKind.VALUE, at(6));
 
-        return new ElementNode("li", TagKind.NORMAL, List.of(attribute), List.of(), List.of(), List.of(), at(6));
+        return new ElementNode("li", TagKind.NORMAL, List.of(attribute), List.of(), List.of(), null, List.of(), at(6));
     }
 }

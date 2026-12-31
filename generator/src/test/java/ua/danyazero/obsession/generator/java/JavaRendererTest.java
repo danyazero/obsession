@@ -63,7 +63,7 @@ public class JavaRendererTest {
     void loaders_areCalledInTheirOrder_withTheirDependencies_beforeTheStateIsRead() {
         var component = new ComponentBlueprint("app.Tasks", "Tasks", "Tasks.java", false, null, null, List.of(state("count")), List.of(), List.of(),
                 List.of(new Loader("load", List.of("app.service.TaskService", "java.time.Clock")), new Loader("count", List.of())), List.of(),
-                List.of(), List.of(), List.of(), null);
+                List.of(), List.of(), List.of(), List.of(), null);
         var plan = unit("app.Tasks", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
 
         assertEquals("""
@@ -90,7 +90,7 @@ public class JavaRendererTest {
                                 List.of(new RunArgument("text", variable("text", VariableKind.STATE)), new RunArgument("shop", variable("shop", VariableKind.REACTIVE_PROP))), 300, enabled),
                         new QueryField("total", string, "total$m4x2b", List.of("app.service.Products"),
                                 List.of(new RunArgument("found", new QueryData("found", AT))), 0, null)),
-                List.of(), List.of(), List.of(), null);
+                List.of(), List.of(), List.of(), List.of(), null);
         var plan = unit("app.Search", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
 
         assertEquals("""
@@ -113,7 +113,7 @@ public class JavaRendererTest {
     void loadersOfAPage_areNotCalledByItsRenderer_becauseThePageShellCallsThemBeforeTheCommit() {
         var component = new ComponentBlueprint("app.Home", "Home", "Home.java", false, new PageConfig("/", "Home", "en", List.of()), null, List.of(), List.of(), List.of(),
                 List.of(new Loader("load", List.of("app.service.TaskService"))), List.of(),
-                List.of(), List.of(), List.of(), null);
+                List.of(), List.of(), List.of(), List.of(), null);
         var plan = unit("app.Home", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
 
         assertEquals("""
@@ -129,7 +129,7 @@ public class JavaRendererTest {
     void queriesOfAPage_areOnlyWrittenToItsRecord_becauseThePageShellRunsThem() {
         var component = new ComponentBlueprint("app.Home", "Home", "Home.java", false, new PageConfig("/", "Home", "en", List.of()), null, List.of(), List.of(), List.of(),
                 List.of(), List.of(new QueryField("found", TypeRef.declared("java.lang", "String"), "found$k3f9a", List.of("app.service.Products"), List.of(), 0, null)),
-                List.of(), List.of(), List.of(), null);
+                List.of(), List.of(), List.of(), List.of(), null);
         var plan = unit("app.Home", new PlainElement("p", TagKind.NORMAL, List.of(), List.of(), List.of()));
 
         assertEquals("""
@@ -552,10 +552,10 @@ public class JavaRendererTest {
                 new ListStage.Where(t, new UnaryExpression(UnaryOperator.NOT, new MemberExpression("done", t, AT), AT)),
                 new ListStage.SortedBy("title")), AT);
         var size = new ListSize(variable("open", VariableKind.DERIVED), AT);
-        var row = new ElementNode("li", TagKind.NORMAL, List.of(), List.of(), List.of(),
+        var row = new ElementNode("li", TagKind.NORMAL, List.of(), List.of(), List.of(), null,
                 List.of(new TextNode(new MemberExpression("title", read(TASK, RefFacet.VALUE), AT), AT)), AT);
         var view = new LetExpression(List.of(local("open", TASKS, open), local("count", new TypeRef.Primitive(PrimitiveKind.LONG), size)),
-                new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), List.of(
+                new ElementNode("div", TagKind.NORMAL, List.of(), List.of(), List.of(), null, List.of(
                         new TextNode(binary(variable("count", VariableKind.DERIVED), BinaryOperator.ADD, string(" open")), AT),
                         new EachNode(variable("open", VariableKind.DERIVED), TASK, TypeRef.declared("app.model", "Task"), row, new ListKey.Field("id"), AT)), AT), AT);
 
@@ -645,7 +645,7 @@ public class JavaRendererTest {
 
     private static ComponentBlueprint component(String name, PageConfig page, List<StateField> state, List<PropField> props) {
         var simpleName = name.substring(name.lastIndexOf('.') + 1);
-        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), page, null, state, props, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null);
+        return new ComponentBlueprint(name, simpleName, simpleName + ".java", !state.isEmpty(), page, null, state, props, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null);
     }
 
     private static StateField state(String name) {

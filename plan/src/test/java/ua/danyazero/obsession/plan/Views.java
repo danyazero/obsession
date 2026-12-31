@@ -49,7 +49,7 @@ public class Views {
 
     static ElementNode element(String tag, List<Attribute> attributes, List<EventAttribute> events,
                                List<StyleVariable> styles, Expression... children) {
-        return new ElementNode(tag, TagKind.NORMAL, attributes, events, styles, List.of(children), AT);
+        return new ElementNode(tag, TagKind.NORMAL, attributes, events, styles, null, List.of(children), AT);
     }
 
     static ElementNode div(Expression... children) {

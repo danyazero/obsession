@@ -48,6 +48,8 @@ public class ExpressionMapper {
             case StandardCall it -> standardCall(f, it);
             case ClientCall it -> new ClientCall(it.function(), all(it.arguments(), Expression.class, f), it.position());
             case IsomorphicCall it -> isomorphicCall(f, it);
+            case WidgetMount it -> new WidgetMount(it.function(), all(it.arguments(), Expression.class, f), it.widget(), it.position());
+            case WidgetCall it -> widgetCall(f, it);
             case ListAdd it -> listAdd(f, it);
             case ListClear it -> new ListClear(f.apply(it.list()), it.position());
             case ListRemoveIf it -> listRemoveIf(f, it);
@@ -65,6 +67,7 @@ public class ExpressionMapper {
             case SlotExpression ignored -> node;
             case StatusExpression ignored -> node;
             case QueryExpression ignored -> node;
+            case WidgetRead ignored -> node;
             case ErrorExpression ignored -> node;
         };
     }
@@ -120,6 +123,10 @@ public class ExpressionMapper {
     private static IsomorphicCall isomorphicCall(Function<Expression, Expression> f, IsomorphicCall call) {
         return new IsomorphicCall(
                 call.function(), call.owner(), call.method(), all(call.arguments(), Expression.class, f), call.position());
+    }
+
+    private static WidgetCall widgetCall(Function<Expression, Expression> f, WidgetCall call) {
+        return new WidgetCall(f.apply(call.widget()), call.method(), all(call.arguments(), Expression.class, f), call.position());
     }
 
     private static Expression callbackCall(Function<Expression, Expression> f, CallbackCall call) {
@@ -281,6 +288,7 @@ public class ExpressionMapper {
                 all(it.attributes(), Attribute.class, f),
                 all(it.events(), EventAttribute.class, f),
                 all(it.styles(), StyleVariable.class, f),
+                (WidgetMount) orNull(it.mount(), f),
                 all(it.children(), Expression.class, f),
                 it.position());
     }

@@ -80,6 +80,7 @@ final class Samples {
     );
     static final Expression ITEM = new VariableExpression("task", VariableKind.LOOP_ITEM, AT);
     private static final StyleVariable STYLE = new StyleVariable("--gap", ONE);
+    private static final WidgetMount MOUNT = new WidgetMount(new JsExport("acme-charts/charts.js", "line"), List.of(COUNT, HANDLER), "chart", AT);
     private static final TextNode TEXT = new TextNode(COUNT, AT);
 
     private Samples() {
@@ -175,7 +176,10 @@ final class Samples {
                 new QueryRefetch("found", AT),
                 new SharedConstant("app.Forms", "EMAIL", AT),
                 new ClientCall(new JsExport("acme-charts/charts.js", "draw"), List.of(COUNT, ONE), AT),
-                new IsomorphicCall(new JsExport("acme-forms/validators.js", "valid"), "app.Forms", "isValid", List.of(COUNT), AT)
+                new IsomorphicCall(new JsExport("acme-forms/validators.js", "valid"), "app.Forms", "isValid", List.of(COUNT), AT),
+                MOUNT,
+                new WidgetRead("chart", AT),
+                new WidgetCall(new NonNull(new WidgetRead("chart", AT)), "zoom", List.of(COUNT, ONE), AT)
         );
     }
 
@@ -224,6 +228,7 @@ final class Samples {
                 List.of(ATTRIBUTE),
                 List.of(EVENT),
                 List.of(STYLE),
+                MOUNT,
                 List.of(TEXT),
                 AT
         );
@@ -241,6 +246,7 @@ final class Samples {
                         new CssRule("c3", new RuleScope.Grouped("CARD", "hover", 2), "color", "green", 1)),
                 List.of(new SharedConstant("app.Forms", "EMAIL", AT)),
                 List.of(new JsExport("acme/forms.js", "valid")),
+                List.of("chart"),
                 view));
     }
 

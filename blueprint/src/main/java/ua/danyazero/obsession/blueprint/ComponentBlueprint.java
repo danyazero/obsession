@@ -20,6 +20,7 @@ public record ComponentBlueprint(
     List<CssRule> rules,
     List<SharedConstant> constants,
     List<JsExport> functions,
+    List<String> widgets,
     Expression view
 ) {
 

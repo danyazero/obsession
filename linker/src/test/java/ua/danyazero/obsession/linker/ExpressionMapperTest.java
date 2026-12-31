@@ -94,6 +94,22 @@ public class ExpressionMapperTest {
     }
 
     @Test
+    void mountOfAWidget_keepsItsFunctionItsReferenceAndPosition_andMapsItsArguments() {
+        var function = new JsExport("acme/charts.js", "line");
+
+        assertEquals(new WidgetMount(function, List.of(TWO, TWO), "chart", at(5)),
+                ExpressionMapper.map(new WidgetMount(function, List.of(ONE, TWO), "chart", at(5)), it -> it == ONE ? TWO : it));
+    }
+
+    @Test
+    void callOfAWidget_keepsItsMethodAndPosition_andMapsItsArguments() {
+        var read = new WidgetRead("chart", at(5));
+
+        assertEquals(new WidgetCall(read, "zoom", List.of(TWO), at(5)),
+                ExpressionMapper.map(new WidgetCall(read, "zoom", List.of(ONE), at(5)), it -> it == ONE ? TWO : it));
+    }
+
+    @Test
     void itemPlace_keepsItsPathAndPosition_andMapsItsRef() {
         var place = new ItemPlace(ONE, List.of("meta", "note"), at(5));
 

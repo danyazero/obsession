@@ -75,6 +75,8 @@ public class JavaExpressions {
             case ClearError it -> throw handlerOnly(it);
             case QueryRefetch it -> throw handlerOnly(it);
             case ClientCall it -> throw handlerOnly(it);
+            case WidgetRead it -> throw handlerOnly(it);
+            case WidgetCall it -> throw handlerOnly(it);
 
             case ElementNode it -> throw markup(it);
             case TextNode it -> throw markup(it);
@@ -82,6 +84,7 @@ public class JavaExpressions {
             case Attribute it -> throw markup(it);
             case StyleVariable it -> throw markup(it);
             case EventAttribute it -> throw markup(it);
+            case WidgetMount it -> throw markup(it);
             case EachNode it -> throw markup(it);
             case LetExpression it -> throw markup(it);
             case ComponentReference it -> throw markup(it);

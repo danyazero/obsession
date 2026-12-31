@@ -133,7 +133,7 @@ public class InlineStage {
                 .filter(it -> !LiteralExpression.isNull(it.handler()))
                 .toList();
 
-        return new ElementNode(element.tag(), element.kind(), element.attributes(), events, element.styles(), element.children(), element.position());
+        return new ElementNode(element.tag(), element.kind(), element.attributes(), events, element.styles(), element.mount(), element.children(), element.position());
     }
 
     private static Expression checked(Expression value) {

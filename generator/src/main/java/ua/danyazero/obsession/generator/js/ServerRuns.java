@@ -105,6 +105,10 @@ final class ServerRuns {
             case ItemPlace place -> collect(place.ref(), parts, helpers);
             case StandardCall call -> call.arguments().forEach(it -> collect(it, parts, helpers));
             case JsCall call -> call.arguments().forEach(it -> collect(it, parts, helpers));
+            case WidgetCall call -> {
+                collect(call.widget(), parts, helpers);
+                call.arguments().forEach(it -> collect(it, parts, helpers));
+            }
             case BinaryExpression binary -> {
                 collect(binary.left(), parts, helpers);
                 collect(binary.right(), parts, helpers);
@@ -136,12 +140,14 @@ final class ServerRuns {
             case SharedConstant ignored -> { }
             case StatusExpression ignored -> { }
             case QueryExpression ignored -> { }
+            case WidgetRead ignored -> { }
             case ElementNode ignored -> { }
             case TextNode ignored -> { }
             case HeadNode ignored -> { }
             case Attribute ignored -> { }
             case StyleVariable ignored -> { }
             case EventAttribute ignored -> { }
+            case WidgetMount ignored -> { }
             case EachNode ignored -> { }
             case LetExpression ignored -> { }
             case ComponentReference ignored -> { }

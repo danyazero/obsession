@@ -76,7 +76,10 @@ final class Mixins {
             @Type(value = QueryRefetch.class, name = "refetch"),
             @Type(value = SharedConstant.class, name = "const"),
             @Type(value = ClientCall.class, name = "client"),
-            @Type(value = IsomorphicCall.class, name = "iso")
+            @Type(value = IsomorphicCall.class, name = "iso"),
+            @Type(value = WidgetMount.class, name = "mount"),
+            @Type(value = WidgetRead.class, name = "widget"),
+            @Type(value = WidgetCall.class, name = "wcall")
     })
     interface ExpressionMixin {
     }

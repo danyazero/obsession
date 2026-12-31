@@ -14,6 +14,7 @@ public record ElementNode(
         List<Attribute> attributes,
         List<EventAttribute> events,
         List<StyleVariable> styles,
+        WidgetMount mount,
         List<Expression> children,
         Position position
 ) implements Expression {
@@ -27,8 +28,11 @@ public record ElementNode(
 
     @Override
     public Set<String> reactiveRefs() {
-        return Stream.of(attributes, events, styles, children)
-                .flatMap(List::stream)
+        return Stream.concat(
+                        Stream.of(attributes, events, styles, children)
+                                .flatMap(List::stream),
+                        Stream.ofNullable(mount)
+                )
                 .map(Expression::reactiveRefs)
                 .flatMap(Set::stream)
                 .collect(Collectors.toUnmodifiableSet());
@@ -74,7 +78,7 @@ public record ElementNode(
         }
 
         public ElementNode build() {
-            return new ElementNode(tag, kind, attributes, events, styles, children, position);
+            return new ElementNode(tag, kind, attributes, events, styles, null, children, position);
         }
     }
 

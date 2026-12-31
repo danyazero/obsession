@@ -185,7 +185,10 @@ public class JavaExpressionsTest {
             argumentSet("server run", new ServerRun("app.Notes", "add", 0, 0, List.of(), List.of(), false, AT)),
             argumentSet("clear of an error", new ClearError(StatusOwner.handler("save"), AT)),
             argumentSet("refetch of a query", new QueryRefetch("found", AT)),
-            argumentSet("call of a client function", new ClientCall(new JsExport("acme/charts.js", "draw"), List.of(), AT))
+            argumentSet("call of a client function", new ClientCall(new JsExport("acme/charts.js", "draw"), List.of(), AT)),
+            argumentSet("read of a widget", new WidgetRead("chart", AT)),
+            argumentSet("call of a widget", new WidgetCall(new WidgetRead("chart", AT), "zoom", List.of(), AT)),
+            argumentSet("mount of a widget", new WidgetMount(new JsExport("acme/charts.js", "line"), List.of(), null, AT))
     );
 
     @ParameterizedTest

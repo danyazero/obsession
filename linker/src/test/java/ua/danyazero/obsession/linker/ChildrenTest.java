@@ -18,14 +18,24 @@ public class ChildrenTest {
     private static final Expression TWO = new LiteralExpression(2, LiteralKind.INT, at(1));
 
     @Test
-    void element_listsAttributesEventsStylesThenChildren() {
+    void element_listsAttributesEventsStylesTheMountThenChildren() {
         var attribute = new Attribute("class", "className", ONE, AttributeKind.CLASS, at(1));
         var event = new EventAttribute("onclick", "onclick", true, ONE, at(1));
         var style = new StyleVariable("--gap", ONE);
-        var element = new ElementNode("div", TagKind.NORMAL, List.of(attribute), List.of(event), List.of(style),
+        var mount = new WidgetMount(new JsExport("acme/charts.js", "line"), List.of(TWO), null, at(1));
+        var element = new ElementNode("div", TagKind.NORMAL, List.of(attribute), List.of(event), List.of(style), mount,
                 List.of(TWO), at(1));
 
-        assertEquals(List.of(attribute, event, style, TWO), Children.of(element));
+        assertEquals(List.of(attribute, event, style, mount, TWO), Children.of(element));
+    }
+
+    @Test
+    void mount_listsItsArguments_andACallOfAWidgetItsReceiverThenItsArguments() {
+        var read = new WidgetRead("chart", at(1));
+
+        assertEquals(List.of(ONE, TWO), Children.of(new WidgetMount(new JsExport("acme/charts.js", "line"), List.of(ONE, TWO), "chart", at(1))));
+        assertEquals(List.of(read, ONE), Children.of(new WidgetCall(read, "zoom", List.of(ONE), at(1))));
+        assertTrue(Children.of(read).isEmpty());
     }
 
     @Test
