@@ -118,7 +118,7 @@ public class ListLoweringTest {
         stubErrors();
 
         assertSame(Expression.ERROR, lower("tasks.where(t -> matches(t))"));
-        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class));
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_FUNCTION_NOT_PUBLIC), any(Object[].class));
         verify(diagnostics, never()).error(any(), eq(ErrorCode.VALUE_LIST_PREDICATE_UNSUPPORTED), any(Object[].class));
     }
 

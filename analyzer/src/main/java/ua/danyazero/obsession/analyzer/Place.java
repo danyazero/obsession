@@ -4,5 +4,6 @@ public enum Place {
     VALUE,
     VIEW,
     METHOD,
+    FUNCTION,
     HANDLER
 }

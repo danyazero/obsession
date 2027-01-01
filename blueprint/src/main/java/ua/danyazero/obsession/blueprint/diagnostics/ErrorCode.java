@@ -95,6 +95,16 @@ public enum ErrorCode {
             "'%s' is private, and render() calls it. The renderer is a generated class in the package of the "
             + "component, and it calls the method directly, without reflection. Remove 'private'."),
 
+    VALUE_FUNCTION_NOT_PUBLIC(
+            "'%s' or its class is not public, so the renderer cannot call the method. The renderer can be in a "
+            + "different package, because a page contains the markup of its components. Make the method and its class "
+            + "public."),
+
+    VALUE_METHOD_OF_LIBRARY(
+            "'%s' is a method of a library. The browser gets the code of a method from its source, and only the "
+            + "sources of this module are available. Write the method in this module, or calculate the value in a "
+            + "@Load method."),
+
     VALUE_METHOD_RESULT(
             "'%s' returns %s, and render() cannot use this result. A method that render() calls returns a primitive "
             + "value, a String, an enum constant or a record. To share markup, make a component."),
@@ -214,8 +224,8 @@ public enum ErrorCode {
             + "exception that implements ErrorDetails. Do not assign the parameter or give it to a method."),
 
     STMT_HELPER_RECURSION(
-            "The method '%s' calls itself, also through other methods. A handler inlines each method of the "
-            + "component that it calls, so the calls cannot make a cycle."),
+            "The method '%s' calls itself, also through other methods. The code of each called method becomes "
+            + "a part of the page, so the calls cannot make a cycle."),
 
     STMT_HANDLER_SERVER_UNSUPPORTED(
             "The dependency '%s' is used where the server cannot run it. The server runs the largest expression "

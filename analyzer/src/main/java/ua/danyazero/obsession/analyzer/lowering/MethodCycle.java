@@ -42,7 +42,6 @@ final class MethodCycle extends TreePathScanner<Boolean, Set<ExecutableElement>>
 
     private boolean leadsToTheMethod(Set<ExecutableElement> visited) {
         return javac.elementOf(getCurrentPath()) instanceof ExecutableElement called
-               && called.getEnclosingElement().equals(method.getEnclosingElement())
                && (called.equals(method) || visited.add(called) && isCalledFrom(called, method, javac, visited));
     }
 

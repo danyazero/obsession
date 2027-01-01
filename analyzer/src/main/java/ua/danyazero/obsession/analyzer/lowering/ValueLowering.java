@@ -30,6 +30,7 @@ public class ValueLowering {
     private final PlaceLowering places;
     private final ListLowering lists;
     private final HelperLowering helpers;
+    private final FunctionLowering methods;
     private final RunLowering runs;
     private final StatusLowering statuses;
     private final StandardLowering standards;
@@ -51,6 +52,7 @@ public class ValueLowering {
         this.refs = new RefLowering(javac, this, variables, diagnostics);
         this.places = new PlaceLowering(javac, variables);
         this.helpers = new HelperLowering(javac, this, diagnostics);
+        this.methods = new FunctionLowering(javac, this, helpers, diagnostics);
         this.runs = new RunLowering(javac, this, diagnostics);
         this.queries = new QueryUseLowering(javac, diagnostics);
         this.statuses = new StatusLowering(javac, queries, diagnostics);
@@ -157,7 +159,7 @@ public class ValueLowering {
     boolean isBrowserCall(MethodInvocationTree invocation, Scope scope) {
         return switch (callOf(invocation, scope)) {
             case HELPER, CLIENT_FUNCTION, STATUS, LIST_CHANGE, EDIT_STEP, REF_ACTION, QUERY_REFETCH, WIDGET_READ, WIDGET_CALL, ELEMENT_CALL, CALLBACK -> true;
-            case LIST_OF, ISOMORPHIC_FUNCTION, OWN_ACCESSOR, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, QUERY_DATA, RECORD_ACCESSOR, STANDARD, OTHER -> false;
+            case LIST_OF, ISOMORPHIC_FUNCTION, FUNCTION, LIBRARY_METHOD, OWN_ACCESSOR, CATCH_PARAMETER, SERVER, LIST_STEP, LIST_READ, REF_READ, QUERY_DATA, RECORD_ACCESSOR, STANDARD, OTHER -> false;
         };
     }
 
@@ -169,6 +171,8 @@ public class ValueLowering {
         if (helpers.isHelperCall(invocation, scope)) return Call.HELPER;
         if (JsCallLowering.isClientFunction(method)) return Call.CLIENT_FUNCTION;
         if (JsCallLowering.isFunction(method)) return Call.ISOMORPHIC_FUNCTION;
+        if (methods.isFunction(method)) return Call.FUNCTION;
+        if (methods.isOfLibrary(method)) return Call.LIBRARY_METHOD;
         if (!(invocation.getMethodSelect() instanceof MemberSelectTree select)) return Call.OTHER;
 
         var receiver = scope.at(select).at(select.getExpression());
@@ -218,6 +222,7 @@ public class ValueLowering {
     }
 
     private Expression lowerIdentifier(IdentifierTree identifier, Scope scope) {
+        if (Javac.isThis(identifier)) return diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, identifier);
         if (isCatchParameter(scope)) {
             return diagnostics.error(scope.path(), ErrorCode.STMT_CATCH_PARAMETER_USE, identifier.getName().toString());
         }
@@ -241,6 +246,8 @@ public class ValueLowering {
             case LIST_OF -> listOf(invocation, scope);
             case HELPER -> helpers.lower(invocation, scope);
             case CLIENT_FUNCTION, ISOMORPHIC_FUNCTION -> functions.lower(invocation, scope);
+            case FUNCTION -> methods.lower(invocation, scope);
+            case LIBRARY_METHOD -> diagnostics.error(scope.path(), ErrorCode.VALUE_METHOD_OF_LIBRARY, javac.methodOf(scope).getSimpleName());
             case OWN_ACCESSOR -> ownField(invocation, scope);
             case STATUS -> statuses.lower(invocation, scope);
             case OTHER -> diagnostics.error(scope.path(), ErrorCode.VALUE_UNSUPPORTED, invocation);
@@ -275,7 +282,7 @@ public class ValueLowering {
             case RECORD_ACCESSOR -> memberAccess(select, scope);
             case STANDARD -> standards.lower(invocation, select, scope);
             case CALLBACK -> callbackCall(invocation, select, scope);
-            case LIST_OF, HELPER, CLIENT_FUNCTION, ISOMORPHIC_FUNCTION, OWN_ACCESSOR, STATUS, OTHER -> throw new IllegalStateException("A call without a receiver is not a member call, but it is " + call);
+            case LIST_OF, HELPER, CLIENT_FUNCTION, ISOMORPHIC_FUNCTION, FUNCTION, LIBRARY_METHOD, OWN_ACCESSOR, STATUS, OTHER -> throw new IllegalStateException("A call without a receiver is not a member call, but it is " + call);
         };
     }
 

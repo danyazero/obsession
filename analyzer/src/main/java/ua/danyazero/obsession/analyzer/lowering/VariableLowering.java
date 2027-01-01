@@ -7,6 +7,7 @@ import com.sun.source.tree.VariableTree;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.CrossingValues;
 import ua.danyazero.obsession.analyzer.Javac;
+import ua.danyazero.obsession.analyzer.Place;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.Bound;
 import ua.danyazero.obsession.api.State;
@@ -120,7 +121,7 @@ public class VariableLowering {
 
         var name = tree.getName().toString();
         var kind = variableKind(variable);
-        if (kind == VariableKind.LOCAL && (scope.inHandler() || scope.inMethod()) && Javac.hasField(ownerOf(variable), name)) {
+        if (kind == VariableKind.LOCAL && (scope.inHandler() || scope.place() == Place.METHOD) && Javac.hasField(ownerOf(variable), name)) {
             return diagnostics.error(scope.path(), ErrorCode.STMT_LOCAL_FIELD_NAME, name);
         }
 

@@ -47,6 +47,10 @@ public record Scope(
         return new Scope(owner, path, false, Place.METHOD, Set.of());
     }
 
+    public Scope insideFunction() {
+        return new Scope(owner, path, false, Place.FUNCTION, Set.of());
+    }
+
     public Scope insideHandler(Set<VariableElement> dependencies) {
         return new Scope(owner, path, inList, Place.HANDLER, dependencies);
     }
@@ -56,7 +60,7 @@ public record Scope(
     }
 
     public boolean inMethod() {
-        return place == Place.METHOD;
+        return place == Place.METHOD || place == Place.FUNCTION;
     }
 
     public boolean isDependency(Object element) {

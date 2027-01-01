@@ -387,11 +387,11 @@ class StatementLoweringTest {
     }
 
     @Test
-    void staticMethod_isNotAHelper() throws Exception {
+    void staticMethodWithoutAResult_isReported() throws Exception {
         stubErrors();
 
         assertTrue(lower("() -> { nothing(); }").isError());
-        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_UNSUPPORTED), any(Object[].class));
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_METHOD_RESULT), any(Object[].class));
     }
 
     private Expression lower(String lambdaSource) throws Exception {

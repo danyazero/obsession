@@ -77,6 +77,26 @@ class HelperLowering {
                 .orElse(Expression.ERROR);
     }
 
+    Optional<FunctionBody> bodyOf(ExecutableElement method, Scope scope) {
+        var declaration = javac.declarationOf(method);
+        if (names.reportUnresolved(declaration)) return Optional.empty();
+
+        var at = scope.at(declaration);
+        if (!(declaration.getLeaf() instanceof MethodTree tree)) return Optional.empty();
+
+        var parameters = new ArrayList<VariableExpression>();
+        for (var parameter : tree.getParameters()) {
+            if (at.isDependency(javac.elementOf(at.at(parameter)))) continue;
+            if (!(values.lower(parameter, at) instanceof VariableExpression variable)) return Optional.empty();
+
+            parameters.add(variable);
+        }
+
+        return statements.lower(javac.bodyOf(declaration), at) instanceof BlockExpression body
+                ? Optional.of(new FunctionBody(parameters, body, javac.positionOf(declaration)))
+                : Optional.empty();
+    }
+
     boolean isHelperCall(MethodInvocationTree call, Scope scope) {
         var bySelf = call.getMethodSelect() instanceof IdentifierTree
                      || call.getMethodSelect() instanceof MemberSelectTree select && Javac.isThis(select.getExpression());
@@ -113,26 +133,6 @@ class HelperLowering {
         if (Javac.isOverloaded(method)) return Optional.of(ErrorCode.VALUE_METHOD_OVERLOADED);
 
         return javac.isLocalValue(method.getReturnType()) ? Optional.empty() : Optional.of(ErrorCode.VALUE_METHOD_RESULT);
-    }
-
-    private Optional<FunctionBody> bodyOf(ExecutableElement method, Scope scope) {
-        var declaration = javac.declarationOf(method);
-        if (names.reportUnresolved(declaration)) return Optional.empty();
-
-        var at = scope.at(declaration);
-        if (!(declaration.getLeaf() instanceof MethodTree tree)) return Optional.empty();
-
-        var parameters = new ArrayList<VariableExpression>();
-        for (var parameter : tree.getParameters()) {
-            if (at.isDependency(javac.elementOf(at.at(parameter)))) continue;
-            if (!(values.lower(parameter, at) instanceof VariableExpression variable)) return Optional.empty();
-
-            parameters.add(variable);
-        }
-
-        return statements.lower(javac.bodyOf(declaration), at) instanceof BlockExpression body
-                ? Optional.of(new FunctionBody(parameters, body, javac.positionOf(declaration)))
-                : Optional.empty();
     }
 
     private boolean isDependency(ExpressionTree argument, Scope scope) {
