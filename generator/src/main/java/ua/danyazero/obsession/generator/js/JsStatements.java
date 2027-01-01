@@ -43,10 +43,16 @@ final class JsStatements {
     }
 
     void helper(JsWriter js, HandlerExpression helper) {
-        var statements = statements(helper.body());
-        var head = "(" + JsExpressions.parameters(helper) + " => {";
+        js.write("(");
+        plain(js, helper);
+        js.write(")");
+    }
+
+    void plain(JsWriter js, HandlerExpression function) {
+        var statements = statements(function.body());
+        var head = JsExpressions.parameters(function) + " => {";
         if (statements.isEmpty()) {
-            js.write(head + "})");
+            js.write(head + "}");
             return;
         }
 
@@ -54,7 +60,7 @@ final class JsStatements {
         for (var statement : statements) {
             line(js, statement, false);
         }
-        js.dedent().write("})");
+        js.dedent().write("}");
     }
 
     void statement(JsWriter js, Expression expression) {

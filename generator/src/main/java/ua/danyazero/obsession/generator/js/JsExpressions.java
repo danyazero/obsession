@@ -54,6 +54,12 @@ public class JsExpressions {
         if (isObject) js.write(")");
     }
 
+    void method(JsWriter js, MethodCall call) {
+        js.write("const " + JsNames.method(call.name()) + " = ");
+        statements.plain(js, call.method());
+        js.line(";");
+    }
+
     void write(JsWriter js, Expression over, Expression value) {
         if (over instanceof ItemPlace place) {
             writeItemPlace(js, place, value);
@@ -102,6 +108,10 @@ public class JsExpressions {
             case ListSnapshot snapshot -> value(js, snapshot.list());
             case ListSum sum -> lists.sum(js, sum);
             case CallbackCall call -> callbackCall(js, call);
+            case MethodCall call -> {
+                js.write(JsNames.method(call.name()));
+                arguments(js, call.arguments());
+            }
             case CallbackReference reference -> nonNull(js, new NonNull(reference.callback()));
             case StandardCall call -> standardCall(js, call);
             case JsCall call -> {

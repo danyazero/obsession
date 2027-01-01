@@ -6,6 +6,7 @@ import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
+import ua.danyazero.obsession.blueprint.expression.MethodCall;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.blueprint.expression.WidgetMount;
 import ua.danyazero.obsession.generator.names.JsNames;
@@ -69,7 +70,9 @@ public class JsComponent {
         for (var field : component.state()) {
             state(js, field);
         }
-        var statuses = HandlerStatuses.of(unit, component.queries());
+        var used = UnitExpressions.of(unit, component.queries());
+        methods(js, used);
+        var statuses = HandlerStatuses.of(used);
         if (ServerRuns.has(unit) || !statuses.isEmpty()) {
             js.line("const queue = u.queue();");
         }
@@ -86,6 +89,15 @@ public class JsComponent {
         elements(js, parts, null, locals);
         boundaries(js, name, parts, locals);
         js.close("};");
+    }
+
+    private void methods(JsWriter js, List<Expression> used) {
+        var written = new HashSet<String>();
+        for (var expression : used) {
+            if (expression instanceof MethodCall call && written.add(call.name())) {
+                expressions.method(js, call);
+            }
+        }
     }
 
     public List<String> delegatedEvents() {

@@ -692,6 +692,22 @@ public class JsExpressionsTest {
         return new WidgetCall(new NonNull(new WidgetRead("chart", AT)), method, List.of(arguments), AT);
     }
 
+    @Test
+    void callOfAMethod_callsItsFunction() {
+        var method = new HandlerExpression(null, List.of(), block(new ReturnStatement(literal(1, LiteralKind.INT), AT)), AT);
+        var call = new MethodCall("total", method, List.of(literal(2, LiteralKind.INT)), AT);
+        var js = new JsWriter();
+        var expressions = new JsExpressions(new Imports(RuntimeFixture.MANIFEST, FUNCTIONS));
+        expressions.method(js, call);
+
+        assertEquals("method$total(2)", expressions.value(call));
+        assertEquals("""
+                const method$total = () => {
+                  return 1;
+                };
+                """, js.text());
+    }
+
     private static IsomorphicCall isomorphic(String name, Expression... arguments) {
         return new IsomorphicCall(new JsExport("acme/forms.js", name), "app.Forms", name, List.of(arguments), AT);
     }

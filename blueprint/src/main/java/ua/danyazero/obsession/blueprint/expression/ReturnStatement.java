@@ -2,6 +2,8 @@ package ua.danyazero.obsession.blueprint.expression;
 
 import ua.danyazero.obsession.blueprint.Position;
 
+import java.util.Set;
+
 public record ReturnStatement(
         Expression value,
         Position position
@@ -11,4 +13,8 @@ public record ReturnStatement(
         this(null, position);
     }
 
+    @Override
+    public Set<String> reactiveRefs() {
+        return value == null ? Set.of() : value.reactiveRefs();
+    }
 }

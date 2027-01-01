@@ -49,6 +49,7 @@ public class JavaExpressions {
             case RefRead read -> refRead(read);
             case ItemPlace place -> print(place.read());
             case HandlerExpression handler -> handler(handler);
+            case MethodCall call -> methodCall(call);
             case CallbackCall call -> throw handlerOnly(call);
             case CallbackReference reference -> reference(reference);
             case QueryData data -> field(data.query()) + ".data()";
@@ -219,6 +220,12 @@ public class JavaExpressions {
 
     private String javaDouble(JavaDouble value) {
         return print(value.value());
+    }
+
+    private String methodCall(MethodCall call) {
+        return call.arguments().stream()
+                .map(this::print)
+                .collect(Collectors.joining(", ", "self." + call.name() + "(", ")"));
     }
 
     private String isomorphicCall(IsomorphicCall call) {
