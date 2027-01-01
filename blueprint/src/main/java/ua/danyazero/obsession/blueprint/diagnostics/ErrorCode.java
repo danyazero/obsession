@@ -87,9 +87,33 @@ public enum ErrorCode {
             + "for example 'count + 1'. To start with another value, give it in the declaration of the field or in a "
             + "@Load method. To change the value, do it in onClick(...) or another handler."),
 
-    VALUE_HELPER_CALL_OUTSIDE_HANDLER(
-            "'%s' calls a method of the component, and only an event handler can call one. An event handler "
-            + "inlines the body of the method. render() and other values contain only expressions."),
+    VALUE_METHOD_CALL_MISPLACED(
+            "'%s' is a method of the component, and it is called where the component does not exist yet. Call it in "
+            + "render(), in a @Head method, in enabled(...) of a query or in an event handler."),
+
+    VALUE_METHOD_PRIVATE(
+            "'%s' is private, and render() calls it. The renderer is a generated class in the package of the "
+            + "component, and it calls the method directly, without reflection. Remove 'private'."),
+
+    VALUE_METHOD_RESULT(
+            "'%s' returns %s, and render() cannot use this result. A method that render() calls returns a primitive "
+            + "value, a String, an enum constant or a record. To share markup, make a component."),
+
+    VALUE_METHOD_VARARGS(
+            "'%s' has a variable number of arguments, and render() cannot call it. Give the method a fixed number of "
+            + "parameters."),
+
+    VALUE_METHOD_OVERLOADED(
+            "'%s' is overloaded, and render() calls it. The browser has one function for each name. Give each overload "
+            + "its own name."),
+
+    VALUE_METHOD_STATUS(
+            "'%s(...)' is in a method that render() calls. The server runs this method as it is, and it has no "
+            + "status of a handler or a query. Read the status in render() and give it to the method as an argument."),
+
+    VALUE_METHOD_OF_HEAD_COMPONENT(
+            "'%s' is a method of a HeadComponent, and render() cannot call it. The page contains the markup of a "
+            + "HeadComponent, but it does not make the component. Write the expression in render()."),
 
     VALUE_LOADER_CALLED(
             "'%s' is a loader, and only the renderer calls a loader: one time, before it reads a field. Put the "
@@ -179,11 +203,11 @@ public enum ErrorCode {
             "The list is sorted by '%s', and its type %s does not sort the same way on the server and in the "
             + "browser. Sort by a String, a primitive or its wrapper, a local date or time, or an Instant."),
 
-    STMT_UNSUPPORTED("An event handler cannot contain %s. It may contain local variable declarations, "
-            + "method calls, assignments, compound assignments, ++/--, if/else, try/catch/finally and return."),
+    STMT_UNSUPPORTED("An event handler or a method of the component cannot contain %s. It may contain local variable declarations, "
+            + "method calls, assignments, compound assignments, ++/--, if/else and return. An event handler may also contain try/catch/finally."),
 
     STMT_LOCAL_FIELD_NAME(
-            "The local variable '%s' of a handler has the name of a field. Give it a different name."),
+            "The local variable '%s' of a handler or a method has the name of a field. Give it a different name."),
 
     STMT_CATCH_PARAMETER_USE(
             "The parameter '%s' of a catch clause permits only getMessage() and details(). details() needs an "

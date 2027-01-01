@@ -9,6 +9,7 @@ import ua.danyazero.obsession.blueprint.Unit;
 import ua.danyazero.obsession.blueprint.VariableKind;
 import ua.danyazero.obsession.blueprint.diagnostics.Frame;
 import ua.danyazero.obsession.blueprint.expression.Expression;
+import ua.danyazero.obsession.blueprint.expression.MethodCall;
 import ua.danyazero.obsession.blueprint.expression.ServerRun;
 import ua.danyazero.obsession.blueprint.expression.StatusExpression;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
@@ -55,7 +56,8 @@ public class Units {
                 || hasQueries(unit)
                 || hasWidgets(unit)
                 || hasServerRun(unit)
-                || hasStatus(unit);
+                || hasStatus(unit)
+                || hasMethodCall(unit);
     }
 
     public static boolean hasState(Unit unit) {
@@ -94,6 +96,11 @@ public class Units {
     public static boolean hasStatus(Unit unit) {
         return nodesOf(viewOf(unit)).stream()
                 .anyMatch(StatusExpression.class::isInstance);
+    }
+
+    public static boolean hasMethodCall(Unit unit) {
+        return nodesOf(viewOf(unit)).stream()
+                .anyMatch(MethodCall.class::isInstance);
     }
 
     public static List<VariableExpression> fieldReadsOf(Unit unit) {

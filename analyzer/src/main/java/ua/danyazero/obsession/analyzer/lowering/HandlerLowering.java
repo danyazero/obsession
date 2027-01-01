@@ -21,7 +21,6 @@ import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.ExecutableType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
-import javax.lang.model.util.ElementFilter;
 
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Scope;
@@ -257,7 +256,7 @@ public class HandlerLowering {
             return false;
         }
 
-        if (isOverloaded(method)) {
+        if (Javac.isOverloaded(method)) {
             diagnostics.error(scope.path(), ErrorCode.STMT_HANDLER_METHOD_OVERLOADED, method.getSimpleName());
             return false;
         }
@@ -290,14 +289,6 @@ public class HandlerLowering {
         return method.getEnclosingElement() instanceof TypeElement owner 
             && !owner.getQualifiedName()
                 .contentEquals(scope.owner().getQualifiedName());
-    }
-
-    private static boolean isOverloaded(ExecutableElement method) {
-        if (!(method.getEnclosingElement() instanceof TypeElement owner)) return false;
-
-        return ElementFilter.methodsIn(owner.getEnclosedElements()).stream()
-                .filter(it -> it.getSimpleName().contentEquals(method.getSimpleName()))
-                .count() > 1;
     }
 
 }

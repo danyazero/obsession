@@ -243,7 +243,7 @@ public class ComponentLowering {
     private Scope bodyScopeOf(ExecutableElement method, Owner unit) {
         var declaration = javac.declarationOf(method);
 
-        return new Scope(unit, new TreePath(declaration, javac.bodyOf(declaration)));
+        return new Scope(unit, new TreePath(declaration, javac.bodyOf(declaration))).insideView();
     }
 
     private StateField state(TypeElement type, VariableElement field, Owner unit) {

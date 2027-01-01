@@ -7,6 +7,7 @@ import com.sun.source.util.TreePath;
 import ua.danyazero.obsession.analyzer.Constructors;
 import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Owner;
+import ua.danyazero.obsession.analyzer.Place;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.State;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
@@ -86,7 +87,7 @@ class QueryLowering {
                 .map(it -> pause(name, new Scope(unit, it)))
                 .orElse(Optional.of(0));
         var enabled = chain.enabled()
-                .map(it -> condition(name, new Scope(unit, it)))
+                .map(it -> condition(name, new Scope(unit, it).insideView()))
                 .orElse(null);
 
         var scope = callScope(chain.call(), unit);
@@ -144,7 +145,7 @@ class QueryLowering {
                 dependencies.add(dependency);
             }
         }
-        var scope = new Scope(unit, new TreePath(argument, body), false, false, dependencies);
+        var scope = new Scope(unit, new TreePath(argument, body), false, Place.VALUE, dependencies);
 
         return Uses.any(javac, dependencies, scope.path()) ? Optional.of(scope) : Optional.empty();
     }

@@ -59,7 +59,7 @@ public class StatementLowering {
             case VariableTree local -> runs.lower(local, scope).orElseGet(() -> local(local, scope));
             case IfTree condition -> condition(condition, scope);
             case ReturnTree returned -> returned(returned, scope);
-            case TryTree attempt -> attempt(attempt, scope);
+            case TryTree attempt when !scope.inMethod() -> attempt(attempt, scope);
             default -> diagnostics.error(scope.advance(statement), ErrorCode.STMT_UNSUPPORTED, statement.getKind());
         };
     }

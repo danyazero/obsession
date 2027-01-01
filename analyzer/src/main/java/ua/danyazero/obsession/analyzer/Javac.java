@@ -374,6 +374,12 @@ public class Javac {
         return !(element.getEnclosingElement() instanceof TypeElement owner) || isPublic(owner);
     }
 
+    public static boolean isOverloaded(ExecutableElement method) {
+        return ElementFilter.methodsIn(method.getEnclosingElement().getEnclosedElements()).stream()
+                .filter(it -> it.getSimpleName().contentEquals(method.getSimpleName()))
+                .count() > 1;
+    }
+
     public static boolean isThis(Tree tree) {
         return tree instanceof IdentifierTree identifier && identifier.getName().contentEquals("this");
     }
@@ -496,6 +502,13 @@ public class Javac {
                || isAssignable(type, "java.time.LocalTime")
                || isAssignable(type, "java.time.LocalDateTime")
                || isAssignable(type, "java.time.Instant");
+    }
+
+    public boolean isLocalValue(TypeMirror type) {
+        return isPrimitiveOrString(type)
+               || typeOf(type)
+                       .map(it -> it.getKind() == ElementKind.ENUM || it.getKind() == ElementKind.RECORD)
+                       .orElse(false);
     }
 
     public boolean isPrimitiveOrString(TypeMirror type) {

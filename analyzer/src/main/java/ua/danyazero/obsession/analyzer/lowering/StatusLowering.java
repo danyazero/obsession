@@ -35,6 +35,8 @@ class StatusLowering {
 
     Expression lower(MethodInvocationTree invocation, Scope scope) {
         var function = javac.elementOf(scope).getSimpleName().toString();
+        if (scope.inMethod()) return diagnostics.error(scope.path(), ErrorCode.VALUE_METHOD_STATUS, function);
+
         var arguments = invocation.getArguments();
         var found = ownerOf(arguments.getFirst(), scope);
         if (found.isEmpty()) return Expression.ERROR;

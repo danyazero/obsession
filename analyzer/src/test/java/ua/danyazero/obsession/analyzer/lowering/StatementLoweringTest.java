@@ -371,11 +371,11 @@ class StatementLoweringTest {
     }
 
     @Test
-    void helperCallOutsideAHandler_isReported() throws Exception {
+    void helperCallInTheValueOfAField_isReported() throws Exception {
         stubErrors();
 
         assertTrue(lower("() -> reset()", false).isError());
-        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_HELPER_CALL_OUTSIDE_HANDLER), eq("reset"));
+        verify(diagnostics).error(any(), eq(ErrorCode.VALUE_METHOD_CALL_MISPLACED), eq("reset"));
     }
 
     @Test

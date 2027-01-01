@@ -120,7 +120,7 @@ public class VariableLowering {
 
         var name = tree.getName().toString();
         var kind = variableKind(variable);
-        if (kind == VariableKind.LOCAL && scope.inHandler() && Javac.hasField(ownerOf(variable), name)) {
+        if (kind == VariableKind.LOCAL && (scope.inHandler() || scope.inMethod()) && Javac.hasField(ownerOf(variable), name)) {
             return diagnostics.error(scope.path(), ErrorCode.STMT_LOCAL_FIELD_NAME, name);
         }
 

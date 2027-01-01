@@ -8,10 +8,8 @@ import ua.danyazero.obsession.blueprint.LocalBinding;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 
-import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
-import javax.lang.model.type.TypeMirror;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,7 +40,7 @@ class LocalLowering {
                 scope.owner().declareConstant(local, diagnostics.error(at.path(), ErrorCode.QUERY_AS_VALUE, name));
                 continue;
             }
-            if (!isValueType(local.asType())) {
+            if (!javac.isLocalValue(local.asType()) && !javac.isReactiveList(local.asType())) {
                 var error = diagnostics.error(at.path(), ErrorCode.VIEW_LOCAL_TYPE, name, javac.printedName(local.asType()));
                 scope.owner().declareConstant(local, error);
                 continue;
@@ -78,13 +76,5 @@ class LocalLowering {
         }
 
         return values.lowerAssigned(initializer, local.asType(), at);
-    }
-
-    private boolean isValueType(TypeMirror type) {
-        return javac.isPrimitiveOrString(type)
-               || javac.isReactiveList(type)
-               || javac.typeOf(type)
-                       .map(it -> it.getKind() == ElementKind.ENUM || it.getKind() == ElementKind.RECORD)
-                       .orElse(false);
     }
 }

@@ -11,7 +11,7 @@ public record Scope(
         Owner owner,
         TreePath path,
         boolean inList,
-        boolean inHandler,
+        Place place,
         Set<VariableElement> dependencies
 ) {
 
@@ -20,7 +20,7 @@ public record Scope(
     }
 
     public Scope(Owner owner, TreePath path) {
-        this(owner, path, false, false, Set.of());
+        this(owner, path, false, Place.VALUE, Set.of());
     }
 
     public Scope at(Tree child) {
@@ -28,7 +28,7 @@ public record Scope(
     }
 
     public Scope at(TreePath path) {
-        return new Scope(owner, path, inList, inHandler, dependencies);
+        return new Scope(owner, path, inList, place, dependencies);
     }
 
     public TreePath advance(Tree child) {
@@ -36,11 +36,27 @@ public record Scope(
     }
 
     public Scope insideList() {
-        return new Scope(owner, path, true, inHandler, dependencies);
+        return new Scope(owner, path, true, place, dependencies);
+    }
+
+    public Scope insideView() {
+        return new Scope(owner, path, inList, Place.VIEW, dependencies);
+    }
+
+    public Scope insideMethod() {
+        return new Scope(owner, path, false, Place.METHOD, Set.of());
     }
 
     public Scope insideHandler(Set<VariableElement> dependencies) {
-        return new Scope(owner, path, inList, true, dependencies);
+        return new Scope(owner, path, inList, Place.HANDLER, dependencies);
+    }
+
+    public boolean inHandler() {
+        return place == Place.HANDLER;
+    }
+
+    public boolean inMethod() {
+        return place == Place.METHOD;
     }
 
     public boolean isDependency(Object element) {

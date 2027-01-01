@@ -51,7 +51,7 @@ class LoaderLowering {
         if (loader.getModifiers().contains(Modifier.PRIVATE)) {
             diagnostics.error(path, ErrorCode.COMPONENT_LOADER_PRIVATE, name);
         }
-        if (isOverloaded(type, loader)) {
+        if (Javac.isOverloaded(loader)) {
             diagnostics.error(path, ErrorCode.COMPONENT_LOADER_OVERLOADED, name);
         }
         LoaderMisuses.report(type, loader, javac, constructors, diagnostics);
@@ -67,11 +67,5 @@ class LoaderLowering {
 
     static boolean isLoader(ExecutableElement method) {
         return method.getAnnotation(Load.class) != null;
-    }
-
-    private static boolean isOverloaded(TypeElement type, ExecutableElement loader) {
-        return ElementFilter.methodsIn(type.getEnclosedElements()).stream()
-                .filter(it -> it.getSimpleName().contentEquals(loader.getSimpleName()))
-                .count() > 1;
     }
 }

@@ -369,7 +369,7 @@ public class ValueLowering {
     }
 
     private Expression lowerUnary(UnaryTree tree, Scope scope) {
-        if (isStep(tree) && !scope.inHandler()) {
+        if (isStep(tree) && !canWrite(tree.getExpression(), scope)) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_WRITE_OUTSIDE_HANDLER, tree);
         }
 
@@ -430,7 +430,7 @@ public class ValueLowering {
     }
 
     private Expression lowerCompoundAssignment(CompoundAssignmentTree tree, Scope scope) {
-        if (!scope.inHandler()) {
+        if (!canWrite(tree.getVariable(), scope)) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_WRITE_OUTSIDE_HANDLER, tree);
         }
         var target = lowerAssignmentTarget(tree.getVariable(), scope);
@@ -464,7 +464,7 @@ public class ValueLowering {
     }
 
     private Expression lowerAssignment(AssignmentTree tree, Scope scope) {
-        if (!scope.inHandler()) {
+        if (!canWrite(tree.getVariable(), scope)) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_WRITE_OUTSIDE_HANDLER, tree);
         }
         var target = lowerAssignmentTarget(tree.getVariable(), scope);
@@ -607,6 +607,16 @@ public class ValueLowering {
             case FLOAT -> new ArithmeticResult(NumericType.FLOAT, result);
             default -> result;
         };
+    }
+
+    private boolean canWrite(ExpressionTree target, Scope scope) {
+        return scope.inHandler() || scope.inMethod() && isLocal(target, scope.at(target));
+    }
+
+    private boolean isLocal(ExpressionTree target, Scope scope) {
+        return target instanceof ParenthesizedTree parenthesized
+                ? isLocal(parenthesized.getExpression(), scope.at(parenthesized.getExpression()))
+                : javac.elementOf(scope) instanceof VariableElement variable && variable.getKind() != ElementKind.FIELD;
     }
 
     private Expression lowerAssignmentTarget(Tree variable, Scope scope) {

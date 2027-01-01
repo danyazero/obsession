@@ -7,18 +7,20 @@ import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Set;
+import java.util.Optional;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import ua.danyazero.obsession.analyzer.Javac;
+import ua.danyazero.obsession.analyzer.Place;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
 import ua.danyazero.obsession.blueprint.expression.CallbackCall;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
+import ua.danyazero.obsession.blueprint.expression.MethodCall;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 class HelperLowering {
@@ -43,12 +45,14 @@ class HelperLowering {
         if (LoaderLowering.isLoader(method)) {
             return diagnostics.error(scope.path(), ErrorCode.VALUE_LOADER_CALLED, name);
         }
-        if (!scope.inHandler()) {
-            return diagnostics.error(scope.path(), ErrorCode.VALUE_HELPER_CALL_OUTSIDE_HANDLER, name);
+        if (scope.place() == Place.VALUE) {
+            return diagnostics.error(scope.path(), ErrorCode.VALUE_METHOD_CALL_MISPLACED, name);
         }
         if (MethodCycle.has(javac, method)) {
             return diagnostics.error(scope.path(), ErrorCode.STMT_HELPER_RECURSION, name);
         }
+
+        if (!scope.inHandler()) return methodCall(call, method, scope);
 
         var dependencies = new HashSet<VariableElement>();
         var arguments = new ArrayList<Expression>();
@@ -65,7 +69,7 @@ class HelperLowering {
             arguments.add(value);
         }
 
-        var helper = lowerHelper(method, scope, dependencies);
+        var helper = lowerHelper(method, scope.insideHandler(dependencies));
         if (helper.isError()) return Expression.ERROR;
 
         return new CallbackCall(helper, arguments, javac.positionOf(scope.path()));
@@ -82,11 +86,38 @@ class HelperLowering {
                && owner.getQualifiedName().contentEquals(scope.owner().getQualifiedName());
     }
 
-    private Expression lowerHelper(ExecutableElement method, Scope scope, Set<VariableElement> dependencies) {
+    private Expression methodCall(MethodInvocationTree call, ExecutableElement method, Scope scope) {
+        var name = method.getSimpleName().toString();
+        var problem = problemOf(method);
+        if (problem.isPresent()) return diagnostics.error(scope.path(), problem.get(), name, javac.printedName(method.getReturnType()));
+
+        var arguments = new ArrayList<Expression>();
+        for (int i = 0; i < call.getArguments().size(); i++) {
+            var value = values.lowerAssigned(call.getArguments().get(i), method.getParameters().get(i).asType(), scope);
+            if (value.isError()) return Expression.ERROR;
+
+            arguments.add(value);
+        }
+
+        return lowerHelper(method, scope.insideMethod()) instanceof HandlerExpression body
+                ? new MethodCall(name, body, arguments, javac.positionOf(scope.path()))
+                : Expression.ERROR;
+    }
+
+    private Optional<ErrorCode> problemOf(ExecutableElement method) {
+        if (javac.isHeadComponent(method.getEnclosingElement().asType())) return Optional.of(ErrorCode.VALUE_METHOD_OF_HEAD_COMPONENT);
+        if (method.getModifiers().contains(Modifier.PRIVATE)) return Optional.of(ErrorCode.VALUE_METHOD_PRIVATE);
+        if (method.isVarArgs()) return Optional.of(ErrorCode.VALUE_METHOD_VARARGS);
+        if (Javac.isOverloaded(method)) return Optional.of(ErrorCode.VALUE_METHOD_OVERLOADED);
+
+        return javac.isLocalValue(method.getReturnType()) ? Optional.empty() : Optional.of(ErrorCode.VALUE_METHOD_RESULT);
+    }
+
+    private Expression lowerHelper(ExecutableElement method, Scope scope) {
         var declaration = javac.declarationOf(method);
         if (names.reportUnresolved(declaration)) return Expression.ERROR;
 
-        var at = scope.at(declaration).insideHandler(dependencies);
+        var at = scope.at(declaration);
         if (!(declaration.getLeaf() instanceof MethodTree tree)) return Expression.ERROR;
 
         var parameters = new ArrayList<VariableExpression>();
