@@ -693,9 +693,37 @@ public class JsExpressionsTest {
     }
 
     @Test
+    void functions_getOneDeclarationEach_andTheSameNameGetsANumber() {
+        var x = new VariableExpression("x", VariableKind.LOCAL, AT);
+        var inner = new FunctionCall("app.Format", "sign", true,
+                new FunctionBody(List.of(), block(new ReturnStatement(new SharedConstant("app.Format", "SIGN", AT), AT)), new Position(1, 1)), List.of(), AT);
+        var outer = new FunctionCall("app.Format", "money", true,
+                new FunctionBody(List.of(x), block(new ReturnStatement(inner, AT)), new Position(2, 1)), List.of(literal(2, LiteralKind.INT)), AT);
+        var other = new FunctionCall("lib.Format", "money", true,
+                new FunctionBody(List.of(x), block(new ReturnStatement(x, AT)), new Position(2, 1)), List.of(outer), AT);
+        var js = new JsWriter();
+
+        assertEquals("Format$money(u, 2)", expressions.value(outer));
+        assertEquals("Format$money$2(Format$money(u, 2))", expressions.value(other));
+        expressions.functions(js);
+
+        assertEquals("""
+                const Format$money = (u, x$) => {
+                  return Format$sign(u);
+                };
+                const Format$money$2 = (x$) => {
+                  return x$;
+                };
+                const Format$sign = (u) => {
+                  return u.constant("app.Format#SIGN");
+                };
+                """, js.text());
+    }
+
+    @Test
     void callOfAMethod_callsItsFunction() {
-        var method = new HandlerExpression(null, List.of(), block(new ReturnStatement(literal(1, LiteralKind.INT), AT)), AT);
-        var call = new MethodCall("total", method, List.of(literal(2, LiteralKind.INT)), AT);
+        var method = new FunctionBody(List.of(), block(new ReturnStatement(literal(1, LiteralKind.INT), AT)), AT);
+        var call = new ComponentMethodCall("total", method, List.of(literal(2, LiteralKind.INT)), AT);
         var js = new JsWriter();
         var expressions = new JsExpressions(new Imports(RuntimeFixture.MANIFEST, FUNCTIONS));
         expressions.method(js, call);

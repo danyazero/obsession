@@ -10,6 +10,7 @@ import ua.danyazero.obsession.blueprint.expression.*;
 import ua.danyazero.obsession.blueprint.type.TypeRef;
 import ua.danyazero.obsession.generator.names.ClassName;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -153,8 +154,14 @@ public class JavaExpressionsTest {
             argumentSet("call of an isomorphic function",
                     new IsomorphicCall(new JsExport("acme/forms.js", "valid"), "app.Forms", "isValid", List.of(new SharedConstant("app.Forms", "EMAIL", AT), literal("a", LiteralKind.STRING)), AT),
                     "Forms.isValid(Forms.EMAIL, \"a\")"),
+            argumentSet("call of a static method",
+                    new FunctionCall("app.Format", "money", true, function("sum"), List.of(literal("a", LiteralKind.STRING)), AT),
+                    "Format.money(\"a\")"),
+            argumentSet("call of a method of a record",
+                    new FunctionCall("app.Score", "label", false, function("this", "by"), List.of(literal("a", LiteralKind.STRING), literal("b", LiteralKind.STRING)), AT),
+                    "\"a\".label(\"b\")"),
             argumentSet("call of a method of the component",
-                    new MethodCall("label", new HandlerExpression(null, List.of(), new BlockExpression(List.of(), AT), AT), List.of(literal("a", LiteralKind.STRING)), AT),
+                    new ComponentMethodCall("label", new FunctionBody(List.of(), new BlockExpression(List.of(), AT), AT), List.of(literal("a", LiteralKind.STRING)), AT),
                     "self.label(\"a\")"),
             argumentSet("shared constant of a nested class", new SharedConstant("app.Forms.Rules", "EMAIL", AT), "Rules.EMAIL"),
             argumentSet("value of a query", new MemberExpression("size", new QueryData("found", AT), AT), "self.found.data().size()"),
@@ -255,5 +262,13 @@ public class JavaExpressionsTest {
 
     private static RefRead read(Expression ref, RefFacet facet) {
         return new RefRead(ref, facet, AT);
+    }
+
+    private static FunctionBody function(String... parameters) {
+        var variables = Arrays.stream(parameters)
+                .map(it -> new VariableExpression(it, VariableKind.LOCAL, AT))
+                .toList();
+
+        return new FunctionBody(variables, new BlockExpression(List.of(), AT), AT);
     }
 }

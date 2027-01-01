@@ -20,6 +20,7 @@ public class JsExpressions {
     private final Imports imports;
     private final JsStatements statements;
     private final JsLists lists;
+    private final Functions functions = new Functions();
 
     public JsExpressions(Imports imports) {
         this.imports = imports;
@@ -54,10 +55,14 @@ public class JsExpressions {
         if (isObject) js.write(")");
     }
 
-    void method(JsWriter js, MethodCall call) {
+    void method(JsWriter js, ComponentMethodCall call) {
         js.write("const " + JsNames.method(call.name()) + " = ");
-        statements.plain(js, call.method());
+        statements.plain(js, names(call.method().parameters()), call.method().body());
         js.line(";");
+    }
+
+    void functions(JsWriter js) {
+        functions.print(js, statements);
     }
 
     void write(JsWriter js, Expression over, Expression value) {
@@ -108,10 +113,11 @@ public class JsExpressions {
             case ListSnapshot snapshot -> value(js, snapshot.list());
             case ListSum sum -> lists.sum(js, sum);
             case CallbackCall call -> callbackCall(js, call);
-            case MethodCall call -> {
+            case ComponentMethodCall call -> {
                 js.write(JsNames.method(call.name()));
                 arguments(js, call.arguments());
             }
+            case FunctionCall call -> functionCall(js, call);
             case CallbackReference reference -> nonNull(js, new NonNull(reference.callback()));
             case StandardCall call -> standardCall(js, call);
             case JsCall call -> {
@@ -170,9 +176,13 @@ public class JsExpressions {
     }
 
     static String parameters(HandlerExpression handler) {
-        return handler.parameters().stream()
+        return "(" + String.join(", ", names(handler.parameters())) + ")";
+    }
+
+    static List<String> names(List<VariableExpression> parameters) {
+        return parameters.stream()
                 .map(it -> JsNames.local(it.name()))
-                .collect(Collectors.joining(", ", "(", ")"));
+                .toList();
     }
 
     JsStatements statements() {
@@ -261,6 +271,21 @@ public class JsExpressions {
             value(js, items.get(i));
         }
         js.write("]");
+    }
+
+    private void functionCall(JsWriter js, FunctionCall call) {
+        js.write(functions.name(call));
+        if (!Functions.readsConstants(call)) {
+            arguments(js, call.arguments());
+            return;
+        }
+
+        js.write("(u");
+        for (var argument : call.arguments()) {
+            js.write(", ");
+            value(js, argument);
+        }
+        js.write(")");
     }
 
     private void callbackCall(JsWriter js, CallbackCall call) {

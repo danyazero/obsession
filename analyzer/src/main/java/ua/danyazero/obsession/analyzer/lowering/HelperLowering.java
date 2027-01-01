@@ -16,11 +16,13 @@ import ua.danyazero.obsession.analyzer.Javac;
 import ua.danyazero.obsession.analyzer.Place;
 import ua.danyazero.obsession.analyzer.Scope;
 import ua.danyazero.obsession.api.diagnostics.Diagnostics;
+import ua.danyazero.obsession.blueprint.FunctionBody;
 import ua.danyazero.obsession.blueprint.diagnostics.ErrorCode;
+import ua.danyazero.obsession.blueprint.expression.BlockExpression;
 import ua.danyazero.obsession.blueprint.expression.CallbackCall;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
-import ua.danyazero.obsession.blueprint.expression.MethodCall;
+import ua.danyazero.obsession.blueprint.expression.ComponentMethodCall;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 
 class HelperLowering {
@@ -69,10 +71,10 @@ class HelperLowering {
             arguments.add(value);
         }
 
-        var helper = lowerHelper(method, scope.insideHandler(dependencies));
-        if (helper.isError()) return Expression.ERROR;
-
-        return new CallbackCall(helper, arguments, javac.positionOf(scope.path()));
+        return bodyOf(method, scope.insideHandler(dependencies))
+                .map(it -> new HandlerExpression(null, it.parameters(), it.body(), it.position()))
+                .<Expression>map(it -> new CallbackCall(it, arguments, javac.positionOf(scope.path())))
+                .orElse(Expression.ERROR);
     }
 
     boolean isHelperCall(MethodInvocationTree call, Scope scope) {
@@ -99,9 +101,9 @@ class HelperLowering {
             arguments.add(value);
         }
 
-        return lowerHelper(method, scope.insideMethod()) instanceof HandlerExpression body
-                ? new MethodCall(name, body, arguments, javac.positionOf(scope.path()))
-                : Expression.ERROR;
+        return bodyOf(method, scope.insideMethod())
+                .<Expression>map(it -> new ComponentMethodCall(name, it, arguments, javac.positionOf(scope.path())))
+                .orElse(Expression.ERROR);
     }
 
     private Optional<ErrorCode> problemOf(ExecutableElement method) {
@@ -113,25 +115,24 @@ class HelperLowering {
         return javac.isLocalValue(method.getReturnType()) ? Optional.empty() : Optional.of(ErrorCode.VALUE_METHOD_RESULT);
     }
 
-    private Expression lowerHelper(ExecutableElement method, Scope scope) {
+    private Optional<FunctionBody> bodyOf(ExecutableElement method, Scope scope) {
         var declaration = javac.declarationOf(method);
-        if (names.reportUnresolved(declaration)) return Expression.ERROR;
+        if (names.reportUnresolved(declaration)) return Optional.empty();
 
         var at = scope.at(declaration);
-        if (!(declaration.getLeaf() instanceof MethodTree tree)) return Expression.ERROR;
+        if (!(declaration.getLeaf() instanceof MethodTree tree)) return Optional.empty();
 
         var parameters = new ArrayList<VariableExpression>();
         for (var parameter : tree.getParameters()) {
             if (at.isDependency(javac.elementOf(at.at(parameter)))) continue;
-            if (!(values.lower(parameter, at) instanceof VariableExpression variable)) return Expression.ERROR;
+            if (!(values.lower(parameter, at) instanceof VariableExpression variable)) return Optional.empty();
 
             parameters.add(variable);
         }
 
-        var body = statements.lower(javac.bodyOf(declaration), at);
-        if (body.isError()) return Expression.ERROR;
-
-        return new HandlerExpression(null, parameters, body, javac.positionOf(declaration));
+        return statements.lower(javac.bodyOf(declaration), at) instanceof BlockExpression body
+                ? Optional.of(new FunctionBody(parameters, body, javac.positionOf(declaration)))
+                : Optional.empty();
     }
 
     private boolean isDependency(ExpressionTree argument, Scope scope) {

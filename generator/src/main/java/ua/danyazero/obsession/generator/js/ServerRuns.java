@@ -68,7 +68,8 @@ final class ServerRuns {
                 collect(call.callback(), parts, helpers);
                 call.arguments().forEach(it -> collect(it, parts, helpers));
             }
-            case MethodCall call -> call.arguments().forEach(it -> collect(it, parts, helpers));
+            case FunctionCall call -> call.arguments().forEach(it -> collect(it, parts, helpers));
+            case ComponentMethodCall call -> call.arguments().forEach(it -> collect(it, parts, helpers));
             case CallbackReference reference -> collect(reference.callback(), parts, helpers);
             case HandlerExpression handler -> collect(handler.body(), parts, helpers);
             case ListAdd add -> {

@@ -1,6 +1,7 @@
 package ua.danyazero.obsession.blueprint.expression;
 
 import org.junit.jupiter.api.Test;
+import ua.danyazero.obsession.blueprint.FunctionBody;
 import ua.danyazero.obsession.blueprint.LiteralKind;
 import ua.danyazero.obsession.blueprint.Position;
 import ua.danyazero.obsession.blueprint.VariableKind;
@@ -10,7 +11,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class MethodCallTest {
+class ComponentMethodCallTest {
 
     private static final Position AT = Position.NONE;
 
@@ -23,7 +24,7 @@ class MethodCallTest {
                         new BlockExpression(List.of(new ReturnStatement(state("whenClosed"), AT)), AT), AT),
                 new IfStatement(new LiteralExpression(true, LiteralKind.BOOLEAN, AT), new ReturnStatement(AT), null, AT)
         ), AT);
-        var call = new MethodCall("label", new HandlerExpression(null, List.of(), body, AT), List.of(state("argument")), AT);
+        var call = new ComponentMethodCall("label", new FunctionBody(List.of(), body, AT), List.of(state("argument")), AT);
 
         assertEquals(Set.of("state:title", "state:open", "state:whenOpen", "state:whenClosed", "state:argument"), call.reactiveRefs());
     }

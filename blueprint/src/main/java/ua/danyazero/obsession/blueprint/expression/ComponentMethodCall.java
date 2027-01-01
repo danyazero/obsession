@@ -1,5 +1,6 @@
 package ua.danyazero.obsession.blueprint.expression;
 
+import ua.danyazero.obsession.blueprint.FunctionBody;
 import ua.danyazero.obsession.blueprint.Position;
 
 import java.util.List;
@@ -7,14 +8,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-public record MethodCall(
+public record ComponentMethodCall(
         String name,
-        HandlerExpression method,
+        FunctionBody method,
         List<Expression> arguments,
         Position position
 ) implements Expression {
 
-    public MethodCall {
+    public ComponentMethodCall {
         arguments = List.copyOf(arguments);
     }
 

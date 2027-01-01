@@ -48,11 +48,14 @@ public class JsBundle {
         var start = UnitName.of(root.hash());
         body.line(imports.runtime(RuntimeName.START) + "(" + start.descriptor() + ", " + start.function() + ");");
 
+        var used = new JsWriter();
+        printer.functions(used);
+
         var header = new JsWriter();
         imports.print(header);
         header.newLine();
 
-        return header.finish() + body.finish();
+        return header.finish() + used.finish() + body.finish();
     }
 
     private static Map<String, UnitPlan> plansOf(List<Component> components) {

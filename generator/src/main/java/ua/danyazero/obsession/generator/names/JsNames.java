@@ -28,6 +28,10 @@ public final class JsNames {
         return "method$" + requireJava(name);
     }
 
+    public static String function(String owner, String name) {
+        return requireJava(owner.substring(owner.lastIndexOf('.') + 1)) + "$" + requireJava(name);
+    }
+
     public static String query(String field) {
         return "query$" + requireJava(field);
     }

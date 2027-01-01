@@ -44,13 +44,13 @@ final class JsStatements {
 
     void helper(JsWriter js, HandlerExpression helper) {
         js.write("(");
-        plain(js, helper);
+        plain(js, JsExpressions.names(helper.parameters()), helper.body());
         js.write(")");
     }
 
-    void plain(JsWriter js, HandlerExpression function) {
-        var statements = statements(function.body());
-        var head = JsExpressions.parameters(function) + " => {";
+    void plain(JsWriter js, List<String> parameters, Expression body) {
+        var statements = statements(body);
+        var head = "(" + String.join(", ", parameters) + ") => {";
         if (statements.isEmpty()) {
             js.write(head + "}");
             return;

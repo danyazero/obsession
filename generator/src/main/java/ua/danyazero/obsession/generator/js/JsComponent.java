@@ -6,7 +6,7 @@ import ua.danyazero.obsession.blueprint.expression.ConditionExpression;
 import ua.danyazero.obsession.blueprint.expression.Expression;
 import ua.danyazero.obsession.blueprint.expression.HandlerExpression;
 import ua.danyazero.obsession.blueprint.expression.LiteralExpression;
-import ua.danyazero.obsession.blueprint.expression.MethodCall;
+import ua.danyazero.obsession.blueprint.expression.ComponentMethodCall;
 import ua.danyazero.obsession.blueprint.expression.VariableExpression;
 import ua.danyazero.obsession.blueprint.expression.WidgetMount;
 import ua.danyazero.obsession.generator.names.JsNames;
@@ -94,10 +94,14 @@ public class JsComponent {
     private void methods(JsWriter js, List<Expression> used) {
         var written = new HashSet<String>();
         for (var expression : used) {
-            if (expression instanceof MethodCall call && written.add(call.name())) {
+            if (expression instanceof ComponentMethodCall call && written.add(call.name())) {
                 expressions.method(js, call);
             }
         }
+    }
+
+    public void functions(JsWriter js) {
+        expressions.functions(js);
     }
 
     public List<String> delegatedEvents() {

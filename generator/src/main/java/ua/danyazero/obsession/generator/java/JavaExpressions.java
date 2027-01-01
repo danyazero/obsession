@@ -49,7 +49,8 @@ public class JavaExpressions {
             case RefRead read -> refRead(read);
             case ItemPlace place -> print(place.read());
             case HandlerExpression handler -> handler(handler);
-            case MethodCall call -> methodCall(call);
+            case ComponentMethodCall call -> methodCall(call);
+            case FunctionCall call -> functionCall(call);
             case CallbackCall call -> throw handlerOnly(call);
             case CallbackReference reference -> reference(reference);
             case QueryData data -> field(data.query()) + ".data()";
@@ -222,10 +223,19 @@ public class JavaExpressions {
         return print(value.value());
     }
 
-    private String methodCall(MethodCall call) {
+    private String methodCall(ComponentMethodCall call) {
         return call.arguments().stream()
                 .map(this::print)
                 .collect(Collectors.joining(", ", "self." + call.name() + "(", ")"));
+    }
+
+    private String functionCall(FunctionCall call) {
+        var owner = call.isStatic() ? java.type(call.owner()) : print(call.arguments().getFirst().parenthesized());
+
+        return call.arguments().stream()
+                .skip(call.isStatic() ? 0 : 1)
+                .map(this::print)
+                .collect(Collectors.joining(", ", owner + "." + call.name() + "(", ")"));
     }
 
     private String isomorphicCall(IsomorphicCall call) {

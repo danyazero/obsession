@@ -55,7 +55,8 @@ public class ExpressionMapper {
             case ListClear it -> new ListClear(f.apply(it.list()), it.position());
             case ListRemoveIf it -> listRemoveIf(f, it);
             case CallbackCall it -> callbackCall(f, it);
-            case MethodCall it -> methodCall(f, it);
+            case ComponentMethodCall it -> methodCall(f, it);
+            case FunctionCall it -> functionCall(f, it);
             case CallbackReference it -> new CallbackReference(f.apply(it.callback()), it.method(), it.position());
             case LocalDeclaration it -> local(f, it);
             case IfStatement it -> ifStatement(f, it);
@@ -135,9 +136,19 @@ public class ExpressionMapper {
         return new CallbackCall(f.apply(call.callback()), all(call.arguments(), Expression.class, f), call.position());
     }
 
-    private static MethodCall methodCall(Function<Expression, Expression> f, MethodCall call) {
-        return new MethodCall(
-                call.name(), (HandlerExpression) f.apply(call.method()), all(call.arguments(), Expression.class, f), call.position());
+    private static FunctionCall functionCall(Function<Expression, Expression> f, FunctionCall call) {
+        return new FunctionCall(
+                call.owner(), call.name(), call.isStatic(), call.function(), all(call.arguments(), Expression.class, f), call.position());
+    }
+
+    private static FunctionBody functionBody(Function<Expression, Expression> f, FunctionBody function) {
+        return new FunctionBody(
+                all(function.parameters(), VariableExpression.class, f), (BlockExpression) f.apply(function.body()), function.position());
+    }
+
+    private static ComponentMethodCall methodCall(Function<Expression, Expression> f, ComponentMethodCall call) {
+        return new ComponentMethodCall(
+                call.name(), functionBody(f, call.method()), all(call.arguments(), Expression.class, f), call.position());
     }
 
     private static ListAdd listAdd(Function<Expression, Expression> f, ListAdd listAdd) {

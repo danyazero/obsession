@@ -22,6 +22,13 @@ final class UnitExpressions {
         return found;
     }
 
+    static List<Expression> in(Expression expression) {
+        var found = new ArrayList<Expression>();
+        expression(expression, found);
+
+        return found;
+    }
+
     private static void unit(UnitPlan unit, List<Expression> found) {
         unit.locals().forEach(it -> expression(it.value(), found));
         unit.roots().forEach(it -> node(it, found));
